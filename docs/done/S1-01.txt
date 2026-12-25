@@ -1,0 +1,12 @@
+task_id: S1-01
+title: PlayerDataService, PlayerStateManager & StatService
+milestone: M1
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:42:48Z
+git: haara=feat/S1-01-core-server-services, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: profile + UseJumpPower=false (WS=18, JH=7.2) + World2 lock + Lobby<->World1 teleport OK
+files:
+  - src/server/Services/PlayerDataService.luau
+  - src/server/Services/PlayerStateManager.luau
+  - src/server/Services/StatService.luau
