@@ -1,0 +1,17 @@
+task_id: S1-06
+title: Sculta 3D Paketti 1: ItemBox, Banaaninkuori, Aloitusase & -kengät
+milestone: M1
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-25T23:52:57Z
+git: haara=feat/S1-06-sculta-pack-1, muutoksia=8
+note: validate_glb.py PASS 4/4 (item_box 468t, banana_peel 554t, starter_weapon 560t, starter_shoes 512t, 0 varoitusta, quad PNG tarkistettu)
+files:
+  - assets/sculta/item_box.sculta
+  - assets/models/item_box.glb
+  - assets/sculta/banana_peel.sculta
+  - assets/models/banana_peel.glb
+  - assets/sculta/starter_weapon.sculta
+  - assets/models/starter_weapon.glb
+  - assets/sculta/starter_shoes.sculta
+  - assets/models/starter_shoes.glb

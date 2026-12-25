@@ -1,0 +1,41 @@
+# ItemBox (Sprintti 1 — S1-06)
+# Stylized ~2.6 x 2.6 x 2.6 stud (0.728 m) mystery crate with beveled frame,
+# glowing core, and embossed 3D question marks on all 4 sides.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front = +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+w = 2.6 * s   # 0.728 m
+core_w = 2.18 * s
+rim = 0.22 * s
+d = 0.06 * s
+
+# Recessed glowing crystal core
+core = box(core_w, core_w, core_w)
+  | move(0, 0, w / 2)
+  | mat("crystal_core", color=(1.0, 0.62, 0.10), metallic=0.15, roughness=0.22, emissive=(0.45, 0.22, 0.02))
+
+# Outer beveled metallic-gold cage frame (hollowed cleanly on 3 axes)
+_outer = box(w, w, w, z0=0) | bevel(all, 0.14 * s, segs=1)
+_win = w - 2.0 * rim
+_cx = box(w + 0.04, _win, _win) | move(0, 0, w / 2)
+_cy = box(_win, w + 0.04, _win) | move(0, 0, w / 2)
+_cz = box(_win, _win, w + 0.04) | move(0, 0, w / 2)
+frame = _outer
+  | cut(_cx) | cut(_cy) | cut(_cz)
+  | mat("gold_trim", color=(0.95, 0.76, 0.22), metallic=0.78, roughness=0.28)
+
+# Stylized 3D "?" emblem (reads cleanly forward when viewed from outside each face)
+def qmark_face() = box(0.54 * s, d, 0.18 * s) | move(0, 0, 0.50 * s)
+  | add(box(0.18 * s, d, 0.36 * s) | move(-0.18 * s, 0, 0.34 * s))
+  | add(box(0.36 * s, d, 0.18 * s) | move(-0.09 * s, 0, 0.16 * s))
+  | add(box(0.18 * s, d, 0.30 * s) | move(0, 0, 0.04 * s))
+  | add(box(0.20 * s, d, 0.20 * s) | move(0, 0, -0.34 * s))
+
+_face_off = core_w / 2 + d * 0.35
+_q_front = qmark_face() | move(0, _face_off, w / 2)
+_q_back  = qmark_face() | rot(0, 0, 180) | move(0, -_face_off, w / 2)
+_q_right = qmark_face() | rot(0, 0, -90) | move(_face_off, 0, w / 2)
+_q_left  = qmark_face() | rot(0, 0, 90)  | move(-_face_off, 0, w / 2)
+
+question_marks = union([_q_front, _q_back, _q_right, _q_left])
+  | mat("question_glow", color=(1.0, 0.98, 0.88), metallic=0.05, roughness=0.20, emissive=(0.65, 0.60, 0.35))
