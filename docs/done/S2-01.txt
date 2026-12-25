@@ -1,0 +1,10 @@
+task_id: S2-01
+title: BossService (Pelaajakohtainen juokseva Boss Fight & World 2 -avaus)
+milestone: M2
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:47:53Z
+git: haara=feat/S2-01-boss-service, muutoksia=1
+note: check.ps1 = 0 virhetta, Studio Playtest: BossTrigger->World1Dragon 1200->1182 HP, BossHit invuln 3->2 hearts, Lobby cancel OK
+files:
+  - src/server/Services/BossService.luau
