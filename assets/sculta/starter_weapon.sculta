@@ -1,0 +1,64 @@
+# StarterWeapon (Sprintti 1 — S1-06)
+# Stylized ~2.2 stud (0.616 m) arcade PvP blaster ("StarterBlaster").
+# Coordinates: Z-up in Sculta -> Y-up in glTF; muzzle faces +Y (-Z in Roblox), z0 = 0.
+# Balanced around X = 0, Y = 0 (total Y span: -1.10*s .. +1.10*s).
+
+s = 0.28
+
+# Ergonomic grip + pommel base resting cleanly at z = 0
+_grip_shaft = box(0.30 * s, 0.42 * s, 0.78 * s)
+  | rot(14, 0, 0)
+  | move(0, -0.46 * s, 0.44 * s)
+_pommel = box(0.36 * s, 0.48 * s, 0.14 * s, z0=0)
+  | move(0, -0.54 * s, 0)
+_trigger_guard = box(0.16 * s, 0.44 * s, 0.09 * s) | move(0, -0.10 * s, 0.46 * s)
+  | add(box(0.16 * s, 0.09 * s, 0.30 * s) | move(0, 0.10 * s, 0.58 * s))
+_trigger = box(0.08 * s, 0.08 * s, 0.20 * s) | rot(-18, 0, 0) | move(0, -0.18 * s, 0.62 * s)
+
+grip = _grip_shaft
+  | add(_pommel)
+  | add(_trigger_guard)
+  | add(_trigger)
+  | mat("grip_dark", color=(0.14, 0.16, 0.20), metallic=0.15, roughness=0.78)
+
+# Main contoured arcade blaster receiver body
+_main_body = box(0.46 * s, 1.48 * s, 0.52 * s)
+  | bevel(all, 0.07 * s, segs=1)
+  | move(0, -0.18 * s, 0.96 * s)
+_rear_cap = cyl(0.20 * s, 0.22 * s, segs=12, axis=y)
+  | move(0, -0.99 * s, 0.96 * s)
+_cheek_l = box(0.08 * s, 0.95 * s, 0.30 * s) | move(-0.24 * s, -0.12 * s, 0.96 * s)
+_cheek_r = box(0.08 * s, 0.95 * s, 0.30 * s) | move( 0.24 * s, -0.12 * s, 0.96 * s)
+
+body = _main_body
+  | add(_rear_cap)
+  | add(_cheek_l)
+  | add(_cheek_r)
+  | mat("body_blue", color=(0.14, 0.54, 0.96), metallic=0.35, roughness=0.32)
+
+# Metallic front barrel + twin stabilizer collars (muzzle tip at Y = +1.10*s)
+_barrel_tube = cyl(0.13 * s, 0.64 * s, segs=14, axis=y) | move(0, 0.72 * s, 0.98 * s)
+_muzzle_flange = cyl(0.19 * s, 0.14 * s, segs=14, axis=y) | move(0, 1.03 * s, 0.98 * s)
+_under_rail = box(0.24 * s, 0.52 * s, 0.16 * s) | move(0, 0.68 * s, 0.78 * s)
+
+barrel = _barrel_tube
+  | add(_muzzle_flange)
+  | add(_under_rail)
+  | mat("barrel_metal", color=(0.68, 0.72, 0.78), metallic=0.88, roughness=0.26)
+
+# Glowing cyan energy rings + side power core strips + front sight dot
+_ring1 = cyl(0.165 * s, 0.08 * s, segs=14, axis=y) | move(0, 0.66 * s, 0.98 * s)
+_ring2 = cyl(0.165 * s, 0.08 * s, segs=14, axis=y) | move(0, 0.84 * s, 0.98 * s)
+_core_l = box(0.06 * s, 0.56 * s, 0.12 * s) | move(-0.27 * s, -0.05 * s, 0.98 * s)
+_core_r = box(0.06 * s, 0.56 * s, 0.12 * s) | move( 0.27 * s, -0.05 * s, 0.98 * s)
+_muzzle_glow = cyl(0.10 * s, 0.04 * s, segs=12, axis=y) | move(0, 1.09 * s, 0.98 * s)
+
+energy = union([_ring1, _ring2, _core_l, _core_r, _muzzle_glow])
+  | mat("energy_cyan", color=(0.12, 0.92, 1.0), metallic=0.1, roughness=0.18, emissive=(0.10, 0.75, 0.95))
+
+# Gold top sight rail + battery cell cap
+_top_rail = box(0.22 * s, 0.88 * s, 0.12 * s) | move(0, -0.10 * s, 1.26 * s)
+_front_sight = box(0.08 * s, 0.12 * s, 0.14 * s) | move(0, 0.88 * s, 1.15 * s)
+
+accent = union([_top_rail, _front_sight])
+  | mat("accent_gold", color=(0.98, 0.78, 0.20), metallic=0.72, roughness=0.30)

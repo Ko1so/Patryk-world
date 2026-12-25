@@ -1,0 +1,38 @@
+# StarterShoes (Sprintti 1 — S1-06)
+# Pair of stylized running sneakers ("StarterSneakers") side-by-side.
+# Total footprint: ~1.9 stud wide x ~1.5 stud long x ~1.0 stud tall.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; toes face +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+dx = 0.50 * s  # half-separation between left and right shoe centers
+
+# Chunky stylized running sole (resting flat on z = 0)
+def shoe_sole(x_off) = (box(0.76 * s, 1.50 * s, 0.26 * s, z0=0) | bevel(vertical, 0.16 * s, segs=1)) | add(box(0.64 * s, 0.36 * s, 0.12 * s) | rot(8, 0, 0) | move(0, 0.48 * s, 0.22 * s)) | move(x_off, 0, 0)
+
+# Sculpted upper body + toe cap + heel counter
+def shoe_upper(x_off) = (box(0.66 * s, 1.04 * s, 0.44 * s) | bevel(all, 0.08 * s, segs=1) | move(0, -0.12 * s, 0.44 * s)) | add(box(0.62 * s, 0.56 * s, 0.30 * s) | bevel(all, 0.07 * s, segs=1) | move(0, 0.40 * s, 0.38 * s)) | add(box(0.58 * s, 0.44 * s, 0.34 * s) | bevel(vertical, 0.10 * s, segs=1) | move(0, -0.34 * s, 0.74 * s)) | move(x_off, 0, 0)
+
+# Ankle collar cuff & tongue
+def shoe_collar(x_off) = (box(0.46 * s, 0.36 * s, 0.26 * s) | move(0, -0.34 * s, 0.86 * s)) | add(box(0.38 * s, 0.20 * s, 0.28 * s) | rot(-18, 0, 0) | move(0, 0.02 * s, 0.76 * s)) | move(x_off, 0, 0)
+
+# Side speed stripes (outer faces of each sneaker)
+_stripe_l = box(0.06 * s, 0.78 * s, 0.14 * s) | rot(8, 0, 0) | move(-dx - 0.33 * s, 0.02 * s, 0.46 * s)
+_stripe_r = box(0.06 * s, 0.78 * s, 0.14 * s) | rot(8, 0, 0) | move( dx + 0.33 * s, 0.02 * s, 0.46 * s)
+
+# 3 lace bars across each vamp
+def shoe_laces(x_off) = union([box(0.42 * s, 0.08 * s, 0.06 * s) | move(x_off, 0.06 * s, 0.67 * s), box(0.44 * s, 0.08 * s, 0.06 * s) | move(x_off, 0.22 * s, 0.62 * s), box(0.42 * s, 0.08 * s, 0.06 * s) | move(x_off, 0.38 * s, 0.56 * s)])
+
+soles = union([shoe_sole(-dx), shoe_sole(dx)])
+  | mat("sole_white", color=(0.94, 0.95, 0.97), metallic=0.02, roughness=0.52)
+
+uppers = union([shoe_upper(-dx), shoe_upper(dx)])
+  | mat("upper_red", color=(0.92, 0.18, 0.22), metallic=0.08, roughness=0.45)
+
+collars = union([shoe_collar(-dx), shoe_collar(dx)])
+  | mat("collar_dark", color=(0.15, 0.17, 0.22), metallic=0.05, roughness=0.72)
+
+stripes = union([_stripe_l, _stripe_r])
+  | mat("stripe_cyan", color=(0.12, 0.90, 1.0), metallic=0.15, roughness=0.22, emissive=(0.08, 0.60, 0.85))
+
+laces = union([shoe_laces(-dx), shoe_laces(dx)])
+  | mat("lace_white", color=(0.98, 0.98, 1.0), metallic=0.0, roughness=0.65)

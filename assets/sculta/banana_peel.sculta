@@ -1,0 +1,43 @@
+# BananaPeel (Sprintti 1 — S1-06)
+# Stylized ~2.0 x 2.0 x 1.2 stud (0.56 x 0.56 x 0.336 m) 3-petal PvP hazard banana peel.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front = +Y (-Z in Roblox), bottom-center z0 = 0.
+
+s = 0.28
+r_spread = 0.98 * s   # outer spread radius (~2.0 stud diameter)
+h_total = 1.18 * s    # ~1.18 stud height
+
+# Build one curved splayed banana petal in the +Y direction using a 4-station loft
+# Station slices are thin rounded-rect cross sections arching from top stem down to floor tip
+def petal_slice(y_off, z_off, half_w, thick, tilt_z) = [
+  (-half_w, y_off - thick * 0.5, z_off),
+  ( half_w, y_off - thick * 0.5, z_off),
+  ( half_w * 0.85, y_off + thick * 0.5, z_off + tilt_z),
+  (-half_w * 0.85, y_off + thick * 0.5, z_off + tilt_z)
+]
+
+# Outer peel petal: curved arch built from 4 connected boxes (clean, low-poly, watertight)
+def single_petal(angle_deg) = ((box(0.32 * s, 0.36 * s, 0.14 * s) | rot(-58, 0, 0) | move(0, 0.22 * s, 0.72 * s)) | add(box(0.38 * s, 0.42 * s, 0.14 * s) | rot(-40, 0, 0) | move(0, 0.46 * s, 0.44 * s)) | add(box(0.42 * s, 0.44 * s, 0.13 * s) | rot(-16, 0, 0) | move(0, 0.72 * s, 0.18 * s)) | add(box(0.30 * s, 0.30 * s, 0.11 * s) | rot(14, 0, 0) | move(0, 0.90 * s, 0.08 * s))) | rot(0, 0, angle_deg)
+
+# Inner cream lining slightly offset inward/downward
+def inner_liner(angle_deg) = ((box(0.24 * s, 0.34 * s, 0.07 * s) | rot(-55, 0, 0) | move(0, 0.20 * s, 0.67 * s)) | add(box(0.30 * s, 0.40 * s, 0.07 * s) | rot(-36, 0, 0) | move(0, 0.44 * s, 0.39 * s)) | add(box(0.30 * s, 0.36 * s, 0.06 * s) | rot(-12, 0, 0) | move(0, 0.68 * s, 0.14 * s))) | rot(0, 0, angle_deg)
+
+# 3 petals spaced 120 deg apart (shifted -0.056 m in Y so XZ bounding box is centered at 0)
+_p1 = single_petal(0)
+_p2 = single_petal(120)
+_p3 = single_petal(240)
+_crown = cone(0.24 * s, 0.13 * s, 0.30 * s, segs=12) | move(0, 0, 0.82 * s)
+y_center_shift = -0.056
+
+peel_outer = union([_p1, _p2, _p3, _crown])
+  | align_z0(0)
+  | move(0, y_center_shift, 0)
+  | mat("peel_yellow", color=(0.98, 0.84, 0.12), metallic=0.05, roughness=0.42)
+
+# Align inner liner & stem with the exact same Y shift
+peel_inner = union([inner_liner(0), inner_liner(120), inner_liner(240)])
+  | move(0, y_center_shift, -0.015 * s)
+  | mat("peel_cream", color=(0.96, 0.92, 0.68), metallic=0.0, roughness=0.68)
+
+# Dark brown top stem
+stem_cap = cyl(0.11 * s, 0.22 * s, segs=10) | move(0, y_center_shift, 1.04 * s)
+  | mat("stem_brown", color=(0.24, 0.14, 0.06), metallic=0.0, roughness=0.85)
