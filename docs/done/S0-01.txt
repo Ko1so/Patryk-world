@@ -1,0 +1,20 @@
+task_id: S0-01
+title: Vaihe 0: Yhteinen sopimuslukitus, auto-loaderit & perusdata
+milestone: M1
+lane: Shared
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:34:34Z
+git: haara=feat/S0-01-core-contracts-autoloaders, muutoksia=9
+note: check.ps1 = 0 virhetta, rojo sourcemap OK, Studio Playtest 14/14 RemoteEventia + auto-loaderit OK
+files:
+  - src/shared/Types.luau
+  - src/shared/Config.luau
+  - src/shared/Remotes/Registry.luau
+  - src/shared/Data/Worlds.luau
+  - src/shared/Data/Shoes.luau
+  - src/shared/Data/Weapons.luau
+  - src/shared/Data/Pets.luau
+  - src/shared/Data/Gadgets.luau
+  - src/shared/Data/Bosses.luau
+  - src/server/init.server.luau
+  - src/client/init.client.luau

@@ -5,40 +5,159 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
-local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local RemotesFolder = Shared:WaitForChild("Remotes")
+local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
-local Services = script:WaitForChild("Services")
-local HelloService = require(Services:WaitForChild("HelloService") :: ModuleScript)
+type LoadedModule = {
+	Name: string,
+	Order: number,
+	Module: Types.ModuleLifecycle,
+}
 
-local sessions: { [Player]: Types.PlayerSession } = {}
+local SCAN_FOLDERS = { "Services", "Worlds" }
+local DEFAULT_ORDER = 100
 
-local function onPlayerAdded(player: Player)
-	sessions[player] = {
-		UserId = player.UserId,
-		JoinedAt = os.clock(),
-		LastActionAt = 0,
-	}
-	print(string.format("[HelloService] %s", HelloService.GetGreeting(player.Name)))
-end
+local function collectModules(): { LoadedModule }
+	local loaded: { LoadedModule } = {}
 
-local function onPlayerRemoving(player: Player)
-	sessions[player] = nil
+	for _, folderName in SCAN_FOLDERS do
+		local folder = script:FindFirstChild(folderName)
+		if not folder then
+			continue
+		end
+
+		for _, child in folder:GetChildren() do
+			if not child:IsA("ModuleScript") then
+				continue
+			end
+
+			local required = (require :: any)(child)
+			if typeof(required) ~= "table" then
+				warn(
+					string.format(
+						"[Server] Skipped '%s.%s' (did not return a table)",
+						folderName,
+						child.Name
+					)
+				)
+				continue
+			end
+
+			local lifecycle = required :: Types.ModuleLifecycle
+			local order = if typeof(lifecycle.Order) == "number"
+				then lifecycle.Order
+				else DEFAULT_ORDER
+
+			table.insert(loaded, {
+				Name = string.format("%s.%s", folderName, child.Name),
+				Order = order,
+				Module = lifecycle,
+			})
+		end
+	end
+
+	table.sort(loaded, function(a: LoadedModule, b: LoadedModule): boolean
+		if a.Order ~= b.Order then
+			return a.Order < b.Order
+		end
+		return a.Name < b.Name
+	end)
+
+	return loaded
 end
 
 local function bootstrap()
-	Remotes.GetOrCreateFolder()
-	HelloService.Init()
-	HelloService.Start()
+	Registry.CreateAllRemotes()
 
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	local modules = collectModules()
 
-	for _, player in Players:GetPlayers() do
-		task.spawn(onPlayerAdded, player)
+	for _, entry in modules do
+		if entry.Module.Init then
+			entry.Module.Init()
+		end
 	end
 
-	print(string.format("[%s Server v%s] Bootstrapped", Config.AppName, Config.Version))
+	for _, entry in modules do
+		if entry.Module.Start then
+			entry.Module.Start()
+		end
+	end
+
+	local function handlePlayerAdded(player: Player)
+		for _, entry in modules do
+			local onAdded = entry.Module.OnPlayerAdded
+			if onAdded then
+				local ok, err = pcall(onAdded, player)
+				if not ok then
+					warn(
+						string.format(
+							"[Server] OnPlayerAdded error in %s: %s",
+							entry.Name,
+							tostring(err)
+						)
+					)
+				end
+			end
+		end
+	end
+
+	local function handlePlayerRemoving(player: Player)
+		for index = #modules, 1, -1 do
+			local entry = modules[index]
+			local onRemoving = entry.Module.OnPlayerRemoving
+			if onRemoving then
+				local ok, err = pcall(onRemoving, player)
+				if not ok then
+					warn(
+						string.format(
+							"[Server] OnPlayerRemoving error in %s: %s",
+							entry.Name,
+							tostring(err)
+						)
+					)
+				end
+			end
+		end
+	end
+
+	Players.PlayerAdded:Connect(function(player: Player)
+		task.spawn(handlePlayerAdded, player)
+	end)
+
+	Players.PlayerRemoving:Connect(handlePlayerRemoving)
+
+	for _, player in Players:GetPlayers() do
+		task.spawn(handlePlayerAdded, player)
+	end
+
+	game:BindToClose(function()
+		for index = #modules, 1, -1 do
+			local entry = modules[index]
+			local onShutdown = entry.Module.OnShutdown
+			if onShutdown then
+				local ok, err = pcall(onShutdown)
+				if not ok then
+					warn(
+						string.format(
+							"[Server] OnShutdown error in %s: %s",
+							entry.Name,
+							tostring(err)
+						)
+					)
+				end
+			end
+		end
+	end)
+
+	print(
+		string.format(
+			"[%s Server v%s] Bootstrapped (%d modules)",
+			Config.AppName,
+			Config.Version,
+			#modules
+		)
+	)
 end
 
 bootstrap()
