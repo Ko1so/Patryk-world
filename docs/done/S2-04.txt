@@ -1,0 +1,11 @@
+task_id: S2-04
+title: ShopService (Kengät/Aseet/Petit) & loput 4 PvP-gadgettia
+milestone: M2
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:49:39Z
+git: haara=feat/S2-04-shop-and-gadgets, muutoksia=2
+note: check.ps1 = 0 virhetta, Studio Playtest: Shoe/Weapon/Pet osto & equip, WS=22 JH=8.2 Mult=1.15x PetDPS=5, EquippedGearSync & 6 gadgettia OK
+files:
+  - src/server/Services/ShopService.luau
+  - src/server/Services/CombatAndGadgetService.luau
