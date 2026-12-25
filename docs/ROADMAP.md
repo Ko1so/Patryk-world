@@ -1,103 +1,169 @@
-# Toteutus-Roadmap — Patrick's Meme Parkour (3 devaajaa + 3 Antigravity-agenttia)
+# Toteutussuunnitelma (Roadmap) — 3 hengen rinnakkainen tiimi
 
-Tämä roadmap pilkkoo MVP:n **kolmeen virstanpylvääseen (M1–M3)** ja **8 aaltoon (22 tehtävää)** niin, että heti yhden 15–20 minuutin pohjatehtävän (`M1-01`) jälkeen **kaikki 3 kehittäjää ja heidän Antigravity-agenttinsa työskentelevät rinnakkain nollakonflikteilla**.
-
-Koneellinen tehtävälista ja tarkat rajapintaspeksit ovat tiedostossa `docs/tasks.json`.
+Tämä roadmap on suunniteltu niin, että **kaikki 3 tiimin jäsentä voivat työskennellä samaan aikaan alusta loppuun** ilman toistensa odottelua tai Git-konflikteja. Salaisuus on lyhyt **Vaihe 0 (sopimuslukitus)**, jonka jälkeen kukin omistaa selkeästi omat kansionsa ja rajapintansa.
 
 ---
 
-## 1. Kolme rinnakkaista työkaistaa
+## 1. Tiimin vastuujako (3 rinnakkaista kaistaa)
 
-| Kaista | Omistaja | Päävastuu | Omistetut polut |
+| Rooli | Päävastuu | Omistetut polut (ei päällekkäisyyksiä) | Miten testaa itsenäisesti? |
 |---|---|---|---|
-| **Pohja** | Kuka tahansa (Aalto 1) | Auto-loaderit & keskitetty Remote-/Tag-rekisteri | `src/server/init.server.luau`, `src/client/init.client.luau`, `src/shared/Remotes/Registry.luau` |
-| **Kaista A** | Devaaja 1 | Server & Core Gameplay (Parkour, Missionit, Chase, MovingPlatforms, Talous, Petit, Turva) | `src/server/Services/*` (pl. Data*), `src/shared/Types/GameplayTypes.luau`, `src/shared/Config/GameplayConfig.luau`, `src/shared/Config/ChaseConfig.luau` |
-| **Kaista B** | Devaaja 2 | Client, UI, Kamera & Pelituntuma (State, HUD, Patrick-dialogi, Kaupat, Pet-visuaalit, VFX, Mobiili) | `src/client/Controllers/*`, `src/client/UI/*`, `src/shared/Types/UITypes.luau`, `src/shared/Config/UIConfig.luau` |
-| **Kaista C** | Devaaja 3 | 3D-assetit Scultalla, Maailmageneraattorit & Data/Progressio | `assets/sculta/*`, `assets/models/*`, `src/server/Worlds/*`, `src/server/Services/DataService.luau`, `src/server/Services/DataStoreBackend.luau`, `src/shared/Config/AssetConfig.luau` |
+| **Henkilö A — Server & Systems** | Pelilogiikka, DataStore, tilanhallinta, parkour-serveri, PvP-häirintä & gadgetit, instanssoitu boss-logiikka, Boss Rush & talous (kengät, aseet, petit) | `src/server/**`, `src/shared/**` (sopimusmuutokset yhdessä) | Minimaalinen greybox-testirata Studiossa + 2 pelaajan Local Server -testit & konsolilokit |
+| **Henkilö B — Client, UI & Feel** | HUD, Auto/Free Aim & ampuminen, liikekyvyt & knockback-fysiikka, paikallinen boss-renderöinti & hyökkäykset, kauppa-/varuste-UI, pet-visuaalit, äänet & VFX | `src/client/**`, `assets/raw/**` | `StateController`:n paikallinen `MockState`-tila (1:1 `Types.luau`:n kanssa) ennen serverin liittämistä |
+| **Henkilö C — World & 3D Assets** | Lobby, World 1 & 2 parkour- ja boss-radat, saumattomat siirtymät, `CollectionService`-tagit, Sculta + Blender `.glb`-mallit (bossit, aseet, kengät, petit, gadgetit) | `assets/sculta/**`, `assets/models/**`, Studio `Workspace` (Team Create / `.rbxm`) | Rakentaa kentät `ARCHITECTURE.md`:n tag-sopimuksella; validoi mallit `validate_glb.py`:llä ja Studio Playtestin hyppy-/vauhtitesteillä |
+
+### Kultaiset säännöt 3 hengen työnkulkuun
+1. **Sopimus ensin:** `src/shared/Types.luau`, `Remotes.luau` ja `ARCHITECTURE.md`:n `CollectionService`-tagit ovat tiimin yhteinen rajapinta. Jos joku haluaa muuttaa niitä, ilmoittaa heti muille.
+2. **Omat Git-branchit:** `feat/a-<aihe>`, `feat/b-<aihe>`, `feat/c-<aihe>` → merge `main`-branchiin jokaisen sprintin integraatiopisteessä.
+3. **Ei `.rbxl`-konflikteja Gitissä:** Henkilö C tekee kentät joko **Roblox Team Createssa** (suositeltu: A ja B synkkaavat oman Argon/Rojo-koodinsa samaan paikkaan) tai erillisinä malleina (`Lobby.rbxm`, `World1.rbxm`, `World2.rbxm`).
+4. **Laatuportti ennen mergeä:** Koodin tekijät (A & B) ajavat aina `./scripts/check.ps1` (0 virhettä, 0 formatointieroa), ja C ajaa `validate_glb.py` jokaiselle `.glb`-mallille.
 
 ---
 
-## 2. Virstanpylväät (M1 – M3)
-
-### M1 — Pelattava Vertical Slice (Aallot 1–3, tehtävät `M1-01` – `M1-07`)
-- **Tavoite:** Koko perussilmukka toimii alusta loppuun: pelaaja spawnaa Lobbyyn → astuu World 1 -portaaliin → ottaa Patrick-pupulta Kaalipolku-missionin → hyppii checkpointien ja `KillBrick`:in läpi keräten 5/5 kaalia → palauttaa Patrickille → saa Shop-pisteet HUD:iin → voi palata Lobbyyn.
-- **Merge Gate M1:** `./scripts/check.ps1` = 0 virhettä, Roblox Studio Playtest ilman konsolivirheitä.
-
-### M2 — Pelituntuma, 3D-maailma & Syvyys (Aallot 4–6, tehtävät `M2-01` – `M2-09`)
-- **Tavoite:** Kiinniottomissionit (`CatchTarget` Map 1B & 2B), liikkuvat alustat (`MovingPlatform`), kokonainen **World 2 (Viral Streamer Arena)**, Lobbyn Upgrade- ja Pet-kauppa-UI:t, `EconomyService` (Speed/Jump Lv 1–5), portaalien lukitus/avaus-tilat, äänet & VFX sekä Sculta→Blender `.glb`-mallit (**Patrick-pupu**, **Kaali**).
-- **Merge Gate M2:** World 1 (3 missionia) avaa World 2:n, Speed/Jump-päivitykset tuntuvat hahmossa heti, `validate_glb.py` menee läpi 0 virheellä.
-
-### M3 — Progressio, Tallennus & Julkaisuvalmius (Aallot 7–8, tehtävät `M3-01` – `M3-06`)
-- **Tavoite:** Server-RNG Pet-munat ja max 3 varustettua pettiä bonuksineen, client-puolen 3D-pettien seuraaminen kaikille pelaajille, **DataStore-pysyväistallennus** (retry/backoff, dirty-flag, `BindToClose`), tietoturva- ja rate-limit-auditointi, mobiili-UI-skaalaus + Catch-nappi, Hype-mikrofoni `.glb` sekä valaistuksen viimeistely.
-- **Merge Gate M3 (Release Candidate):** 2 pelaajan moninpelitesti (`robloxstudio-pro`), 0 konsolivirhettä, mobiili + desktop UI-tarkistus, DataStore säilyttää edistymisen uudelleenkäynnistyksessä.
-
----
-
-## 3. Rinnakkainen eteneminen aalloittain (8 aaltoa)
+## 2. Rinnakkainen eteneminen
 
 ```mermaid
-flowchart TD
-    W1["Aalto 1: M1-01 Pohja (Auto-loaderit + Registry)"]
-    W1 --> M102["Aalto 2 · A: M1-02 ParkourService"]
-    W1 --> M103["Aalto 2 · B: M1-03 State + HUD"]
-    W1 --> M104["Aalto 2 · C: M1-04 DataService + AssetConfig"]
-
-    M102 & M104 --> M105["Aalto 3 · A: M1-05 MissionService"]
-    M102 & M103 --> M106["Aalto 3 · B: M1-06 PatrickDialog + Collect"]
-    M104 --> M107["Aalto 3 · C: M1-07 Lobby + World1 Map1A"]
-
-    M105 --> M201["Aalto 4 · A: M2-01 TargetChaseService"]
-    M106 --> M202["Aalto 4 · B: M2-02 Toast + Portaalit UI"]
-    M104 --> M203["Aalto 4 · C: M2-03 Sculta Patrick-pupu"]
-
-    M102 --> M204["Aalto 5 · A: M2-04 MovingPlatformService"]
-    M202 --> M205["Aalto 5 · B: M2-05 Feedback VFX & Audio"]
-    M107 & M203 --> M206["Aalto 5 · C: M2-06 Map1B + World2 Arena"]
-
-    M105 --> M207["Aalto 6 · A: M2-07 EconomyService"]
-    M202 --> M208["Aalto 6 · B: M2-08 Shop & Pet UI"]
-    M203 --> M209["Aalto 6 · C: M2-09 Sculta Kaali"]
-
-    M207 --> M301["Aalto 7 · A: M3-01 PetService"]
-    M208 --> M302["Aalto 7 · B: M3-02 PetVisualController"]
-    M104 & M206 --> M303["Aalto 7 · C: M3-03 DataStore Persistence"]
-
-    M201 & M204 & M301 --> M304["Aalto 8 · A: M3-04 Security & RateLimit QA"]
-    M201 & M205 & M208 --> M305["Aalto 8 · B: M3-05 Mobile UI & CatchPrompt"]
-    M206 & M209 & M303 --> M306["Aalto 8 · C: M3-06 Sculta Mic & Lighting"]
+flowchart LR
+    S0["Vaihe 0: Yhteinen sopimuslukitus (30-60 min)"]
+    S0 --> A1["A: Core + Parkour + PvP/Gadgets"]
+    S0 --> B1["B: State + HUD + Aim/Weapons + Movement"]
+    S0 --> C1["C: Greybox Lobby + World 1 Parkour + Ekat 3D:t"]
+    A1 --> M1["Integraatio 1: Pelattava Parkour & PvP Slice"]
+    B1 --> M1
+    C1 --> M1
+    M1 --> A2["A: BossService + Shop (Kengät/Aseet/Petit)"]
+    M1 --> B2["B: BossClient + Shop/Gear UI + PetVisuals"]
+    M1 --> C2["C: World 1 Boss-rata + Lobby-kioskit + World 1 GLB:t"]
+    A2 --> M2["Integraatio 2: Boss Fight + Saumaton World 2 + Gear"]
+    B2 --> M2
+    C2 --> M2
+    M2 --> A3["A: Boss Rush + World 2 Data + QA"]
+    M2 --> B3["B: Boss Rush UI + VFX/Audio + Mobile Polish"]
+    M2 --> C3["C: World 2 Parkour & Boss + World 2 GLB:t"]
+    A3 --> M3["Integraatio 3: MVP Valmis"]
+    B3 --> M3
+    C3 --> M3
 ```
-
-| Aalto | Virstanpylväs | Devaaja 1 (Kaista A — Server) | Devaaja 2 (Kaista B — Client/UI) | Devaaja 3 (Kaista C — 3D/World/Data) |
-|---|---|---|---|---|
-| **Aalto 1** | M1 (Pohja) | **`M1-01`** Auto-loaderit & Remote-/Tag-rekisteri *(15–20 min, avaa kaikki 3 kaistaa)* | *(odottaa `M1-01`)* | *(odottaa `M1-01`)* |
-| **Aalto 2** | M1 | **`M1-02`** GameplayTypes/Config + `ParkourService` | **`M1-03`** UITypes + `StateController` + `HudController` | **`M1-04`** `AssetConfig` + `DataService` (ydinprofiili) |
-| **Aalto 3** | M1 (Slice!) | **`M1-05`** `MissionService` (keräily, palautus, W2-avaus) | **`M1-06`** `PatrickDialogController` + keräilypiilotus | **`M1-07`** `LobbyBuilder` + `World1Map1ABuilder` |
-| **Aalto 4** | M2 | **`M2-01`** `TargetChaseService` + `ChaseConfig` | **`M2-02`** `UIConfig` + `ToastView` + `WorldPortalController` | **`M2-03`** Sculta 3D: `patrick_bunny.glb` |
-| **Aalto 5** | M2 | **`M2-04`** `MovingPlatformService` (`BulkMoveTo`) | **`M2-05`** `FeedbackController` + `VfxPool` | **`M2-06`** `World1Map1BBuilder` + `World2ArenaBuilder` |
-| **Aalto 6** | M2 | **`M2-07`** `EconomyService` (Speed/Jump + stats) | **`M2-08`** `ShopPetController` + Upgrade/Pet-näkymät | **`M2-09`** Sculta 3D: `cabbage_collectible.glb` |
-| **Aalto 7** | M3 | **`M3-01`** `PetService` (server-RNG munat, 3 slot) | **`M3-02`** `PetVisualController` + `PetModelFactory` | **`M3-03`** `DataStoreBackend` + pysyväistallennus |
-| **Aalto 8** | M3 (RC!) | **`M3-04`** `RateLimitGuard` & turva-/moninpeliauditointi | **`M3-05`** `MobileLayoutController` + `CatchPromptController` | **`M3-06`** Sculta 3D: `hype_microphone.glb` + `LightingPresetService` |
 
 ---
 
-## 4. Päivittäinen TeamSync-työnkulku (`team_sync.py`)
+## Vaihe 0 — Yhteinen sopimuslukitus (30–60 min, tehdään ensin)
+**Tavoite:** Lukitaan jaetut tyypit, rajapinnat ja `CollectionService`-tagit `main`-branchiin, jotta kaikki 3 voivat lähteä heti omille kaistoilleen.
 
-Jokainen kehittäjä/agentti toimii täsmälleen samalla 4-askeleisella silmukalla:
-1. **Hae ja lukitse seuraava vapaa tehtävä omalta kaistaltasi:**
-   ```powershell
-   git checkout main; git pull
-   python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
-   ```
-2. **Luo tehtävähaara ja toteuta speksin mukaan:**
-   ```powershell
-   git checkout -b feat/M1-02-parkour-service
-   ```
-3. **Aja laatuportti ja Roblox Studio MCP -playtest:**
-   - Luau: `./scripts/check.ps1` → 0 virhettä, 0 formatointieroa + Studio Playtest hyväksymiskriteerin mukaan.
-   - 3D: `python .agents/skills/sculta-to-roblox/scripts/validate_glb.py assets/models/<malli>.glb` → 0 virhettä.
-4. **Merkitse valmiiksi ja avaa Pull Request:**
-   ```powershell
-   python .agents/skills/team-sync/scripts/team_sync.py finish M1-02 --note "Playtest & check.ps1 vihreä"
-   git add -A; git commit -m "feat(M1-02): ParkourService + gameplay types/config"; git push -u origin HEAD
-   ```
-   Kun PR yhdistetään `main`-haaraan, `docs/done/M1-02.txt` ilmestyy `main`:iin ja avaa riippuvaiset tehtävät automaattisesti tiimille.
+- [ ] **Henkilö A (vetää) + B & C (katselmoivat):**
+  - Täydennetään `src/shared/Types.luau` (pelaajadata, tilat `Lobby | Parkour | BossFight | BossRush`, ase-, kenkä-, pet-, gadget- ja boss-tyypit), `src/shared/Config.luau` ja `src/shared/Remotes.luau`.
+  - Luodaan alustavat `src/shared/Data/Worlds.luau`, `Shoes.luau`, `Weapons.luau`, `Pets.luau`, `Gadgets.luau` ja `Bosses.luau` (vähintään World 1 & World 2 perusarvot ja loottitaulukot).
+  - Lukitaan liike- ja tagisopimus `ARCHITECTURE.md`:hen: yhtenäinen `Humanoid.UseJumpPower = false` (`JumpHeight`) sekä C:n tagit (`Checkpoint`, `KillBrick`, `SpeedPad`, `BouncePad`, `Coin`, `ItemBox`, `BossTrigger`, `BossLoopStart`, `BossLoopEnd`, `WorldPortal`, `BossRushPortal`).
+- [ ] A ajaa `./scripts/check.ps1` → push `main`:iin → **B ja C pullaavat `main`:n ja kaikki 3 aloittavat Sprintti 1:n yhtä aikaa!**
+
+---
+
+## Sprintti 1 — Pelattava Parkour & PvP-häirintä Vertical Slice (3 kaistaa yhtä aikaa)
+**Tavoite:** Ensimmäinen alusta loppuun pelattava parkour- ja PvP-silmukka (Lobby → World 1 parkour → kolikot, turbo & banaaninkuori → toisen pelaajan tönäisy aseella → paluu Lobbyyn milloin tahansa).
+
+### Henkilö A — Server (`feat/a-vertical-slice`)
+- [ ] `PlayerDataService.luau` (DataStore retry + dirty-flag + Studio-fallback + `ProfileUpdated`-sync).
+- [ ] `PlayerStateManager.luau` (`Lobby` / `Parkour` / `BossFight` / `BossRush` -tilasiirtymät ja turvalliset teleportit, "Takaisin Lobbyyn" -pyyntö).
+- [ ] `StatService.luau` (keskitetty `WalkSpeed`- ja `JumpHeight`-laskenta: `(Base + ShoeBonus + PetBonus) * ActiveBuffMultiplier`).
+- [ ] `ParkourService.luau` (`CollectionService`-mekaniikat: checkpointit, `KillBrick`-palautus, `SpeedPad`, `BouncePad`, kolikot, `WorldPortal`).
+- [ ] `CombatAndGadgetService.luau` (aseen PvP-osumavalidointi & anti-stunlock-cooldown → lähettää kohteelle `ApplyDisruption`-tönäisyn/hidastuksen; `ItemBox`-poiminta + 2 ensimmäistä gadgettia: **Turbo Boost** ja **Banaaninkuori**).
+- [ ] Päivitä `src/server/init.server.luau` elinkaariboottaukselle (`Init` → `Start`).
+
+### Henkilö B — Client & UI (`feat/b-vertical-slice`)
+- [ ] `StateController.luau` (kuuntelee `ProfileUpdated` + kytkimellä toimiva `MockState`-tila itsenäistä UI-testausta varten).
+- [ ] `HudController.luau` (kolikot, aktiivinen gadget-slotti + mobiilinappi, speedrun-ajastin, `Auto Aim / Free Aim` -kytkin, "Lobby"-pikanappi).
+- [ ] `MovementController.luau` (vastaanottaa `ApplyDisruption`-tapahtumat ja toteuttaa tönäisyn `AssemblyLinearVelocity`:llä, banaaniliukastumisen ja hetkellisen hidastuksen sulavasti).
+- [ ] `WeaponAndAimController.luau` (oletuksena mobiiliystävällinen **Auto-Aim / Lock-On** lähimpään sektoriin, PC:lle valinnainen **Free Aim** -hiiritähtäys; ampuminen, ammus-VFX ja gadgetin aktivointi `E`-näppäimellä).
+- [ ] `src/client/init.client.luau` elinkaariboottaus.
+
+### Henkilö C — World & 3D (`feat/c-vertical-slice`)
+- [ ] Rakenna greybox `Workspace.Lobby` (`SpawnLocation`, World 1 -portaali `WorldPortal`-tagilla, tilavaraukset kaupoille ja Boss Rush -portaalille).
+- [ ] Rakenna greybox `Workspace.Worlds.World1` parkour-osuus (checkpointit, `KillBrick`-rotkot, `SpeedPad`-vauhtiraidat, oikoreittihypyt, `Coin`-rivit, `ItemBox`-laatikot ja `BossTrigger` radan lopussa).
+- [ ] Aloita ensimmäiset 3D-mallit Scultalla (`assets/sculta/`): **ItemBox**, **Banaaninkuori**, **Aloitusase & -kengät** sekä **World 1 Lohikäärmebossi**.
+
+### Integraatiopiste 1 (Merge Gate)
+- [ ] A & B mergeävät `main`:iin (`./scripts/check.ps1` = 0 virhettä), B kytkee `MockState = false`, Argon/Rojo synkataan C:n kenttään.
+- [ ] **2 pelaajan Playtest:** Molemmat juoksevat World 1 -rataa → aseella osuminen tönäisee/hidastaa toista (Auto-Aim & PC Free Aim toimivat) → banaaninkuori liukastuttaa perässä tulevan → turbo antaa nopeusbuustin → putoaminen palauttaa checkpointille → Lobby-nappi toimii mistä tahansa.
+
+---
+
+## Sprintti 2 — Juokseva Boss Fight, Saumaton Siirtymä & 3 Kehityspilaria (3 kaistaa yhtä aikaa)
+**Tavoite:** Cuphead-henkinen pelaajakohtainen boss-instanssi World 1:n lopussa, bossin kaato pudottaa lootit ja avaa saumattoman reitin World 2:een, ja kaikki 3 kehityskohdetta (**Kengät, Aseet, Petit**) toimivat Lobbyssa.
+
+### Henkilö A — Server (`feat/a-boss-and-progression`)
+- [ ] `BossService.luau` (pelaajakohtainen boss-instanssi ilman serverinvaihtoa: HP, vaiheet, RNG-seed, ampumis-DPS:n validointi, boss-osumien käsittely, loottidropit + `UnlockedWorlds["World2"] = true` ja portin avaus).
+- [ ] `ShopService.luau` (Kenkien, Aseiden ja Petien osto, boss-droppien lisääminen inventaarioon, equip/unequip sekä `EquippedGearSync` muille pelaajille).
+- [ ] Kytke petien passiivibonukset (kolikko-/loottikerroin, lisä-DPS bossiin) `StatService`:en ja `BossService`:en.
+- [ ] Lisää loput gadgetit `CombatAndGadgetService`:en (**Shockwave**-tönäisy, **Suojakilpi**, **Kolikkomagneetti** ja **Savupommi**).
+
+### Henkilö B — Client & UI (`feat/b-boss-shop-pets`)
+- [ ] `BossClientController.luau` (renderöi pelaajan oman World 1 -lohikäärmebossin juoksuradan edessä, pyörittää ennakoitavia hyökkäyksiä — tulipallot, vaakalaserin varoitus + pyyhkäisy — tarkistaa osumat pelaajaan, näyttää Boss HP -palkin ja käsittelee boss-radan saumattoman silmukoinnin, jos bossi ei kaadu kerralla).
+- [ ] `ShopInventoryController.luau` (Lobbyn ja HUDin varustevalikko 3 välilehdellä: **Kengät**, **Aseet**, **Petit** — stat-vertailu, osto ja equip).
+- [ ] `PetVisualController.luau` (kuuntelee `EquippedGearSync`, renderöi varustetut petit kevyellä `RenderStepped` CFrame-lerpillä + visuaalinen apulaukaus bossia kohti).
+- [ ] Laajenna `MovementController.luau` kenkien erikoiskyvyillä (**Double Jump** / **Air Dash**) + toast-ilmoitukset (`ToastNotification`: loottidrop, uusi maailma avattu).
+
+### Henkilö C — World & 3D (`feat/c-boss-track-and-models`)
+- [ ] Rakenna World 1 **Boss-juoksurata** (`BossTrigger` → väisteltäviä esteitä ja hyppyjä sisältävä silmukoituva osuus `BossLoopStart`/`BossLoopEnd` → saumaton portti suoraan World 2:n alkuun).
+- [ ] Rakenna Lobbyyn **Kenkä-, Ase- ja Pet-kioskit** (`ProximityPrompt` + selkeät kyltit), **Boss Rush** -portaali ja World 2 -portaali.
+- [ ] Viimeistele Blenderissä ja validoi (`validate_glb.py`) World 1 -mallit: **World 1 Lohikäärmebossi**, **3 kenkäparia**, **3 asetta**, **3 World 1 -pettiä** ja **gadget-mallit** → tuo Studioon.
+
+### Integraatiopiste 2 (Merge Gate)
+- [ ] **2 pelaajan Playtest:** Molemmat juoksevat yhtä aikaa World 1 boss-osuuteen ja taistelevat omia instanssoituja lohikäärmeitään vastaan häiritsemättä toisiaan → bossin kaato antaa lootin ja päästää saumattomasti World 2:n alkuun → Lobbyn kengät nostavat nopeutta/hyppyä ja avaavat Double Jumpin, ase nostaa boss-DPS:ää, petti seuraa ja kasvattaa loottia → DataStore säilyttää kaiken.
+
+---
+
+## Sprintti 3 — World 2, Boss Rush Mode, Polish & MVP QA (3 kaistaa yhtä aikaa)
+**Tavoite:** World 2 kokonaisuudessaan omalla bossillaan, **Boss Rush** -pelitila boss-loottien farmaamiseen, viimeistelty ääni-/VFX-fiilis, mobiiliohjaimet ja julkaisuvalmis MVP.
+
+### Henkilö A — Server & QA (`feat/a-bossrush-world2-qa`)
+- [ ] Lisää **Boss Rush Mode** `BossService`:en (kaikki avatut bossit peräkkäin tai yksittäisen bossin valinta farmausta varten; kasvava loottikerroin ja harvinaisten boss-droppien todennäköisyys putken mukaan).
+- [ ] Lisää `MovingPlatform`-tuki `ParkourService`:en (keskitetty `BulkMoveTo`) + Speedrun PB-aikojen tallennus ja `leaderstats`.
+- [ ] Viimeistele World 2:n kenkien, aseiden, petien ja bossin tasapainotusdata.
+- [ ] Tietoturva- ja rajatarkistus (kaikki Remotet: `typeof`, `NaN/inf`, ampumis- ja gadget-cooldownit, etäisyysrajat) + 2 pelaajan multi-client-testi (`robloxstudio-pro`).
+
+### Henkilö B — Client Polish (`feat/b-bossrush-polish-mobile`)
+- [ ] `BossRushController.luau` / UI (Boss Rush -valikko Lobbyssä, aaltolaskuri, aktiivinen loottikerroin, palkintoruutu).
+- [ ] Lisää World 2 -bossin omat hyökkäyskuviot `BossClientController.luau`:hun.
+- [ ] `FeedbackController.luau` (kameran dynaaminen FOV-venytys turbossa, osuma-, tönäisy-, liukastumis-, boss-hyökkäys-, osto- ja voittoäänet sekä kevyet partikkeliefektit).
+- [ ] Mobiili- ja tabletti-UI-skaalauksen ja kosketusnappien (Hyppy, Ampuminen, Gadget, Dash) tarkistus (`robloxstudio-pro` device matrix).
+
+### Henkilö C — World 2 & Final 3D (`feat/c-world2-and-polish`)
+- [ ] Rakenna `Workspace.Worlds.World2` (vaativampi parkour-rata liikkuvilla `MovingPlatform`-alustoilla ja kenkäoikoreiteillä + World 2:n oma juokseva boss-rata).
+- [ ] Rakenna/viimeistele **Boss Rush -areenarata** (teemaa vaihtava tai modulaarinen boss-suora).
+- [ ] Tuota & validoi loput `.glb`-mallit: **World 2 Bossi**, **World 2 harvinaiset boss-dropit** (erikoiskenkä, -ase, -pet), **Lobbyn portaalikehykset ja somisteet**.
+- [ ] Valaistus, taivas (`Lighting`) ja visuaalinen yhtenäisyys Lobbyyn, World 1:een ja World 2:een.
+
+### Integraatiopiste 3 — MVP Release Candidate
+- [ ] `./scripts/check.ps1` → 0 virhettä, 0 formatointieroa.
+- [ ] Täysi läpipeluu 1 & 2 pelaajalla: Lobby → World 1 (parkour + PvP-häirintä) → World 1 Boss → saumaton siirtymä World 2:een → World 2 Boss → Kengät/Aseet/Petit → Boss Rush -farmi → uudelleenkäynnistys säilyttää kaiken.
+- [ ] Suorituskykyprofilointi (`robloxstudio-pro`): 0 konsolivirhettä, ei frame-piikkejä boss-taisteluissa PC:llä tai mobiililla.
+
+---
+
+## Sprintti 4+ — Post-MVP Laajennukset (myös 3 kaistalle)
+- **Henkilö A:** Globaalit Speedrun- ja Boss Rush -leaderboardit, Rebirth/Prestige-järjestelmä, Daily Quests, Gamepass/DevProduct-validointi, uudet PvP-gadgetit (esim. koukku / paikanvaihto).
+- **Henkilö B:** Leaderboard- ja Daily Quest -UI, PvP-häirintäilmoitukset (disruption feed), petien yhdistely-/päivitys-UI, haamuennätys (Speedrun Ghost) omaa PB-aikaa vastaan.
+- **Henkilö C:** World 3+ uudet teemamaailmat ja Cuphead-henkiset bossit uusilla hyökkäysmekaniikoilla, kengillä saavutettavat salaiset oikoreitit ja kosmeettiset trailit.
+
+---
+
+## TeamSync-tehtäväjono (`docs/tasks.json`)
+
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (7 aaltoa, 19 tehtävää):
+
+| Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
+|---|---|---|---|---|
+| **Aalto 1** | Vaihe 0 | **`S0-01`** Sopimuslukitus, auto-loaderit & perusdata *(avaa kaikki 3 kaistaa)* | *(odottaa `S0-01`)* | *(odottaa `S0-01`)* |
+| **Aalto 2** | Sprintti 1 | **`S1-01`** `PlayerDataService` + `PlayerStateManager` + `StatService` | **`S1-02`** `UIConfig` + `StateController` + `HudController` + `ToastView` | **`S1-03`** Greybox `LobbyBuilder` + `World1ParkourBuilder` |
+| **Aalto 3** | Sprintti 1 | **`S1-04`** `ParkourService` + `CombatAndGadgetService` (PvP, Turbo, Banaani) | **`S1-05`** `MovementController` + `WeaponAndAimController` (Auto/Free Aim) | **`S1-06`** Sculta 3D: ItemBox, Banaani, Aloitusase & -kengät |
+| **Aalto 4** | Sprintti 2 | **`S2-01`** `BossService` (Instanssoitu bossi, loot, World 2 -avaus) | **`S2-02`** `BossClientController` + `BossHudView` (W1 Lohikäärme) | **`S2-03`** `World1BossTrackBuilder` + Lobby-kioskit & BossRushPortal |
+| **Aalto 5** | Sprintti 2 | **`S2-04`** `ShopService` (Kengät/Aseet/Petit) + loput 4 gadgettia | **`S2-05`** `ShopInventory` UI + `PetVisuals` + Double Jump / Air Dash | **`S2-06`** Sculta 3D: `world1_dragon_boss.glb` + `world1_gear_pet.glb` |
+| **Aalto 6** | Sprintti 3 | **`S3-01`** Boss Rush Mode + `MovingPlatform` (`BulkMoveTo`) + PB/`leaderstats` | **`S3-02`** `BossRushController` UI + W2 Mecha -hyökkäykset | **`S3-03`** `World2Builder` + `BossRushArena` + `LightingPresetService` |
+| **Aalto 7** | Sprintti 3 | **`S3-04`** `RateLimitGuard`, tietoturva-auditointi & 2p multi-client QA | **`S3-05`** `FeedbackController` (FOV/SFX/VFX) & mobiili-QA | **`S3-06`** Sculta 3D: `world2_mecha_boss.glb` + `hyper_rail_weapon.glb` |
+
+**Käyttö tiimissä (`team_sync.py`):**
+```powershell
+python .agents/skills/team-sync/scripts/team_sync.py tasks
+python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
+python .agents/skills/team-sync/scripts/team_sync.py finish S0-01 --note "check.ps1 & Playtest OK"
+```

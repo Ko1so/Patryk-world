@@ -2,18 +2,18 @@
 
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
-- `docs/GDD.md` — Game concept, core loop, Patrick-pupu mission progression, worlds, and MVP scope.
-- `docs/ARCHITECTURE.md` — Server Services, Client Controllers, Shared Types/Data, Remotes, and `CollectionService` workspace contracts.
-- `docs/ROADMAP.md` — Small, independently testable implementation phases starting from the playable Vertical Slice.
+- `docs/GDD.md` — Game concept, core loop (Parkour + PvP Disruption + Instanced Running Boss Fights + Shoes/Weapons/Pets + Boss Rush), worlds, and MVP scope.
+- `docs/ARCHITECTURE.md` — Server Services, Client Controllers, Shared Types/Data, Remotes, `UseJumpPower = false` (`JumpHeight`) physics standard, and `CollectionService` workspace contracts.
+- `docs/ROADMAP.md` & `docs/tasks.json` — 3-lane parallel implementation plan (Vaihe 0 + Sprintit 1–3) and machine-readable TeamSync task queue.
 Keep these docs updated if architecture or MVP scope changes.
 
 ## Architecture & Rojo Map
-- **Server-authoritative design**: All gameplay state, economy, combat validation, cooldowns, and permissions live on the server. Clients send intent and render predictions/UI only.
-- **Strict typed Luau**: All `.luau` files use `--!strict` (`.luaurc` enforces `strict` + `lintErrors: true`). Shared contracts live in `src/shared/Types.luau`.
+- **Server-authoritative design**: All gameplay state, economy, combat validation, boss HP/loot, cooldowns, and permissions live on the server. Clients send intent and render local boss visuals/predictions/UI only.
+- **Strict typed Luau**: All `.luau` files use `--!strict` (`.luaurc` enforces `strict` + `lintErrors: true`). Shared contracts live in `src/shared/Types.luau`, `src/shared/Remotes/Registry.luau`, and `src/shared/Data/`.
 - **Rojo project map** (`default.project.json`):
-  - `src/server/` (`Services/`, `init.server.luau`) → `ServerScriptService.Server`
-  - `src/client/` (`Controllers/`, `init.client.luau`) → `StarterPlayer.StarterPlayerScripts.Client`
-  - `src/shared/` (`Types.luau`, `Config.luau`, `Remotes.luau`) → `ReplicatedStorage.Shared`
+  - `src/server/` (`Services/`, `Worlds/`, `init.server.luau`) → `ServerScriptService.Server`
+  - `src/client/` (`Controllers/`, `UI/`, `init.client.luau`) → `StarterPlayer.StarterPlayerScripts.Client`
+  - `src/shared/` (`Types.luau`, `Config.luau`, `Remotes/`, `Data/`, `Config/`) → `ReplicatedStorage.Shared`
   - `assets/sculta/` → Sculta `.sculta` source scripts
   - `assets/models/` → Validated `.glb` meshes ready for Roblox 3D Importer
   - `assets/raw/` → Textures, audio, and SVGs managed by Asphalt (`asphalt.toml`)
@@ -29,7 +29,7 @@ Keep these docs updated if architecture or MVP scope changes.
 ## Dual Roblox MCP Workflow
 - **`Roblox_Studio` (official Quick Connect MCP)**: Use for everyday Studio inspection, instance editing, Luau execution (`execute_luau`), Play/Stop (`start_stop_play`), console log checks (`get_console_output`), and place saves.
 - **`robloxstudio-pro` (`@chrrxs/robloxstudio-mcp`)**: Use for visual viewport screenshots, performance profiling, and multi-client / server-client integration testing.
-- **`sculta` MCP**: Use for watertight hard-surface 3D props, weapons, and architecture with 4-view studio PNG previews.
+- **`sculta` MCP**: Use for watertight hard-surface 3D props, weapons, shoes, pets, gadgets, and stylized bosses with 4-view studio PNG previews.
 - **`blender` MCP / headless Blender**: Use for UV unwrapping, smoothing/bevels, PBR material setup, and final `.glb` polish.
 
 ## Mandatory Quality Gate
