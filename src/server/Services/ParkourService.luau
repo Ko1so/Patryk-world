@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
@@ -19,6 +20,15 @@ type CheckpointEntry = {
 	CFrame: CFrame,
 }
 
+type TrackedPlatform = {
+	Part: BasePart,
+	OriginCFrame: CFrame,
+	MoveOffset: Vector3,
+	Speed: number,
+	PhaseOffset: number,
+	PrevPos: Vector3,
+}
+
 local CHECKPOINT_SPAWN_OFFSET = Vector3.new(0, 4, 0)
 local KILLBRICK_DEBOUNCE_SECONDS = 0.5
 local SPEEDPAD_DEBOUNCE_SECONDS = 0.4
@@ -28,6 +38,8 @@ local DEFAULT_SPEEDPAD_MULTIPLIER = 1.5
 local DEFAULT_SPEEDPAD_DURATION = 2.0
 local DEFAULT_BOUNCE_VELOCITY = 85
 local DEFAULT_COIN_VALUE = 10
+local DEFAULT_PLATFORM_OFFSET = Vector3.new(12, 0, 0)
+local DEFAULT_PLATFORM_SPEED = 1.5
 
 local checkpoints: { [Player]: CheckpointEntry } = {}
 local coinCooldowns: { [Player]: { [string]: number } } = {}
@@ -35,6 +47,11 @@ local touchDebounces: { [Player]: { [string]: number } } = {}
 
 local coinByNodeId: { [string]: BasePart } = {}
 local nodeIdByPart: { [Instance]: string } = {}
+local trackedPlatforms: { TrackedPlatform } = {}
+local platformIndexByPart: { [BasePart]: number } = {}
+local bulkParts: { BasePart } = {}
+local bulkCFrames: { CFrame } = {}
+local platformClock = 0
 local instanceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
 
@@ -130,6 +147,31 @@ local ParkourService = {
 function ParkourService.GetCheckpointCFrame(player: Player): CFrame?
 	local entry = checkpoints[player]
 	return if entry then entry.CFrame else nil
+end
+
+function ParkourService.GetMovingPlatformCount(): number
+	return #trackedPlatforms
+end
+
+function ParkourService.RecordWorldRunFinish(player: Player, worldId: string): number?
+	local startTime = PlayerStateManager.GetRunStartTime(player)
+	if not startTime then
+		return nil
+	end
+
+	local elapsed = os.clock() - startTime
+	if elapsed <= 0 then
+		return nil
+	end
+
+	if PlayerDataService.UpdateBestTime(player, worldId, elapsed) then
+		PlayerDataService.SendToast(
+			player,
+			"Unlock",
+			string.format("UUSI SPEEDRUN-ENNÄTYS (%s): %.2fs!", worldId, elapsed)
+		)
+	end
+	return elapsed
 end
 
 function ParkourService.ResetCheckpoints(player: Player)
@@ -418,6 +460,93 @@ function ParkourService.Init()
 	table.insert(globalConnections, collectCoinRemote.OnServerEvent:Connect(onRequestCollectCoin))
 end
 
+local function bindMovingPlatform(inst: Instance)
+	local part = resolveTouchPart(inst)
+	if not part or platformIndexByPart[part] then
+		return
+	end
+
+	local rawOffset = inst:GetAttribute("MoveOffset")
+	local moveOffset = if typeof(rawOffset) == "Vector3" then rawOffset else DEFAULT_PLATFORM_OFFSET
+	local rawSpeed = inst:GetAttribute("Speed")
+	local speed = if isFinitePositive(rawSpeed)
+		then math.clamp(rawSpeed :: number, 0.1, 12.0)
+		else DEFAULT_PLATFORM_SPEED
+	local rawPhase = inst:GetAttribute("PhaseOffset")
+	local phase = if typeof(rawPhase) == "number"
+			and rawPhase == rawPhase
+			and math.abs(rawPhase) < math.huge
+		then rawPhase
+		else 0
+
+	local origin = part.CFrame
+	local entry: TrackedPlatform = {
+		Part = part,
+		OriginCFrame = origin,
+		MoveOffset = moveOffset,
+		Speed = speed,
+		PhaseOffset = phase,
+		PrevPos = origin.Position,
+	}
+
+	local idx = #trackedPlatforms + 1
+	trackedPlatforms[idx] = entry
+	platformIndexByPart[part] = idx
+end
+
+local function unbindMovingPlatform(inst: Instance)
+	local part = resolveTouchPart(inst)
+	if not part then
+		return
+	end
+
+	local idx = platformIndexByPart[part]
+	if not idx then
+		return
+	end
+
+	local lastIdx = #trackedPlatforms
+	if idx ~= lastIdx then
+		local moved = trackedPlatforms[lastIdx]
+		trackedPlatforms[idx] = moved
+		platformIndexByPart[moved.Part] = idx
+	end
+	trackedPlatforms[lastIdx] = nil
+	platformIndexByPart[part] = nil
+end
+
+local function stepMovingPlatforms(dt: number)
+	local count = #trackedPlatforms
+	if count == 0 or dt <= 0 then
+		return
+	end
+
+	platformClock += dt
+	table.clear(bulkParts)
+	table.clear(bulkCFrames)
+
+	local writeIdx = 0
+	for i = 1, count do
+		local entry = trackedPlatforms[i]
+		local part = entry.Part
+		if part.Parent then
+			local alpha = math.sin(platformClock * entry.Speed + entry.PhaseOffset)
+			local targetCF = entry.OriginCFrame + entry.MoveOffset * alpha
+			local newPos = targetCF.Position
+			part.AssemblyLinearVelocity = (newPos - entry.PrevPos) / dt
+			entry.PrevPos = newPos
+
+			writeIdx += 1
+			bulkParts[writeIdx] = part
+			bulkCFrames[writeIdx] = targetCF
+		end
+	end
+
+	if writeIdx > 0 then
+		workspace:BulkMoveTo(bulkParts, bulkCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 function ParkourService.Start()
 	local tags = Registry.CollectionTags
 	watchTag(tags.Checkpoint, bindCheckpoint)
@@ -426,6 +555,20 @@ function ParkourService.Start()
 	watchTag(tags.BouncePad, bindBouncePad)
 	watchTag(tags.Coin, bindCoin)
 	watchTag(tags.WorldPortal, bindWorldPortal)
+
+	for _, inst in CollectionService:GetTagged(tags.MovingPlatform) do
+		bindMovingPlatform(inst)
+	end
+	table.insert(
+		globalConnections,
+		CollectionService:GetInstanceAddedSignal(tags.MovingPlatform):Connect(bindMovingPlatform)
+	)
+	table.insert(
+		globalConnections,
+		CollectionService:GetInstanceRemovedSignal(tags.MovingPlatform)
+			:Connect(unbindMovingPlatform)
+	)
+	table.insert(globalConnections, RunService.Heartbeat:Connect(stepMovingPlatforms))
 end
 
 function ParkourService.OnPlayerAdded(player: Player)

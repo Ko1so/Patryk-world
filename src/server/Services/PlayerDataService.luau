@@ -242,6 +242,40 @@ local function saveRawProfile(userId: number, profile: Types.PlayerProfile): boo
 	return false
 end
 
+local function updateLeaderstats(player: Player, profile: Types.PlayerProfile)
+	local folder = player:FindFirstChild("leaderstats")
+	if not folder or not folder:IsA("Folder") then
+		folder = Instance.new("Folder")
+		folder.Name = "leaderstats"
+		folder.Parent = player
+	end
+
+	local coinsVal = folder:FindFirstChild("Coins")
+	if not coinsVal or not coinsVal:IsA("IntValue") then
+		coinsVal = Instance.new("IntValue")
+		coinsVal.Name = "Coins"
+		coinsVal.Parent = folder
+	end
+	(coinsVal :: IntValue).Value = profile.Coins
+
+	local bestWaveVal = folder:FindFirstChild("BestWave")
+	if not bestWaveVal or not bestWaveVal:IsA("IntValue") then
+		bestWaveVal = Instance.new("IntValue")
+		bestWaveVal.Name = "BestWave"
+		bestWaveVal.Parent = folder
+	end
+	(bestWaveVal :: IntValue).Value = profile.BestBossRushWave
+
+	local w1BestVal = folder:FindFirstChild("W1Best")
+	if not w1BestVal or not w1BestVal:IsA("StringValue") then
+		w1BestVal = Instance.new("StringValue")
+		w1BestVal.Name = "W1Best"
+		w1BestVal.Parent = folder
+	end
+	local bestW1 = profile.BestTimes.World1;
+	(w1BestVal :: StringValue).Value = if bestW1 then string.format("%.2fs", bestW1) else "--"
+end
+
 local function syncPlayerAttributes(player: Player, profile: Types.PlayerProfile)
 	player:SetAttribute("Coins", profile.Coins)
 	player:SetAttribute("Unlocked_World1", profile.UnlockedWorlds.World1 == true)
@@ -266,6 +300,7 @@ local function syncPlayerAttributes(player: Player, profile: Types.PlayerProfile
 	player:SetAttribute("CoinMultiplier", 1 + coinMultBonus)
 	player:SetAttribute("PetBossDps", bossDpsBonus)
 	player:SetAttribute("PetSpeedBonus", speedBonus)
+	updateLeaderstats(player, profile)
 end
 
 local PlayerDataService = {

@@ -32,6 +32,7 @@ export type BossSession = {
 	LastPlayerHitAt: number,
 	StartCFrame: CFrame?,
 	IsRush: boolean,
+	RushMode: ("Gauntlet" | "Single")?,
 	Wave: number?,
 	LootMultiplier: number,
 }
@@ -43,12 +44,15 @@ export type LootDropHandler = (
 ) -> boolean
 
 local TRIGGER_DEBOUNCE_SECONDS = 1.0
+local RUSH_COOLDOWN_SECONDS = 1.0
+local RUSH_NEXT_WAVE_DELAY = 1.5
 local PET_DPS_TICK_SECONDS = 1.0
 local START_SPAWN_OFFSET = Vector3.new(0, 4, 0)
 
 local rng = Random.new()
 local activeSessions: { [Player]: BossSession } = {}
 local triggerDebounces: { [Player]: number } = {}
+local rushDebounces: { [Player]: number } = {}
 local triggerConnections: { [Instance]: RBXScriptConnection } = {}
 local playerStateConnections: { [Player]: RBXScriptConnection } = {}
 local globalConnections: { RBXScriptConnection } = {}
@@ -223,31 +227,59 @@ function BossService.CancelBossFight(player: Player)
 	syncBossState(player, nil)
 end
 
+local function getUnlockedBossIds(profile: Types.PlayerProfile): { string }
+	local unlocked: { string } = {}
+	for _, def in BossesData.List do
+		if (profile.DefeatedBosses[def.Id] or 0) > 0 then
+			table.insert(unlocked, def.Id)
+		end
+	end
+	return unlocked
+end
+
+local function findBossRushSpawnCFrame(): CFrame?
+	local arena = workspace:FindFirstChild("BossRushArena")
+	if not arena then
+		return nil
+	end
+	local spawnObj = arena:FindFirstChild("Spawn") or arena:FindFirstChild("SpawnLocation")
+	if spawnObj and spawnObj:IsA("BasePart") then
+		return spawnObj.CFrame + START_SPAWN_OFFSET
+	end
+	return nil
+end
+
 function BossService.StartBossFight(
 	player: Player,
 	bossId: string,
 	startCFrame: CFrame?,
 	isRush: boolean?,
 	wave: number?,
-	lootMultiplier: number?
+	lootMultiplier: number?,
+	rushMode: ("Gauntlet" | "Single")?
 ): boolean
 	local bossDef = BossesData.GetById(bossId)
 	if not bossDef then
 		return false
 	end
 
+	local waveNum = if wave and wave >= 1 then math.floor(wave) else 1
+	local hpScale = if isRush and rushMode == "Gauntlet" then 1 + (waveNum - 1) * 0.15 else 1.0
+	local scaledMaxHp = math.round(bossDef.MaxHp * hpScale)
+
 	local session: BossSession = {
 		BossId = bossDef.Id,
 		WorldId = bossDef.WorldId,
-		Hp = bossDef.MaxHp,
-		MaxHp = bossDef.MaxHp,
+		Hp = scaledMaxHp,
+		MaxHp = scaledMaxHp,
 		Phase = 1,
 		Seed = rng:NextInteger(1, 2_000_000_000),
 		PlayerHearts = Config.DefaultBossHearts,
 		LastPlayerHitAt = 0,
 		StartCFrame = startCFrame,
 		IsRush = isRush == true,
-		Wave = wave,
+		RushMode = rushMode,
+		Wave = if isRush then waveNum else nil,
 		LootMultiplier = if lootMultiplier and lootMultiplier > 0 then lootMultiplier else 1.0,
 	}
 
@@ -256,11 +288,25 @@ function BossService.StartBossFight(
 	local nextState: Types.PlayerGameState = if session.IsRush then "BossRush" else "BossFight"
 	PlayerStateManager.SetState(player, nextState, bossDef.WorldId, nil)
 	syncBossState(player, session)
-	PlayerDataService.SendToast(
-		player,
-		"Info",
-		string.format("Boss-taistelu alkoi: %s!", bossDef.DisplayName)
-	)
+
+	if session.IsRush then
+		PlayerDataService.SendToast(
+			player,
+			"Info",
+			string.format(
+				"Boss Rush Aalto %d: %s (Lootti %.2fx)!",
+				waveNum,
+				bossDef.DisplayName,
+				session.LootMultiplier
+			)
+		)
+	else
+		PlayerDataService.SendToast(
+			player,
+			"Info",
+			string.format("Boss-taistelu alkoi: %s!", bossDef.DisplayName)
+		)
+	end
 	return true
 end
 
@@ -327,7 +373,52 @@ local function handleBossDefeated(player: Player, session: BossSession)
 	end
 
 	if not session.IsRush then
+		local runStart = PlayerStateManager.GetRunStartTime(player)
+		if runStart then
+			local elapsed = os.clock() - runStart
+			if
+				elapsed > 0 and PlayerDataService.UpdateBestTime(player, session.WorldId, elapsed)
+			then
+				PlayerDataService.SendToast(
+					player,
+					"Unlock",
+					string.format("UUSI SPEEDRUN-ENNÄTYS (%s): %.2fs!", session.WorldId, elapsed)
+				)
+			end
+		end
 		PlayerStateManager.SetState(player, "Parkour", session.WorldId, nil)
+	else
+		local completedWave = session.Wave or 1
+		PlayerDataService.UpdateBestBossRushWave(player, completedWave)
+
+		if session.RushMode == "Gauntlet" then
+			local profile = PlayerDataService.GetProfile(player)
+			local unlocked = if profile then getUnlockedBossIds(profile) else {}
+			if #unlocked > 0 then
+				local nextWave = completedWave + 1
+				local nextBossId = unlocked[((nextWave - 1) % #unlocked) + 1]
+				local nextMult = BossesData.GetRushLootMultiplier(nextWave)
+				task.delay(RUSH_NEXT_WAVE_DELAY, function()
+					if
+						player.Parent == Players
+						and PlayerStateManager.GetState(player) == "BossRush"
+					then
+						BossService.StartBossFight(
+							player,
+							nextBossId,
+							session.StartCFrame,
+							true,
+							nextWave,
+							nextMult,
+							"Gauntlet"
+						)
+					end
+				end)
+				return
+			end
+		end
+
+		PlayerStateManager.TeleportPlayerTo(player, "Lobby")
 	end
 end
 
@@ -463,11 +554,86 @@ local function bindBossTrigger(inst: Instance)
 	triggerConnections[inst] = conn
 end
 
+local function onRequestStartBossRush(player: Player, payload: unknown)
+	if typeof(payload) ~= "table" then
+		return
+	end
+
+	local now = os.clock()
+	if now - (rushDebounces[player] or 0) < RUSH_COOLDOWN_SECONDS then
+		return
+	end
+	rushDebounces[player] = now
+
+	if activeSessions[player] then
+		return
+	end
+
+	local profile = PlayerDataService.GetProfile(player)
+	if not profile then
+		return
+	end
+
+	local unlocked = getUnlockedBossIds(profile)
+	if #unlocked == 0 then
+		PlayerDataService.SendToast(
+			player,
+			"Error",
+			"Kaada ensin vähintään yksi bossi avataksesi Boss Rushin!"
+		)
+		return
+	end
+
+	local data = payload :: { [string]: unknown }
+	local mode = data.Mode
+	if mode ~= "Gauntlet" and mode ~= "Single" then
+		return
+	end
+
+	local chosenBossId: string? = nil
+	if mode == "Single" then
+		local reqBoss = data.BossId
+		if typeof(reqBoss) ~= "string" or (profile.DefeatedBosses[reqBoss] or 0) <= 0 then
+			PlayerDataService.SendToast(
+				player,
+				"Error",
+				"Valittu bossi ei ole vielä avattu Boss Rushiin!"
+			)
+			return
+		end
+		chosenBossId = reqBoss
+	else
+		chosenBossId = unlocked[1]
+	end
+
+	if not chosenBossId then
+		return
+	end
+
+	local arenaSpawn = findBossRushSpawnCFrame()
+	if arenaSpawn then
+		PlayerStateManager.TeleportToCFrame(player, arenaSpawn)
+	end
+
+	local mult = if mode == "Single" then 1.15 else BossesData.GetRushLootMultiplier(1)
+	BossService.StartBossFight(
+		player,
+		chosenBossId,
+		arenaSpawn,
+		true,
+		1,
+		mult,
+		mode :: "Gauntlet" | "Single"
+	)
+end
+
 function BossService.Init()
 	bossStateSyncRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.BossStateSync)
 	local hitRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestBossHitPlayer)
+	local rushRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestStartBossRush)
 
 	table.insert(globalConnections, hitRemote.OnServerEvent:Connect(onRequestBossHitPlayer))
+	table.insert(globalConnections, rushRemote.OnServerEvent:Connect(onRequestStartBossRush))
 	CombatAndGadgetService.RegisterBossDamageHandler(onWeaponFireBoss)
 end
 
@@ -535,6 +701,7 @@ function BossService.OnPlayerRemoving(player: Player)
 	end
 	activeSessions[player] = nil
 	triggerDebounces[player] = nil
+	rushDebounces[player] = nil
 end
 
 function BossService.OnShutdown()

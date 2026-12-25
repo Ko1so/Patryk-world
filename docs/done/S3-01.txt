@@ -1,0 +1,12 @@
+task_id: S3-01
+title: Boss Rush Mode, MovingPlatforms (BulkMoveTo) & Speedrun PB
+milestone: M3
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:52:05Z
+git: haara=feat/S3-01-bossrush-movingplatforms-pb, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: leaderstats, MovingPlatform BulkMoveTo (8.66 stud, vel=15.64) & BossRush lock OK
+files:
+  - src/server/Services/BossService.luau
+  - src/server/Services/ParkourService.luau
+  - src/server/Services/PlayerDataService.luau
