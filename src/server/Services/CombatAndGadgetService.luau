@@ -13,6 +13,7 @@ local DataFolder = Shared:WaitForChild("Data")
 local GadgetsData = require(DataFolder:WaitForChild("Gadgets") :: ModuleScript)
 local WeaponsData = require(DataFolder:WaitForChild("Weapons") :: ModuleScript)
 
+local ParkourService = require(script.Parent:WaitForChild("ParkourService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
 local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
@@ -23,13 +24,17 @@ local PVP_SLOW_MULTIPLIER = 0.72
 local BANANA_SLOW_MULTIPLIER = 0.55
 local BANANA_LIFETIME_SECONDS = 15.0
 local BANANA_OWNER_GRACE_SECONDS = 1.0
+local SHOCKWAVE_RADIUS_STUDS = 24.0
+local COIN_MAGNET_TICK_SECONDS = 0.25
 local FIRE_RATE_TOLERANCE = 0.9
 
 local rng = Random.new()
-local enabledGadgetPool: { Types.GadgetId } = GadgetsData.Sprint1Pool
+local enabledGadgetPool: { Types.GadgetId } = GadgetsData.AllPool
 
 local lastFiredAt: { [Player]: number } = {}
 local lastDisruptedAt: { [Player]: number } = {}
+local shieldGenerations: { [Player]: number } = {}
+local magnetGenerations: { [Player]: number } = {}
 local itemBoxCooldowns: { [Player]: { [string]: number } } = {}
 local itemBoxConnections: { [Instance]: RBXScriptConnection } = {}
 local globalConnections: { RBXScriptConnection } = {}
@@ -292,6 +297,127 @@ local function spawnBananaTrap(owner: Player, gadgetDef: Types.GadgetDef)
 	end)
 end
 
+local function activateShockwave(owner: Player, gadgetDef: Types.GadgetDef)
+	local ownerRoot = getCharacterRoot(owner)
+	if not ownerRoot then
+		return
+	end
+
+	local ownerWorld = PlayerStateManager.GetWorldId(owner)
+	for _, other in Players:GetPlayers() do
+		if other == owner or PlayerStateManager.GetState(other) ~= "Parkour" then
+			continue
+		end
+		if PlayerStateManager.GetWorldId(other) ~= ownerWorld then
+			continue
+		end
+
+		local otherRoot = getCharacterRoot(other)
+		if not otherRoot then
+			continue
+		end
+
+		local delta = otherRoot.Position - ownerRoot.Position
+		if delta.Magnitude <= SHOCKWAVE_RADIUS_STUDS then
+			local flat = Vector3.new(delta.X, 0, delta.Z)
+			local pushDir = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(1, 0, 0)
+			local impulse = pushDir * gadgetDef.Power + Vector3.new(0, 18, 0)
+			CombatAndGadgetService.ApplyDisruptionToPlayer(
+				other,
+				"Shockwave",
+				impulse,
+				gadgetDef.Duration
+			)
+		end
+	end
+end
+
+local function activateShield(player: Player, gadgetDef: Types.GadgetDef)
+	local nextGen = (shieldGenerations[player] or 0) + 1
+	shieldGenerations[player] = nextGen
+	player:SetAttribute("ShieldActive", true)
+
+	task.delay(gadgetDef.Duration, function()
+		if shieldGenerations[player] == nextGen and player.Parent == Players then
+			player:SetAttribute("ShieldActive", false)
+		end
+	end)
+end
+
+local function activateCoinMagnet(player: Player, gadgetDef: Types.GadgetDef)
+	local nextGen = (magnetGenerations[player] or 0) + 1
+	magnetGenerations[player] = nextGen
+	local radius = gadgetDef.Power
+	player:SetAttribute("CoinMagnetRadius", radius)
+
+	task.spawn(function()
+		local expiresAt = os.clock() + gadgetDef.Duration
+		while
+			os.clock() < expiresAt
+			and magnetGenerations[player] == nextGen
+			and player.Parent == Players
+		do
+			local root = getCharacterRoot(player)
+			if root then
+				for _, inst in CollectionService:GetTagged(Registry.CollectionTags.Coin) do
+					local part = resolveTouchPart(inst)
+					if part and (part.Position - root.Position).Magnitude <= radius then
+						local rawNode = inst:GetAttribute("NodeId")
+						local nodeId = if typeof(rawNode) == "string" and rawNode ~= ""
+							then rawNode
+							else inst:GetFullName()
+						ParkourService.CollectCoinForPlayer(player, nodeId, radius)
+					end
+				end
+			end
+			task.wait(COIN_MAGNET_TICK_SECONDS)
+		end
+
+		if magnetGenerations[player] == nextGen and player.Parent == Players then
+			player:SetAttribute("CoinMagnetRadius", 0)
+		end
+	end)
+end
+
+local function spawnSmokeBomb(owner: Player, gadgetDef: Types.GadgetDef)
+	local root = getCharacterRoot(owner)
+	if not root then
+		return
+	end
+
+	local cloudPos = root.Position - root.CFrame.LookVector * 6 + Vector3.new(0, 2, 0)
+	local cloud = Instance.new("Part")
+	cloud.Name = "SmokeBombCloud"
+	cloud.Shape = Enum.PartType.Ball
+	cloud.Size = Vector3.new(gadgetDef.Power, gadgetDef.Power, gadgetDef.Power)
+	cloud.CFrame = CFrame.new(cloudPos)
+	cloud.Color = Color3.fromRGB(45, 48, 56)
+	cloud.Material = Enum.Material.SmoothPlastic
+	cloud.Transparency = 0.25
+	cloud.Anchored = true
+	cloud.CanCollide = false
+	cloud.CanQuery = false
+	cloud.Parent = workspace
+
+	local touchConn = cloud.Touched:Connect(function(hit: BasePart)
+		local victim = getPlayerFromHit(hit)
+		if not victim or victim == owner then
+			return
+		end
+		if PlayerStateManager.GetState(victim) ~= "Parkour" then
+			return
+		end
+		CombatAndGadgetService.ApplyDisruptionToPlayer(victim, "SmokeBlind", Vector3.zero, 2.0)
+	end)
+
+	task.delay(gadgetDef.Duration, function()
+		touchConn:Disconnect()
+		if cloud.Parent then
+			cloud:Destroy()
+		end
+	end)
+end
+
 local function onRequestUseGadget(player: Player, _payload: unknown)
 	local activeGadget = PlayerStateManager.GetActiveGadget(player)
 	if not activeGadget then
@@ -324,6 +450,18 @@ local function onRequestUseGadget(player: Player, _payload: unknown)
 	elseif activeGadget == "BananaPeel" then
 		spawnBananaTrap(player, gadgetDef)
 		PlayerDataService.SendToast(player, "Info", "Banaaninkuori pudotettu!")
+	elseif activeGadget == "Shockwave" then
+		activateShockwave(player, gadgetDef)
+		PlayerDataService.SendToast(player, "Info", "Shockwave laukaistu!")
+	elseif activeGadget == "Shield" then
+		activateShield(player, gadgetDef)
+		PlayerDataService.SendToast(player, "Info", "Suojakilpi aktivoitu!")
+	elseif activeGadget == "CoinMagnet" then
+		activateCoinMagnet(player, gadgetDef)
+		PlayerDataService.SendToast(player, "Info", "Kolikkomagneetti aktivoitu!")
+	elseif activeGadget == "SmokeBomb" then
+		spawnSmokeBomb(player, gadgetDef)
+		PlayerDataService.SendToast(player, "Info", "Savupommi pudotettu!")
 	end
 end
 
@@ -412,11 +550,14 @@ end
 function CombatAndGadgetService.OnPlayerAdded(player: Player)
 	player:SetAttribute("TurboActive", false)
 	player:SetAttribute("ShieldActive", false)
+	player:SetAttribute("CoinMagnetRadius", 0)
 end
 
 function CombatAndGadgetService.OnPlayerRemoving(player: Player)
 	lastFiredAt[player] = nil
 	lastDisruptedAt[player] = nil
+	shieldGenerations[player] = nil
+	magnetGenerations[player] = nil
 	itemBoxCooldowns[player] = nil
 end
 
