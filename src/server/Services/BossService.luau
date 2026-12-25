@@ -20,6 +20,7 @@ local CombatAndGadgetService =
 	require(script.Parent:WaitForChild("CombatAndGadgetService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
+local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
 
 export type BossSession = {
 	BossId: string,
@@ -52,7 +53,6 @@ local START_SPAWN_OFFSET = Vector3.new(0, 4, 0)
 local rng = Random.new()
 local activeSessions: { [Player]: BossSession } = {}
 local triggerDebounces: { [Player]: number } = {}
-local rushDebounces: { [Player]: number } = {}
 local triggerConnections: { [Instance]: RBXScriptConnection } = {}
 local playerStateConnections: { [Player]: RBXScriptConnection } = {}
 local globalConnections: { RBXScriptConnection } = {}
@@ -462,12 +462,15 @@ local function onWeaponFireBoss(player: Player, weaponDef: Types.WeaponDef)
 end
 
 local function onRequestBossHitPlayer(player: Player, payload: unknown)
+	if not RateLimitGuard.Allow(player, "BossHitPlayer", 0.1) then
+		return
+	end
 	if typeof(payload) ~= "table" then
 		return
 	end
 
 	local attackKind = (payload :: { [string]: unknown }).AttackKind
-	if typeof(attackKind) ~= "string" or #attackKind == 0 or #attackKind > 48 then
+	if not RateLimitGuard.IsValidString(attackKind, 48) then
 		return
 	end
 
@@ -555,15 +558,12 @@ local function bindBossTrigger(inst: Instance)
 end
 
 local function onRequestStartBossRush(player: Player, payload: unknown)
+	if not RateLimitGuard.Allow(player, "StartBossRush", RUSH_COOLDOWN_SECONDS) then
+		return
+	end
 	if typeof(payload) ~= "table" then
 		return
 	end
-
-	local now = os.clock()
-	if now - (rushDebounces[player] or 0) < RUSH_COOLDOWN_SECONDS then
-		return
-	end
-	rushDebounces[player] = now
 
 	if activeSessions[player] then
 		return
@@ -593,7 +593,10 @@ local function onRequestStartBossRush(player: Player, payload: unknown)
 	local chosenBossId: string? = nil
 	if mode == "Single" then
 		local reqBoss = data.BossId
-		if typeof(reqBoss) ~= "string" or (profile.DefeatedBosses[reqBoss] or 0) <= 0 then
+		if
+			not RateLimitGuard.IsValidString(reqBoss, 48)
+			or (profile.DefeatedBosses[reqBoss :: string] or 0) <= 0
+		then
 			PlayerDataService.SendToast(
 				player,
 				"Error",
@@ -601,7 +604,7 @@ local function onRequestStartBossRush(player: Player, payload: unknown)
 			)
 			return
 		end
-		chosenBossId = reqBoss
+		chosenBossId = reqBoss :: string
 	else
 		chosenBossId = unlocked[1]
 	end
@@ -701,7 +704,6 @@ function BossService.OnPlayerRemoving(player: Player)
 	end
 	activeSessions[player] = nil
 	triggerDebounces[player] = nil
-	rushDebounces[player] = nil
 end
 
 function BossService.OnShutdown()
