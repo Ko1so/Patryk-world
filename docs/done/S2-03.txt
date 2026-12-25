@@ -1,0 +1,11 @@
+task_id: S2-03
+title: World 1 Boss-rata, saumaton World 2 -portti & Lobby-kioskit
+milestone: M2
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-25T23:55:41Z
+git: haara=feat/S2-03-world1-bosstrack-lobby-kiosks, muutoksia=2
+note: check.ps1 = 0 virhetta, Studio Playtest OK: World1 BossTrack (BossLoopStart/End, World2Gate) + Lobby ShoeShop/WeaponShop/PetShop/World2Portal/BossRushPortal
+files:
+  - src/server/Worlds/World1BossTrackBuilder.luau
+  - src/server/Worlds/LobbyBuilder.luau

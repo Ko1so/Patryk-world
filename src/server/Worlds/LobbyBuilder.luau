@@ -134,37 +134,83 @@ local function buildPortalArch(
 	})
 end
 
-local function buildReservationZone(
-	parent: Instance,
+local function buildShopKiosk(
+	lobbyFolder: Instance,
+	decorFolder: Instance,
 	name: string,
+	tagName: string,
 	position: Vector3,
-	size: Vector3,
-	color: Color3,
+	facingAngleY: number,
+	accentColor: Color3,
 	title: string,
-	subtitle: string
-)
-	local pad = createPart({
-		Name = name,
-		Size = size,
-		CFrame = CFrame.new(position + Vector3.new(0, size.Y * 0.5, 0)),
-		Color = color,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = parent,
+	subtitle: string,
+	promptAction: string,
+	promptObject: string
+): Part
+	local baseCf = CFrame.new(position) * CFrame.Angles(0, math.rad(facingAngleY), 0)
+
+	-- Raised stone plinth
+	createPart({
+		Name = name .. "_Base",
+		Size = Vector3.new(12, 1, 10),
+		CFrame = baseCf * CFrame.new(0, 0.5, 0),
+		Color = Color3.fromRGB(54, 60, 74),
+		Parent = decorFolder,
 	})
 
-	local outline = createPart({
-		Name = name .. "_Accent",
-		Size = Vector3.new(size.X + 0.6, 0.25, size.Z + 0.6),
-		CFrame = CFrame.new(position + Vector3.new(0, 0.125, 0)),
-		Color = Color3.fromRGB(255, 255, 255),
+	-- Canopy pillars & roof awning
+	createPart({
+		Name = name .. "_PillarL",
+		Size = Vector3.new(1.2, 8, 1.2),
+		CFrame = baseCf * CFrame.new(-4.8, 5, -3.5),
+		Color = Color3.fromRGB(46, 52, 66),
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_PillarR",
+		Size = Vector3.new(1.2, 8, 1.2),
+		CFrame = baseCf * CFrame.new(4.8, 5, -3.5),
+		Color = Color3.fromRGB(46, 52, 66),
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_Roof",
+		Size = Vector3.new(12.5, 1.4, 9.5),
+		CFrame = baseCf * CFrame.new(0, 9.5, -0.5),
+		Color = accentColor,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_RoofTrim",
+		Size = Vector3.new(12.8, 0.5, 9.8),
+		CFrame = baseCf * CFrame.new(0, 8.8, -0.5),
+		Color = Color3.fromRGB(245, 248, 255),
 		Material = Enum.Material.Neon,
-		Transparency = 0.35,
-		CanCollide = false,
-		Parent = parent,
+		Parent = decorFolder,
 	})
-	outline.CastShadow = false
 
-	addBillboardSign(pad, title, subtitle, color, Vector3.new(0, 6.5, 0))
+	-- Interactive counter part (tagged with ShoeShop / WeaponShop / PetShop)
+	local counter = createPart({
+		Name = name,
+		Size = Vector3.new(9.5, 3.6, 3.2),
+		CFrame = baseCf * CFrame.new(0, 2.8, -1.2),
+		Color = accentColor,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = lobbyFolder,
+	})
+	CollectionService:AddTag(counter, tagName)
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = name .. "Prompt"
+	prompt.ActionText = promptAction
+	prompt.ObjectText = promptObject
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = counter
+
+	addBillboardSign(counter, title, subtitle, accentColor, Vector3.new(0, 9.4, 0))
+	return counter
 end
 
 local function hideDefaultTemplateParts()
@@ -212,10 +258,6 @@ local function buildLobby()
 	local decorFolder = Instance.new("Folder")
 	decorFolder.Name = "Decor"
 	decorFolder.Parent = lobbyFolder
-
-	local reservedFolder = Instance.new("Folder")
-	reservedFolder.Name = "ReservedSlots"
-	reservedFolder.Parent = lobbyFolder
 
 	-- Main plaza floor (top surface at Y = 0)
 	createPart({
@@ -381,51 +423,144 @@ local function buildLobby()
 		Vector3.new(0, 10.8, 0)
 	)
 
-	-- Reserved spaces for Sprint 2 shops, World 2 Portal, and Boss Rush Portal (S2-03)
-	buildReservationZone(
-		reservedFolder,
-		"Reserved_ShoeShop",
+	-- Interactive Gear Shop Kiosks (ShoeShop, WeaponShop, PetShop)
+	buildShopKiosk(
+		lobbyFolder,
+		decorFolder,
+		"ShoeShop",
+		Registry.CollectionTags.ShoeShop,
 		LOBBY_ORIGIN + Vector3.new(-28, 0, -10),
-		Vector3.new(12, 1, 10),
+		-90,
 		Color3.fromRGB(65, 175, 255),
 		"KENKÄKAUPPA",
-		"Tilavaraus — Kengät & Liikekyvyt (Sprintti 2)"
+		"Osta & varusta kengät (Speed · Jump · Double Jump)",
+		"Avaa",
+		"Kenkäkauppa"
 	)
-	buildReservationZone(
-		reservedFolder,
-		"Reserved_WeaponShop",
+
+	buildShopKiosk(
+		lobbyFolder,
+		decorFolder,
+		"WeaponShop",
+		Registry.CollectionTags.WeaponShop,
 		LOBBY_ORIGIN + Vector3.new(-28, 0, 12),
-		Vector3.new(12, 1, 10),
+		-90,
 		Color3.fromRGB(255, 110, 85),
 		"ASEKAUPPA",
-		"Tilavaraus — Blasterit & PvP-aseet (Sprintti 2)"
+		"Blasterit, Boss-DPS & PvP-tönäisyaseet",
+		"Avaa",
+		"Asekauppa"
 	)
-	buildReservationZone(
-		reservedFolder,
-		"Reserved_PetShop",
+
+	buildShopKiosk(
+		lobbyFolder,
+		decorFolder,
+		"PetShop",
+		Registry.CollectionTags.PetShop,
 		LOBBY_ORIGIN + Vector3.new(28, 0, -10),
-		Vector3.new(12, 1, 10),
+		90,
 		Color3.fromRGB(255, 200, 65),
 		"PET-KAUPPA",
-		"Tilavaraus — Petit & Boss-apu-DPS (Sprintti 2)"
+		"Kerää & varusta max 3 pettiä (Kolikot + Boss-DPS)",
+		"Avaa",
+		"Pet-kauppa"
 	)
-	buildReservationZone(
-		reservedFolder,
-		"Reserved_BossRushPortal",
-		LOBBY_ORIGIN + Vector3.new(28, 0, 12),
-		Vector3.new(12, 1, 10),
-		Color3.fromRGB(210, 80, 255),
-		"BOSS RUSH -PORTAALI",
-		"Tilavaraus — Gauntlet & Boss-farmi (Sprintti 2–3)"
-	)
-	buildReservationZone(
-		reservedFolder,
-		"Reserved_World2Portal",
-		LOBBY_ORIGIN + Vector3.new(22, 0, -28),
-		Vector3.new(12, 1, 8),
+
+	-- World 2 Portal (tagged WorldPortal, TargetWorldId = "World2")
+	local w2PortalPos = LOBBY_ORIGIN + Vector3.new(22, 0, -28)
+	buildPortalArch(
+		decorFolder,
+		w2PortalPos,
+		10,
+		12,
+		Color3.fromRGB(36, 44, 64),
 		Color3.fromRGB(0, 225, 255),
+		"World2Arch"
+	)
+
+	local world2Portal = createPart({
+		Name = "World2Portal",
+		Size = Vector3.new(10, 12, 2.5),
+		CFrame = CFrame.new(w2PortalPos + Vector3.new(0, 6, 0)),
+		Color = Color3.fromRGB(0, 215, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.35,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	world2Portal:SetAttribute("TargetWorldId", "World2")
+	CollectionService:AddTag(world2Portal, Registry.CollectionTags.WorldPortal)
+
+	local world2Prompt = Instance.new("ProximityPrompt")
+	world2Prompt.Name = "EnterWorld2Prompt"
+	world2Prompt.ActionText = "Astu sisään"
+	world2Prompt.ObjectText = "World 2: Cyber Neon Arena"
+	world2Prompt.HoldDuration = 0
+	world2Prompt.MaxActivationDistance = 14
+	world2Prompt.RequiresLineOfSight = false
+	world2Prompt.Parent = world2Portal
+
+	addBillboardSign(
+		world2Portal,
 		"WORLD 2: CYBER NEON",
-		"Tilavaraus — Aukeaa World 1 Bossin kaadosta"
+		"Aukeaa World 1 Lohikäärmebossin kaadosta!",
+		Color3.fromRGB(0, 235, 255),
+		Vector3.new(0, 10.8, 0)
+	)
+
+	-- Boss Rush Portal (tagged BossRushPortal + ProximityPrompt)
+	local rushPos = LOBBY_ORIGIN + Vector3.new(28, 0, 12)
+	local rushFrameCf = CFrame.new(rushPos) * CFrame.Angles(0, math.rad(90), 0)
+	createPart({
+		Name = "BossRushArch_Left",
+		Size = Vector3.new(2.4, 12, 3),
+		CFrame = rushFrameCf * CFrame.new(-6, 6, 0),
+		Color = Color3.fromRGB(48, 34, 68),
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "BossRushArch_Right",
+		Size = Vector3.new(2.4, 12, 3),
+		CFrame = rushFrameCf * CFrame.new(6, 6, 0),
+		Color = Color3.fromRGB(48, 34, 68),
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "BossRushArch_Top",
+		Size = Vector3.new(14.5, 2.4, 3.4),
+		CFrame = rushFrameCf * CFrame.new(0, 13.2, 0),
+		Color = Color3.fromRGB(215, 85, 255),
+		Material = Enum.Material.Neon,
+		Parent = decorFolder,
+	})
+
+	local bossRushPortal = createPart({
+		Name = "BossRushPortal",
+		Size = Vector3.new(10, 12, 2.5),
+		CFrame = rushFrameCf * CFrame.new(0, 6, 0),
+		Color = Color3.fromRGB(195, 75, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.35,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	CollectionService:AddTag(bossRushPortal, Registry.CollectionTags.BossRushPortal)
+
+	local rushPrompt = Instance.new("ProximityPrompt")
+	rushPrompt.Name = "OpenBossRushPrompt"
+	rushPrompt.ActionText = "Avaa Boss Rush"
+	rushPrompt.ObjectText = "Boss Rush -areena"
+	rushPrompt.HoldDuration = 0
+	rushPrompt.MaxActivationDistance = 14
+	rushPrompt.RequiresLineOfSight = false
+	rushPrompt.Parent = bossRushPortal
+
+	addBillboardSign(
+		bossRushPortal,
+		"BOSS RUSH -PORTAALI",
+		"Gauntlet-putki & harvinaisten droppien farmi!",
+		Color3.fromRGB(225, 110, 255),
+		Vector3.new(0, 10.8, 0)
 	)
 
 	-- Safety KillBrick catch plane under the lobby in case a player jumps off the edge
