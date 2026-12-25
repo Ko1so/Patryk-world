@@ -1,0 +1,11 @@
+task_id: S1-03
+title: Greybox Lobby & World 1 Parkour -kenttägeneraattorit
+milestone: M1
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-25T23:49:37Z
+git: haara=feat/S1-03-lobby-world1-parkour, muutoksia=2
+note: check.ps1 = 0 virhetta, rojo sourcemap OK, Studio Playtest Lobby + World1 Parkour (18 tasoa, 4 CP, 4 SpeedPad, 2 BouncePad, 31 Coin, 6 ItemBox, BossTrigger) + ruutukaappaukset OK
+files:
+  - src/server/Worlds/LobbyBuilder.luau
+  - src/server/Worlds/World1ParkourBuilder.luau
