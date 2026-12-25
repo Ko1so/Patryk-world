@@ -1,0 +1,74 @@
+# World 1 Dragon Boss ("Lohikäärmebossi" — S2-06)
+# Stylized hard-surface/toy Dragon Boss (~12 stud / 3.36 m tall, wide spread wings,
+# glowing eyes/maw & ember chest core).
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+
+# Symmetrical X, centered Y around 0 (exact bottom-center origin in glTF)
+y_shift = 0.2103
+
+# --- LEGS & CLAWED FEET (resting at z = 0) ---
+def leg(sx) = (box(1.5 * s, 2.2 * s, 0.7 * s, z0=0) | bevel(vertical, 0.2 * s, segs=1) | move(sx * 2.1 * s, 0.2 * s, 0)) | add(box(1.2 * s, 1.4 * s, 2.4 * s) | rot(-12, 0, 0) | move(sx * 2.1 * s, -0.3 * s, 1.6 * s)) | add(box(1.6 * s, 1.8 * s, 2.6 * s) | bevel(all, 0.2 * s, segs=1) | move(sx * 2.1 * s, -0.2 * s, 3.6 * s))
+
+# --- ARMORED CRIMSON BODY, NECK, HEAD & TAIL ---
+_torso = box(4.2 * s, 4.6 * s, 4.4 * s) | bevel(all, 0.55 * s, segs=1) | move(0, 0.0, 5.8 * s)
+_chest_upper = box(4.6 * s, 3.6 * s, 2.6 * s) | bevel(all, 0.40 * s, segs=1) | move(0, 0.6 * s, 7.6 * s)
+_neck1 = box(2.4 * s, 2.2 * s, 2.2 * s) | rot(18, 0, 0) | move(0, 1.6 * s, 9.2 * s)
+_neck2 = box(2.0 * s, 2.0 * s, 1.9 * s) | rot(26, 0, 0) | move(0, 2.4 * s, 10.4 * s)
+_head = box(2.8 * s, 3.0 * s, 2.1 * s) | bevel(all, 0.28 * s, segs=1) | move(0, 3.3 * s, 11.0 * s)
+_snout_top = box(2.1 * s, 2.2 * s, 1.0 * s) | bevel(all, 0.16 * s, segs=1) | move(0, 4.9 * s, 11.2 * s)
+_jaw_bot = box(1.9 * s, 1.9 * s, 0.65 * s) | rot(-14, 0, 0) | move(0, 4.7 * s, 10.1 * s)
+
+# Tail extending toward -Y to balance snout at +Y (~-5.5*s .. +5.9*s)
+_tail1 = box(2.6 * s, 2.4 * s, 2.2 * s) | rot(-10, 0, 0) | move(0, -2.5 * s, 4.2 * s)
+_tail2 = box(1.8 * s, 2.4 * s, 1.6 * s) | rot(-6, 0, 0) | move(0, -4.3 * s, 3.6 * s)
+_tail3 = box(1.1 * s, 2.0 * s, 1.1 * s) | rot(8, 0, 0) | move(0, -5.6 * s, 3.8 * s)
+
+# Wing structural spars (left & right)
+def wing_arm(sx) = (box(3.4 * s, 0.7 * s, 0.7 * s) | rot(0, sx * -22, sx * -10) | move(sx * 3.5 * s, -0.5 * s, 8.2 * s)) | add(box(4.8 * s, 0.65 * s, 0.65 * s) | rot(0, sx * 12, sx * -16) | move(sx * 7.2 * s, -1.3 * s, 8.7 * s)) | add(box(4.0 * s, 0.45 * s, 0.45 * s) | rot(0, sx * 38, sx * -10) | move(sx * 6.5 * s, -1.2 * s, 6.9 * s))
+
+scales = union([leg(-1), leg(1), _torso, _chest_upper, _neck1, _neck2, _head, _snout_top, _jaw_bot, _tail1, _tail2, _tail3, wing_arm(-1), wing_arm(1)])
+  | move(0, y_shift, 0)
+  | mat("scale_crimson", color=(0.76, 0.12, 0.14), metallic=0.22, roughness=0.38)
+
+# --- WING MEMBRANES (wide dramatic spread ~18 studs across) ---
+def wing_sheet(sx) = (box(4.4 * s, 0.24 * s, 3.6 * s) | rot(6, sx * -14, sx * -10) | move(sx * 4.2 * s, -0.7 * s, 7.0 * s)) | add(box(4.6 * s, 0.22 * s, 3.4 * s) | rot(8, sx * 16, sx * -16) | move(sx * 7.6 * s, -1.5 * s, 7.2 * s))
+
+wings = union([wing_sheet(-1), wing_sheet(1)])
+  | move(0, y_shift, 0)
+  | mat("wing_membrane", color=(0.94, 0.36, 0.10), metallic=0.12, roughness=0.45, emissive=(0.22, 0.05, 0.0))
+
+# --- GOLDEN ARMOR PLATES (belly, shoulder pauldrons, tail spear) ---
+_belly1 = box(3.0 * s, 0.55 * s, 1.1 * s) | move(0, 2.2 * s, 4.7 * s)
+_belly2 = box(3.2 * s, 0.55 * s, 1.1 * s) | move(0, 2.35 * s, 6.0 * s)
+_belly3 = box(3.4 * s, 0.55 * s, 1.1 * s) | move(0, 2.45 * s, 7.3 * s)
+_tail_blade = box(1.8 * s, 1.6 * s, 0.35 * s) | rot(0, 0, 45) | move(0, -6.3 * s, 4.1 * s)
+_brow = box(2.9 * s, 0.8 * s, 0.45 * s) | move(0, 3.9 * s, 11.9 * s)
+
+gold_armor = union([_belly1, _belly2, _belly3, _tail_blade, _brow])
+  | move(0, y_shift, 0)
+  | mat("belly_gold", color=(0.96, 0.74, 0.18), metallic=0.78, roughness=0.28)
+
+# --- IVORY HORNS, BACK SPINES & CLAWS ---
+_horn_l = cone(0.42 * s, 0.08 * s, 2.2 * s, segs=8) | rot(-58, 0, 14) | move(-1.1 * s, 2.1 * s, 12.2 * s)
+_horn_r = cone(0.42 * s, 0.08 * s, 2.2 * s, segs=8) | rot(-58, 0, -14) | move( 1.1 * s, 2.1 * s, 12.2 * s)
+_spine1 = cone(0.38 * s, 0.06 * s, 1.1 * s, segs=6) | rot(-25, 0, 0) | move(0, -1.6 * s, 8.2 * s)
+_spine2 = cone(0.38 * s, 0.06 * s, 1.1 * s, segs=6) | rot(-32, 0, 0) | move(0, -2.2 * s, 6.4 * s)
+_spine3 = cone(0.32 * s, 0.06 * s, 0.9 * s, segs=6) | rot(-25, 0, 0) | move(0, -3.5 * s, 5.0 * s)
+_fang_l = cone(0.18 * s, 0.04 * s, 0.55 * s, segs=6) | rot(180, 0, 0) | move(-0.65 * s, 5.4 * s, 10.6 * s)
+_fang_r = cone(0.18 * s, 0.04 * s, 0.55 * s, segs=6) | rot(180, 0, 0) | move( 0.65 * s, 5.4 * s, 10.6 * s)
+
+horns = union([_horn_l, _horn_r, _spine1, _spine2, _spine3, _fang_l, _fang_r])
+  | move(0, y_shift, 0)
+  | mat("horn_ivory", color=(0.95, 0.92, 0.82), metallic=0.08, roughness=0.42)
+
+# --- GLOWING EYES, FIERY MAW & EMBER CHEST CORE ---
+_eye_l = box(0.35 * s, 0.55 * s, 0.35 * s) | move(-1.35 * s, 4.0 * s, 11.45 * s)
+_eye_r = box(0.35 * s, 0.55 * s, 0.35 * s) | move( 1.35 * s, 4.0 * s, 11.45 * s)
+_maw_glow = box(1.3 * s, 1.2 * s, 0.45 * s) | move(0, 4.5 * s, 10.55 * s)
+_chest_core = sphere(0.85 * s, segs=12, rings=8) | move(0, 2.35 * s, 6.6 * s)
+
+fire_glow = union([_eye_l, _eye_r, _maw_glow, _chest_core])
+  | move(0, y_shift, 0)
+  | mat("fire_glow", color=(1.0, 0.85, 0.15), metallic=0.05, roughness=0.15, emissive=(1.0, 0.55, 0.05))

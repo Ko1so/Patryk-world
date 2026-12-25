@@ -1,0 +1,13 @@
+task_id: S2-06
+title: Sculta 3D Paketti 2: World 1 Lohikäärmebossi & Gear-mallit
+milestone: M2
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-25T23:57:02Z
+git: haara=feat/S2-06-sculta-pack-2, muutoksia=4
+note: validate_glb.py PASS 2/2 (world1_dragon_boss 1246t, world1_gear_pet 488t, 0 varoitusta, quad PNG tarkistettu)
+files:
+  - assets/sculta/world1_dragon_boss.sculta
+  - assets/models/world1_dragon_boss.glb
+  - assets/sculta/world1_gear_pet.sculta
+  - assets/models/world1_gear_pet.glb

@@ -1,0 +1,54 @@
+# World 1 Gear Pet ("EmberDrake" — S2-06)
+# Stylized chunky toy mini-dragon pet (~2.2 stud / 0.616 m tall).
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+y_shift = 0.0489
+
+# Stubby feet resting cleanly on z = 0
+_foot_l = box(0.42 * s, 0.56 * s, 0.32 * s, z0=0) | move(-0.44 * s, 0.08 * s, 0)
+_foot_r = box(0.42 * s, 0.56 * s, 0.32 * s, z0=0) | move( 0.44 * s, 0.08 * s, 0)
+
+# Chunky torso + oversized cute dragon head + snout + little tail
+_body = box(1.18 * s, 1.14 * s, 0.96 * s) | bevel(all, 0.22 * s, segs=1) | move(0, -0.04 * s, 0.72 * s)
+_head = box(1.24 * s, 1.10 * s, 0.92 * s) | bevel(all, 0.20 * s, segs=1) | move(0, 0.16 * s, 1.56 * s)
+_snout = box(0.76 * s, 0.56 * s, 0.48 * s) | bevel(all, 0.10 * s, segs=1) | move(0, 0.82 * s, 1.44 * s)
+_tail1 = box(0.46 * s, 0.62 * s, 0.42 * s) | rot(18, 0, 0) | move(0, -0.74 * s, 0.58 * s)
+_tail2 = box(0.28 * s, 0.52 * s, 0.28 * s) | rot(32, 0, 0) | move(0, -1.04 * s, 0.78 * s)
+
+drake_body = union([_foot_l, _foot_r, _body, _head, _snout, _tail1, _tail2])
+  | move(0, y_shift, 0)
+  | mat("drake_red", color=(0.86, 0.18, 0.18), metallic=0.18, roughness=0.38)
+
+# Golden belly plate & tail ember tip
+_belly = box(0.84 * s, 0.20 * s, 0.66 * s) | move(0, 0.52 * s, 0.70 * s)
+_tail_tip = sphere(0.22 * s, segs=10, rings=6) | move(0, -1.24 * s, 0.94 * s)
+
+gold_parts = union([_belly, _tail_tip])
+  | move(0, y_shift, 0)
+  | mat("belly_gold", color=(0.98, 0.78, 0.20), metallic=0.65, roughness=0.28)
+
+# Compact spread toy wings
+_wing_l = box(0.95 * s, 0.14 * s, 0.62 * s) | rot(8, -22, -16) | move(-0.98 * s, -0.18 * s, 0.98 * s)
+_wing_r = box(0.95 * s, 0.14 * s, 0.62 * s) | rot(8,  22,  16) | move( 0.98 * s, -0.18 * s, 0.98 * s)
+
+wings = union([_wing_l, _wing_r])
+  | move(0, y_shift, 0)
+  | mat("wing_orange", color=(0.98, 0.45, 0.12), metallic=0.10, roughness=0.42)
+
+# Cute stubby horns & spine crest
+_horn_l = cone(0.16 * s, 0.04 * s, 0.46 * s, segs=8) | rot(-32, 0, 14) | move(-0.38 * s, -0.08 * s, 2.12 * s)
+_horn_r = cone(0.16 * s, 0.04 * s, 0.46 * s, segs=8) | rot(-32, 0, -14) | move( 0.38 * s, -0.08 * s, 2.12 * s)
+_crest = cone(0.14 * s, 0.04 * s, 0.34 * s, segs=6) | rot(-25, 0, 0) | move(0, -0.62 * s, 1.12 * s)
+
+horns = union([_horn_l, _horn_r, _crest])
+  | move(0, y_shift, 0)
+  | mat("horn_cream", color=(0.96, 0.93, 0.84), metallic=0.05, roughness=0.45)
+
+# Expressive glowing amber eyes
+_eye_l = box(0.22 * s, 0.16 * s, 0.24 * s) | move(-0.42 * s, 0.72 * s, 1.70 * s)
+_eye_r = box(0.22 * s, 0.16 * s, 0.24 * s) | move( 0.42 * s, 0.72 * s, 1.70 * s)
+
+eyes = union([_eye_l, _eye_r])
+  | move(0, y_shift, 0)
+  | mat("eye_glow", color=(1.0, 0.90, 0.22), metallic=0.05, roughness=0.15, emissive=(0.95, 0.68, 0.10))
