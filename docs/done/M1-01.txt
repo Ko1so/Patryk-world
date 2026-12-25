@@ -1,0 +1,12 @@
+task_id: M1-01
+title: Auto-loaderit ja keskitetty Remote- & Tag-rekisteri
+milestone: M1
+lane: Shared
+completed_by: iippana
+completed_at_utc: 2026-12-25T23:14:12Z
+git: haara=feat/M1-01-autoloaders-registry, muutoksia=8
+note: check.ps1 = 0 virhetta, rojo sourcemap puhdas, Studio Playtest 10/10 RemoteEventia OK
+files:
+  - src/server/init.server.luau
+  - src/client/init.client.luau
+  - src/shared/Remotes/Registry.luau
