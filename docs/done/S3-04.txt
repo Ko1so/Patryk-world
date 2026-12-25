@@ -1,0 +1,12 @@
+task_id: S3-04
+title: RateLimitGuard, tietoturva-auditointi & 2 pelaajan multi-client QA
+milestone: M3
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:53:43Z
+git: haara=feat/S3-04-ratelimit-security-qa, muutoksia=3
+note: check.ps1 = 0 virhetta, 88 malformed-payload fuzz-testi 8 C->S remotelle = 0 server-virhetta, 13 server + 2 client moduulia OK
+files:
+  - src/server/Services/RateLimitGuard.luau
+  - src/server/Services/CombatAndGadgetService.luau
+  - src/server/Services/BossService.luau

@@ -16,6 +16,7 @@ local WeaponsData = require(DataFolder:WaitForChild("Weapons") :: ModuleScript)
 local ParkourService = require(script.Parent:WaitForChild("ParkourService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
+local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
 local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
 
 export type BossDamageHandler = (player: Player, weaponDef: Types.WeaponDef) -> ()
@@ -31,7 +32,6 @@ local FIRE_RATE_TOLERANCE = 0.9
 local rng = Random.new()
 local enabledGadgetPool: { Types.GadgetId } = GadgetsData.AllPool
 
-local lastFiredAt: { [Player]: number } = {}
 local lastDisruptedAt: { [Player]: number } = {}
 local shieldGenerations: { [Player]: number } = {}
 local magnetGenerations: { [Player]: number } = {}
@@ -60,13 +60,6 @@ local function getCharacterRoot(player: Player): BasePart?
 		return root
 	end
 	return nil
-end
-
-local function isFiniteInt(value: unknown): boolean
-	return typeof(value) == "number"
-		and value == value
-		and math.abs(value) < math.huge
-		and math.floor(value) == value
 end
 
 local function resolveTouchPart(inst: Instance): BasePart?
@@ -151,16 +144,23 @@ local function onRequestFireWeapon(player: Player, payload: unknown)
 		return
 	end
 
-	local now = os.clock()
 	local minInterval = (1 / math.max(0.5, weaponDef.FireRate)) * FIRE_RATE_TOLERANCE
-	local prevFire = lastFiredAt[player] or 0
-	if now - prevFire < minInterval then
+	if not RateLimitGuard.Allow(player, "FireWeapon", minInterval) then
 		return
 	end
-	lastFiredAt[player] = now
 
 	local data = payload :: { [string]: unknown }
+	if data.AimOrigin ~= nil and not RateLimitGuard.IsFiniteVector3(data.AimOrigin) then
+		return
+	end
+	if data.AimDirection ~= nil and not RateLimitGuard.IsFiniteVector3(data.AimDirection) then
+		return
+	end
+
 	local targetType = data.TargetType
+	if not RateLimitGuard.IsValidString(targetType, 16) then
+		return
+	end
 	local shooterState = PlayerStateManager.GetState(player)
 
 	if targetType == "Boss" then
@@ -182,7 +182,7 @@ local function onRequestFireWeapon(player: Player, payload: unknown)
 	end
 
 	local targetUserId = data.TargetUserId
-	if not isFiniteInt(targetUserId) then
+	if not RateLimitGuard.IsFiniteInt(targetUserId) then
 		return
 	end
 
@@ -419,6 +419,10 @@ local function spawnSmokeBomb(owner: Player, gadgetDef: Types.GadgetDef)
 end
 
 local function onRequestUseGadget(player: Player, _payload: unknown)
+	if not RateLimitGuard.Allow(player, "UseGadget", Config.DefaultActionCooldownSeconds) then
+		return
+	end
+
 	local activeGadget = PlayerStateManager.GetActiveGadget(player)
 	if not activeGadget then
 		return
@@ -554,7 +558,6 @@ function CombatAndGadgetService.OnPlayerAdded(player: Player)
 end
 
 function CombatAndGadgetService.OnPlayerRemoving(player: Player)
-	lastFiredAt[player] = nil
 	lastDisruptedAt[player] = nil
 	shieldGenerations[player] = nil
 	magnetGenerations[player] = nil
