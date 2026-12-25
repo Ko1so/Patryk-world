@@ -6,9 +6,9 @@ Tuotantovalmis monikehittäjän Roblox Studio -työtila:
 - **Discord TeamSync** (`#ai-dev-sync`) tehtävien lukitukseen, tilapäivityksiin ja hätä-WIP-jakoon ilman että tokenia koskaan liimataan AI-chättiin
 
 Projektin lähdedokumentit:
-- [docs/GDD.md](docs/GDD.md) — Pelikonsepti, ydinsilmukka, Patrick-pupu-tehtävät ja MVP-rajaus
+- [docs/GDD.md](docs/GDD.md) — Pelikonsepti (Parkour + PvP-häirintä + Instanssoidut Bossit + Boss Rush + Kengät/Aseet/Petit) ja MVP-rajaus
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Server Services, Client Controllers, Remotet ja `CollectionService`-sopimukset
-- [docs/ROADMAP.md](docs/ROADMAP.md) — 3 hengen rinnakkainen toteutussuunnitelma
+- [docs/ROADMAP.md](docs/ROADMAP.md) & [docs/tasks.json](docs/tasks.json) — 3 hengen rinnakkainen toteutussuunnitelma ja TeamSync-tehtäväjono
 - [AGENTS.md](AGENTS.md) — Tekoälyagenttien arkkitehtuuri-, mittakaava- ja laatuvaatimukset
 
 ---

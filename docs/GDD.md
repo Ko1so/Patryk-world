@@ -1,17 +1,17 @@
-# Pelisuunnitelma (GDD) — Patrick's Meme Parkour (MVP)
+# Pelisuunnitelma (GDD) — Parkour, PvP & Boss Rush (MVP)
 
 ## 1. Pelikonsepti & Koukku
-**Patrick's Meme Parkour** on kirkas, vauhdikas kolmannen persoonan Roblox-parkour- ja tehtäväpeli, jossa internet-meemistä (*Patrick Rabbit / "Kapustochka"*) tuttu **Patrick-pupu** toimii pelaajan oppaana ja tehtävänantajana läpi vaihtuvien meemiteemaisten parkour-maailmojen.
+Vauhdikas kolmannen persoonan Roblox-toimintaparkour, jossa yhdistyvät **kilpailullinen estejuoksu**, **kevyt PvP-häirintä aseilla ja Mario Kart -henkisillä gadgeteilla**, **Cuphead-henkiset pelaajakohtaiset juoksevat boss-taistelut** ilman serverinvaihtoa sekä kolme koukuttavaa kehityspilaria (**Kengät, Aseet ja Petit**).
 
-Pelaaja suorittaa Patrickin antamia parkour-, keräily- ja kiinniottomissioneita, tienaa **Shop-pisteitä**, päivittää liikkumiskykyjään ja avaa **pettejä** Lobbyssa sekä avaa uusia meemimaailmoja.
+Pelaajat juoksevat yhteisiä parkour-ratoja (häiriten toisiaan tönäisyillä, banaaninkuorilla ja turboilla), saapuvat radan lopussa omaan instanssoituun boss-taisteluun, kaatavat bossin loottia varten, siirtyvät saumattomasti seuraavaan maailmaan ja palaavat Lobbyyn päivittämään varusteitaan tai farmaamaan **Boss Rush** -tilassa.
 
 | Ominaisuus | Määrittely |
 |---|---|
-| **Genre** | Parkour / Obby + Mission Adventure + Pet/Upgrade Progression |
-| **Pelaajamäärä** | 1–16 pelaajaa / serveri (sosiaalinen Lobby & maailmat, pelaajakohtainen edistyminen) |
-| **Kamera & Kontrollit** | 3. persoona (Roblox-oletus + ShiftLock). PC: `WASD` + `Space` + `E` (`ProximityPrompt`). Mobiili: virtuaaliohjain + kosketusystävälliset UI- ja kiinniottonapit |
-| **Visuaalinen tyyli** | Kirkas, korkeakontrastinen *Stylized Roblox Hit-Game* (selkeästi erottuvat parkour-palikat + Sculta→Blender hard-surface-propit ja tyylitellyt figuurit) |
-| **Tärkein MVP-hauskuus** | Napakka parkour-tuntuma, selkeä Patrick-pupun mission-silmukka (ota → kerää / ota kiinni → palauta → saa pisteitä), tuntuva vauhti-/hyppykehitys ja perässä seuraavat petit |
+| **Genre** | Action Parkour / Obby + Light PvP Disruption + Running Boss Fights + Gear/Pet Progression |
+| **Pelaajamäärä** | 1–16 pelaajaa / serveri (yhteinen Lobby ja parkour-radat, pelaajakohtaisesti instanssoidut boss-taistelut) |
+| **Kamera & Kontrollit** | 3. persoona (ShiftLock tuettu). Oletuksena mobiiliystävällinen **Auto-Aim / Lock-On** lähimpään sektoriin; PC:llä valinnainen **Free Aim** -hiiritähtäys. `WASD` + `Space` (+ Double Jump / Air Dash kengistä) + `LMB` (ampuminen) + `E` (gadget). Mobiilissa selkeät kosketusnapit. |
+| **Fysiikkasopimus** | Yhtenäinen `Humanoid.UseJumpPower = false` (`JumpHeight`) koko pelissä. |
+| **Visuaalinen tyyli** | Kirkas, korkeakontrastinen *Stylized Roblox Hit-Game* — selkeät parkour-alustat, näyttävät boss-telegraphit + Sculta → Blender `.glb` -mallit (bossit, aseet, kengät, petit, gadgetit). |
 
 ---
 
@@ -19,71 +19,95 @@ Pelaaja suorittaa Patrickin antamia parkour-, keräily- ja kiinniottomissioneita
 
 ```mermaid
 flowchart LR
-    A["Lobby: Upgradet & Petit"] --> B["Maailmaportaali"]
-    B --> C["Puhu Patrick-pupulle: Ota missioni"]
-    C --> D["Parkour-kartta: Kerää / Ota kiinni / Maali"]
-    D --> E["Palauta Patrickille"]
-    E --> F["Saa Shop-pisteitä (+ Pet-kerroin)"]
+    A["Lobby: Kengät, Aseet, Petit & Boss Rush"] --> B["World 1 Parkour + PvP-häirintä"]
+    B --> C["BossTrigger: Pelaajakohtainen juokseva Bossi"]
+    C -->|"Bossi kaatuu"| D["Loottidropit + Saumaton portti World 2:een"]
+    D --> E["World 2 Parkour + World 2 Bossi"]
+    E --> A
+    A -->|"Farmi & kertoimet"| F["Boss Rush Mode (peräkkäiset bossit)"]
     F --> A
-    F -->|"3/3 World 1 -missionia"| G["World 2 aukeaa"]
 ```
 
-1. **Ota missioni:** Pelaaja lähestyy maailman **Patrick-pupua** (`ProximityPrompt`) ja hyväksyy missionin.
-2. **Suorita parkour-kartta:** Pelaaja etenee checkpointtien kautta (putoaminen `KillBrick`-tasolle palauttaa viimeiselle checkpointille), kerää pelaajakohtaiset itemit tai nappaa radalla karkaavan meemikohteen.
-3. **Palauta Patrickille:** Pelaaja palaa Patrick-pupun luo, lunastaa **Shop-pisteet** (`BaseReward * PetPointMultiplier`) ja kasvattaa maailman mission-laskuria.
-4. **Kehity Lobbyssa:** Pelaaja teleporttaa Lobbyyn (HUD-nappi tai portaali), ostaa **WalkSpeed**- ja **JumpPower**-päivityksiä sekä avaa **Pet-munia**.
-5. **Avaa seuraava maailma:** Kun World 1:ssä on suoritettu **3 missionia**, **World 2 (Viral Streamer Arena)** -portaali aukeaa ja tuo liikkuvat alustat, suuremmat palkinnot ja paremman Pet-munan.
+1. **Parkour & PvP-häirintä:** Pelaajat etenevät checkpointtien, `SpeedPad`-vauhtiraitojen, `BouncePad`-ponnahdusalustojen ja kenkäoikoreittien läpi keräten kolikoita ja `ItemBox`-gadgetteja. Aseilla voi tönäistä/hidastaa toisia pelaajia (anti-stunlock-suojalla), mutta tappavaa PvP:tä ei ole — tavoite on rytmin rikkominen ja ohittaminen.
+2. **Pelaajakohtainen juokseva Boss Fight:** Radan lopun `BossTrigger` käynnistää pelaajalle oman Cuphead-henkisen juoksevan boss-taistelun (muut pelaajat eivät häiritse eikä serveri vaihdu). Pelaaja juoksee, väistelee ennakoitavia hyökkäyksiä (tulipallot, vaakalaser) ja ampuu bossia. Jos bossi ei kaadu yhdellä suoralla, rata silmukoituu saumattomasti (`BossLoopStart` ↔ `BossLoopEnd`).
+3. **Saumaton siirtymä & Lootit:** Bossin kaato pudottaa kolikoita ja harvinaisia varusteita (kengät/aseet/petit) ja avaa portin suoraan **World 2:n** alkuun.
+4. **3 kehityspilaria Lobbyssa:** Pelaaja voi palata Lobbyyn milloin tahansa ja päivittää **Kenkiä** (nopeus, `JumpHeight`, Double Jump / Air Dash), **Aseita** (PvP-tönäisy + boss-DPS) ja **Pettejä** (kolikko-/loottikerroin + apu-DPS bossiin).
+5. **Boss Rush Mode:** Avatut bossit voi pelata peräkkäin (tai valita tietyn bossin farmaamiseen) kasvavalla loottikertoimella ja paremmalla harvinaisten boss-droppien todennäköisyydellä.
 
 ---
 
-## 3. Maailmat, Kartat & Mission-tyypit (MVP)
+## 3. Tilat, Gadgetit, Maailmat & Bossit (MVP)
 
-### Data-ohjatut mission-tyypit
-1. **`CollectItems`:** Kerää `N` kappaletta itemeitä kartalta (`NodeId`-kohtainen seuranta per pelaaja — kukaan ei voi viedä toisen pelaajan viimeistä itemiä) ja palauta Patrickille.
-2. **`CatchTarget`:** Ota kiinni reittipisteitä (`Waypoints`) pitkin karkaava meemikohde (server-validoitu etäisyys + cooldown, nopea 3 s respawn) ja palauta todiste Patrickille.
-3. **`FinishCourse`:** Selviä parkour-radan maaliin (`ParkourGoal`) checkpointtien kautta ja kuittaa suoritus Patrickille.
+### Pelaajan tilat (`PlayerStateManager`)
+- **`Lobby`:** Sosiaalinen keskusaukio (kauppakioskit, World-portaalit, Boss Rush -portaali). Ei PvP-häirintää.
+- **`Parkour`:** Yhteinen kilpailullinen parkour-rata checkpointeineen, kolikoineen, gadgetteineen ja PvP-häirintöineen.
+- **`BossFight`:** Pelaajakohtaisesti instanssoitu juokseva boss-taistelu (PvP-häirintä pois päältä).
+- **`BossRush`:** Peräkkäisten bossien tai yksittäisen farmibossin areenatila kasvavalla loottikertoimella.
 
-### Pelattavat tilat (rakennetaan hybridinä: Luau-kenttägeneraattorit + Sculta `.glb`-propit)
-1. **Lobby (`Workspace.Lobby`)**
-   - Spawn-aukio, **Patrick Lobby -opas**, **UpgradeStation** (Speed & Jump Lv 1–5), **PetEggStand** (Cabbage Egg & Hype Egg), **World 1 -portaali** (avoinna heti) ja **World 2 -portaali** (näyttää reaaliaikaisen tilan `x / 3 missionia` → `AVOINNA!`).
-2. **World 1 — Patrick's Cabbage Meadows (`World1`)**
-   - Teema: Aurinkoinen kaalipelto ja puutarhaparkour.
-   - **Map 1A — Kaalipolku (`Map1A`):** Perushyppyjä, 3 checkpointia, `KillBrick` ja 5 kerättävää kaalia (`CollectItems`, 50 pts) + radan maalisuoritus (`FinishCourse`, 40 pts).
-   - **Map 1B — Karkulais-Kani (`Map1B`):** Vauhdikkaampi puutarharata, jossa jahdataan reittiä juoksevaa kultaista kania (`CatchTarget`, 80 pts).
-   - **World 2 -avausraja:** 3 suoritettua World 1 -missionia (uudelleensuoritukset sallittu, tai kaikki 3 erilaista).
-3. **World 2 — Viral Streamer Arena (`World2`)**
-   - Teema: Neon-valotettu RGB-striimistudio ja vauhdikas "hype"-tunnelma.
-   - **Map 2A — Hype Studio (`Map2A`):** Liikkuvia `MovingPlatform`-alustoja ja 6 kerättävää Hype-mikrofonia (`CollectItems`, 160 pts).
-   - **Map 2B — Turbo Sprint Chase (`Map2B`):** Nopea neon-rata, jossa otetaan kiinni karkaava "Turbo Runner" -kohde (`CatchTarget`, 240 pts).
-
----
-
-## 4. Progressio & Tasapainotus (MVP)
-
-| Kohde | Hinta (Shop-pisteet) | Vaikutus |
+### PvP- & Parkour-gadgetit (`ItemBox`, 6 kpl MVP:ssä)
+| Gadget | Vaihe | Vaikutus |
 |---|---|---|
-| **Speed Upgrade** (Lv 1–5) | `50 / 120 / 250 / 450 / 800` | `+2 WalkSpeed` / taso (perus `16` → max `26`) |
-| **Jump Upgrade** (Lv 1–5) | `50 / 120 / 250 / 450 / 800` | `+6 JumpPower` / taso (perus `50` → max `80`) |
-| **Cabbage Egg** (World 1) | `100` | Common `Cabbage Bunny` (`1.15x` pts, 60%), Rare `Carrot Pup` (`1.35x` pts, 30%), Epic `Golden Hare` (`1.60x` pts, `+1` Speed, 10%) |
-| **Hype Egg** (vaatii World 2) | `400` | Common `Hype Duck` (`1.50x` pts, 60%), Rare `Neon Cat` (`2.00x` pts, 30%), Legendary `Turbo Fox` (`2.75x` pts, `+2` Speed, 10%) |
+| **Turbo Boost** (`TurboBoost`) | Sprintti 1 | +40 % nopeusbuusti 3.5 s + dynaaminen FOV-venytys |
+| **Banaaninkuori** (`BananaPeel`) | Sprintti 1 | Pudottaa taakse liukastumisansan; osuva pelaaja liukastuu ja hidastuu 1.5 s |
+| **Shockwave** (`Shockwave`) | Sprintti 2 | Lyhyen kantaman paineaalto, joka tönäisee lähellä olevat pelaajat sivulle |
+| **Suojakilpi** (`Shield`) | Sprintti 2 | Estää seuraavan PvP-osuman / banaaniliukastumisen (kesto 6 s) |
+| **Kolikkomagneetti** (`CoinMagnet`) | Sprintti 2 | Vetää lähialueen kolikot automaattisesti pelaajaan 8 s ajan |
+| **Savupommi** (`SmokeBomb`) | Sprintti 2 | Luo näkyvyyttä peittävän savupilven taakse 4 s ajaksi (häiritsee takaa-ajajia) |
 
-- **Varustettujen pettien raja:** Enintään **3 pettiä** yhtä aikaa. Piste- ja nopeusbonukset lasketaan serverillä (`PointMultiplier = 1 + Σ(pet.PointMultiplier - 1)`, `PetSpeedBonus = Σ pet.SpeedBonus`).
-- **Pysyvä tallennus:** `DataStoreService` tallentaa Shop-pisteet, avatut maailmat, suoritetut ja aktiivisen missionin, upgrade-tasot sekä omistetut ja varustetut petit (Studio-tilassa turvallinen muistifallback ilman virheitä).
+### Maailmat & Bossit (MVP)
+1. **Lobby (`Workspace.Lobby`)**
+   - `SpawnLocation`, **Kenkäkioski** (`ShoeShop`), **Asekioski** (`WeaponShop`), **Pet-kioski** (`PetShop`), **World 1 -portaali**, **World 2 -portaali** (aukeaa World 1 bossin kaadolla) ja **Boss Rush -portaali** (aukeaa kun vähintään 1 bossi on kaadettu).
+2. **World 1 (`Workspace.Worlds.World1`)**
+   - **Parkour-osuus:** Kirkas vauhtirata, checkpointit, `KillBrick`-rotkot, `SpeedPad`-vauhtiraidat, `BouncePad`-ponnahdukset, kenkäoikoreitit, kolikkorivit ja `ItemBox`-laatikot.
+   - **World 1 Bossi — Lohikäärmebossi (`World1Dragon`):** 1 200 HP, 2 vaihetta. Ennakoitavat hyökkäykset: tulipallorivit ja varoitettu vaakalaser-pyyhkäisy silmukoituvalla juoksuradalla (`BossLoopStart` ↔ `BossLoopEnd`). Kaato avaa saumattoman portin World 2:een.
+3. **World 2 (`Workspace.Worlds.World2`)**
+   - **Parkour-osuus:** Haastavampi neon-/areenateemainen rata liikkuvilla `MovingPlatform`-alustoilla, ahtaammilla hypyillä ja Double Jump / Air Dash -oikoreiteillä.
+   - **World 2 Bossi — Mecha Overlord (`World2Mecha`):** 2 800 HP, 2 vaihetta. Omat hyökkäyskuviot: pystysäteet + ristikkäiset energiakuulat + nopeampi sykli.
+4. **Boss Rush Arena (`Workspace.BossRushArena`)**
+   - Modulaarinen boss-suora aaltolaskurilla ja putkikertoimella (`1.0x → 1.35x → 1.75x+`).
+
+---
+
+## 4. 3 Kehityspilaria & Tasapainotus (MVP)
+
+### Kengät (`Shoes`) — `WalkSpeed`, `JumpHeight` & Liikekyvyt
+| ID | Nimi | Hinta / Lähde | WalkSpeed | JumpHeight | Erikoiskyky |
+|---|---|---|---|---|---|
+| `StarterSneakers` | Aloituslenkkarit | Ilmainen (oletus) | `+0` (perus `18`) | `+0` (perus `7.2`) | — |
+| `TurboRunners` | Turbo-juoksukengät | `150` kolikkoa | `+4` | `+1.0` | — |
+| `SpringBoots` | Jousisaappaat | `400` kolikkoa | `+6` | `+2.2` | **Double Jump** |
+| `DragonGreaves` | Lohikäärmekengät | World 1 Boss -drop / `900` | `+8` | `+2.8` | **Double Jump** |
+| `CyberJets` | Cyber-suihkukengät | World 2 Boss -drop / `1800` | `+11` | `+3.4` | **Double Jump + Air Dash** |
+
+### Aseet (`Weapons`) — PvP-häirintä & Boss-DPS
+| ID | Nimi | Hinta / Lähde | Boss-vahinko / laukaus | Tulinopeus | PvP-tönäisy |
+|---|---|---|---|---|---|
+| `StarterBlaster` | Aloitusblasteri | Ilmainen (oletus) | `18` | `2.5 / s` | Kevyt |
+| `PulseCarbine` | Pulssikarbiini | `200` kolikkoa | `28` | `3.2 / s` | Keskitaso |
+| `ScatterCannon` | Sirpaletykki | `550` kolikkoa | `48` | `2.0 / s` | Voimakas |
+| `DragonBreath` | Lohikäärmetykki | World 1 Boss -drop / `1100` | `58` | `3.4 / s` | Voimakas |
+| `HyperRail` | Hyper-raidetykki | World 2 Boss -drop / `2200` | `95` | `3.0 / s` | Erittäin voimakas |
+
+### Petit (`Pets`, max 3 varustettuna) — Lootti & Apu-DPS
+| ID | Nimi | Harvinaisuus / Lähde | Kolikko-/loottikerroin | Boss apu-DPS | Nopeusbonus |
+|---|---|---|---|---|---|
+| `SparkSlime` | Kipinälima | Common (`120` kolikkoa) | `+15%` | `+5` | `+0` |
+| `TurboCorgi` | Turbocorgi | Rare (`350` kolikkoa) | `+30%` | `+12` | `+1` |
+| `EmberDrake` | Pikkulohikäärme | Epic (W1 Boss / `700`) | `+50%` | `+22` | `+1.5` |
+| `NeonDrone` | Neondroni | Rare (W2 / `900`) | `+65%` | `+32` | `+2` |
+| `OmegaMechPet` | Omega-minimech | Legendary (W2 Boss) | `+100%` | `+55` | `+3` |
 
 ---
 
 ## 5. 3D-tyyli, Mittakaava & Roblox TOS
 - **Mittakaava:** `1 stud = 0.28 m` (R15-hahmo ~5.0 stud). Kaikki `.glb`-mallit: Y-up, etupuoli `-Z`, origo pohjan keskipisteessä (`min_y ≈ 0`, `center_x ≈ 0`, `center_z ≈ 0`).
-- **Sculta → Blender -putki:** Kaikki hard-surface-propit ja tyylitellyt figuurit (`patrick_bunny`, `cabbage_collectible`, `hype_microphone`) tehdään Scultalla `--strict`-tilassa, nimetyillä `mat(...)`-materiaalipaikoilla, kolmiobudjetti **≤ 3 000 kolmiota** ja validointi `validate_glb.py`:llä.
-- **Roblox TOS & Tekijänoikeudet:** Kaikki meemimaailmat toteutetaan tyyliteltyinä parodia-arkkityyppeinä ilman oikeiden henkilöiden valokuvia, suojattuja logoja tai lisensoitua musiikkia.
+- **Sculta → Blender -putki:** Kovapintaiset propit, gadgetit, aseet, kengät, petit ja tyylitellyt bossit tehdään Scultalla `--strict`-tilassa, nimetyillä `mat(...)`-sloteilla, kolmiobudjetti **≤ 3 000 kolmiota** (bossit ≤ 8 000), validointi `validate_glb.py`:llä.
+- **Roblox TOS:** Kaikki teemat ja mallit ovat originaaleja ja tyyliteltyjä ilman tekijänoikeussuojattuja logoja tai materiaaleja.
 
 ---
 
-## 6. MVP-rajaus — Mitä EI tehdä vielä (Post-MVP)
-Seuraavat ominaisuudet jätetään tietoisesti MVP:n ulkopuolelle, jotta M1–M3 pysyy terävänä ja julkaisuvalmiina:
-- World 3+ lisämaailmat ja vuodenaikatapahtumat
-- Petien yhdistely (Shiny / Golden Craft) ja pelaajien välinen treidaus
-- Rebirth-järjestelmä, globaalit Leaderboardsit ja Daily Quests
-- Moninpeli-aikakisat (Timed Races) ja matchmaking-jonot
-- Kaupallistaminen (Gamepassit, Developer Products, Robux-kauppa)
-- Orgaaniset skeletal-riggatut NPC-animaatiot (MVP käyttää tyyliteltyjä figuureja ja kevyttä CFrame-liikettä)
+## 6. Post-MVP -rajaus (Sprintti 4+)
+- Globaalit Speedrun- ja Boss Rush -leaderboardit, Speedrun Ghost omaa PB-aikaa vastaan
+- Rebirth/Prestige-järjestelmä, Daily Quests, Gamepassit/DevProducts
+- Lisä-PvP-gadgetit (esim. koukku / paikanvaihto) ja petien yhdistely/päivitys
+- World 3+ uudet teemamaailmat, uudet bossit ja kosmeettiset trailit

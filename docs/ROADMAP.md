@@ -144,3 +144,26 @@ flowchart LR
 - **Henkilö A:** Globaalit Speedrun- ja Boss Rush -leaderboardit, Rebirth/Prestige-järjestelmä, Daily Quests, Gamepass/DevProduct-validointi, uudet PvP-gadgetit (esim. koukku / paikanvaihto).
 - **Henkilö B:** Leaderboard- ja Daily Quest -UI, PvP-häirintäilmoitukset (disruption feed), petien yhdistely-/päivitys-UI, haamuennätys (Speedrun Ghost) omaa PB-aikaa vastaan.
 - **Henkilö C:** World 3+ uudet teemamaailmat ja Cuphead-henkiset bossit uusilla hyökkäysmekaniikoilla, kengillä saavutettavat salaiset oikoreitit ja kosmeettiset trailit.
+
+---
+
+## TeamSync-tehtäväjono (`docs/tasks.json`)
+
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (7 aaltoa, 19 tehtävää):
+
+| Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
+|---|---|---|---|---|
+| **Aalto 1** | Vaihe 0 | **`S0-01`** Sopimuslukitus, auto-loaderit & perusdata *(avaa kaikki 3 kaistaa)* | *(odottaa `S0-01`)* | *(odottaa `S0-01`)* |
+| **Aalto 2** | Sprintti 1 | **`S1-01`** `PlayerDataService` + `PlayerStateManager` + `StatService` | **`S1-02`** `UIConfig` + `StateController` + `HudController` + `ToastView` | **`S1-03`** Greybox `LobbyBuilder` + `World1ParkourBuilder` |
+| **Aalto 3** | Sprintti 1 | **`S1-04`** `ParkourService` + `CombatAndGadgetService` (PvP, Turbo, Banaani) | **`S1-05`** `MovementController` + `WeaponAndAimController` (Auto/Free Aim) | **`S1-06`** Sculta 3D: ItemBox, Banaani, Aloitusase & -kengät |
+| **Aalto 4** | Sprintti 2 | **`S2-01`** `BossService` (Instanssoitu bossi, loot, World 2 -avaus) | **`S2-02`** `BossClientController` + `BossHudView` (W1 Lohikäärme) | **`S2-03`** `World1BossTrackBuilder` + Lobby-kioskit & BossRushPortal |
+| **Aalto 5** | Sprintti 2 | **`S2-04`** `ShopService` (Kengät/Aseet/Petit) + loput 4 gadgettia | **`S2-05`** `ShopInventory` UI + `PetVisuals` + Double Jump / Air Dash | **`S2-06`** Sculta 3D: `world1_dragon_boss.glb` + `world1_gear_pet.glb` |
+| **Aalto 6** | Sprintti 3 | **`S3-01`** Boss Rush Mode + `MovingPlatform` (`BulkMoveTo`) + PB/`leaderstats` | **`S3-02`** `BossRushController` UI + W2 Mecha -hyökkäykset | **`S3-03`** `World2Builder` + `BossRushArena` + `LightingPresetService` |
+| **Aalto 7** | Sprintti 3 | **`S3-04`** `RateLimitGuard`, tietoturva-auditointi & 2p multi-client QA | **`S3-05`** `FeedbackController` (FOV/SFX/VFX) & mobiili-QA | **`S3-06`** Sculta 3D: `world2_mecha_boss.glb` + `hyper_rail_weapon.glb` |
+
+**Käyttö tiimissä (`team_sync.py`):**
+```powershell
+python .agents/skills/team-sync/scripts/team_sync.py tasks
+python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
+python .agents/skills/team-sync/scripts/team_sync.py finish S0-01 --note "check.ps1 & Playtest OK"
+```

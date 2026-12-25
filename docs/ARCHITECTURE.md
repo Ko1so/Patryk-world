@@ -1,82 +1,88 @@
-# Tekninen arkkitehtuuri — Patrick's Meme Parkour (3 kaistan rinnakkainen malli)
+# Tekninen arkkitehtuuri — Parkour, PvP & Boss Rush (3 kaistan rinnakkainen malli)
 
-Tämä dokumentti määrittelee **konfliktivapaan 3 kehittäjän / 3 Antigravity-agentin arkkitehtuurin**. Kaikki `.luau`-tiedostot noudattavat `--!strict`-tilaa, `.agents/rules/luau-strict.md`- ja `.agents/rules/roblox-security-perf.md`-sääntöjä sekä `AGENTS.md`:n laatuporttia (`./scripts/check.ps1`).
+Tämä dokumentti määrittelee **konfliktivapaan 3 kehittäjän / 3 Antigravity-agentin arkkitehtuurin** uuden `docs/ROADMAP.md`-suunnitelman mukaisesti. Kaikki `.luau`-tiedostot noudattavat `--!strict`-tilaa, `.agents/rules/luau-strict.md`- ja `.agents/rules/roblox-security-perf.md`-sääntöjä sekä `AGENTS.md`:n laatuporttia (`./scripts/check.ps1`).
 
 ---
 
 ## 1. Kolmen työkaistan tiedostokartta (nolla tiedostopäällekkäisyyttä)
 
-Perusperiaate: **`M1-01`** rakentaa auto-loaderit ja keskitetyn Remote-/Tag-rekisterin kerran aluksi. Sen jälkeen **kukaan ei koske** `init.server.luau`-, `init.client.luau`- tai yhteisiin monoliittitiedostoihin — jokainen kaista omistaa omat moduulinsa ja alikansionsa.
+Perusperiaate: **Vaihe 0 (`S0-01`)** lukitsee yhteiset tyypit, konfiguraation, datataulukot, keskitetyn Remote-/Tag-rekisterin sekä server- ja client-auto-loaderit kerran aluksi. Sen jälkeen **kukaan ei koske** `init.server.luau`-, `init.client.luau`- tai toisen kaistan kansioihin — jokainen kaista omistaa omat moduulinsa.
 
 ```text
 src/
 ├── shared/                                  → ReplicatedStorage.Shared
+│   ├── Types.luau                           # [S0-01 Vaihe 0] Kaikki jaetut tyypit (State, Profile, Gear, Boss, Payloads)
+│   ├── Config.luau                          # [S0-01 Vaihe 0] Yhteiset vakiot (UseJumpPower=false, BaseWalkSpeed, BaseJumpHeight, Limits)
 │   ├── Remotes/
-│   │   └── Registry.luau                    # [M1-01 Pohja] RemoteNames, CollectionTags, Limits, GetOrCreate/WaitFor
-│   ├── Types/
-│   │   ├── GameplayTypes.luau               # [Kaista A] Mission-, World-, Chase- ja pelipayload-tyypit
-│   │   └── UITypes.luau                     # [Kaista B] ClientProfileState, HudViewModel, DialogViewModel, ToastPayload
+│   │   └── Registry.luau                    # [S0-01 Vaihe 0] RemoteNames, CollectionTags, Limits, CreateAllRemotes/WaitForEvent
+│   ├── Data/                                # [S0-01 Vaihe 0] Lukitut perusdatataulukot (A & B laajentavat W2-tasapainotuksella)
+│   │   ├── Worlds.luau                      # World1, World2, BossRushArena
+│   │   ├── Shoes.luau                       # Kengät (WalkSpeed, JumpHeight, DoubleJump / AirDash)
+│   │   ├── Weapons.luau                     # Aseet (BossDamage, FireRate, Knockback, Range)
+│   │   ├── Pets.luau                        # Petit (CoinMultiplier, BossDps, SpeedBonus, Rarity)
+│   │   ├── Gadgets.luau                     # 6 PvP/Parkour-gadgettia (TurboBoost, BananaPeel, Shockwave, Shield, CoinMagnet, SmokeBomb)
+│   │   └── Bosses.luau                      # World1Dragon, World2Mecha (HP, vaiheet, hyökkäykset, loottitaulukot)
 │   └── Config/
-│       ├── GameplayConfig.luau              # [Kaista A] Worlds, Missions (W1 & W2), Parkour-asetukset
-│       ├── ChaseConfig.luau                 # [Kaista A] Karkaavien kohteiden nopeudet, respawn & etäisyysrajat
-│       ├── UIConfig.luau                    # [Kaista B] Väripaletti, fontit, mobiiliskaalaus, SFX-ID:t
-│       └── AssetConfig.luau                 # [Kaista C] Upgrades, Pets, Eggs, DefaultProfile & 3D-asset-metatiedot
+│       └── UIConfig.luau                    # [Kaista B] Väripaletti, fontit, mobiiliskaalaus, SFX-ID:t
 ├── server/                                  → ServerScriptService.Server
-│   ├── init.server.luau                     # [M1-01 Pohja — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
-│   ├── Services/
-│   │   ├── DataService.luau                 # [Kaista C] Profiilit, pisteet, lukitukset, Player-atribuutit, sync
-│   │   ├── DataStoreBackend.luau            # [Kaista C] M3 DataStoreService retry/backoff, dirty-flag, BindToClose
-│   │   ├── ParkourService.luau              # [Kaista A] Checkpointit, KillBrick, WorldPortal-teleportit, ParkourGoal
-│   │   ├── MovingPlatformService.luau       # [Kaista A] Keskitetty BulkMoveTo-alustaliike + AssemblyLinearVelocity
-│   │   ├── MissionService.luau              # [Kaista A] Patrick-missionit, keräily, palautus, World 2 -avaus
-│   │   ├── TargetChaseService.luau          # [Kaista A] Waypoint-liike BulkMoveTo:lla + kiinnioton validointi
-│   │   ├── EconomyService.luau              # [Kaista A] Upgrade-ostot + WalkSpeed/JumpPower (+ PetSpeedBonus)
-│   │   ├── PetService.luau                  # [Kaista A] Server-RNG munat, max 3 slot, kertoimet, EquippedPetsSync
-│   │   └── RateLimitGuard.luau              # [Kaista A] M3 Keskitetty os.clock()-rate-limit & payload-turvakaide
-│   └── Worlds/                              # [Kaista C — AUTO-LOADATUT Luau-kenttägeneraattorit]
-│       ├── LobbyBuilder.luau                # [Kaista C] Workspace.Lobby (Spawn, Patrick, Portaalit, Kioskit)
-│       ├── World1Map1ABuilder.luau          # [Kaista C] World1_CabbageMeadows + Map1A (Kaalipolku, 5 kaalia)
-│       ├── World1Map1BBuilder.luau          # [Kaista C] World1 Map1B (Karkulais-Kani + ChaseTarget + Waypoints)
-│       ├── World2ArenaBuilder.luau          # [Kaista C] World2_StreamerArena + Map2A (MovingPlatforms) + Map2B
-│       └── LightingPresetService.luau       # [Kaista C] Stylized Atmosphere/Sky/Lighting-viimeistely
+│   ├── init.server.luau                     # [S0-01 Vaihe 0 — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
+│   ├── Services/                            # [Kaista A — AUTO-LOADATUT Server-palvelut]
+│   │   ├── PlayerDataService.luau           # Order 10: DataStore retry/backoff, dirty-flag, Studio-fallback, leaderstats, ProfileUpdated
+│   │   ├── RateLimitGuard.luau              # Order 15: Keskitetty os.clock()-rate-limit & payload-turvakaide
+│   │   ├── PlayerStateManager.luau          # Order 25: Lobby | Parkour | BossFight | BossRush tilasiirtymät & teleportit
+│   │   ├── StatService.luau                 # Order 28: (Base + ShoeBonus + PetBonus) * ActiveBuffMultiplier, UseJumpPower=false
+│   │   ├── ParkourService.luau              # Order 30: Checkpoint, KillBrick, SpeedPad, BouncePad, Coin, WorldPortal, MovingPlatform (BulkMoveTo), Speedrun PB
+│   │   ├── CombatAndGadgetService.luau      # Order 35: PvP-osumat, anti-stunlock, ApplyDisruption, ItemBox & kaikki 6 gadgettia
+│   │   ├── BossService.luau                 # Order 40: Pelaajakohtaiset boss-instanssit (HP, DPS, loot, W2-avaus) & Boss Rush Mode
+│   │   └── ShopService.luau                 # Order 42: Kenkien/Aseiden/Petien osto, boss-dropit, equip/unequip, EquippedGearSync
+│   └── Worlds/                              # [Kaista C — AUTO-LOADATUT Luau-kenttägeneraattorit (tai Studio Team Create)]
+│       ├── LobbyBuilder.luau                # Order 20: Workspace.Lobby (Spawn, Portaalit, Kenkä/Ase/Pet-kioskit, BossRushPortal)
+│       ├── World1ParkourBuilder.luau        # Order 21: Workspace.Worlds.World1 parkour-osuus (Checkpoint, KillBrick, SpeedPad, BouncePad, Coin, ItemBox, BossTrigger)
+│       ├── World1BossTrackBuilder.luau      # Order 22: World 1 silmukoituva boss-rata (BossLoopStart/End + saumaton portti World 2:een)
+│       ├── World2Builder.luau               # Order 23: Workspace.Worlds.World2 (MovingPlatforms, kenkäoikoreitit, W2 boss-rata) + BossRushArena
+│       └── LightingPresetService.luau       # Order 24: Yhtenäinen stylized Lighting/Atmosphere/Sky
 └── client/                                  → StarterPlayer.StarterPlayerScripts.Client
-    ├── init.client.luau                     # [M1-01 Pohja — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
-    ├── Controllers/                         # [Kaista B — AUTO-LOADATUT Kontrollerit]
-    │   ├── StateController.luau             # [Kaista B] Read-only tila, Subscribe(), Toast-kanava, MockState
-    │   ├── HudController.luau               # [Kaista B] Pisteet, aktiivinen missioni, maailma, Lobby-nappi
-    │   ├── PatrickDialogController.luau     # [Kaista B] ProximityPrompt + keräilyitemien paikallinen piilotus
-    │   ├── WorldPortalController.luau       # [Kaista B] Portaalien lukitus/avaus-kyltit + teleporttipyyntö
-    │   ├── FeedbackController.luau          # [Kaista B] Äänet & VFX-laukaisut tilamuutoksista
-    │   ├── ShopPetController.luau           # [Kaista B] UpgradeStation & PetEggStand -interaktiot
-    │   ├── PetVisualController.luau         # [Kaista B] RenderStepped 3D-pettien seuraaminen kaikille pelaajille
-    │   ├── MobileLayoutController.luau      # [Kaista B] Mobiili/tabletti safe-area & UIScale-sovitus
-    │   └── CatchPromptController.luau       # [Kaista B] Lähietäisyyden Catch-nappi/prompt karkaaville kohteille
+    ├── init.client.luau                     # [S0-01 Vaihe 0 — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
+    ├── Controllers/                         # [Kaista B — AUTO-LOADATUT Client-kontrollerit]
+    │   ├── StateController.luau             # Order 10: Read-only profiili & pelitila, Subscribe(), Toast-kanava, MockState-kytkin
+    │   ├── HudController.luau               # Order 45: Kolikot, gadget-slotti, speedrun-ajastin, Auto/Free Aim -kytkin, Lobby-nappi
+    │   ├── MovementController.luau          # Order 50: ApplyDisruption (AssemblyLinearVelocity), banaaniliukastuminen, Double Jump / Air Dash
+    │   ├── WeaponAndAimController.luau      # Order 52: Auto-Aim/Lock-On (oletus) + PC Free Aim, ampuminen, VFX, gadget E-näppäin
+    │   ├── BossClientController.luau        # Order 55: Paikallinen boss-renderöinti (W1 Lohikäärme & W2 Mecha), hyökkäyskuviot, Boss HP, silmukointi
+    │   ├── ShopInventoryController.luau     # Order 58: 3-välilehtinen varustevalikko (Kengät, Aseet, Petit) + kioskien ProximityPromptit
+    │   ├── PetVisualController.luau         # Order 60: EquippedGearSync + RenderStepped CFrame-lerp + visuaalinen apulaukaus bossiin
+    │   ├── BossRushController.luau          # Order 62: Boss Rush -valikko, aaltolaskuri, loottikerroin, palkintoruutu
+    │   └── FeedbackController.luau          # Order 65: Dynaaminen turbo-FOV, äänet, VfxPool, mobiilin UIScale & kosketusnapit
     └── UI/                                  # [Kaista B — View- & apumoduulit, ei auto-loadata]
-        ├── PatrickDialogView.luau
         ├── ToastView.luau
         ├── VfxPool.luau
-        ├── UpgradeShopView.luau
-        ├── PetShopView.luau
+        ├── ShopInventoryView.luau
+        ├── BossHudView.luau
+        ├── BossRushView.luau
         └── PetModelFactory.luau
 
 assets/                                      # [Kaista C — Sculta & Blender 3D-putki]
 ├── sculta/
-│   ├── patrick_bunny.sculta
-│   ├── cabbage_collectible.sculta
-│   └── hype_microphone.sculta
+│   ├── item_box.sculta
+│   ├── banana_peel.sculta
+│   ├── starter_weapon.sculta
+│   ├── starter_shoes.sculta
+│   ├── world1_dragon_boss.sculta
+│   └── world2_mecha_boss.sculta
 └── models/
-    ├── patrick_bunny.glb
-    ├── cabbage_collectible.glb
-    └── hype_microphone.glb
+    ├── item_box.glb
+    ├── banana_peel.glb
+    ├── starter_weapon.glb
+    ├── starter_shoes.glb
+    ├── world1_dragon_boss.glb
+    └── world2_mecha_boss.glb
 ```
-
-> **Huomio vanhoista aloitustiedostoista:** `src/shared/Types.luau`, `src/shared/Config.luau`, `src/shared/Remotes.luau` ja `src/server/Services/HelloService.luau` jätetään koskemattomiksi (tai passiivisiksi), jotta uudet modulaariset kansiot (`Types/`, `Config/`, `Remotes/`) eivät aiheuta ristiriitoja.
 
 ---
 
-## 2. Auto-loader-elinkaarisopimus (`M1-01`)
+## 2. Auto-loader-elinkaarisopimus (`S0-01`)
 
-Jokainen palvelu (`src/server/Services/*.luau`), maailmageneraattori (`src/server/Worlds/*.luau`) ja kontrolleri (`src/client/Controllers/*.luau`) noudattaa yhtenäistä elinkaarta:
+Jokainen server-palvelu (`src/server/Services/*.luau`), maailmageneraattori (`src/server/Worlds/*.luau`) ja client-kontrolleri (`src/client/Controllers/*.luau`) vie yhtenäisen elinkaarirajapinnan:
 
 ```luau
 export type ModuleLifecycle = {
@@ -89,104 +95,88 @@ export type ModuleLifecycle = {
 }
 ```
 
-### Serverin käynnistysjärjestys (`Order`)
-| `Order` | Moduulit | Tehtävä |
-|---|---|---|
-| `10` | `DataService` | Profiilien alustus ja attribuuttien synkronointi ennen pelipalveluita |
-| `20–25` | `LobbyBuilder`, `World1Map1ABuilder`, `World1Map1BBuilder`, `World2ArenaBuilder`, `LightingPresetService` | Rakentaa puuttuvat Workspace-kentät ja `CollectionService`-tagit valmiiksi ennen `ParkourService`/`TargetChaseService`-skannausta |
-| `30–35` | `ParkourService`, `MovingPlatformService` | Kuuntelee checkpointit, portaalit, kill-brickit ja liikkuvat alustat |
-| `40–45` | `MissionService`, `EconomyService`, `PetService`, `TargetChaseService` | Pelilogiikka, talous, petit ja kiinniotto |
+---
+
+## 3. Jaetut tietotyypit (`src/shared/Types.luau`) & Fysiikkasopimus
+
+- **Yhtenäinen hyppyfysiikka:** `StatService` asettaa aina `Humanoid.UseJumpPower = false` ja ohjaa korkeutta `Humanoid.JumpHeight`-ominaisuudella.
+- **Keskitetty stat-kaava:**
+  - `WalkSpeed = (BaseWalkSpeed + Shoe.WalkSpeedBonus + PetSpeedBonus) * ActiveSpeedBuffMultiplier`
+  - `JumpHeight = (BaseJumpHeight + Shoe.JumpHeightBonus) * ActiveJumpBuffMultiplier`
+- **Keskeiset tyypit:**
+  - `PlayerGameState`: `"Lobby" | "Parkour" | "BossFight" | "BossRush"`
+  - `ShoeAbility`: `"None" | "DoubleJump" | "DoubleJumpAirDash"`
+  - `GadgetId`: `"TurboBoost" | "BananaPeel" | "Shockwave" | "Shield" | "CoinMagnet" | "SmokeBomb"`
+  - `DisruptionKind`: `"Knockback" | "BananaSlip" | "Slow" | "Shockwave" | "SmokeBlind"`
+  - `PlayerProfile`:
+    ```luau
+    export type PlayerProfile = {
+        SchemaVersion: number,
+        Coins: number,
+        UnlockedWorlds: { [string]: boolean },
+        DefeatedBosses: { [string]: number }, -- BossId -> kaatokerrat
+        BestTimes: { [string]: number },      -- WorldId -> Speedrun PB (sekuntia)
+        BestBossRushWave: number,
+        OwnedShoes: { [string]: boolean },
+        EquippedShoe: string,
+        OwnedWeapons: { [string]: boolean },
+        EquippedWeapon: string,
+        OwnedPets: { PetInstance },
+    }
+    ```
 
 ---
 
-## 3. Ristiinkaistojen rajapintasopimukset (ei arvailua bottien välillä)
+## 4. RemoteEvent-sopimukset (`src/shared/Remotes/Registry.luau`) — Zero Trust
 
-### 3.1 Keskitetty rekisteri (`src/shared/Remotes/Registry.luau`)
-Kaikki 3 kaistaa käyttävät tätä samaa jäädytettyä rekisteriä:
-- **`Registry.RemoteNames`**:
-  - C → S: `RequestMissionAction`, `RequestCollectItem`, `RequestCatchTarget`, `RequestTeleport`, `RequestBuyUpgrade`, `RequestHatchEgg`, `RequestTogglePet`
-  - S → C: `ProfileUpdated`, `EquippedPetsSync`, `ToastNotification`
-- **`Registry.CollectionTags`**:
-  - `PatrickNpc`, `WorldPortal`, `ParkourCheckpoint`, `ParkourGoal`, `KillBrick`, `MovingPlatform`, `MissionCollectible`, `ChaseTargetRoot`, `UpgradeStation`, `PetEggStand`
-- **`Registry.Limits`**:
-  - `MaxInteractDistanceStuds = 18`, `CatchDistanceStuds = 14`, `DefaultCooldownSeconds = 0.25`, `MaxEquippedPets = 3`, `World2RequiredMissions = 3`, `StudsPerMeter = 1 / 0.28`, `MetersPerStud = 0.28`
-- **Funktiot**: `GetOrCreateFolder(): Folder`, `GetOrCreateEvent(name: string): RemoteEvent`, `WaitForEvent(name: string, timeoutSeconds: number?): RemoteEvent?`, `CreateAllRemotes(): ()`
+Kaikki Client → Server -pyynnöt validoidaan serverillä (`typeof`, äärelliset numerot, allowlistatut ID:t, `os.clock()` cooldownit, etäisyys- ja tilatarkistukset).
 
-### 3.2 Löyhä kytkentä Player-atribuuteilla (estää sykliset `require`-riippuvuudet)
-Jotta Kaista A ja Kaista C voivat kehittää ja testata rinnakkain jo Aallossa 2:
-- `DataService` ylläpitää pelaajalla attribuutteja:
-  - `Unlocked_World1: boolean` (oletus `true`)
-  - `Unlocked_World2: boolean` (oletus `false`)
-  - `ShopPoints: number` (oletus `0`)
-- `PetService` päivittää pelaajalla attribuutteja:
-  - `PointMultiplier: number` (oletus `1.0`)
-  - `PetSpeedBonus: number` (oletus `0`)
-
-### 3.3 `DataService` julkinen rajapinta (`src/server/Services/DataService.luau`)
-- `GetProfile(player: Player): PlayerProfile?`
-- `AddShopPoints(player: Player, amount: number): number`
-- `SpendShopPoints(player: Player, amount: number): boolean`
-- `SetActiveMission(player: Player, state: ActiveMissionState?): ()`
-- `MarkMissionCompleted(player: Player, missionId: string): number`
-- `UnlockWorld(player: Player, worldId: string): boolean`
-- `SetUpgradeLevel(player: Player, upgradeId: string, level: number): ()`
-- `AddPet(player: Player, petId: string): PetInstance`
-- `SetPetEquipped(player: Player, instanceId: string, equipped: boolean): boolean`
-- `SyncToClient(player: Player): ()`
-- `SetStorageBackend(backend: StorageBackend): ()`
-
----
-
-## 4. RemoteEvent-sopimukset & Server-validointi (Zero Trust)
-
-| RemoteEvent | Suunta | Payload | Serverin tarkistukset |
+| RemoteEvent | Suunta | Payload | Serverin validointi |
 |---|---|---|---|
-| `RequestMissionAction` | C → S | `{ Action: "Accept" \| "TurnIn", NpcWorldId: string, MissionId: string? }` | `typeof`-tarkistus, etäisyys kyseisen `WorldId`:n `PatrickNpc`-malliin ≤ `18` stud, maailma avattu, `os.clock()` cooldown |
-| `RequestCollectItem` | C → S | `{ NodeId: string }` | Aktiivinen `CollectItems`-missioni, `NodeId` löytyy `MissionCollectible`-tagatuista, etäisyys ≤ `18` stud, ei jo kerätty `CollectedNodeIds`:ssa |
-| `RequestCatchTarget` | C → S | `{ TargetId: string }` | Aktiivinen `CatchTarget`-missioni, kohde ei stun/respawn-tilassa, serverin etäisyys kohteeseen ≤ `14` stud, cooldown |
-| `RequestTeleport` | C → S | `{ Destination: string }` | Allowlist (`"Lobby"`, `"World1"`, `"World2"`), jos maailma → `Unlocked_<WorldId> == true`, cooldown `0.75 s` |
-| `RequestBuyUpgrade` | C → S | `{ UpgradeId: "WalkSpeed" \| "JumpPower" }` | Allowlist `AssetConfig.Upgrades`, `level < MaxLevel`, hinta aina serveriltä, `ShopPoints >= cost` |
-| `RequestHatchEgg` | C → S | `{ EggId: "CabbageEgg" \| "HypeEgg" }` | Allowlist `AssetConfig.Eggs`, vaadittu maailma avattu, etäisyys `PetEggStand`:iin (tai Lobbyssa), hinta serveriltä, painotettu RNG serverillä |
-| `RequestTogglePet` | C → S | `{ InstanceId: string, Equip: boolean }` | Omistajuus `profile.Pets`:ssä, `equippedCount < 3` kun `Equip == true` |
-| `ProfileUpdated` | S → C | `PlayerProfile` | Serverin lähettämä kokonaiskuva pelaajan profiilista |
-| `EquippedPetsSync` | S → C | `{ [number]: { string } }` | `UserId -> { PetId }` kaikille clienteille pet-renderöintiä varten |
-| `ToastNotification` | S → C | `{ Kind: "Info" \| "Reward" \| "Unlock" \| "Error", Text: string }` | Palautetekstit clientin HUD:iin ja `FeedbackController`:lle |
+| `RequestTeleport` | C → S | `{ Destination: "Lobby" \| "World1" \| "World2" }` | Allowlist, maailmalukko `UnlockedWorlds[dest] == true`, cooldown `0.75 s`. `Lobby` aina sallittu mistä tahansa tilasta. |
+| `RequestFireWeapon` | C → S | `{ TargetType: "Player" \| "Boss", TargetUserId: number?, AimOrigin: Vector3?, AimDirection: Vector3? }` | Aseen tulinopeus-cooldown (`Weapons.luau`), tilatarkistus (`Parkour` PvP:lle, `BossFight`/`BossRush` bossille), etäisyysraja, anti-stunlock PvP:ssä. |
+| `RequestUseGadget` | C → S | `{}` | Tarkistaa että pelaajalla on aktiivinen gadget-slotti, poistaa slotin, suorittaa gadgetin serverillä (buffi, banaani-ansa, shockwave, kilpi, magneetti, savupommi). |
+| `RequestCollectCoin` | C → S | `{ NodeId: string }` | `Coin`-tagattu kohde löytyy, pelaajan etäisyys ≤ `18` stud, node ei cooldownilla tälle pelaajalle. |
+| `RequestBossHitPlayer` | C → S | `{ AttackKind: string }` | Vain `BossFight`/`BossRush`-tilassa, invulnerability-ikkuna (`0.8 s`), vähentää pelaajan boss-sydämiä/HP:tä; 0 HP palauttaa boss-radan alkuun. |
+| `RequestBuyGear` | C → S | `{ Category: "Shoe" \| "Weapon" \| "Pet", ItemId: string }` | Allowlist `Data/*`, hinta aina serveriltä, `Coins >= cost`, ei jo omistettu (kengät/aseet). |
+| `RequestEquipGear` | C → S | `{ Category: "Shoe" \| "Weapon" \| "Pet", ItemIdOrInstanceId: string, Equip: boolean }` | Omistajuus, peteillä max `3` varustettuna, päivittää `StatService` + lähettää `EquippedGearSync`. |
+| `RequestStartBossRush` | C → S | `{ Mode: "Gauntlet" \| "Single", BossId: string? }` | Vaatii vähintään 1 kaadetun bossin (ja `Single`-tilassa kyseisen bossin avauksen), siirtää `BossRush`-tilaan. |
+| `ProfileUpdated` | S → C | `PlayerProfile` | Auktoritatiivinen profiilipäivitys `StateController`:lle. |
+| `StateChanged` | S → C | `{ State: PlayerGameState, WorldId: string, ActiveGadget: GadgetId?, RunStartTime: number? }` | Päivittää HUDin, ajastimen, gadget-slotin ja sallitut kontrollit. |
+| `ApplyDisruption` | S → C | `{ Kind: DisruptionKind, Impulse: Vector3, Duration: number }` | `MovementController` toteuttaa sulavan `AssemblyLinearVelocity`-tönäisyn, liukastumisen tai hidastuksen. |
+| `BossStateSync` | S → C | `{ Active: boolean, BossId: string?, Hp: number, MaxHp: number, Phase: number, Seed: number, PlayerHearts: number, Wave: number?, LootMultiplier: number? }` | Ohjaa `BossClientController`:n paikallista bossia, HP-palkkia ja aaltotietoja. |
+| `EquippedGearSync` | S → C | `{ [number]: { ShoeId: string, WeaponId: string, PetIds: { string } } }` | Synkronoi muiden pelaajien näkyvät petit ja varusteet. |
+| `ToastNotification` | S → C | `{ Kind: "Info" \| "Reward" \| "Unlock" \| "Error", Text: string }` | Palautetekstit HUD:iin ja `FeedbackController`:lle. |
 
 ---
 
 ## 5. Workspace- & `CollectionService`-sopimus
 
-Kenttägeneraattorit (`src/server/Worlds/*`) luovat vakioidun hierarkian ja tagit — koodi ei koskaan kovakoodaa satunnaisia sijainteja vaan lukee nämä tagit ja atribuutit:
+Kenttärakentaminen (`src/server/Worlds/*` tai Studio Team Create) pysyy täysin irti pelilogiikasta näiden tagien ja atribuuttien avulla:
 
 - **Hierarkia:**
-  - `Workspace.Lobby` (`Spawn`, `PatrickLobbyNPC`, `UpgradeStation`, `PetEggStand`, `World1Portal`, `World2Portal`)
-  - `Workspace.Worlds.World1_CabbageMeadows` (`Spawn`, `PatrickNPC`, `LobbyPortal`, `Maps/Map1A`, `Maps/Map1B`)
-  - `Workspace.Worlds.World2_StreamerArena` (`Spawn`, `PatrickNPC`, `LobbyPortal`, `Maps/Map2A`, `Maps/Map2B`)
-- **Tagit & pakolliset atribuutit:**
-  - `PatrickNpc` → `WorldId: string` (`"Lobby" | "World1" | "World2"`)
-  - `WorldPortal` → `TargetWorldId: string` (`"Lobby" | "World1" | "World2"`)
-  - `ParkourCheckpoint` → `WorldId: string`, `MapId: string`, `CheckpointIndex: number`
-  - `ParkourGoal` → `WorldId: string`, `MapId: string`
-  - `KillBrick` → (palauttaa pelaajan viimeisimpään checkpointiin tai nykyisen maailman Spawniin)
+  - `Workspace.Lobby` (`SpawnLocation`, `ShoeShop`, `WeaponShop`, `PetShop`, `World1Portal`, `World2Portal`, `BossRushPortal`)
+  - `Workspace.Worlds.World1` (`Spawn`, `Parkour/...`, `BossTrack/BossTrigger`, `BossLoopStart`, `BossLoopEnd`, `World2Gate`)
+  - `Workspace.Worlds.World2` (`Spawn`, `Parkour/...`, `BossTrack/BossTrigger`, `BossLoopStart`, `BossLoopEnd`)
+  - `Workspace.BossRushArena` (`Spawn`, `BossLoopStart`, `BossLoopEnd`)
+- **Tagit (`Registry.CollectionTags`) & pakolliset atribuutit:**
+  - `Checkpoint` → `WorldId: string`, `CheckpointIndex: number`
+  - `KillBrick` → (palauttaa viimeiselle checkpointille tai nykyisen alueen Spawniin)
+  - `SpeedPad` → `Multiplier: number` (oletus `1.5`), `Duration: number` (oletus `2.0`)
+  - `BouncePad` → `BounceVelocity: number` (oletus `85`)
+  - `Coin` → `WorldId: string`, `NodeId: string`, `Value: number` (oletus `10`)
+  - `ItemBox` → `WorldId: string`, `BoxId: string`
   - `MovingPlatform` → `MoveOffset: Vector3`, `Speed: number`, `PhaseOffset: number?`
-  - `MissionCollectible` → `WorldId: string`, `MapId: string`, `TargetId: string`, `NodeId: string`
-  - `ChaseTargetRoot` → `WorldId: string`, `MapId: string`, `TargetId: string`, `Speed: number` + lapsikansio `Waypoints` (`BasePart`it nimetty `"1"`, `"2"`, ..., `"N"`)
-  - `UpgradeStation` → (sisältää `ProximityPrompt`-instanssin)
-  - `PetEggStand` → (sisältää `ProximityPrompt`-instanssin)
+  - `BossTrigger` → `WorldId: string`, `BossId: string`
+  - `BossLoopStart` → `WorldId: string`
+  - `BossLoopEnd` → `WorldId: string`
+  - `WorldPortal` → `TargetWorldId: "Lobby" | "World1" | "World2"`
+  - `BossRushPortal` → (sisältää `ProximityPrompt`-instanssin)
+  - `ShoeShop` / `WeaponShop` / `PetShop` → (kukin sisältää `ProximityPrompt`-instanssin)
 
 ---
 
-## 6. Suorituskyky- & Tietovirta-periaatteet
-
-```mermaid
-flowchart TB
-    Client["Client Controllers (Kaista B)"] -->|"Intent-pyynnöt (RemoteEvent)"| Server["Server Services (Kaista A)"]
-    Server -->|"Mutaatiot & Luku"| Data["DataService + DataStoreBackend (Kaista C)"]
-    Worlds["World Builders (Kaista C)"] -->|"CollectionService-tagit"| Server
-    Data -->|"ProfileUpdated + Attributes"| Client
-    Server -->|"ToastNotification / EquippedPetsSync"| Client
-```
-
-1. **Zero hot-path allocations:** `MovingPlatformService`, `TargetChaseService` ja `PetVisualController` käyttävät ennalta välimuistitettuja taulukoita ja `workspace:BulkMoveTo`:ta; ei `GetDescendants()`- tai `Instance.new`-kutsuja frame-silmukoissa.
-2. **Pelaajakohtainen keräily:** Client piilottaa kerätyn `MissionCollectible`-kohteen paikallisesti vain kyseiseltä pelaajalta; serveri validoi `CollectedNodeIds`-joukon.
-3. **Muistiturvallisuus:** Kaikki `RBXScriptConnection`-yhteydet ja ajastimet siivotaan `OnPlayerRemoving`- tai `Destroying`-tapahtumassa.
+## 6. Suorituskyky- & Tietoturvaperiaatteet
+1. **Instanssoidut bossit ilman serverinvaihtoa:** Serveri pitää kevyen numerotilan per pelaaja (`BossService`: HP, vaihe, RNG-seed, sydämet), ja `BossClientController` renderöi 3D-bossin ja ammukset vain paikalliselle pelaajalle — nolla fysiikka- tai osumakonfliktia muiden pelaajien kanssa.
+2. **Zero hot-path allocations:** `MovingPlatform`-päivitykset ajetaan keskitetysti `workspace:BulkMoveTo`:lla; `PetVisualController` käyttää yhtä `RenderStepped`-silmukkaa; `VfxPool` kierrättää efekti-instansseja ilman `Instance.new`/`Destroy`-spämmiä.
+3. **Anti-Stunlock & Zero Trust:** PvP-häirinnällä on pelaajakohtainen koskemattomuusikkuna (`Config.AntiStunlockSeconds = 2.0`), aseiden vahinko/tulinopeus ja esineiden hinnat luetaan aina serverin `Data/*`-taulukoista, ja kaikki yhteydet siivotaan `OnPlayerRemoving`:ssä.
