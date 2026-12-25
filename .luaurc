@@ -1,0 +1,9 @@
+{
+  "languageMode": "strict",
+  "lintErrors": true,
+  "aliases": {
+    "shared": "src/shared",
+    "server": "src/server",
+    "client": "src/client"
+  }
+}

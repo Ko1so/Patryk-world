@@ -1,0 +1,37 @@
+# AGENTS.md — Roblox Studio 2026 Production Workspace
+
+## Project Documentation (Source of Truth)
+Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
+- `docs/GDD.md` — Game concept, core loop, Patrick-pupu mission progression, worlds, and MVP scope.
+- `docs/ARCHITECTURE.md` — Server Services, Client Controllers, Shared Types/Data, Remotes, and `CollectionService` workspace contracts.
+- `docs/ROADMAP.md` — Small, independently testable implementation phases starting from the playable Vertical Slice.
+Keep these docs updated if architecture or MVP scope changes.
+
+## Architecture & Rojo Map
+- **Server-authoritative design**: All gameplay state, economy, combat validation, cooldowns, and permissions live on the server. Clients send intent and render predictions/UI only.
+- **Strict typed Luau**: All `.luau` files use `--!strict` (`.luaurc` enforces `strict` + `lintErrors: true`). Shared contracts live in `src/shared/Types.luau`.
+- **Rojo project map** (`default.project.json`):
+  - `src/server/` (`Services/`, `init.server.luau`) → `ServerScriptService.Server`
+  - `src/client/` (`Controllers/`, `init.client.luau`) → `StarterPlayer.StarterPlayerScripts.Client`
+  - `src/shared/` (`Types.luau`, `Config.luau`, `Remotes.luau`) → `ReplicatedStorage.Shared`
+  - `assets/sculta/` → Sculta `.sculta` source scripts
+  - `assets/models/` → Validated `.glb` meshes ready for Roblox 3D Importer
+  - `assets/raw/` → Textures, audio, and SVGs managed by Asphalt (`asphalt.toml`)
+
+## Mandatory Documentation Lookup (Context7)
+- **ALWAYS query `context7` MCP** before using unfamiliar, newly released, or version-sensitive Roblox Engine APIs, Luau standard library additions, or Blender 5.x Python (`bpy`) APIs. Never guess method signatures or deprecated properties.
+
+## 3D Scale & Coordinate Standard
+- **Scale**: `1 stud = 0.28 meters` (`1 meter ≈ 3.5714 studs`).
+- **Axes**: Exported `.glb` files must be **Y-up**, facing **-Z** (Roblox front standard). Note: Sculta models internally in Z-up and exports glTF as Y-up.
+- **Origin / Pivot**: Bottom-center of the model bounding box (`min_y ≈ 0`, `center_x ≈ 0`, `center_z ≈ 0`) so props snap cleanly onto floors and surfaces in Studio.
+
+## Dual Roblox MCP Workflow
+- **`Roblox_Studio` (official Quick Connect MCP)**: Use for everyday Studio inspection, instance editing, Luau execution (`execute_luau`), Play/Stop (`start_stop_play`), console log checks (`get_console_output`), and place saves.
+- **`robloxstudio-pro` (`@chrrxs/robloxstudio-mcp`)**: Use for visual viewport screenshots, performance profiling, and multi-client / server-client integration testing.
+- **`sculta` MCP**: Use for watertight hard-surface 3D props, weapons, and architecture with 4-view studio PNG previews.
+- **`blender` MCP / headless Blender**: Use for UV unwrapping, smoothing/bevels, PBR material setup, and final `.glb` polish.
+
+## Mandatory Quality Gate
+- A `PostToolUse` hook (`.agents/hooks.json`) runs `selene` and `stylua --check` automatically after `.luau` edits.
+- **Before finishing any task that touches Luau code**, always run `./scripts/check.ps1` (Windows) or `./scripts/check.sh` (macOS/Linux) and confirm 0 errors and 0 formatting diffs.

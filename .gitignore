@@ -1,0 +1,35 @@
+# Roblox / Package managers
+Packages/
+ServerPackages/
+DevPackages/
+roblox_packages/
+roblox_server_packages/
+luau_packages/
+
+# Roblox Studio & build artifacts
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+*.tmp
+*.bak
+
+# Preview / temporary assets
+assets/raw_previews/
+.asphalt-lock.toml
+
+# Local secrets & TeamSync state
+.env
+.env.local
+*.env
+.wip_cache/
+.git/current_task.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

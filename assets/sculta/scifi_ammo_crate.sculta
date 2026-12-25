@@ -1,0 +1,65 @@
+# Sci-Fi Ammo Crate (2 x 1 x 1 Roblox studs = 0.56m x 0.28m x 0.28m)
+# Coordinates: Z-up in Sculta -> exports Y-up glTF with bottom-center pivot (z0 = 0).
+
+stud = 0.28
+w = 2.0 * stud   # 0.56 m (X)
+d = 1.0 * stud   # 0.28 m (Y -> Z in glTF)
+h = 1.0 * stud   # 0.28 m (Z -> Y in glTF)
+seam_z = h * 0.68
+
+# Single unified rubberized protective skid frame + 4 corner bumpers (z = 0.000 .. seam_z)
+_bumper_col = box(0.052, 0.052, seam_z, z0=0.0) | bevel(vertical, 0.010, segs=2)
+_skid_x = box(w - 0.02, 0.044, 0.016, z0=0.0)
+_skid_y = box(0.044, d - 0.02, 0.016, z0=0.0)
+armor_frame = union([
+  _bumper_col | move(sx * (w / 2 - 0.026), sy * (d / 2 - 0.026), 0)
+  for sx in [-1, 1]
+  for sy in [-1, 1]
+])
+  | add(_skid_x, at=[(0, -d / 2 + 0.024, 0), (0, d / 2 - 0.024, 0)])
+  | add(_skid_y, at=[(-w / 2 + 0.024, 0, 0), (w / 2 - 0.024, 0, 0)])
+  | mat("grip", color=(0.10, 0.11, 0.13), metallic=0.05, roughness=0.88)
+
+# Lower armored hull nested cleanly inside armor_frame (z = 0.016 .. seam_z)
+_hull_outer = box(w - 0.020, d - 0.020, seam_z - 0.016, z0=0.016)
+  | bevel(vertical, 0.014, segs=2)
+_side_recess_y = box(w * 0.58, d + 0.04, h * 0.30, at=(0, 0, h * 0.36))
+_side_recess_x = box(w + 0.04, d * 0.48, h * 0.30, at=(0, 0, h * 0.36))
+_hull_core = box(w - 0.048, d - 0.048, seam_z - 0.020, z0=0.018)
+hull = _hull_outer
+  | cut(_side_recess_y)
+  | cut(_side_recess_x)
+  | add(_hull_core)
+  | cut(armor_frame)
+  | mat("metal_hull", color=(0.24, 0.28, 0.34), metallic=0.82, roughness=0.38)
+
+# Upper armored lid with clean 2mm seam clearance (z = seam_z + 0.002 .. h)
+_lid_z0 = seam_z + 0.002
+_lid_raw = box(w, d, h - _lid_z0, z0=_lid_z0)
+  | bevel(top_rim, 0.016, segs=2)
+_handle_trough = box(w * 0.34, d * 0.36, 0.044, at=(0, 0, h - 0.012))
+lid = _lid_raw
+  | cut(_handle_trough)
+  | mat("metal_lid", color=(0.35, 0.40, 0.47), metallic=0.86, roughness=0.30)
+
+# Recessed carry handle nestled cleanly inside the lid trough (flush at z <= h - 0.002)
+_bar = box(w * 0.26, 0.022, 0.016, at=(0, 0, h - 0.012))
+_posts = [box(0.020, 0.022, 0.028, at=(sx * w * 0.115, 0, h - 0.024)) for sx in [-1, 1]]
+handle = _bar
+  | add(_posts)
+  | mat("grip", color=(0.12, 0.12, 0.14), metallic=0.05, roughness=0.86)
+
+# Four tactical steel latch clasps via inst() (2 front -Y, 2 back +Y) sitting proudly on outer wall
+_latch_proto = box(0.042, 0.016, 0.072)
+  | bevel(vertical, 0.003, segs=1)
+  | mat("latch_steel", color=(0.72, 0.76, 0.82), metallic=0.92, roughness=0.22)
+inst(_latch_proto, at=[
+  (-w * 0.22, -d / 2 + 0.008, seam_z),
+  (w * 0.22, -d / 2 + 0.008, seam_z),
+  (-w * 0.22, d / 2 - 0.008, seam_z),
+  (w * 0.22, d / 2 - 0.008, seam_z),
+])
+
+# Glowing cyan charge/status bar visible on the front face (-Y, seated in front recess)
+status_led = box(w * 0.28, 0.010, 0.020, at=(0, -d / 2 + 0.018, h * 0.44))
+  | mat("emissive_cyan", color=(0.12, 0.90, 1.0), metallic=0.0, roughness=0.18, emissive=(0.12, 0.90, 1.0))

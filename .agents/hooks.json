@@ -1,0 +1,16 @@
+{
+  "luau-quality-gate": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ./scripts/post_luau_check.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

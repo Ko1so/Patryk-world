@@ -1,0 +1,10 @@
+# Rokit toolchain manifest (2026 Roblox Studio development stack)
+# Run `rokit install` to install all pinned tools.
+
+[tools]
+rojo = "rojo-rbx/rojo@7.8.1"
+selene = "Kampfkarren/selene@0.33.0"
+stylua = "JohnnyMorganz/StyLua@2.7.0"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.71.0"
+asphalt = "jackTabsCode/asphalt@2.0.2"
+pesde = "pesde-pkg/pesde@0.7.6+registry.0.2.4"

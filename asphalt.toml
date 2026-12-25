@@ -1,0 +1,15 @@
+#:schema https://raw.githubusercontent.com/jackTabsCode/asphalt/refs/heads/main/schema.json
+
+# Replace `id` with your Roblox User ID (or set type = "group" and your Group ID)
+# and supply ASPHALT_API_KEY in your environment before running `asphalt sync`.
+[creator]
+type = "user"
+id = 0
+
+[codegen]
+style = "nested"
+typescript = false
+
+[inputs.assets]
+path = "assets/raw/**/*"
+output_path = "src/shared"
