@@ -1,0 +1,423 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local RemotesFolder = Shared:WaitForChild("Remotes")
+local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
+local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
+
+local WORLD_ID = "World1"
+local BOSS_ID = "World1Dragon"
+local DEFAULT_ORIGIN = Vector3.new(0, 63, 737.5)
+local TRACK_WIDTH = 28
+
+local initialized = false
+
+local function createPart(props: {
+	Name: string,
+	Size: Vector3,
+	CFrame: CFrame,
+	Color: Color3,
+	Material: Enum.Material?,
+	Transparency: number?,
+	CanCollide: boolean?,
+	Shape: Enum.PartType?,
+	Parent: Instance,
+}): Part
+	local part = Instance.new("Part")
+	part.Name = props.Name
+	part.Size = props.Size
+	part.CFrame = props.CFrame
+	part.Color = props.Color
+	part.Material = props.Material or Enum.Material.SmoothPlastic
+	part.Transparency = props.Transparency or 0
+	part.Anchored = true
+	part.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	if props.Shape then
+		part.Shape = props.Shape
+	end
+	part.Parent = props.Parent
+	return part
+end
+
+local function addSign(
+	parent: BasePart,
+	title: string,
+	subtitle: string,
+	accentColor: Color3,
+	studsOffset: Vector3
+)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "SignGui"
+	gui.Size = UDim2.fromScale(12, 3.2)
+	gui.StudsOffset = studsOffset
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 100
+	gui.Parent = parent
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.fromRGB(20, 22, 32)
+	frame.BackgroundTransparency = 0.14
+	frame.BorderSizePixel = 0
+	frame.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = frame
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = accentColor
+	stroke.Thickness = 2
+	stroke.Parent = frame
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, -10, 0.56, 0)
+	titleLabel.Position = UDim2.fromOffset(5, 3)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Font = Enum.Font.FredokaOne
+	titleLabel.Text = title
+	titleLabel.TextColor3 = accentColor
+	titleLabel.TextScaled = true
+	titleLabel.Parent = frame
+
+	local subLabel = Instance.new("TextLabel")
+	subLabel.Size = UDim2.new(1, -10, 0.36, 0)
+	subLabel.Position = UDim2.new(0, 5, 0.58, 0)
+	subLabel.BackgroundTransparency = 1
+	subLabel.Font = Enum.Font.GothamBold
+	subLabel.Text = subtitle
+	subLabel.TextColor3 = Color3.fromRGB(235, 240, 250)
+	subLabel.TextScaled = true
+	subLabel.Parent = frame
+end
+
+local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: string)
+	local halfW = TRACK_WIDTH * 0.5 + 1.25
+	createPart({
+		Name = prefix .. "_LeftPillar",
+		Size = Vector3.new(2.5, 16, 3),
+		CFrame = CFrame.new(center + Vector3.new(-halfW, 8, 0)),
+		Color = Color3.fromRGB(44, 34, 46),
+		Parent = parent,
+	})
+	createPart({
+		Name = prefix .. "_RightPillar",
+		Size = Vector3.new(2.5, 16, 3),
+		CFrame = CFrame.new(center + Vector3.new(halfW, 8, 0)),
+		Color = Color3.fromRGB(44, 34, 46),
+		Parent = parent,
+	})
+	createPart({
+		Name = prefix .. "_TopStrip",
+		Size = Vector3.new(TRACK_WIDTH + 5, 1.8, 3),
+		CFrame = CFrame.new(center + Vector3.new(0, 16.5, 0)),
+		Color = Color3.fromRGB(255, 110, 45),
+		Material = Enum.Material.Neon,
+		Parent = parent,
+	})
+end
+
+local function buildWorld1BossTrack()
+	local worldsFolder = Workspace:FindFirstChild("Worlds")
+	if not worldsFolder then
+		worldsFolder = Instance.new("Folder")
+		worldsFolder.Name = "Worlds"
+		worldsFolder.Parent = Workspace
+	end
+
+	local worldFolder = worldsFolder:FindFirstChild(WORLD_ID)
+	if not worldFolder then
+		worldFolder = Instance.new("Folder")
+		worldFolder.Name = WORLD_ID
+		worldFolder.Parent = worldsFolder
+	end
+
+	local bossTrackFolder = worldFolder:FindFirstChild("BossTrack")
+	if not bossTrackFolder then
+		bossTrackFolder = Instance.new("Folder")
+		bossTrackFolder.Name = "BossTrack"
+		bossTrackFolder.Parent = worldFolder
+	end
+
+	if bossTrackFolder:FindFirstChild("BossLoopStart") then
+		return
+	end
+
+	local rawOrigin = worldFolder:GetAttribute("BossTrackOrigin")
+	local O: Vector3 = if typeof(rawOrigin) == "Vector3" then rawOrigin else DEFAULT_ORIGIN
+
+	local runwayFolder = Instance.new("Folder")
+	runwayFolder.Name = "Runway"
+	runwayFolder.Parent = bossTrackFolder
+
+	local obstaclesFolder = Instance.new("Folder")
+	obstaclesFolder.Name = "Obstacles"
+	obstaclesFolder.Parent = bossTrackFolder
+
+	-- Main continuous dragon boss runway (Z_rel = 0 .. 264, top surface at O.Y)
+	local totalLen = 264
+	createPart({
+		Name = "BossRunwayFloor",
+		Size = Vector3.new(TRACK_WIDTH, 3, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(0, -1.5, totalLen * 0.5)),
+		Color = Color3.fromRGB(56, 48, 62),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = runwayFolder,
+	})
+
+	-- Glowing volcanic side trim rails & center lane guides (identical cross-section for seamless looping)
+	local railX = TRACK_WIDTH * 0.5 + 0.6
+	createPart({
+		Name = "LeftLavaRail",
+		Size = Vector3.new(1.2, 1.4, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(-railX, 0.7, totalLen * 0.5)),
+		Color = Color3.fromRGB(255, 95, 35),
+		Material = Enum.Material.Neon,
+		Parent = runwayFolder,
+	})
+	createPart({
+		Name = "RightLavaRail",
+		Size = Vector3.new(1.2, 1.4, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(railX, 0.7, totalLen * 0.5)),
+		Color = Color3.fromRGB(255, 95, 35),
+		Material = Enum.Material.Neon,
+		Parent = runwayFolder,
+	})
+	createPart({
+		Name = "CenterGuideStripe",
+		Size = Vector3.new(1.2, 0.15, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(0, 0.075, totalLen * 0.5)),
+		Color = Color3.fromRGB(255, 175, 65),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = runwayFolder,
+	})
+
+	-- Identical repeating torch arches every 36 studs so BossLoopEnd -> BossLoopStart looks seamless
+	for zOff = 12, 228, 36 do
+		addLoopFrameDecor(runwayFolder, O + Vector3.new(0, 0, zOff), string.format("Arch_%d", zOff))
+	end
+
+	-- BossLoopStart anchor (Z_rel = 12)
+	local loopStart = createPart({
+		Name = "BossLoopStart",
+		Size = Vector3.new(TRACK_WIDTH, 14, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 7, 12)),
+		Color = Color3.fromRGB(255, 150, 45),
+		Material = Enum.Material.Neon,
+		Transparency = 0.88,
+		CanCollide = false,
+		Parent = bossTrackFolder,
+	})
+	loopStart:SetAttribute("WorldId", WORLD_ID)
+	loopStart:SetAttribute("BossId", BOSS_ID)
+	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
+
+	-- BossLoopEnd anchor (Z_rel = 228 — exact multiple of 36 arch spacing for seamless visual loop)
+	local loopEnd = createPart({
+		Name = "BossLoopEnd",
+		Size = Vector3.new(TRACK_WIDTH, 14, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 7, 228)),
+		Color = Color3.fromRGB(255, 90, 45),
+		Material = Enum.Material.Neon,
+		Transparency = 0.88,
+		CanCollide = false,
+		Parent = bossTrackFolder,
+	})
+	loopEnd:SetAttribute("WorldId", WORLD_ID)
+	loopEnd:SetAttribute("BossId", BOSS_ID)
+	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
+
+	-- Dodgeable obstacles & low jump hurdles between Z_rel = 42 .. 198 (clear zones near loop anchors)
+	-- Low jump hurdle #1 (full width, height 2.6 studs — crisp jump over at JumpHeight 7.2)
+	createPart({
+		Name = "JumpHurdle_01",
+		Size = Vector3.new(TRACK_WIDTH - 4, 2.6, 2.4),
+		CFrame = CFrame.new(O + Vector3.new(0, 1.3, 46)),
+		Color = Color3.fromRGB(235, 90, 50),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = obstaclesFolder,
+	})
+
+	-- Dodge pillars (left & right lanes open in center)
+	createPart({
+		Name = "DodgePillar_01L",
+		Size = Vector3.new(6, 7, 4),
+		CFrame = CFrame.new(O + Vector3.new(-9, 3.5, 76)),
+		Color = Color3.fromRGB(85, 65, 92),
+		Parent = obstaclesFolder,
+	})
+	createPart({
+		Name = "DodgePillar_01R",
+		Size = Vector3.new(6, 7, 4),
+		CFrame = CFrame.new(O + Vector3.new(9, 3.5, 76)),
+		Color = Color3.fromRGB(85, 65, 92),
+		Parent = obstaclesFolder,
+	})
+
+	-- Center cover monolith (pass left or right)
+	createPart({
+		Name = "DodgePillar_02Center",
+		Size = Vector3.new(8, 7.5, 5),
+		CFrame = CFrame.new(O + Vector3.new(0, 3.75, 108)),
+		Color = Color3.fromRGB(95, 70, 98),
+		Parent = obstaclesFolder,
+	})
+
+	-- Mid-track SpeedPad to build exhilarating chase momentum
+	local bossSpeedPad = createPart({
+		Name = "BossTrackSpeedPad",
+		Size = Vector3.new(10, 0.35, 12),
+		CFrame = CFrame.new(O + Vector3.new(0, 0.175, 134)),
+		Color = Color3.fromRGB(0, 225, 255),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = obstaclesFolder,
+	})
+	bossSpeedPad:SetAttribute("Multiplier", 1.35)
+	bossSpeedPad:SetAttribute("Duration", 2.0)
+	CollectionService:AddTag(bossSpeedPad, Registry.CollectionTags.SpeedPad)
+
+	-- Low jump hurdle #2
+	createPart({
+		Name = "JumpHurdle_02",
+		Size = Vector3.new(TRACK_WIDTH - 4, 2.8, 2.4),
+		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 162)),
+		Color = Color3.fromRGB(235, 90, 50),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = obstaclesFolder,
+	})
+
+	-- Staggered final dodge blocks before BossLoopEnd
+	createPart({
+		Name = "DodgePillar_03L",
+		Size = Vector3.new(7, 6.5, 4),
+		CFrame = CFrame.new(O + Vector3.new(-7, 3.25, 192)),
+		Color = Color3.fromRGB(85, 65, 92),
+		Parent = obstaclesFolder,
+	})
+	createPart({
+		Name = "DodgePillar_03R",
+		Size = Vector3.new(7, 6.5, 4),
+		CFrame = CFrame.new(O + Vector3.new(8, 3.25, 200)),
+		Color = Color3.fromRGB(85, 65, 92),
+		Parent = obstaclesFolder,
+	})
+
+	-- Bonus coins along boss track
+	local coinPositions = {
+		Vector3.new(0, 4.5, 46),
+		Vector3.new(0, 3.2, 76),
+		Vector3.new(-9, 3.2, 108),
+		Vector3.new(9, 3.2, 108),
+		Vector3.new(0, 3.2, 134),
+		Vector3.new(0, 4.6, 162),
+	}
+	for idx, relPos in coinPositions do
+		local nodeId = string.format("W1Boss_Coin_%02d", idx)
+		local coin = createPart({
+			Name = nodeId,
+			Size = Vector3.new(0.6, 2.4, 2.4),
+			CFrame = CFrame.new(O + relPos) * CFrame.Angles(0, math.rad(90), 0),
+			Color = Color3.fromRGB(255, 210, 45),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = obstaclesFolder,
+		})
+		coin:SetAttribute("WorldId", WORLD_ID)
+		coin:SetAttribute("NodeId", nodeId)
+		coin:SetAttribute("Value", 15)
+		CollectionService:AddTag(coin, Registry.CollectionTags.Coin)
+	end
+
+	-- Seamless World 2 Gate past BossLoopEnd (Z_rel = 254)
+	local gatePos = O + Vector3.new(0, 0, 254)
+	createPart({
+		Name = "World2Gate_LeftPillar",
+		Size = Vector3.new(3, 15, 3.5),
+		CFrame = CFrame.new(gatePos + Vector3.new(-8, 7.5, 0)),
+		Color = Color3.fromRGB(30, 38, 56),
+		Parent = runwayFolder,
+	})
+	createPart({
+		Name = "World2Gate_RightPillar",
+		Size = Vector3.new(3, 15, 3.5),
+		CFrame = CFrame.new(gatePos + Vector3.new(8, 7.5, 0)),
+		Color = Color3.fromRGB(30, 38, 56),
+		Parent = runwayFolder,
+	})
+	createPart({
+		Name = "World2Gate_TopBeam",
+		Size = Vector3.new(19, 2.8, 4),
+		CFrame = CFrame.new(gatePos + Vector3.new(0, 16.4, 0)),
+		Color = Color3.fromRGB(0, 230, 255),
+		Material = Enum.Material.Neon,
+		Parent = runwayFolder,
+	})
+
+	local world2Gate = createPart({
+		Name = "World2Gate",
+		Size = Vector3.new(13, 14, 3),
+		CFrame = CFrame.new(gatePos + Vector3.new(0, 7, 0)),
+		Color = Color3.fromRGB(0, 215, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.35,
+		CanCollide = false,
+		Parent = bossTrackFolder,
+	})
+	world2Gate:SetAttribute("TargetWorldId", "World2")
+	CollectionService:AddTag(world2Gate, Registry.CollectionTags.WorldPortal)
+
+	local w2Prompt = Instance.new("ProximityPrompt")
+	w2Prompt.Name = "EnterWorld2Prompt"
+	w2Prompt.ActionText = "Jatka World 2:een"
+	w2Prompt.ObjectText = "World 2: Cyber Neon Arena"
+	w2Prompt.HoldDuration = 0
+	w2Prompt.MaxActivationDistance = 14
+	w2Prompt.RequiresLineOfSight = false
+	w2Prompt.Parent = world2Gate
+
+	addSign(
+		world2Gate,
+		"WORLD 2: CYBER NEON ARENA",
+		"Saumaton portti — aukeaa heti Lohikäärmebossin kaaduttua!",
+		Color3.fromRGB(0, 235, 255),
+		Vector3.new(0, 11.5, 0)
+	)
+
+	-- Safety KillBrick below the boss track
+	local killFloor = createPart({
+		Name = "BossTrackKillBrick",
+		Size = Vector3.new(120, 2, totalLen + 60),
+		CFrame = CFrame.new(O + Vector3.new(0, -18, totalLen * 0.5)),
+		Color = Color3.fromRGB(235, 65, 35),
+		Material = Enum.Material.Neon,
+		Transparency = 0.55,
+		CanCollide = false,
+		Parent = bossTrackFolder,
+	})
+	killFloor.CastShadow = false
+	killFloor:SetAttribute("WorldId", WORLD_ID)
+	CollectionService:AddTag(killFloor, Registry.CollectionTags.KillBrick)
+end
+
+local World1BossTrackBuilder: Types.ModuleLifecycle = {
+	Order = 22,
+}
+
+function World1BossTrackBuilder.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+	buildWorld1BossTrack()
+end
+
+return table.freeze(World1BossTrackBuilder)
