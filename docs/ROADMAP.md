@@ -1,139 +1,103 @@
-# Toteutussuunnitelma (Roadmap) — 3 hengen rinnakkainen tiimi
+# Toteutus-Roadmap — Patrick's Meme Parkour (3 devaajaa + 3 Antigravity-agenttia)
 
-Tämä roadmap on suunniteltu niin, että **kaikki 3 tiimin jäsentä voivat työskennellä samaan aikaan alusta loppuun** ilman toistensa odottelua tai Git-konflikteja. Salaisuus on lyhyt **Vaihe 0 (sopimuslukitus)**, jonka jälkeen kukin omistaa selkeästi omat kansionsa ja rajapintansa.
+Tämä roadmap pilkkoo MVP:n **kolmeen virstanpylvääseen (M1–M3)** ja **8 aaltoon (22 tehtävää)** niin, että heti yhden 15–20 minuutin pohjatehtävän (`M1-01`) jälkeen **kaikki 3 kehittäjää ja heidän Antigravity-agenttinsa työskentelevät rinnakkain nollakonflikteilla**.
+
+Koneellinen tehtävälista ja tarkat rajapintaspeksit ovat tiedostossa `docs/tasks.json`.
 
 ---
 
-## 1. Tiimin vastuujako (3 rinnakkaista kaistaa)
+## 1. Kolme rinnakkaista työkaistaa
 
-| Rooli | Päävastuu | Omistetut polut (ei päällekkäisyyksiä) | Miten testaa itsenäisesti? |
+| Kaista | Omistaja | Päävastuu | Omistetut polut |
 |---|---|---|---|
-| **Henkilö A — Server & Systems** | Pelilogiikka, DataStore, missionit, parkour-serveri, kiinniotto, talous & petit | `src/server/**`, `src/shared/**` (sopimusmuutokset yhdessä) | Minimaalinen greybox-testipala Studiossa + konsolilokit & server-testit |
-| **Henkilö B — Client, UI & Feel** | HUD, Patrick-dialogi, kauppa- & pet-UI, pet-visuaalit, äänet & VFX | `src/client/**`, `assets/raw/**` | `StateController`:n paikallinen `MockState`-tila (1:1 `Types.luau`:n kanssa) ennen serverin liittämistä |
-| **Henkilö C — World & 3D Assets** | Lobby, World 1 & 2 parkour-kartat, `CollectionService`-tagit, Sculta + Blender `.glb`-mallit | `assets/sculta/**`, `assets/models/**`, Studio `Workspace` (Team Create / `.rbxm`) | Rakentaa kentät `ARCHITECTURE.md`:n tag-sopimuksella; validoi mallit `validate_glb.py`:llä ja Studio Playtestin parkour-hypyillä |
-
-### Kultaiset säännöt 3 hengen työnkulkuun
-1. **Sopimus ensin:** `src/shared/Types.luau`, `Remotes.luau` ja `ARCHITECTURE.md`:n `CollectionService`-tagit ovat tiimin yhteinen rajapinta. Jos joku haluaa muuttaa niitä, ilmoittaa heti muille.
-2. **Omat Git-branchit:** `feat/a-<aihe>`, `feat/b-<aihe>`, `feat/c-<aihe>` → merge `main`-branchiin jokaisen sprintin integraatiopisteessä.
-3. **Ei `.rbxl`-konflikteja Gitissä:** Henkilö C tekee kentät joko **Roblox Team Createssa** (suositeltu: A ja B synkkaavat oman Rojo-koodinsa samaan paikkaan) tai erillisinä malleina (`Lobby.rbxm`, `World1.rbxm`, `World2.rbxm`).
-4. **Laatuportti ennen mergeä:** Koodin tekijät (A & B) ajavat aina `./scripts/check.ps1` (0 virhettä, 0 formatointieroa), ja C ajaa `validate_glb.py` jokaiselle `.glb`-mallille.
+| **Pohja** | Kuka tahansa (Aalto 1) | Auto-loaderit & keskitetty Remote-/Tag-rekisteri | `src/server/init.server.luau`, `src/client/init.client.luau`, `src/shared/Remotes/Registry.luau` |
+| **Kaista A** | Devaaja 1 | Server & Core Gameplay (Parkour, Missionit, Chase, MovingPlatforms, Talous, Petit, Turva) | `src/server/Services/*` (pl. Data*), `src/shared/Types/GameplayTypes.luau`, `src/shared/Config/GameplayConfig.luau`, `src/shared/Config/ChaseConfig.luau` |
+| **Kaista B** | Devaaja 2 | Client, UI, Kamera & Pelituntuma (State, HUD, Patrick-dialogi, Kaupat, Pet-visuaalit, VFX, Mobiili) | `src/client/Controllers/*`, `src/client/UI/*`, `src/shared/Types/UITypes.luau`, `src/shared/Config/UIConfig.luau` |
+| **Kaista C** | Devaaja 3 | 3D-assetit Scultalla, Maailmageneraattorit & Data/Progressio | `assets/sculta/*`, `assets/models/*`, `src/server/Worlds/*`, `src/server/Services/DataService.luau`, `src/server/Services/DataStoreBackend.luau`, `src/shared/Config/AssetConfig.luau` |
 
 ---
 
-## 2. Rinnakkainen eteneminen
+## 2. Virstanpylväät (M1 – M3)
+
+### M1 — Pelattava Vertical Slice (Aallot 1–3, tehtävät `M1-01` – `M1-07`)
+- **Tavoite:** Koko perussilmukka toimii alusta loppuun: pelaaja spawnaa Lobbyyn → astuu World 1 -portaaliin → ottaa Patrick-pupulta Kaalipolku-missionin → hyppii checkpointien ja `KillBrick`:in läpi keräten 5/5 kaalia → palauttaa Patrickille → saa Shop-pisteet HUD:iin → voi palata Lobbyyn.
+- **Merge Gate M1:** `./scripts/check.ps1` = 0 virhettä, Roblox Studio Playtest ilman konsolivirheitä.
+
+### M2 — Pelituntuma, 3D-maailma & Syvyys (Aallot 4–6, tehtävät `M2-01` – `M2-09`)
+- **Tavoite:** Kiinniottomissionit (`CatchTarget` Map 1B & 2B), liikkuvat alustat (`MovingPlatform`), kokonainen **World 2 (Viral Streamer Arena)**, Lobbyn Upgrade- ja Pet-kauppa-UI:t, `EconomyService` (Speed/Jump Lv 1–5), portaalien lukitus/avaus-tilat, äänet & VFX sekä Sculta→Blender `.glb`-mallit (**Patrick-pupu**, **Kaali**).
+- **Merge Gate M2:** World 1 (3 missionia) avaa World 2:n, Speed/Jump-päivitykset tuntuvat hahmossa heti, `validate_glb.py` menee läpi 0 virheellä.
+
+### M3 — Progressio, Tallennus & Julkaisuvalmius (Aallot 7–8, tehtävät `M3-01` – `M3-06`)
+- **Tavoite:** Server-RNG Pet-munat ja max 3 varustettua pettiä bonuksineen, client-puolen 3D-pettien seuraaminen kaikille pelaajille, **DataStore-pysyväistallennus** (retry/backoff, dirty-flag, `BindToClose`), tietoturva- ja rate-limit-auditointi, mobiili-UI-skaalaus + Catch-nappi, Hype-mikrofoni `.glb` sekä valaistuksen viimeistely.
+- **Merge Gate M3 (Release Candidate):** 2 pelaajan moninpelitesti (`robloxstudio-pro`), 0 konsolivirhettä, mobiili + desktop UI-tarkistus, DataStore säilyttää edistymisen uudelleenkäynnistyksessä.
+
+---
+
+## 3. Rinnakkainen eteneminen aalloittain (8 aaltoa)
 
 ```mermaid
-flowchart LR
-    S0["Vaihe 0: Yhteinen sopimuslukitus (30-60 min)"]
-    S0 --> A1["A: Server Core + Mission + Parkour"]
-    S0 --> B1["B: StateController + HUD + Patrick UI"]
-    S0 --> C1["C: Greybox Lobby + World 1 Map 1A + Patrick 3D"]
-    A1 --> M1["Integraatio 1: Pelattava Vertical Slice"]
-    B1 --> M1
-    C1 --> M1
-    M1 --> A2["A: Chase + Economy + PetService"]
-    M1 --> B2["B: Shop/Pet UI + PetVisuals"]
-    M1 --> C2["C: Map 1B + Lobby-kioskit + World 1 GLB:t"]
-    A2 --> M2["Integraatio 2: World 1 + Lobby valmis"]
-    B2 --> M2
-    C2 --> M2
-    M2 --> A3["A: MovingPlatforms + World 2 Data + QA"]
-    M2 --> B3["B: Feedback VFX/Audio + Mobile Polish"]
-    M2 --> C3["C: World 2 Arena + World 2 GLB:t"]
-    A3 --> M3["Integraatio 3: MVP Valmis"]
-    B3 --> M3
-    C3 --> M3
+flowchart TD
+    W1["Aalto 1: M1-01 Pohja (Auto-loaderit + Registry)"]
+    W1 --> M102["Aalto 2 · A: M1-02 ParkourService"]
+    W1 --> M103["Aalto 2 · B: M1-03 State + HUD"]
+    W1 --> M104["Aalto 2 · C: M1-04 DataService + AssetConfig"]
+
+    M102 & M104 --> M105["Aalto 3 · A: M1-05 MissionService"]
+    M102 & M103 --> M106["Aalto 3 · B: M1-06 PatrickDialog + Collect"]
+    M104 --> M107["Aalto 3 · C: M1-07 Lobby + World1 Map1A"]
+
+    M105 --> M201["Aalto 4 · A: M2-01 TargetChaseService"]
+    M106 --> M202["Aalto 4 · B: M2-02 Toast + Portaalit UI"]
+    M104 --> M203["Aalto 4 · C: M2-03 Sculta Patrick-pupu"]
+
+    M102 --> M204["Aalto 5 · A: M2-04 MovingPlatformService"]
+    M202 --> M205["Aalto 5 · B: M2-05 Feedback VFX & Audio"]
+    M107 & M203 --> M206["Aalto 5 · C: M2-06 Map1B + World2 Arena"]
+
+    M105 --> M207["Aalto 6 · A: M2-07 EconomyService"]
+    M202 --> M208["Aalto 6 · B: M2-08 Shop & Pet UI"]
+    M203 --> M209["Aalto 6 · C: M2-09 Sculta Kaali"]
+
+    M207 --> M301["Aalto 7 · A: M3-01 PetService"]
+    M208 --> M302["Aalto 7 · B: M3-02 PetVisualController"]
+    M104 & M206 --> M303["Aalto 7 · C: M3-03 DataStore Persistence"]
+
+    M201 & M204 & M301 --> M304["Aalto 8 · A: M3-04 Security & RateLimit QA"]
+    M201 & M205 & M208 --> M305["Aalto 8 · B: M3-05 Mobile UI & CatchPrompt"]
+    M206 & M209 & M303 --> M306["Aalto 8 · C: M3-06 Sculta Mic & Lighting"]
 ```
 
----
-
-## Vaihe 0 — Yhteinen sopimuslukitus (30–60 min, tehdään ensin)
-**Tavoite:** Lukitaan jaetut tyypit ja rajapinnat `main`-branchiin, jotta kaikki 3 voivat lähteä heti omille kaistoilleen.
-
-- [ ] **Henkilö A (vetää) + B & C (katselmoivat):**
-  - Täydennetään `src/shared/Types.luau`, `src/shared/Config.luau` ja `src/shared/Remotes.luau`.
-  - Luodaan alustavat `src/shared/Data/Worlds.luau`, `Missions.luau`, `Upgrades.luau` ja `Pets.luau` (vähintään World 1 & World 2 ID:t ja perusarvot).
-  - Varmistetaan että C:n `CollectionService`-tagien nimet ja atribuutit vastaavat täsmälleen `ARCHITECTURE.md` (osa 6) -sopimusta.
-- [ ] A ajaa `./scripts/check.ps1` → push `main`:iin → **B ja C pullaavat `main`:n ja kaikki 3 aloittavat Sprintti 1:n yhtä aikaa!**
-
----
-
-## Sprintti 1 — Pelattava Vertical Slice (3 kaistaa yhtä aikaa)
-**Tavoite:** Ensimmäinen alusta loppuun pelattava ydinsilmukka (Lobby → World 1 → Patrick-missioni → Parkour + 5 kaalia → palautus → Shop-pisteet).
-
-### Henkilö A — Server (`feat/a-vertical-slice`)
-- [ ] `PlayerDataService.luau` (DataStore retry + dirty-flag + Studio-fallback + `ProfileUpdated`-sync).
-- [ ] `ParkourService.luau` (checkpointit, `KillBrick`-palautus, `WorldPortal`-teleportit).
-- [ ] `MissionService.luau` (`CollectItems`- & `FinishCourse`-missionit, `RequestMissionAction`, `RequestCollectItem`, palkintopisteet).
-- [ ] Päivitä `src/server/init.server.luau` elinkaariboottaukselle (`Init` → `Start`).
-
-### Henkilö B — Client & UI (`feat/b-vertical-slice`)
-- [ ] `StateController.luau` (kuuntelee `ProfileUpdated` + sisältää kytkimellä toimivan `MockState`-tilan itsenäistä UI-testausta varten).
-- [ ] `HudController.luau` (Shop-pisteet, aktiivinen Patrick-missioni + `x/5` edistymispalkki, nykyinen maailma, "Takaisin Lobbyyn" -nappi).
-- [ ] `PatrickDialogController.luau` (`ProximityPrompt`-kuuntelu `PatrickNpc`-tagille, dialogi-ikkuna "Ota missioni" / "Palauta itemit").
-- [ ] Kerätyn itemin paikallinen piilotus (`MissionCollectible`) pelaajakohtaisesti + `src/client/init.client.luau`.
-
-### Henkilö C — World & 3D (`feat/c-vertical-slice`)
-- [ ] Rakenna greybox `Workspace.Lobby` (`SpawnLocation`, `PatrickLobbyNPC` + `PatrickNpc`-tag, World 1 -portaali `WorldPortal`-tagilla).
-- [ ] Rakenna greybox `Workspace.Worlds.World1_CabbageMeadows` (`Spawn`, `PatrickNPC`, `LobbyPortal`, `Map1A` parkour-rata checkpointeilla, kill-brickillä ja 5 `MissionCollectible`-kaalilla oikeilla `NodeId`-atribuuteilla).
-- [ ] Aloita **Patrick-pupu**- ja **Kaali**-3D-mallit Scultalla (`assets/sculta/`).
-
-### Integraatiopiste 1 (Merge Gate)
-- [ ] A & B mergeävät `main`:iin (`./scripts/check.ps1` = 0 virhettä), B kytkee `MockState = false`, Rojo synkataan C:n kenttään.
-- [ ] **Playtest:** Pelaaja menee World 1:een → ottaa missionin Patrickilta → hyppii `Map1A`:n (putoaminen palauttaa checkpointille) → kerää 5/5 kaalia → palauttaa Patrickille → Shop-pisteet näkyvät HUD:ssa.
+| Aalto | Virstanpylväs | Devaaja 1 (Kaista A — Server) | Devaaja 2 (Kaista B — Client/UI) | Devaaja 3 (Kaista C — 3D/World/Data) |
+|---|---|---|---|---|
+| **Aalto 1** | M1 (Pohja) | **`M1-01`** Auto-loaderit & Remote-/Tag-rekisteri *(15–20 min, avaa kaikki 3 kaistaa)* | *(odottaa `M1-01`)* | *(odottaa `M1-01`)* |
+| **Aalto 2** | M1 | **`M1-02`** GameplayTypes/Config + `ParkourService` | **`M1-03`** UITypes + `StateController` + `HudController` | **`M1-04`** `AssetConfig` + `DataService` (ydinprofiili) |
+| **Aalto 3** | M1 (Slice!) | **`M1-05`** `MissionService` (keräily, palautus, W2-avaus) | **`M1-06`** `PatrickDialogController` + keräilypiilotus | **`M1-07`** `LobbyBuilder` + `World1Map1ABuilder` |
+| **Aalto 4** | M2 | **`M2-01`** `TargetChaseService` + `ChaseConfig` | **`M2-02`** `UIConfig` + `ToastView` + `WorldPortalController` | **`M2-03`** Sculta 3D: `patrick_bunny.glb` |
+| **Aalto 5** | M2 | **`M2-04`** `MovingPlatformService` (`BulkMoveTo`) | **`M2-05`** `FeedbackController` + `VfxPool` | **`M2-06`** `World1Map1BBuilder` + `World2ArenaBuilder` |
+| **Aalto 6** | M2 | **`M2-07`** `EconomyService` (Speed/Jump + stats) | **`M2-08`** `ShopPetController` + Upgrade/Pet-näkymät | **`M2-09`** Sculta 3D: `cabbage_collectible.glb` |
+| **Aalto 7** | M3 | **`M3-01`** `PetService` (server-RNG munat, 3 slot) | **`M3-02`** `PetVisualController` + `PetModelFactory` | **`M3-03`** `DataStoreBackend` + pysyväistallennus |
+| **Aalto 8** | M3 (RC!) | **`M3-04`** `RateLimitGuard` & turva-/moninpeliauditointi | **`M3-05`** `MobileLayoutController` + `CatchPromptController` | **`M3-06`** Sculta 3D: `hype_microphone.glb` + `LightingPresetService` |
 
 ---
 
-## Sprintti 2 — Kiinniotto, Lobby-talous & Pet-järjestelmä (3 kaistaa yhtä aikaa)
-**Tavoite:** World 1 kokonaan valmis (molemmat kartat + kiinniotto + World 2:n avaus) sekä Lobbyn upgradet ja petit toiminnassa.
+## 4. Päivittäinen TeamSync-työnkulku (`team_sync.py`)
 
-### Henkilö A — Server (`feat/a-chase-economy-pets`)
-- [ ] `TargetChaseService.luau` (`ChaseTargetRoot` + `Waypoints`-liike `BulkMoveTo`:lla, etäisyys- ja cooldown-validoitu `RequestCatchTarget`, respawn).
-- [ ] Kytke `CatchTarget` + World 2 -avauslogiikka (`3/3` World 1 -missionia → `UnlockedWorlds["World2"] = true` + `ToastNotification`) `MissionService`:en.
-- [ ] `EconomyService.luau` (`RequestBuyUpgrade`, `WalkSpeed` & `JumpPower` -sovellus `CharacterAdded`:ssa, pet-palkintokerroin).
-- [ ] `PetService.luau` (`RequestHatchEgg` server-RNG:llä, `RequestTogglePet` max 3 slot, `EquippedPetsSync`).
-
-### Henkilö B — Client & UI (`feat/b-shop-pets-ui`)
-- [ ] `ShopPetController.luau` (Lobbyn Upgrade-ikkuna + Pet Egg -avausikkuna & pet-inventaario equip/unequip-napeilla).
-- [ ] `PetVisualController.luau` (kuuntelee `EquippedPetsSync`, renderöi kaikkien pelaajien varustetut petit kevyellä `RenderStepped` CFrame-lerpillä).
-- [ ] Toast-ilmoituspalkki (`ToastNotification`: pisteet, uusi petti, World 2 avattu!).
-
-### Henkilö C — World & 3D (`feat/c-world1-and-models`)
-- [ ] Rakenna `Map1B` World 1:een (parkour-rata + `ChaseTargetRoot` + numeroidut `Waypoints`-pisteet).
-- [ ] Rakenna Lobbyyn `UpgradeStation`, `PetEggStand` (`ProximityPrompt` + selkeät kyltit) ja lukittu World 2 -portaali.
-- [ ] Viimeistele Blenderissä ja validoi (`validate_glb.py`) World 1 -mallit: **Patrick-pupu**, **Kaali**, **Kultaporkkana**, **3 World 1 -pettiä** (Cabbage Bunny, Carrot Pup, Golden Hare) → tuo Studioon.
-
-### Integraatiopiste 2 (Merge Gate)
-- [ ] **Playtest:** Kiinniotto toimii `Map1B`:ssä → 3. missioni avaa World 2:n → Speed-upgrade nopeuttaa hahmoa heti → munan avaus antaa petin, joka seuraa pelaajaa ja kasvattaa pistepalkintoa → DataStore säilyttää kaiken uudelleenkäynnistyksessä.
-
----
-
-## Sprintti 3 — World 2 (Meemimaailma), Polish & MVP QA (3 kaistaa yhtä aikaa)
-**Tavoite:** Toinen meemimaailma liikkuvine alustoineen, täysi ääni/VFX-palaute, 3D-viimeistely ja julkaisuvalmis MVP.
-
-### Henkilö A — Server & QA (`feat/a-world2-and-qa`)
-- [ ] Lisää `MovingPlatform`-tuki `ParkourService`:en (keskitetty `BulkMoveTo`).
-- [ ] Viimeistele World 2 -missionien ja `Hype Egg` -munan data + tasapainotus.
-- [ ] Tietoturva- ja rajatarkistus (kaikki Remotet: `typeof`, `NaN/inf`, cooldownit, etäisyysrajat) + 2 pelaajan multi-client-testi (`robloxstudio-pro`).
-
-### Henkilö B — Client Polish (`feat/b-feedback-mobile-polish`)
-- [ ] `FeedbackController.luau` (keräys-, kiinniotto-, osto-, munanavaus-, checkpoint- ja maailmanavausäänet sekä kevyet partikkeliefektit).
-- [ ] Mobiili- ja tabletti-UI-skaalauksen tarkistus (`robloxstudio-pro` device matrix) ja HUD-luettavuuden viimeistely.
-- [ ] World 2 -portaalin lukitus/avaus-tila näkyväksi clientillä (`x / 3 missionia` → `AVOINNA!`).
-
-### Henkilö C — World 2 & Final 3D (`feat/c-world2-and-polish`)
-- [ ] Rakenna `Workspace.Worlds.World2_StreamerArena` (neon-striimistudio-teema, Patrick NPC World 2:ssa, `Map2A` liikkuvilla `MovingPlatform`-alustoilla + 6 Hype-mikrofonia, `Map2B` vauhdikas `ChaseTarget`-rata).
-- [ ] Tuota & validoi loput `.glb`-mallit: **Hype-mikrofoni**, **World 2 -petit**, **Lobbyn poika & kani -patsas**, **Upgrade/Pet-kioskit** ja **portaalikehykset**.
-- [ ] Valaistus, taivas (`Lighting`) ja visuaalinen yhtenäisyys Lobbyyn, World 1:een ja World 2:een.
-
-### Integraatiopiste 3 — MVP Release Candidate
-- [ ] `./scripts/check.ps1` → 0 virhettä, 0 formatointieroa.
-- [ ] Täysi läpipeluu 1 & 2 pelaajalla: Lobby → World 1 (3 missionia) → Upgradet & Petit → World 2 aukeaa → World 2 missionit & Hype Egg → uudelleenkäynnistys säilyttää kaiken.
-- [ ] Suorituskykyprofilointi (`robloxstudio-pro`): 0 konsolivirhettä, ei frame-piikkejä PC:llä tai mobiililla.
-
----
-
-## Sprintti 4+ — Post-MVP Laajennukset (myös 3 kaistalle)
-- **Henkilö A:** Rebirth-järjestelmä, Daily Quests, Globaalit Leaderboardsit, Gamepass/DevProduct-validointi.
-- **Henkilö B:** Pet-yhdistely-UI (Craft/Golden), Leaderboard- ja Daily Quest -UI, munanavausanimaatio.
-- **Henkilö C:** World 3+ uudet internet-meemimaailmat, uudet parkour-mekaniikkakentät ja harvinaiset 3D-petit.
+Jokainen kehittäjä/agentti toimii täsmälleen samalla 4-askeleisella silmukalla:
+1. **Hae ja lukitse seuraava vapaa tehtävä omalta kaistaltasi:**
+   ```powershell
+   git checkout main; git pull
+   python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
+   ```
+2. **Luo tehtävähaara ja toteuta speksin mukaan:**
+   ```powershell
+   git checkout -b feat/M1-02-parkour-service
+   ```
+3. **Aja laatuportti ja Roblox Studio MCP -playtest:**
+   - Luau: `./scripts/check.ps1` → 0 virhettä, 0 formatointieroa + Studio Playtest hyväksymiskriteerin mukaan.
+   - 3D: `python .agents/skills/sculta-to-roblox/scripts/validate_glb.py assets/models/<malli>.glb` → 0 virhettä.
+4. **Merkitse valmiiksi ja avaa Pull Request:**
+   ```powershell
+   python .agents/skills/team-sync/scripts/team_sync.py finish M1-02 --note "Playtest & check.ps1 vihreä"
+   git add -A; git commit -m "feat(M1-02): ParkourService + gameplay types/config"; git push -u origin HEAD
+   ```
+   Kun PR yhdistetään `main`-haaraan, `docs/done/M1-02.txt` ilmestyy `main`:iin ja avaa riippuvaiset tehtävät automaattisesti tiimille.

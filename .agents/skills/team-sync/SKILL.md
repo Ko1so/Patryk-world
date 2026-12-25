@@ -51,6 +51,21 @@ Lopuksi skripti tallentaa arvot `.env.local`-tiedostoon, varmistaa `.gitignore`-
   python .agents/skills/team-sync/scripts/team_sync.py share polku/tiedostoon.luau --note "WIP testiin"
   python .agents/skills/team-sync/scripts/team_sync.py fetch-wip
   ```
+- **Tehtäväjonon hallinta (`docs/tasks.json` + `docs/done/<ID>.txt`):**
+  ```powershell
+  # Näytä kaikki tehtävät ja tilat (READY / CLAIMED / DONE / BLOCKED)
+  python .agents/skills/team-sync/scripts/team_sync.py tasks
+
+  # Hae ja lukitse paras vapaa tehtävä omalle kaistalle (A, B tai C)
+  python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
+
+  # Lukitse tai vapauta yksittäinen tehtävä
+  python .agents/skills/team-sync/scripts/team_sync.py claim M1-02
+  python .agents/skills/team-sync/scripts/team_sync.py release M1-02 --reason "Siirretään toiselle"
+
+  # Merkitse tehtävä valmiiksi (luo docs/done/<ID>.txt ja lähettää [DONE] Discordiin)
+  python .agents/skills/team-sync/scripts/team_sync.py finish M1-02 --note "Playtest & check.ps1 OK"
+  ```
 
 ## Vaaditut Discord-botin oikeudet
 - Kanavalla / palvelimella: `View Channel`, `Send Messages`, `Read Message History`.

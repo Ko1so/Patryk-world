@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "project": "Patrick's Meme Parkour (MVP)",
+  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP-tehtäväpuu (M1–M3, 8 aaltoa, 22 tehtävää).",
+  "lanes": {
+    "Shared": "Pohja-arkkitehtuuri (vain M1-01)",
+    "A": "Server & Core Gameplay",
+    "B": "Client, UI, Kamera & Kontrollit",
+    "C": "3D-assetit (Sculta), Maailmageneraattorit & Data/Progressio"
+  },
+  "milestones": {
+    "M1": "Pelattava Vertical Slice (MVP-ydin)",
+    "M2": "Pelituntuma, 3D-maailma & Syvyys",
+    "M3": "Progressio, Tallennus & Julkaisuvalmius"
+  },
+  "tasks": [
+    {
+      "id": "M1-01",
+      "title": "Auto-loaderit ja keskitetty Remote- & Tag-rekisteri",
+      "milestone": "M1",
+      "wave": 1,
+      "lane": "Shared",
+      "priority": 100,
+      "estimated_minutes": 20,
+      "depends_on": [],
+      "files": [
+        "src/server/init.server.luau",
+        "src/client/init.client.luau",
+        "src/shared/Remotes/Registry.luau"
+      ],
+      "spec": "Luo nollakonfliktinen pohja kaikille 3 kaistalle (--!strict):\n1) `src/shared/Remotes/Registry.luau` vie jäädytetyt (table.freeze) vakiorakenteet ja apufunktiot:\n   - `RemoteNames`: `RequestMissionAction`, `RequestCollectItem`, `RequestCatchTarget`, `RequestTeleport`, `RequestBuyUpgrade`, `RequestHatchEgg`, `RequestTogglePet`, `ProfileUpdated`, `EquippedPetsSync`, `ToastNotification`.\n   - `CollectionTags`: `PatrickNpc`, `WorldPortal`, `ParkourCheckpoint`, `ParkourGoal`, `KillBrick`, `MovingPlatform`, `MissionCollectible`, `ChaseTargetRoot`, `UpgradeStation`, `PetEggStand`.\n   - `Limits`: `MaxInteractDistanceStuds = 18`, `CatchDistanceStuds = 14`, `DefaultCooldownSeconds = 0.25`, `TeleportCooldownSeconds = 0.75`, `MaxEquippedPets = 3`, `World2RequiredMissions = 3`, `StudsPerMeter = 1 / 0.28`, `MetersPerStud = 0.28`.\n   - Funktiot: `GetOrCreateFolder(): Folder`, `GetOrCreateEvent(name: string): RemoteEvent`, `WaitForEvent(name: string, timeoutSeconds: number?): RemoteEvent?`, `CreateAllRemotes(): ()`.\n2) `src/server/init.server.luau` toimii auto-loaderina: kutsuu `Registry.CreateAllRemotes()`, etsii kaikki `ModuleScript`it alikansioista `Services` ja `Worlds` (jos kansio puuttuu, ohittaa siististi), järjestää ne optional `Order: number` -kentän mukaan (oletus `100`), kutsuu `Init()` kaikille, sitten `Start()`, kytkee `Players.PlayerAdded`/`PlayerRemoving` -> `OnPlayerAdded(player)`/`OnPlayerRemoving(player)` (myös jo paikalla oleville pelaajille `task.spawn`:illa) ja `game:BindToClose` -> `OnShutdown()`. Älä kovakoodaa palveluiden nimiä!\n3) `src/client/init.client.luau` toimii auto-loaderina: lataa kaikki `ModuleScript`it kansiosta `Controllers` (ei `UI`-kansiosta), järjestää `Order`:in mukaan (oletus `100`) ja kutsuu `Init()` -> `Start()`.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Roblox Studio MCP `start_stop_play` käynnistyy 0 konsolivirheellä ja `ReplicatedStorage.Remotes` sisältää kaikki 10 RemoteEventiä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest luo kaikki 10 RemoteEventiä kansioon ReplicatedStorage.Remotes ja boottaa server+client auto-loaderit 0 konsolivirheellä."
+    },
+    {
+      "id": "M1-02",
+      "title": "Pelityypit, pelikonfiguraatio & ParkourService",
+      "milestone": "M1",
+      "wave": 2,
+      "lane": "A",
+      "priority": 90,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-01"
+      ],
+      "files": [
+        "src/shared/Types/GameplayTypes.luau",
+        "src/shared/Config/GameplayConfig.luau",
+        "src/server/Services/ParkourService.luau"
+      ],
+      "spec": "Toteuta Kaista A:n jaetut pelityypit, maailma-/mission-data ja parkour-palvelu (--!strict):\n1) `src/shared/Types/GameplayTypes.luau` vie tyypit: `MissionKind` (\"CollectItems\" | \"CatchTarget\" | \"FinishCourse\"), `MissionDef`, `ActiveMissionState` (`{ MissionId: string, Progress: number, ReadyToTurnIn: boolean, CollectedNodeIds: { [string]: boolean } }`), `WorldDef`, `MissionActionPayload`, `CollectItemPayload`, `CatchTargetPayload`, `TeleportPayload`.\n2) `src/shared/Config/GameplayConfig.luau` määrittelee jäädytetyt taulukot `Worlds` (`World1` Cabbage Meadows, `World2` Viral Streamer Arena) ja `Missions`: `W1_M1_CabbagePath` (Map1A, CollectItems, TargetId=\"Cabbage\", RequiredCount=5, RewardPoints=50), `W1_M2_MeadowRun` (Map1A, FinishCourse, TargetId=\"Map1A\", RequiredCount=1, RewardPoints=40), `W1_M3_CatchGoldenHare` (Map1B, CatchTarget, TargetId=\"GoldenHare\", RequiredCount=1, RewardPoints=80), `W2_M1_HypeMics` (Map2A, CollectItems, TargetId=\"HypeMic\", RequiredCount=6, RewardPoints=160), `W2_M2_TurboChase` (Map2B, CatchTarget, TargetId=\"TurboRunner\", RequiredCount=1, RewardPoints=240). Vie apufunktiot `GetMissionById(id)`, `GetMissionsForWorld(worldId)`, `GetWorldById(id)`.\n3) `src/server/Services/ParkourService.luau` (`Order = 30`): käyttää `Registry.CollectionTags` (`ParkourCheckpoint`, `KillBrick`, `WorldPortal`, `ParkourGoal`). Seuraa pelaajan viimeisintä checkpoint-CFramea, palauttaa pelaajan checkpointiin/maailman spawniin `KillBrick`-kosketuksessa, käsittelee `RequestTeleport` -remoten (allowlist `Lobby`/`World1`/`World2`, tarkistaa `World1` aina sallittu tai `player:GetAttribute(\"Unlocked_\" .. dest) == true`, cooldown `0.75 s`), ja tarjoaa funktiot `TeleportPlayerTo(player, destination): boolean`, `GetCheckpointCFrame(player): CFrame?`, `RegisterGoalListener(fn: (Player, string) -> ())`. Siivoa tilat `OnPlayerRemoving`:ssä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä checkpoint-kosketus tallentaa sijainnin, KillBrick palauttaa checkpointille ja `RequestTeleport` Lobby <-> World1 toimii 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest todentaa checkpointin tallennuksen, KillBrick-palautuksen ja teleportin Lobby <-> World1 0 konsolivirheellä."
+    },
+    {
+      "id": "M1-03",
+      "title": "UI-tyypit, StateController & Pää-HUD",
+      "milestone": "M1",
+      "wave": 2,
+      "lane": "B",
+      "priority": 90,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-01"
+      ],
+      "files": [
+        "src/shared/Types/UITypes.luau",
+        "src/client/Controllers/StateController.luau",
+        "src/client/Controllers/HudController.luau"
+      ],
+      "spec": "Toteuta Kaista B:n asiakastila ja pää-HUD (--!strict):\n1) `src/shared/Types/UITypes.luau` vie tyypit: `ToastKind` (\"Info\" | \"Reward\" | \"Unlock\" | \"Error\"), `ToastPayload`, `ClientActiveMission`, `ClientPetInstance`, `ClientProfileState`, `DialogViewModel`, `EquippedPetsMap` (`{ [number]: { string } }`).\n2) `src/client/Controllers/StateController.luau` (`Order = 10`): kuuntelee `Registry.WaitForEvent(\"ProfileUpdated\")` ja `Registry.WaitForEvent(\"ToastNotification\")`, ylläpitää read-only `ClientProfileState`-tilaa ja tarjoaa julkiset funktiot: `GetState(): ClientProfileState`, `Subscribe(callback: (ClientProfileState) -> ()): () -> ()` (palauttaa unsubscribe-funktion), `SubscribeToast(callback: (ToastPayload) -> ()): () -> ()`, `GetCurrentWorld(): string`, `SetMockStateEnabled(enabled: boolean): ()` (oletus `false`; mahdollistaa UI-testauksen itsenäisesti).\n3) `src/client/Controllers/HudController.luau` (`Order = 50`): rakentaa siistin, värikkään `ScreenGui` (`PatricksHud`, `ResetOnSpawn = false`) ohjelmallisesti: vasen yläkulma Shop-pisteet-kortti, yläkeskusta aktiivinen Patrick-mission-palkki (otsikko + `Progress / RequiredCount` -mittari tai `Palauta Patrickille!` -korostus), oikea yläkulma nykyinen maailma + iso `Lobby`-pikapainike joka lähettää `RequestTeleport` (`{ Destination = \"Lobby\" }`). Vie funktion `GetHudScreenGui(): ScreenGui?` myöhempää mobiiliskaalausta varten.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä `PatricksHud` näkyy selkeästi, päivittyy `ProfileUpdated`-eventistä ja Lobby-nappi lähettää teleporttipyynnön 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest näyttää PatricksHud-käyttöliittymän ilman konsolivirheitä ja reagoi ProfileUpdated-päivityksiin."
+    },
+    {
+      "id": "M1-04",
+      "title": "AssetConfig & DataService (Pelaajaprofiilin ydintila)",
+      "milestone": "M1",
+      "wave": 2,
+      "lane": "C",
+      "priority": 90,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M1-01"
+      ],
+      "files": [
+        "src/shared/Config/AssetConfig.luau",
+        "src/server/Services/DataService.luau"
+      ],
+      "spec": "Toteuta Kaista C:n progressiodata ja server-auktoritatiivinen profiilipalvelu (--!strict):\n1) `src/shared/Config/AssetConfig.luau` vie jäädytetyt taulukot:\n   - `Upgrades`: `WalkSpeed` (MaxLevel=5, Costs={50,120,250,450,800}, Base=16, BonusPerLevel=2), `JumpPower` (MaxLevel=5, Costs={50,120,250,450,800}, Base=50, BonusPerLevel=6).\n   - `Pets`: World 1 (`CabbageBunny` Common 1.15x, `CarrotPup` Rare 1.35x, `GoldenHare` Epic 1.60x +1 Speed), World 2 (`HypeDuck` Common 1.50x, `NeonCat` Rare 2.00x, `TurboFox` Legendary 2.75x +2 Speed).\n   - `Eggs`: `CabbageEgg` (WorldId=\"World1\", Cost=100, Weights 60/30/10), `HypeEgg` (WorldId=\"World2\", Cost=400, Weights 60/30/10).\n   - `PropSpecs`: 3D-mallien nimetyt avaimet ja stud-mitat (`patrick_bunny`, `cabbage_collectible`, `hype_microphone`).\n   - `CreateDefaultProfile()`: palauttaa puhtaan v1-profiilin (`SchemaVersion=1`, `ShopPoints=0`, `UnlockedWorlds={World1=true, World2=false}`, `CompletedMissions={}`, `ActiveMission=nil`, `Upgrades={WalkSpeed=0, JumpPower=0}`, `Pets={}`).\n2) `src/server/Services/DataService.luau` (`Order = 10`): hallinnoi `PlayerProfile`-muistitilaa `OnPlayerAdded`/`OnPlayerRemoving`-elinkaarella, synkkaa `Unlocked_World1`, `Unlocked_World2`, `ShopPoints`-atribuutit pelaajalle ja lähettää `ProfileUpdated`-eventin. Vie funktiot: `GetProfile(player)`, `AddShopPoints(player, amount): number`, `SpendShopPoints(player, amount): boolean`, `SetActiveMission(player, state)`, `MarkMissionCompleted(player, missionId): number`, `UnlockWorld(player, worldId): boolean`, `SetUpgradeLevel(player, upgradeId, level)`, `AddPet(player, petId)`, `SetPetEquipped(player, instanceId, equipped): boolean`, `SyncToClient(player)`, `SetStorageBackend(backend)` (M3 DataStore-kytkentäpiste).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä liittyvälle pelaajalle alustuu profiili, attribuutit `Unlocked_World1=true` ja `ShopPoints=0` asettuvat ja `ProfileUpdated` lähetetään 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa pelaajaprofiilin alustuksen, Player-atribuutit ja ProfileUpdated-lähetyksen 0 konsolivirheellä."
+    },
+    {
+      "id": "M1-05",
+      "title": "MissionService (Patrick-tehtävät, keräily & palautus)",
+      "milestone": "M1",
+      "wave": 3,
+      "lane": "A",
+      "priority": 85,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M1-02",
+        "M1-04"
+      ],
+      "files": [
+        "src/server/Services/MissionService.luau"
+      ],
+      "spec": "Toteuta Patrick-pupun server-auktoritatiivinen tehtäväpalvelu (--!strict, `Order = 40`):\n- Kuuntelee `RequestMissionAction` (`{ Action: \"Accept\" | \"TurnIn\", NpcWorldId: string, MissionId: string? }`) ja `RequestCollectItem` (`{ NodeId: string }`).\n- Validoi `typeof`, `os.clock()` cooldown (`Limits.DefaultCooldownSeconds`), maailmalukon ja pelaajan etäisyyden kyseisen `WorldId`:n `PatrickNpc`-malliin / `MissionCollectible`-instanssiin (`<= Limits.MaxInteractDistanceStuds`).\n- `Accept`: valitsee pelaajalle annetun tai seuraavan maailman missionin `GameplayConfig.GetMissionsForWorld(worldId)`:sta ja tallentaa `DataService.SetActiveMission`.\n- `RequestCollectItem`: tarkistaa että aktiivinen missioni on `CollectItems`, `TargetId` täsmää attribuuttiin, `NodeId` ei ole jo `CollectedNodeIds`-taulukossa, kasvattaa `Progress`, ja merkitsee `ReadyToTurnIn = true` kun `Progress >= RequiredCount`.\n- `TurnIn`: tarkistaa `ReadyToTurnIn == true`, laskee palkinnon `math.round(def.RewardPoints * (player:GetAttribute(\"PointMultiplier\") or 1))`, kutsuu `DataService.AddShopPoints` + `MarkMissionCompleted`, laskee World 1 -suoritusten kokonaismäärän ja avaa `World2`:n (`DataService.UnlockWorld(player, \"World2\")`) kun `>= Limits.World2RequiredMissions` (3), sekä lähettää `ToastNotification` (`Reward` ja tarvittaessa `Unlock`).\n- Kytkeytyy `ParkourService.RegisterGoalListener`:iin `FinishCourse`-missionia varten ja vie funktiot `NotifyTargetCaught(player: Player, targetId: string): boolean` ja `NotifyCourseFinished(player: Player, mapId: string): boolean`.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä missionin hyväksyntä, 5/5 keräily ja palautus myöntävät Shop-pisteet ja päivittävät HUD:n 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtestissä koko Accept -> Collect 5/5 -> TurnIn -> ShopPoints-palkinto -ketju toimii 0 konsolivirheellä."
+    },
+    {
+      "id": "M1-06",
+      "title": "PatrickDialogController & Pelaajakohtainen keräilyvisuaali",
+      "milestone": "M1",
+      "wave": 3,
+      "lane": "B",
+      "priority": 85,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-02",
+        "M1-03"
+      ],
+      "files": [
+        "src/client/Controllers/PatrickDialogController.luau",
+        "src/client/UI/PatrickDialogView.luau"
+      ],
+      "spec": "Toteuta Patrick-pupun dialogi-ikkuna ja pelaajakohtainen keräilyitemien client-logiikka (--!strict):\n1) `src/client/UI/PatrickDialogView.luau`: rakentaa tyylitellyn, mobiiliystävällisen dialogikortin (`ScreenGui`, `ResetOnSpawn = false`) funktioilla `Open(vm: DialogViewModel, onAction: () -> (), onClose: () -> ())`, `Close()`, `IsOpen(): boolean`. Näyttää Patrick-pupun nimen, otsikon, kuvauksen, palkinnon (`+XX Shop-pistettä`) sekä selkeän toimintopainikkeen (\"Ota missioni!\" / \"Palauta itemit!\" / \"Jatka matkaa!\").\n2) `src/client/Controllers/PatrickDialogController.luau` (`Order = 55`): kuuntelee `CollectionService:GetTagged(\"PatrickNpc\")` + `GetInstanceAddedSignal` -instanssien `ProximityPrompt.Triggered`-tapahtumaa, lukee `WorldId`-atribuutin, muodostaa `DialogViewModel`:in `StateController.GetState()` + `GameplayConfig.GetMissionsForWorld` avulla ja lähettää `RequestMissionAction`-remoten painiketta klikattaessa.\n   - Kuuntelee myös `CollectionService`-tagia `MissionCollectible`: kun paikallinen pelaaja koskettaa tai klikkaa promptia itemissä aktiivisen `CollectItems`-missionin aikana, lähettää `RequestCollectItem({ NodeId = nodeId })`. Synkronoi `StateController.Subscribe`:ssa kerättyjen `CollectedNodeIds`-kohteiden paikallisen näkyvyyden (`Transparency = 1`, `CanTouch = false`, palautuu näkyväksi kun missioni vaihtuu/päättyy).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Patrickin ProximityPrompt avaa dialogin, missionin otto onnistuu ja kerätty kaali katoaa vain paikalliselta pelaajalta.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Patrick-dialogin avaamisen, missionin oton/palautuksen ja kerätyn itemin paikallisen piilotuksen."
+    },
+    {
+      "id": "M1-07",
+      "title": "Lobby- & World 1 Map 1A (Kaalipolku) kenttägeneraattori",
+      "milestone": "M1",
+      "wave": 3,
+      "lane": "C",
+      "priority": 85,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M1-01",
+        "M1-04"
+      ],
+      "files": [
+        "src/server/Worlds/LobbyBuilder.luau",
+        "src/server/Worlds/World1Map1ABuilder.luau"
+      ],
+      "spec": "Toteuta Git+Rojo-yhteensopivat, pelattavat Luau-kenttägeneraattorit (`Order = 20`) `ARCHITECTURE.md` osa 5:n `CollectionService`-sopimuksella (--!strict):\n1) `src/server/Worlds/LobbyBuilder.luau`: jos `Workspace:FindFirstChild(\"Lobby\")` puuttuu, rakentaa aurinkoisen keskusaukion (sijainti `0, 0, 0`): `Spawn` (`SpawnLocation`), tyylitelty `PatrickLobbyNPC` (`PatrickNpc`-tag, `WorldId=\"Lobby\"`, `ProximityPrompt`), `World1Portal` (`WorldPortal`, `TargetWorldId=\"World1\"`), `World2Portal` (`WorldPortal`, `TargetWorldId=\"World2\"`), `UpgradeStation` (`UpgradeStation` + `ProximityPrompt`), `PetEggStand` (`PetEggStand` + `ProximityPrompt`) sekä selkeät opastekyltit (`SurfaceGui`/`BillboardGui`).\n2) `src/server/Worlds/World1Map1ABuilder.luau`: rakentaa `Workspace.Worlds.World1_CabbageMeadows` (sijainti esim. `Vector3.new(0, 10, 320)`, selvästi erillään Lobbysta): `Spawn`, `PatrickNPC` (`PatrickNpc`, `WorldId=\"World1\"`, `ProximityPrompt`), `LobbyPortal` (`WorldPortal`, `TargetWorldId=\"Lobby\"`), ja `Maps/Map1A` (Kaalipolku): 12 korkeakontrastista, reilusti hypittävää (max 10 studin väli oletus-WalkSpeedillä 16!) parkour-tasannetta, 3 `ParkourCheckpoint`-laattaa (`WorldId=\"World1\"`, `MapId=\"Map1A\"`, `CheckpointIndex=1..3`), laaja `KillBrick`-putoamistaso alapuolelle, `ParkourGoal`-maali (`WorldId=\"World1\"`, `MapId=\"Map1A\"`) ja 5 `MissionCollectible`-kaalia (`WorldId=\"World1\"`, `MapId=\"Map1A\"`, `TargetId=\"Cabbage\"`, `NodeId=\"W1M1A_Cabbage_1..5\"`).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä koko M1 Vertical Slice on pelattavissa alusta loppuun (Lobby -> World 1 -> Patrick -> Map1A 5/5 kaalia -> palautus -> Shop-pisteet).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa että Lobby ja World 1 Map 1A generoituvat oikeilla tageilla ja koko M1 Vertical Slice on läpipelattavissa."
+    },
+    {
+      "id": "M2-01",
+      "title": "TargetChaseService (Karkaavat meemikohteet & kiinniotto)",
+      "milestone": "M2",
+      "wave": 4,
+      "lane": "A",
+      "priority": 75,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-05"
+      ],
+      "files": [
+        "src/shared/Config/ChaseConfig.luau",
+        "src/server/Services/TargetChaseService.luau"
+      ],
+      "spec": "Toteuta karkaavien meemikohteiden server-liike ja kiinnioton validointi (--!strict):\n1) `src/shared/Config/ChaseConfig.luau`: jäädytetty konfiguraatio `DefaultSpeed = 14`, `RespawnSeconds = 3.0`, `CatchCooldownSeconds = 0.5`, sekä kohteiden parametrit (`GoldenHare` speed=13, `TurboRunner` speed=17).\n2) `src/server/Services/TargetChaseService.luau` (`Order = 45`): skannaa `CollectionService`-tagin `ChaseTargetRoot` (+ `GetInstanceAddedSignal` / `RemovedSignal`), lukee lapsikansion `Waypoints` numerojärjestyksessä (`\"1\"`, `\"2\"`, ...) ja välimuistittaa osat + reittipisteet taulukkoon.\n   - Ajaa KAIKKI aktiiviset kohteet yhdessä `RunService.Heartbeat`-silmukassa käyttäen `workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)` ilman per-frame allokaatioita.\n   - Kuuntelee `RequestCatchTarget` (`{ TargetId: string }`): tarkistaa `typeof`, cooldownin, että kohde ei ole respawn-tilassa (`HiddenUntil`), että serverin mittaama etäisyys pelaajan `HumanoidRootPart.Position`:sta kohteen sijaintiin on `<= Registry.Limits.CatchDistanceStuds` (14 stud), kutsuu `MissionService.NotifyTargetCaught(player, targetId)` ja asettaa kohteelle `RespawnSeconds` tauon + attribuutin `IsAvailable = false` (palautuu `true` kun respawn täyttyy).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä karkaava kohde liikkuu tasaisesti reittiään ja kiinniotto hyväksytään vain lähietäisyydeltä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtestissä ChaseTarget liikkuu BulkMoveTo:lla ja RequestCatchTarget validoi etäisyyden + päivittää CatchTarget-missionin."
+    },
+    {
+      "id": "M2-02",
+      "title": "UIConfig, Toast-ilmoitukset & WorldPortalController",
+      "milestone": "M2",
+      "wave": 4,
+      "lane": "B",
+      "priority": 75,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-03",
+        "M1-06"
+      ],
+      "files": [
+        "src/shared/Config/UIConfig.luau",
+        "src/client/UI/ToastView.luau",
+        "src/client/Controllers/WorldPortalController.luau"
+      ],
+      "spec": "Keskitä UI-teema ja lisää selkeä palautejärjestelmä sekä dynaamiset portaalikyltit (--!strict):\n1) `src/shared/Config/UIConfig.luau`: jäädytetty tyyliopas: väripaletti (`PrimaryGreen`, `AccentGold`, `NeonCyan`, `NeonPink`, `DangerRed`, `CardBg`), fontit (`Enum.Font.FredokaOne`, `Enum.Font.GothamBold`), kulmapyöristykset, toast-kesto (`3.0 s`) ja SFX-taulukko (selkeät avaimet: `Collect`, `Checkpoint`, `Catch`, `MissionComplete`, `WorldUnlock`, `BuyUpgrade`, `HatchEgg`, `Error`).\n2) `src/client/UI/ToastView.luau`: luo yläreunan animoidun (`TweenService`) toast-pinon, joka tilaa `StateController.SubscribeToast` ja näyttää värikoodatut ilmoitukset (`Info`, `Reward`, `Unlock`, `Error`) ilman ylivuotoa (max 3 näkyvissä kerrallaan).\n3) `src/client/Controllers/WorldPortalController.luau` (`Order = 58`): kuuntelee `WorldPortal`-tagattuja portteja, päivittää portaalin `BillboardGui`-tilatekstin `StateController.Subscribe`:n perusteella (esim. World 2: `Lukittu (1 / 3 missionia)` punaisella -> `AVOINNA! Astu sisään` vihreällä) ja lähettää `RequestTeleport({ Destination = targetWorldId })` portaalin kosketuksesta tai `ProximityPrompt`:sta (client-debounce `0.8 s`).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä World 2 -portaali näyttää lukitustilan `x / 3`, ja `ToastNotification` näkyy siistinä animaationa.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtestissä toast-bannerit animoituvat ja WorldPortal-kyltit päivittyvät reaaliajassa avaustilan mukaan."
+    },
+    {
+      "id": "M2-03",
+      "title": "Sculta 3D: Patrick-pupu (tyylitelty figuuri-patsas)",
+      "milestone": "M2",
+      "wave": 4,
+      "lane": "C",
+      "priority": 75,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M1-04"
+      ],
+      "files": [
+        "assets/sculta/patrick_bunny.sculta",
+        "assets/models/patrick_bunny.glb"
+      ],
+      "spec": "Luo pelin maskotti **Patrick-pupu** tyyliteltynä hard-surface/toy-figuuripatsaana Sculta MCP:llä (noudata `.agents/rules/3d-asset-roblox.md` ja `sculta-to-roblox` -skilliä; älä tee orgaanista luurankoriggiä):\n- Mitat studeina (`1 stud = 0.28 m`): kokonaiskorkeus `4.2 stud` (`1.176 m`), leveys `2.4 stud`, syvyys `2.2 stud`, pyöreä puujalusta alhaalla (`0.35 stud` korkea), pystykorvat, tyylitelty pyöristetty vartalo/pää, silmät, nenä ja pieni kaalinlehti-tunnus edessä.\n- Suuntaus & origo: Y-up, etupuoli `-Z`, origo pohjan keskipisteessä (`min_y ≈ 0`, `center_x ≈ 0`, `center_z ≈ 0`), `align_z0(0)`.\n- Nimetyt materiaalipaikat (`mat(...)`): `mat(\"pedestal_wood\", ...)`, `mat(\"fur_white\", ...)`, `mat(\"ear_pink\", ...)`, `mat(\"eye_dark\", ...)`, `mat(\"cabbage_leaf\", ...)`.\n- Laatuvaatimus: Sculta `--strict` (`WT=ok`, `NM=0`, `B=0`), visuaalinen 4-kulmainen PNG-tarkistus (`quad`), kolmiobudjetti **≤ 2 500 kolmiota**, ja vienti + Blender PBR -viimeistely (jos saatavilla) polkuun `assets/models/patrick_bunny.glb`.\nHyväksymiskriteeri: `python .agents/skills/sculta-to-roblox/scripts/validate_glb.py assets/models/patrick_bunny.glb` palauttaa 0 virhettä (≤ 2 500 kolmiota, bottom-center origo OK, kaikki 5 materiaalia mukana).",
+      "acceptance": "validate_glb.py assets/models/patrick_bunny.glb = 0 virhettä, <= 2 500 kolmiota, vesitiivis, 5 nimettyä materiaalia ja bottom-center origo."
+    },
+    {
+      "id": "M2-04",
+      "title": "MovingPlatformService (Keskitetty BulkMoveTo-alustaliike)",
+      "milestone": "M2",
+      "wave": 5,
+      "lane": "A",
+      "priority": 70,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M1-02"
+      ],
+      "files": [
+        "src/server/Services/MovingPlatformService.luau"
+      ],
+      "spec": "Toteuta suorituskykyinen liikkuvien parkour-alustojen palvelu (--!strict, `Order = 35`):\n- Kuuntelee `CollectionService`-tagia `MovingPlatform` (`GetTagged`, `GetInstanceAddedSignal`, `GetInstanceRemovedSignal`).\n- Lukee kunkin `BasePart`:n attribuutit: `MoveOffset: Vector3` (oletus `Vector3.new(12, 0, 0)`), `Speed: number` (rad/s, oletus `1.5`), `PhaseOffset: number?` (oletus `0`). Tallentaa alkuperäisen `OriginCFrame`:n välimuistiin.\n- Päivittää KAIKKI alustat yhdessä `RunService.Heartbeat`-silmukassa esivaratuilla taulukoilla (`parts`, `cframes`) ja `workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)` -kutsulla (nolla taulukko- tai instanssiallokaatiota per frame).\n- Asettaa jokaiselle alustalle myös tarkan hetkellisen `AssemblyLinearVelocity`-vektorin (`(newPos - prevPos) / dt`), jotta päällä seisova Roblox-hahmo liikkuu mukana luonnollisesti liukumatta.\n- Vie debug/tarkistusfunktion `GetTrackedPlatformCount(): number`.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä pelaaja voi seistä liikkuvan alustan päällä liukumatta ja hypätä seuraavalle tasolle 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa tasaisen BulkMoveTo-liikkeen ja hahmon pysymisen liikkuvan alustan kyydissä."
+    },
+    {
+      "id": "M2-05",
+      "title": "FeedbackController & VfxPool (Äänet & partikkeliefektit)",
+      "milestone": "M2",
+      "wave": 5,
+      "lane": "B",
+      "priority": 70,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M2-02"
+      ],
+      "files": [
+        "src/client/UI/VfxPool.luau",
+        "src/client/Controllers/FeedbackController.luau"
+      ],
+      "spec": "Lisää napakka pelituntuma (äänet ja kevyet objektipoolatut VFX-efektit) ilman frame-piikkejä (--!strict):\n1) `src/client/UI/VfxPool.luau`: esivaraa 8 uudelleenkäytettävää efekti-ankkuria (`Part` anchored/non-cancollide + `ParticleEmitter` + `Sound`) kansioon `Workspace.CurrentCamera` tai paikalliseen `Folder`:iin. Vie funktiot `PlayBurst(worldPos: Vector3, color: Color3, count: number?)` ja `Cleanup()`. Ei `Instance.new` + `Destroy` -spämmiä pelin aikana.\n2) `src/client/Controllers/FeedbackController.luau` (`Order = 60`): tilaa `StateController.Subscribe` (havaitsee pisteiden nousun, mission-edistymisen kasvun ja World 2 -avauksen) sekä `StateController.SubscribeToast` (`Reward`, `Unlock`, `Error`), ja kuuntelee paikallisia `ParkourCheckpoint`-kosketuksia. Soittaa `UIConfig`-ääniefektit (`SoundService:PlayLocalSound`) ja laukaisee `VfxPool.PlayBurst`:n pelaajan sijainnissa keräyksestä, checkpointista, mission-palautuksesta ja maailman avauksesta.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä keräys, checkpoint ja mission-palkinto laukaisevat ääni- ja partikkelipalautteen ilman muistivuotoja tai konsolivirheitä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa ääni- ja VFX-palautteen keräyksessä, checkpointissa ja mission-suorituksessa 0 virheellä."
+    },
+    {
+      "id": "M2-06",
+      "title": "World 1 Map 1B (Karkulais-Kani) & World 2 (Viral Streamer Arena)",
+      "milestone": "M2",
+      "wave": 5,
+      "lane": "C",
+      "priority": 70,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M1-07",
+        "M2-03"
+      ],
+      "files": [
+        "src/server/Worlds/World1Map1BBuilder.luau",
+        "src/server/Worlds/World2ArenaBuilder.luau"
+      ],
+      "spec": "Rakenna loput MVP-kartat auto-loadattuina Luau-kenttägeneraattoreina (`Order = 22`) tarkan `CollectionService`-sopimuksen mukaisesti (--!strict):\n1) `src/server/Worlds/World1Map1BBuilder.luau`: lisää `Workspace.Worlds.World1_CabbageMeadows.Maps.Map1B` (Karkulais-Kani): puutarha-areena + kohotetut parkour-oikopolut, `ParkourCheckpoint`it, `KillBrick`, sekä `ChaseTargetRoot`-malli (`WorldId=\"World1\"`, `MapId=\"Map1B\"`, `TargetId=\"GoldenHare\"`, `Speed=13`, kultainen kani-hahmotelma + `BillboardGui` \"Karkulais-Kani!\") ja sen lapsikansio `Waypoints` (8 numeroitua `BasePart`ia `\"1\"`..`\"8\"` suljetulla lenkillä).\n2) `src/server/Worlds/World2ArenaBuilder.luau`: rakentaa `Workspace.Worlds.World2_StreamerArena` (sijainti esim. `Vector3.new(0, 10, 720)`): tumma neon-RGB-striimistudioteema, `Spawn`, `PatrickNPC` (`WorldId=\"World2\"`), `LobbyPortal` (`TargetWorldId=\"Lobby\"`), `Maps/Map2A` (Hype Studio: 4 `MovingPlatform`-alustaa atribuuteilla `MoveOffset`/`Speed`/`PhaseOffset`, checkpointit, `KillBrick`, 6 `MissionCollectible`-Hype-mikrofonia `TargetId=\"HypeMic\"`, `NodeId=\"W2M2A_Mic_1..6\"`), ja `Maps/Map2B` (Turbo Sprint Chase: neon-kiitorata + `ChaseTargetRoot` `TargetId=\"TurboRunner\"`, `Speed=17` + 8 `Waypoints`-pistettä).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Map1B:n kohde kiertää reittiään ja World 2:n liikkuvat alustat + mikrofonit + Turbo Runner toimivat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtestissä Map1B ChaseTarget sekä World 2 Map2A (MovingPlatform + 6 Mics) ja Map2B (TurboRunner) toimivat 0 konsolivirheellä."
+    },
+    {
+      "id": "M2-07",
+      "title": "EconomyService (Upgrade-ostot & WalkSpeed/JumpPower-statit)",
+      "milestone": "M2",
+      "wave": 6,
+      "lane": "A",
+      "priority": 65,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M1-05"
+      ],
+      "files": [
+        "src/server/Services/EconomyService.luau"
+      ],
+      "spec": "Toteuta server-auktoritatiivinen upgrade-kauppa ja hahmon liikkumisstatistiikan hallinta (--!strict, `Order = 42`):\n- Kuuntelee `RequestBuyUpgrade` (`{ UpgradeId: \"WalkSpeed\" | \"JumpPower\" }`).\n- Validoi `typeof`, cooldownin, allowlistin `AssetConfig.Upgrades`-taulukosta, ettei taso ole jo `MaxLevel` (5), ja hakee hinnan AINA serverin `AssetConfig.Upgrades[id].Costs[nextLevel]`-taulukosta.\n- Veloittaa hinnan `DataService.SpendShopPoints(player, cost)`:lla; jos pisteet eivät riitä, lähettää `ToastNotification` (`Error`, \"Ei tarpeeksi Shop-pisteitä!\").\n- Onnistuneessa ostossa kutsuu `DataService.SetUpgradeLevel(player, upgradeId, nextLevel)`, `ApplyPlayerStats(player)` ja lähettää `ToastNotification` (`Reward`).\n- `ApplyPlayerStats(player: Player)`: laskee `walkSpeed = 16 + wsLevel * 2 + (player:GetAttribute(\"PetSpeedBonus\") or 0)` ja `jumpPower = 50 + jpLevel * 6`, asettaa `Humanoid.UseJumpPower = true`, `Humanoid.WalkSpeed = walkSpeed`, `Humanoid.JumpPower = jumpPower`. Kytkeytyy `player.CharacterAdded`:iin `OnPlayerAdded`:ssä, jotta statsit säilyvät aina respawnin yli! Siivoa yhteydet `OnPlayerRemoving`:ssä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Speed/Jump-oston jälkeen pisteet vähenevät oikein ja hahmon nopeus/hyppy kasvaa välittömästi (ja säilyy respawnin jälkeen).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa upgrade-oston, pisteveloituksen ja WalkSpeed/JumpPower-muutoksen välittömästi ja respawnin yli."
+    },
+    {
+      "id": "M2-08",
+      "title": "ShopPetController & Upgrade-/Pet-kauppanäkymät",
+      "milestone": "M2",
+      "wave": 6,
+      "lane": "B",
+      "priority": 65,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M2-02"
+      ],
+      "files": [
+        "src/client/Controllers/ShopPetController.luau",
+        "src/client/UI/UpgradeShopView.luau",
+        "src/client/UI/PetShopView.luau"
+      ],
+      "spec": "Toteuta Lobbyn Upgrade- ja Pet-kauppa-UI:t selkeinä erillisinä näkymämoduuleina (--!strict):\n1) `src/client/UI/UpgradeShopView.luau`: näyttää Speed & Jump -kortit (`AssetConfig.Upgrades`), nykyisen tason (`Lv X / 5`), seuraavan bonuksen, hinnan ja \"Osta\"-napin (harmaantuu jos `MAX` tai pisteet eivät riitä). Vie `Open(state)`, `Update(state)`, `Close()`, `IsOpen()`, `SetOnBuy(fn)`.\n2) `src/client/UI/PetShopView.luau`: kaksi välilehteä — **Munat** (`CabbageEgg` 100 pts, `HypeEgg` 400 pts lukittuna kunnes `UnlockedWorlds.World2 == true`, näyttää todennäköisyysprosentit) ja **Omat Petit** (näyttää varustettujen määrän `X / 3`, harvinaisuusvärit, kertoimet ja `Varusta` / `Riisu` -napin). Vie `Open(state)`, `Update(state)`, `Close()`, `IsOpen()`, `SetCallbacks(onHatch, onToggle)`.\n3) `src/client/Controllers/ShopPetController.luau` (`Order = 62`): kuuntelee `UpgradeStation`- ja `PetEggStand`-tagien `ProximityPrompt.Triggered`-tapahtumia, avaa oikean näkymän, sulkee toisen jos auki, päivittää näkymät `StateController.Subscribe`:lla ja lähettää `RequestBuyUpgrade`, `RequestHatchEgg`, `RequestTogglePet` -remotet.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä molemmat Lobbyn kioskit avaavat omat ikkunansa, näyttävät ajantasaiset hinnat/tasot ja lähettävät oikeat Remote-pyynnöt.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtestissä UpgradeStation ja PetEggStand avaavat UI-ikkunat, päivittyvät tilamuutoksista ja ostopyynnöt menevät perille."
+    },
+    {
+      "id": "M2-09",
+      "title": "Sculta 3D: Kaali-keräilyitemi (World 1 signature prop)",
+      "milestone": "M2",
+      "wave": 6,
+      "lane": "C",
+      "priority": 65,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M2-03"
+      ],
+      "files": [
+        "assets/sculta/cabbage_collectible.sculta",
+        "assets/models/cabbage_collectible.glb"
+      ],
+      "spec": "Luo World 1:n ikonisesta keräilyitemistä (**Kaali**) kirkas, kaukaa tunnistettava stylized 3D-malli Sculta MCP:llä (`.agents/rules/3d-asset-roblox.md` + `sculta-to-roblox`):\n- Mitat studeina (`1 stud = 0.28 m`): halkaisija `1.8 stud` (`0.504 m`), korkeus `1.8 stud`, kerrokselliset tyylitellyt kaalinlehdet ja selkeä pohjakanta (`align_z0(0)`).\n- Suuntaus & origo: Y-up, etupuoli `-Z`, origo pohjan keskipisteessä (`min_y ≈ 0`, `center_x ≈ 0`, `center_z ≈ 0`).\n- Nimetyt materiaalipaikat: `mat(\"leaf_outer\", ...)`, `mat(\"leaf_inner\", ...)`, `mat(\"stem_light\", ...)`.\n- Laatuvaatimus: `--strict` (`WT=ok`, `NM=0`, `B=0`), 4-kulmainen PNG-tarkistus (`quad`), kolmiobudjetti **≤ 1 500 kolmiota**, vienti + Blender-viimeistely polkuun `assets/models/cabbage_collectible.glb`.\nHyväksymiskriteeri: `python .agents/skills/sculta-to-roblox/scripts/validate_glb.py assets/models/cabbage_collectible.glb` palauttaa 0 virhettä (≤ 1 500 kolmiota, bottom-center origo OK, 3 materiaalia).",
+      "acceptance": "validate_glb.py assets/models/cabbage_collectible.glb = 0 virhettä, <= 1 500 kolmiota, vesitiivis, 3 nimettyä materiaalia ja bottom-center origo."
+    },
+    {
+      "id": "M3-01",
+      "title": "PetService (Server-RNG munat, max 3 slot & bonuskertoimet)",
+      "milestone": "M3",
+      "wave": 7,
+      "lane": "A",
+      "priority": 60,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M2-07"
+      ],
+      "files": [
+        "src/server/Services/PetService.luau"
+      ],
+      "spec": "Toteuta server-auktoritatiivinen pet- ja munanavauspalvelu (--!strict, `Order = 44`):\n- Kuuntelee `RequestHatchEgg` (`{ EggId: string }`) ja `RequestTogglePet` (`{ InstanceId: string, Equip: boolean }`).\n- `RequestHatchEgg`: validoi `AssetConfig.Eggs[eggId]`, tarkistaa maailmalukon (`UnlockedWorlds[egg.WorldId] == true`), etäisyyden `PetEggStand`:iin (tai pelaaja on Lobbyssa), veloittaa `egg.Cost` (`DataService.SpendShopPoints`), arpoo petin serverin painotetulla `Random.new()`-RNG:llä, lisää petin `DataService.AddPet(player, petId)`:llä (auto-equip jos varustettuja < 3), päivittää bonukset ja lähettää `ToastNotification` (`Reward`, esim. `Sait [Epic] Golden Hare!`).\n- `RequestTogglePet`: validoi omistajuuden ja `Limits.MaxEquippedPets` (3), kutsuu `DataService.SetPetEquipped`.\n- `RecalculateBonuses(player)`: laskee `pointMult = 1 + sum(pet.PointMultiplier - 1)` ja `speedBonus = sum(pet.SpeedBonus)`, asettaa attribuutit `PointMultiplier` & `PetSpeedBonus`, kutsuu `EconomyService.ApplyPlayerStats(player)` ja lähettää kaikkien pelaajien varustettujen pettien kartan (`{ [UserId]: { PetId } }`) kaikille clienteille `EquippedPetsSync`-remotella (myös `OnPlayerAdded` & `OnPlayerRemoving`).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä munan avaus arpoo petin, 4. petin varustaminen estyy (max 3), ja mission-palkinto kasvaa pet-kertoimen verran.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa munan avauksen, max 3 equip -rajan, pet-pistekertoimen ja EquippedPetsSync-lähetyksen."
+    },
+    {
+      "id": "M3-02",
+      "title": "PetVisualController & PetModelFactory (3D-pettien seuraaminen)",
+      "milestone": "M3",
+      "wave": 7,
+      "lane": "B",
+      "priority": 60,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M2-08"
+      ],
+      "files": [
+        "src/client/UI/PetModelFactory.luau",
+        "src/client/Controllers/PetVisualController.luau"
+      ],
+      "spec": "Toteuta kevyt, nollafysiikkakuormitteinen client-side 3D-pettien renderöinti kaikille pelaajille (--!strict):\n1) `src/client/UI/PetModelFactory.luau`: tarjoaa funktion `CreatePetVisual(petId: string): Model`. Jos `ReplicatedStorage:FindFirstChild(\"Assets\")` sisältää valmiin pet-MeshPartin kyseiselle `petId`:lle, kloonaa sen; muuten rakentaa siistin, värikoodatun ja harvinaisuushohtoisen tyylitellyn hahmofoliomallin (`Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false`, söpöt silmät & korvat `AssetConfig.Pets[petId]`-väreillä).\n2) `src/client/Controllers/PetVisualController.luau` (`Order = 65`): kuuntelee `Registry.WaitForEvent(\"EquippedPetsSync\")` ja `Players.PlayerRemoving`. Ylläpitää välimuistitettua listaa aktiivisista pet-malleista (1–3 per pelaaja) ja päivittää kaikkien sijainnin YHDESSÄ `RunService.RenderStepped`-silmukassa pehmeällä `CFrame:Lerp` -muodostelmalla pelaajan selän taakse (vasen, keski, oikea) + kevyellä siniaalto-leijunnalla. Ei `Instance.new` tai `GetDescendants()` frame-silmukassa; siivoa mallit heti kun petti riisutaan tai pelaaja poistuu.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä varustetut 1–3 pettiä leijuvat ja seuraavat pelaajaa pehmeästi ilman nykimistä tai orpoja malleja.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa 1–3 petin pehmeän RenderStepped-seuraamisen ja siistin poiston unequip/leave-tilanteissa."
+    },
+    {
+      "id": "M3-03",
+      "title": "DataStore-pysyväistallennus, Retry-Backoff & BindToClose",
+      "milestone": "M3",
+      "wave": 7,
+      "lane": "C",
+      "priority": 60,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M1-04",
+        "M2-06"
+      ],
+      "files": [
+        "src/server/Services/DataStoreBackend.luau",
+        "src/server/Services/DataService.luau"
+      ],
+      "spec": "Lisää tuotantotasoinen `DataStoreService`-pysyväistallennus ja kytke se `DataService`:en rikkomatta julkista API:a (--!strict):\n1) `src/server/Services/DataStoreBackend.luau`: käärii `DataStoreService:GetDataStore(\"PatricksMemeParkour_v1\")` turvallisesti `pcall`-suojalla. Toteuttaa `LoadAsync(userId: number): (boolean, any?)` ja `SaveAsync(userId: number, payload: any): boolean` eksponentiaalisella retry-backoffilla (max 3 yritystä: `0.5 s`, `1.5 s`, `3.0 s`). Jos Studio-ympäristössä API Services ei ole päällä, siirtyy siististi `MemoryFallback`-tilaan yhdellä `warn`-viestillä (0 virhettä!). Sisältää skeemamigraation ja tyypitetyn sanitoijan (`SanitizeProfile`), joka korjaa puuttuvat kentät `AssetConfig.CreateDefaultProfile()`:sta.\n2) `src/server/Services/DataService.luau`: kytkee `DataStoreBackend`:in, lisää `dirty`-lipun per pelaaja (asetetaan vain mutaatioissa), käynnistää 90 s auto-save -silmukan (`task.wait(90)`), tallentaa `OnPlayerRemoving`:ssä ja tallentaa kaikki dirty-profiilit `OnShutdown()`-kutsussa (`BindToClose`, `task.spawn` + aikaraja) muuttaen `DataService`:n julkisia funktiosignatuureja nolla kappaletta.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä profiili latautuu ja tallentuu siististi sekä `PlayerRemoving`- että `BindToClose`-tilanteissa 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa virheettömän latauksen, dirty-tallennuksen ja Studio-fallbackin ilman konsolivirheitä."
+    },
+    {
+      "id": "M3-04",
+      "title": "RateLimitGuard, tietoturva-auditointi & moninpelin QA",
+      "milestone": "M3",
+      "wave": 8,
+      "lane": "A",
+      "priority": 50,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M2-01",
+        "M2-04",
+        "M3-01"
+      ],
+      "files": [
+        "src/server/Services/RateLimitGuard.luau",
+        "src/server/Services/MissionService.luau",
+        "src/server/Services/ParkourService.luau"
+      ],
+      "spec": "Suorita serverin tietoturva-, rate-limit- ja moninpelikestävyyden loppukovennus (--!strict):\n1) `src/server/Services/RateLimitGuard.luau` (`Order = 15`): tarjoaa keskitetyn token-bucket / cooldown -suojan `Allow(player: Player, bucket: string, minIntervalSeconds: number): boolean`, rajatarkistimet `IsFiniteNumber(v)`, `IsValidString(v, maxLen)`, sekä siivouksen `OnPlayerRemoving`:ssä.\n2) Kovennukset tiedostoihin `MissionService.luau` ja `ParkourService.luau`: reititä kaikki RemoteEvent-käsittelijät `RateLimitGuard.Allow` + `IsValidString` -tarkistusten läpi; varmista että virheelliset payloadit (`nil`, taulukot, `NaN`/`inf`, yli 64 merkin merkkijonot, spooffatut NodeId:t tai lukitut maailmat) hylätään äänettömästi ilman server-poikkeuksia.\n3) Aja 2 pelaajan moninpelitesti (`robloxstudio-pro` `multiplayer_playtest` tai Studio MCP playtest) ja varmista että kahden pelaajan keräily, checkpointit ja teleportit eivät sotke toisiaan.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; 2 pelaajan playtest ja huijaus-payload-savutesti menevät läpi 0 server-virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; 2 pelaajan playtest + malformed-payload-tarkistus läpäisee 0 konsoli- tai server-virheellä."
+    },
+    {
+      "id": "M3-05",
+      "title": "Mobiili-UI-skaalaus & CatchPromptController",
+      "milestone": "M3",
+      "wave": 8,
+      "lane": "B",
+      "priority": 50,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M2-01",
+        "M2-05",
+        "M2-08"
+      ],
+      "files": [
+        "src/client/Controllers/MobileLayoutController.luau",
+        "src/client/Controllers/CatchPromptController.luau",
+        "src/client/Controllers/HudController.luau"
+      ],
+      "spec": "Viimeistele pelattavuus puhelimilla/tableteilla sekä tee kiinniottomissioneista erittäin responsiivisia (--!strict):\n1) `src/client/Controllers/CatchPromptController.luau` (`Order = 66`): seuraa `ChaseTargetRoot`-tagattuja kohteita kevyellä `Heartbeat`/etäisyystarkistuksella vain kun pelaajalla on aktiivinen `CatchTarget`-missioni. Kun etäisyys on `<= Registry.Limits.CatchDistanceStuds` (14 stud) ja kohde on aktiivinen, näyttää ison, helposti napautettavan `NAPPAA! [E]` -painikkeen (toimii sekä kosketuksella että `E`-näppäimellä `UserInputService`) ja lähettää `RequestCatchTarget({ TargetId = targetId })`.\n2) `src/client/Controllers/MobileLayoutController.luau` (`Order = 70`): tunnistaa näytön koon (`CurrentCamera.ViewportSize`) ja kosketuslaitteen (`UserInputService.TouchEnabled`), liittää automaattisesti `UIScale`-komponentin pelin `ScreenGui`-näkymiin (puhelin ~0.78–0.88x, tabletti ~0.92x, desktop 1.0x) ja varmistaa ettei yksikään nappi peitä Robloxin oikean alakulman hyppynappia.\n3) `src/client/Controllers/HudController.luau`: päivittää layoutin safe-area-yhteensopivaksi (`ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets`) ja lisää kompaktin maailmaedistymismerkinnän (esim. `World 1: 2/3`).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; `robloxstudio-pro` device-tarkistus / Studio Playtest osoittaa selkeän UI:n sekä puhelin- että desktop-resoluutiolla ja Catch-nappi nappaa kohteen 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest / device-esikatselu vahvistaa mobiili- ja desktop-UI:n luettavuuden sekä CatchPromptControllerin toiminnan."
+    },
+    {
+      "id": "M3-06",
+      "title": "Sculta 3D: Hype-mikrofoni & Stylized LightingPresetService",
+      "milestone": "M3",
+      "wave": 8,
+      "lane": "C",
+      "priority": 50,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M2-06",
+        "M2-09",
+        "M3-03"
+      ],
+      "files": [
+        "assets/sculta/hype_microphone.sculta",
+        "assets/models/hype_microphone.glb",
+        "src/server/Worlds/LightingPresetService.luau"
+      ],
+      "spec": "Viimeistele World 2:n tunnusprop ja koko pelin visuaalinen valaistus (--!strict + Sculta 3D):\n1) `assets/sculta/hype_microphone.sculta` & `assets/models/hype_microphone.glb`: luo World 2:n **Hype-mikrofoni** Sculta MCP:llä (`--strict`, `WT=ok`, `NM=0`, `B=0`, 4-kulmainen `quad` PNG-tarkistus): korkeus `2.6 stud` (`0.728 m`), leveys `1.4 stud`, syvyys `1.4 stud`, Y-up, etupuoli `-Z`, bottom-center origo (`align_z0(0)`), kolmiobudjetti **≤ 1 800 kolmiota**, nimetyt materiaalit `mat(\"body_dark\", ...)`, `mat(\"grille_chrome\", ...)`, `mat(\"neon_rgb\", ...)`, `mat(\"grip_rubber\", ...)`.\n2) `src/server/Worlds/LightingPresetService.luau` (`Order = 25`): asettaa kirkkaan, korkeakontrastisen *Stylized Hit-Game* -valaistuksen `Lighting`-palveluun (`Technology = Future/ShadowMap`-yhteensopiva, `ClockTime = 14.5`, raikas `Atmosphere`, maltillinen `BloomEffect` neon-osille, `ColorCorrectionEffect` hienolla saturaatiolla `+0.12`) ilman olemassa olevien efektien duplikointia.\nHyväksymiskriteeri: `validate_glb.py assets/models/hype_microphone.glb` = 0 virhettä, `./scripts/check.ps1` = 0 virhettä ja Studio Playtest renderöi kirkkaan stylized-valaistuksen 0 konsolivirheellä.",
+      "acceptance": "validate_glb.py hype_microphone.glb = 0 virhettä, check.ps1 = 0 virhettä ja Studio Playtestissä LightingPresetService toimii ilman varoituksia."
+    }
+  ]
+}

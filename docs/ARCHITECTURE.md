@@ -1,142 +1,192 @@
-# Tekninen arkkitehtuuri — Patrick's Meme Parkour
+# Tekninen arkkitehtuuri — Patrick's Meme Parkour (3 kaistan rinnakkainen malli)
 
-Tämä dokumentti kuvaa MVP:n koodirakenteen, server-auktoritatiiviset palvelut, client-kontrollerit, jaetut tietotyypit sekä Remote- ja Workspace-sopimukset. Kaikki `.luau`-tiedostot noudattavat `--!strict`-tilaa ja `.agents/rules/roblox-security-perf.md`-sääntöjä.
+Tämä dokumentti määrittelee **konfliktivapaan 3 kehittäjän / 3 Antigravity-agentin arkkitehtuurin**. Kaikki `.luau`-tiedostot noudattavat `--!strict`-tilaa, `.agents/rules/luau-strict.md`- ja `.agents/rules/roblox-security-perf.md`-sääntöjä sekä `AGENTS.md`:n laatuporttia (`./scripts/check.ps1`).
 
 ---
 
-## 1. Rojo-rakenne & Moduulikartta
+## 1. Kolmen työkaistan tiedostokartta (nolla tiedostopäällekkäisyyttä)
+
+Perusperiaate: **`M1-01`** rakentaa auto-loaderit ja keskitetyn Remote-/Tag-rekisterin kerran aluksi. Sen jälkeen **kukaan ei koske** `init.server.luau`-, `init.client.luau`- tai yhteisiin monoliittitiedostoihin — jokainen kaista omistaa omat moduulinsa ja alikansionsa.
 
 ```text
 src/
-├── shared/                      → ReplicatedStorage.Shared
-│   ├── Types.luau               # Kaikki jaetut export type -sopimukset
-│   ├── Config.luau              # Vakiot (cooldownit, etäisyysrajat, DataStore, slotit)
-│   ├── Remotes.luau             # Keskitetty RemoteEvent-rekisteri
-│   └── Data/
-│       ├── Worlds.luau          # Maailmat, vaaditut missionit, karttalistat
-│       ├── Missions.luau        # Patrick-pupun missionit per maailma
-│       ├── Upgrades.luau        # WalkSpeed / JumpPower tasot ja hinnat
-│       └── Pets.luau            # Munat, painotetut todennäköisyydet ja bonukset
-├── server/                      → ServerScriptService.Server
-│   ├── init.server.luau         # Bootstrap (Init -> Start, PlayerAdded/Removing, BindToClose)
-│   └── Services/
-│       ├── PlayerDataService.luau   # DataStore-lataus/tallennus + in-memory profiilit
-│       ├── MissionService.luau      # Patrick-missionit, edistyminen, palautus, maailmalukot
-│       ├── ParkourService.luau      # Checkpointit, kill-brick, liikkuvat alustat, portaalit
-│       ├── TargetChaseService.luau  # Karkaavien kohteiden liike ja kiinnioton validointi
-│       ├── EconomyService.luau      # Shop-pisteet, kertoimet, upgrade-ostot, hahmon statsit
-│       └── PetService.luau          # Munan avaus (server RNG), inventaario, equip/unequip
-└── client/                      → StarterPlayer.StarterPlayerScripts.Client
-    ├── init.client.luau         # Controllerien käynnistys
-    └── Controllers/
-        ├── StateController.luau         # Read-only profiili & mission-tila + signaalit UI:lle
-        ├── HudController.luau           # Pisteet, aktiivinen missioni, edistymispalkki, Lobby-nappi
-        ├── PatrickDialogController.luau # Patrick-pupun dialogi & missionin hyväksyntä/palautus
-        ├── ShopPetController.luau       # Upgrade-kauppa, Pet-munan osto & pet-inventaario
-        ├── PetVisualController.luau     # Kevyt client-side pettien seuraamisanimaatio
-        └── FeedbackController.luau      # Äänet, VFX, checkpoint- ja mission-juhlaefektit
+├── shared/                                  → ReplicatedStorage.Shared
+│   ├── Remotes/
+│   │   └── Registry.luau                    # [M1-01 Pohja] RemoteNames, CollectionTags, Limits, GetOrCreate/WaitFor
+│   ├── Types/
+│   │   ├── GameplayTypes.luau               # [Kaista A] Mission-, World-, Chase- ja pelipayload-tyypit
+│   │   └── UITypes.luau                     # [Kaista B] ClientProfileState, HudViewModel, DialogViewModel, ToastPayload
+│   └── Config/
+│       ├── GameplayConfig.luau              # [Kaista A] Worlds, Missions (W1 & W2), Parkour-asetukset
+│       ├── ChaseConfig.luau                 # [Kaista A] Karkaavien kohteiden nopeudet, respawn & etäisyysrajat
+│       ├── UIConfig.luau                    # [Kaista B] Väripaletti, fontit, mobiiliskaalaus, SFX-ID:t
+│       └── AssetConfig.luau                 # [Kaista C] Upgrades, Pets, Eggs, DefaultProfile & 3D-asset-metatiedot
+├── server/                                  → ServerScriptService.Server
+│   ├── init.server.luau                     # [M1-01 Pohja — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
+│   ├── Services/
+│   │   ├── DataService.luau                 # [Kaista C] Profiilit, pisteet, lukitukset, Player-atribuutit, sync
+│   │   ├── DataStoreBackend.luau            # [Kaista C] M3 DataStoreService retry/backoff, dirty-flag, BindToClose
+│   │   ├── ParkourService.luau              # [Kaista A] Checkpointit, KillBrick, WorldPortal-teleportit, ParkourGoal
+│   │   ├── MovingPlatformService.luau       # [Kaista A] Keskitetty BulkMoveTo-alustaliike + AssemblyLinearVelocity
+│   │   ├── MissionService.luau              # [Kaista A] Patrick-missionit, keräily, palautus, World 2 -avaus
+│   │   ├── TargetChaseService.luau          # [Kaista A] Waypoint-liike BulkMoveTo:lla + kiinnioton validointi
+│   │   ├── EconomyService.luau              # [Kaista A] Upgrade-ostot + WalkSpeed/JumpPower (+ PetSpeedBonus)
+│   │   ├── PetService.luau                  # [Kaista A] Server-RNG munat, max 3 slot, kertoimet, EquippedPetsSync
+│   │   └── RateLimitGuard.luau              # [Kaista A] M3 Keskitetty os.clock()-rate-limit & payload-turvakaide
+│   └── Worlds/                              # [Kaista C — AUTO-LOADATUT Luau-kenttägeneraattorit]
+│       ├── LobbyBuilder.luau                # [Kaista C] Workspace.Lobby (Spawn, Patrick, Portaalit, Kioskit)
+│       ├── World1Map1ABuilder.luau          # [Kaista C] World1_CabbageMeadows + Map1A (Kaalipolku, 5 kaalia)
+│       ├── World1Map1BBuilder.luau          # [Kaista C] World1 Map1B (Karkulais-Kani + ChaseTarget + Waypoints)
+│       ├── World2ArenaBuilder.luau          # [Kaista C] World2_StreamerArena + Map2A (MovingPlatforms) + Map2B
+│       └── LightingPresetService.luau       # [Kaista C] Stylized Atmosphere/Sky/Lighting-viimeistely
+└── client/                                  → StarterPlayer.StarterPlayerScripts.Client
+    ├── init.client.luau                     # [M1-01 Pohja — AUTO-LOADER, ei kosketa ominaisuustehtävissä]
+    ├── Controllers/                         # [Kaista B — AUTO-LOADATUT Kontrollerit]
+    │   ├── StateController.luau             # [Kaista B] Read-only tila, Subscribe(), Toast-kanava, MockState
+    │   ├── HudController.luau               # [Kaista B] Pisteet, aktiivinen missioni, maailma, Lobby-nappi
+    │   ├── PatrickDialogController.luau     # [Kaista B] ProximityPrompt + keräilyitemien paikallinen piilotus
+    │   ├── WorldPortalController.luau       # [Kaista B] Portaalien lukitus/avaus-kyltit + teleporttipyyntö
+    │   ├── FeedbackController.luau          # [Kaista B] Äänet & VFX-laukaisut tilamuutoksista
+    │   ├── ShopPetController.luau           # [Kaista B] UpgradeStation & PetEggStand -interaktiot
+    │   ├── PetVisualController.luau         # [Kaista B] RenderStepped 3D-pettien seuraaminen kaikille pelaajille
+    │   ├── MobileLayoutController.luau      # [Kaista B] Mobiili/tabletti safe-area & UIScale-sovitus
+    │   └── CatchPromptController.luau       # [Kaista B] Lähietäisyyden Catch-nappi/prompt karkaaville kohteille
+    └── UI/                                  # [Kaista B — View- & apumoduulit, ei auto-loadata]
+        ├── PatrickDialogView.luau
+        ├── ToastView.luau
+        ├── VfxPool.luau
+        ├── UpgradeShopView.luau
+        ├── PetShopView.luau
+        └── PetModelFactory.luau
+
+assets/                                      # [Kaista C — Sculta & Blender 3D-putki]
+├── sculta/
+│   ├── patrick_bunny.sculta
+│   ├── cabbage_collectible.sculta
+│   └── hype_microphone.sculta
+└── models/
+    ├── patrick_bunny.glb
+    ├── cabbage_collectible.glb
+    └── hype_microphone.glb
 ```
 
----
-
-## 2. Jaetut tietotyypit (`src/shared/Types.luau`)
-
-Kaikki data- ja verkkosopimukset määritellään keskitetysti `Types.luau`-tiedostoon:
-
-- **`MissionKind`**: `"CollectItems" | "CatchTarget" | "FinishCourse"`
-- **`MissionDef`**: `{ Id: string, WorldId: string, MapId: string, Order: number, Kind: MissionKind, Title: string, Description: string, TargetId: string, RequiredCount: number, RewardPoints: number }`
-- **`ActiveMissionState`**: `{ MissionId: string, Progress: number, ReadyToTurnIn: boolean, CollectedNodeIds: { [string]: boolean } }`
-- **`WorldDef`**: `{ Id: string, Name: string, Order: number, RequiredWorldId: string?, RequiredMissionsInPrevWorld: number, MapIds: { string } }`
-- **`UpgradeId`**: `"WalkSpeed" | "JumpPower"`
-- **`UpgradeDef`**: `{ Id: UpgradeId, DisplayName: string, MaxLevel: number, Costs: { number }, BonusPerLevel: number }`
-- **`PetRarity`**: `"Common" | "Rare" | "Epic" | "Legendary"`
-- **`PetDef`**: `{ Id: string, Name: string, Rarity: PetRarity, PointMultiplier: number, SpeedBonus: number, ModelKey: string }`
-- **`EggDef`**: `{ Id: string, WorldId: string, Cost: number, Weights: { { PetId: string, Weight: number } } }`
-- **`PetInstance`**: `{ InstanceId: string, PetId: string, Equipped: boolean }`
-- **`PlayerProfile`**:
-  ```luau
-  export type PlayerProfile = {
-      SchemaVersion: number,
-      ShopPoints: number,
-      UnlockedWorlds: { [string]: boolean },
-      CompletedMissions: { [string]: number }, -- MissionId -> suoritusmäärä
-      ActiveMission: ActiveMissionState?,
-      Upgrades: { [UpgradeId]: number },
-      Pets: { PetInstance },
-  }
-  ```
+> **Huomio vanhoista aloitustiedostoista:** `src/shared/Types.luau`, `src/shared/Config.luau`, `src/shared/Remotes.luau` ja `src/server/Services/HelloService.luau` jätetään koskemattomiksi (tai passiivisiksi), jotta uudet modulaariset kansiot (`Types/`, `Config/`, `Remotes/`) eivät aiheuta ristiriitoja.
 
 ---
 
-## 3. Server Services (`src/server/Services/`)
+## 2. Auto-loader-elinkaarisopimus (`M1-01`)
 
-Kaikki palvelut toteuttavat elinkaaren `Init()` (luo remotet / rekisteröi kuuntelijat) ja `Start()` (käynnistää loopit ja palveluiden välisen kytkennän).
+Jokainen palvelu (`src/server/Services/*.luau`), maailmageneraattori (`src/server/Worlds/*.luau`) ja kontrolleri (`src/client/Controllers/*.luau`) noudattaa yhtenäistä elinkaarta:
 
-| Service | Vastuualue | Tärkeimmät riippuvuudet |
+```luau
+export type ModuleLifecycle = {
+	Order: number?,                      -- Käynnistysjärjestys (oletus 100, pienempi ensin)
+	Init: (() -> ())?,                   -- Kutsutaan synkronisesti kaikille ennen Startia
+	Start: (() -> ())?,                  -- Kutsutaan kun kaikki moduulit on alustettu
+	OnPlayerAdded: ((Player) -> ())?,    -- Vain serveri: kutsutaan uusille + jo paikalla oleville pelaajille
+	OnPlayerRemoving: ((Player) -> ())?, -- Vain serveri: kutsutaan pelaajan poistuessa
+	OnShutdown: (() -> ())?,             -- Vain serveri: kutsutaan game:BindToClose-vaiheessa
+}
+```
+
+### Serverin käynnistysjärjestys (`Order`)
+| `Order` | Moduulit | Tehtävä |
 |---|---|---|
-| **`PlayerDataService`** | Lataa ja tallentaa `PlayerProfile`-datan `DataStoreService`:en (retry backoff + Studio-turvallinen fallback + auto-save 90 s välein + `game:BindToClose`). Tarjoaa `GetProfile(player)` ja `SyncToClient(player)`. | `Types`, `Config`, `Remotes` |
-| **`MissionService`** | Antaa maailman seuraavan/valitun missionin Patrick-pupulta, validoi item-keräyksen (`CollectItems`), maaliin pääsyn (`FinishCourse`) ja palautuksen Patrickille. Merkitsee missionin suoritetuksi, myöntää palkinnon `EconomyService`:n kautta ja tarkistaa avautuuko seuraava maailma. | `PlayerDataService`, `EconomyService`, `Data/Missions`, `Data/Worlds` |
-| **`ParkourService`** | Kuuntelee `CollectionService`-tagattuja kohteita (`ParkourCheckpoint`, `KillBrick`, `MovingPlatform`, `WorldPortal`). Tallentaa pelaajan aktiivisen checkpointin per kartta, respawn-logiikka, teleporttaa vain avattuihin maailmoihin ja liikuttaa `MovingPlatform`-osia keskitetysti `workspace:BulkMoveTo`:lla. | `PlayerDataService`, `Data/Worlds` |
-| **`TargetChaseService`** | Ohjaa `CatchTarget`-missionien karkaavia kohteita ennalta määrättyjä reittipisteitä (`ChaseWaypoint`) pitkin yhdessä kevyessä `Heartbeat`-loopissa (`BulkMoveTo`). Validoi pelaajan etäisyyden ja cooldownin kiinniottoyrityksessä ja ilmoittaa onnistumisesta `MissionService`:lle. | `MissionService`, `Config` |
-| **`EconomyService`** | Laskee lopulliset Shop-piste-palkinnot (`base * petMultiplier`), validoi upgrade-ostot (`ShopPoints >= cost` ja `level < MaxLevel`) ja päivittää hahmon `Humanoid.WalkSpeed` & `Humanoid.JumpPower` (mukaan lukien pet-nopeusbonukset) jokaisella `CharacterAdded`- ja ostohetkellä. | `PlayerDataService`, `PetService`, `Data/Upgrades` |
-| **`PetService`** | Validoi munan oston (maailma avattu + pisteet riittävät), arpoo petin server-puolen painotetulla RNG:llä, hallitsee `Equip`/`Unequip` (max `Config.MaxEquippedPets = 3`), laskee aggregoidut bonukset ja lähettää varustettujen pettien listan muille pelaajille renderöintiä varten. | `PlayerDataService`, `Data/Pets` |
+| `10` | `DataService` | Profiilien alustus ja attribuuttien synkronointi ennen pelipalveluita |
+| `20–25` | `LobbyBuilder`, `World1Map1ABuilder`, `World1Map1BBuilder`, `World2ArenaBuilder`, `LightingPresetService` | Rakentaa puuttuvat Workspace-kentät ja `CollectionService`-tagit valmiiksi ennen `ParkourService`/`TargetChaseService`-skannausta |
+| `30–35` | `ParkourService`, `MovingPlatformService` | Kuuntelee checkpointit, portaalit, kill-brickit ja liikkuvat alustat |
+| `40–45` | `MissionService`, `EconomyService`, `PetService`, `TargetChaseService` | Pelilogiikka, talous, petit ja kiinniotto |
 
 ---
 
-## 4. Client Controllers (`src/client/Controllers/`)
+## 3. Ristiinkaistojen rajapintasopimukset (ei arvailua bottien välillä)
 
-| Controller | Vastuualue |
-|---|---|
-| **`StateController`** | Kuuntelee `ProfileUpdated`- ja `MissionUpdated`-eventit, ylläpitää paikallista read-only-tilaa ja tarjoaa kevyet callback/signal-tilaukset muille kontrollereille. |
-| **`HudController`** | Näyttää Shop-pisteet, aktiivisen Patrick-missionin edistymisen (`3/5 Kaalia` tai `Palauta Patrickille!`), nykyisen maailman ja "Takaisin Lobbyyn" -napin. |
-| **`PatrickDialogController`** | Avaa selkeän Patrick-pupu-ikkunan `ProximityPrompt`-interaktiosta: näyttää missionin kuvauksen, palkinnon ja "Ota vastaan" / "Palauta itemit" -napin. |
-| **`ShopPetController`** | Lobbyn Upgrade-ikkuna (tasot, hinnat, ostopyyntö) ja Pet-ikkuna (munan osto, inventaario, varusta/riisu). Lähettää serverille vain ID:t. |
-| **`PetVisualController`** | Luo ja päivittää kaikkien pelaajien varustetut 3D-petit clientin `RenderStepped`-loopissa kevyellä CFrame-lerpillä (yksi keskitetty lista, ei fysiikkarasitusta serverille). |
-| **`FeedbackController`** | Soittaa keräys-, kiinniotto-, checkpoint-, osto- ja mission-suoritusäänet sekä näyttää lyhyet toast-ilmoitukset (`ToastNotification`). |
+### 3.1 Keskitetty rekisteri (`src/shared/Remotes/Registry.luau`)
+Kaikki 3 kaistaa käyttävät tätä samaa jäädytettyä rekisteriä:
+- **`Registry.RemoteNames`**:
+  - C → S: `RequestMissionAction`, `RequestCollectItem`, `RequestCatchTarget`, `RequestTeleport`, `RequestBuyUpgrade`, `RequestHatchEgg`, `RequestTogglePet`
+  - S → C: `ProfileUpdated`, `EquippedPetsSync`, `ToastNotification`
+- **`Registry.CollectionTags`**:
+  - `PatrickNpc`, `WorldPortal`, `ParkourCheckpoint`, `ParkourGoal`, `KillBrick`, `MovingPlatform`, `MissionCollectible`, `ChaseTargetRoot`, `UpgradeStation`, `PetEggStand`
+- **`Registry.Limits`**:
+  - `MaxInteractDistanceStuds = 18`, `CatchDistanceStuds = 14`, `DefaultCooldownSeconds = 0.25`, `MaxEquippedPets = 3`, `World2RequiredMissions = 3`, `StudsPerMeter = 1 / 0.28`, `MetersPerStud = 0.28`
+- **Funktiot**: `GetOrCreateFolder(): Folder`, `GetOrCreateEvent(name: string): RemoteEvent`, `WaitForEvent(name: string, timeoutSeconds: number?): RemoteEvent?`, `CreateAllRemotes(): ()`
+
+### 3.2 Löyhä kytkentä Player-atribuuteilla (estää sykliset `require`-riippuvuudet)
+Jotta Kaista A ja Kaista C voivat kehittää ja testata rinnakkain jo Aallossa 2:
+- `DataService` ylläpitää pelaajalla attribuutteja:
+  - `Unlocked_World1: boolean` (oletus `true`)
+  - `Unlocked_World2: boolean` (oletus `false`)
+  - `ShopPoints: number` (oletus `0`)
+- `PetService` päivittää pelaajalla attribuutteja:
+  - `PointMultiplier: number` (oletus `1.0`)
+  - `PetSpeedBonus: number` (oletus `0`)
+
+### 3.3 `DataService` julkinen rajapinta (`src/server/Services/DataService.luau`)
+- `GetProfile(player: Player): PlayerProfile?`
+- `AddShopPoints(player: Player, amount: number): number`
+- `SpendShopPoints(player: Player, amount: number): boolean`
+- `SetActiveMission(player: Player, state: ActiveMissionState?): ()`
+- `MarkMissionCompleted(player: Player, missionId: string): number`
+- `UnlockWorld(player: Player, worldId: string): boolean`
+- `SetUpgradeLevel(player: Player, upgradeId: string, level: number): ()`
+- `AddPet(player: Player, petId: string): PetInstance`
+- `SetPetEquipped(player: Player, instanceId: string, equipped: boolean): boolean`
+- `SyncToClient(player: Player): ()`
+- `SetStorageBackend(backend: StorageBackend): ()`
 
 ---
 
-## 5. Remote-sopimukset (`ReplicatedStorage.Remotes`)
+## 4. RemoteEvent-sopimukset & Server-validointi (Zero Trust)
 
-Kaikki Client → Server -pyynnöt validoidaan serverillä (`typeof`, äärelliset numerot, allowlistatut ID:t, `os.clock()` cooldown, etäisyysraja `Config.MaxInteractDistanceStuds`).
-
-| RemoteEvent | Suunta | Payload | Serverin validointi |
+| RemoteEvent | Suunta | Payload | Serverin tarkistukset |
 |---|---|---|---|
-| `RequestMissionAction` | C → S | `{ Action: "Accept" \| "TurnIn", NpcWorldId: string, MissionId: string? }` | Tarkistaa etäisyyden kyseisen maailman Patrick-pupuun, maailmalukon ja mission-tilan. |
-| `RequestCollectItem` | C → S | `{ NodeId: string }` | Tarkistaa aktiivisen `CollectItems`-missionin, `NodeId`-allowlistin, etäisyyden itemiin ja ettei `NodeId` ole jo kerätty. |
-| `RequestCatchTarget` | C → S | `{ TargetId: string }` | Tarkistaa aktiivisen `CatchTarget`-missionin, kohteen aktiivisuuden ja etäisyyden serverin sijaintiin. |
-| `RequestTeleport` | C → S | `{ Destination: "Lobby" \| string }` | Jos kohde on maailma, tarkistaa `profile.UnlockedWorlds[worldId] == true` + cooldown. |
-| `RequestBuyUpgrade` | C → S | `{ UpgradeId: UpgradeId }` | Tarkistaa `Upgrades`-taulukosta olemassaolon, max-tason ja `ShopPoints >= cost` (hinta aina serveriltä). |
-| `RequestHatchEgg` | C → S | `{ EggId: string }` | Tarkistaa maailman avauksen, hinnan, etäisyyden munakoneeseen (tai Lobby-tilan) ja suorittaa RNG:n serverillä. |
-| `RequestTogglePet` | C → S | `{ InstanceId: string, Equip: boolean }` | Tarkistaa petin omistajuuden ja `MaxEquippedPets`-rajan. |
-| `ProfileUpdated` | S → C | `PlayerProfile` | Serverin auktoritatiivinen tilapäivitys profiilimuutosten yhteydessä. |
-| `EquippedPetsSync` | S → C | `{ [number]: { string } }` (`UserId -> { PetId }`) | Synkronoi näkyvät petit kaikille clienteille kevyesti ilman `PlayerProfile`-vuotoa. |
-| `ToastNotification` | S → C | `{ Kind: "Info" \| "Reward" \| "Unlock" \| "Error", Text: string }` | Palauttaa selkeät ilmoitukset HUD:iin. |
+| `RequestMissionAction` | C → S | `{ Action: "Accept" \| "TurnIn", NpcWorldId: string, MissionId: string? }` | `typeof`-tarkistus, etäisyys kyseisen `WorldId`:n `PatrickNpc`-malliin ≤ `18` stud, maailma avattu, `os.clock()` cooldown |
+| `RequestCollectItem` | C → S | `{ NodeId: string }` | Aktiivinen `CollectItems`-missioni, `NodeId` löytyy `MissionCollectible`-tagatuista, etäisyys ≤ `18` stud, ei jo kerätty `CollectedNodeIds`:ssa |
+| `RequestCatchTarget` | C → S | `{ TargetId: string }` | Aktiivinen `CatchTarget`-missioni, kohde ei stun/respawn-tilassa, serverin etäisyys kohteeseen ≤ `14` stud, cooldown |
+| `RequestTeleport` | C → S | `{ Destination: string }` | Allowlist (`"Lobby"`, `"World1"`, `"World2"`), jos maailma → `Unlocked_<WorldId> == true`, cooldown `0.75 s` |
+| `RequestBuyUpgrade` | C → S | `{ UpgradeId: "WalkSpeed" \| "JumpPower" }` | Allowlist `AssetConfig.Upgrades`, `level < MaxLevel`, hinta aina serveriltä, `ShopPoints >= cost` |
+| `RequestHatchEgg` | C → S | `{ EggId: "CabbageEgg" \| "HypeEgg" }` | Allowlist `AssetConfig.Eggs`, vaadittu maailma avattu, etäisyys `PetEggStand`:iin (tai Lobbyssa), hinta serveriltä, painotettu RNG serverillä |
+| `RequestTogglePet` | C → S | `{ InstanceId: string, Equip: boolean }` | Omistajuus `profile.Pets`:ssä, `equippedCount < 3` kun `Equip == true` |
+| `ProfileUpdated` | S → C | `PlayerProfile` | Serverin lähettämä kokonaiskuva pelaajan profiilista |
+| `EquippedPetsSync` | S → C | `{ [number]: { string } }` | `UserId -> { PetId }` kaikille clienteille pet-renderöintiä varten |
+| `ToastNotification` | S → C | `{ Kind: "Info" \| "Reward" \| "Unlock" \| "Error", Text: string }` | Palautetekstit clientin HUD:iin ja `FeedbackController`:lle |
 
 ---
 
-## 6. Workspace- & `CollectionService`-sopimus
+## 5. Workspace- & `CollectionService`-sopimus
 
-Kenttärakentaminen pysyy koodista riippumattomana `CollectionService`-tagien ja atribuuttien avulla:
+Kenttägeneraattorit (`src/server/Worlds/*`) luovat vakioidun hierarkian ja tagit — koodi ei koskaan kovakoodaa satunnaisia sijainteja vaan lukee nämä tagit ja atribuutit:
 
 - **Hierarkia:**
-  - `Workspace.Lobby` (`SpawnLocation`, `PatrickLobbyNPC`, `UpgradeStation`, `PetEggStand`, `WorldPortals`)
-  - `Workspace.Worlds.World1_CabbageMeadows` (`Spawn`, `PatrickNPC`, `Maps/Map1A`, `Maps/Map1B`, `LobbyPortal`)
-  - `Workspace.Worlds.World2_StreamerArena` (`Spawn`, `PatrickNPC`, `Maps/Map2A`, `Maps/Map2B`, `LobbyPortal`)
-- **Tagit & Atribuutit:**
-  - `PatrickNpc` → `WorldId: string` (`"Lobby"`, `"World1"`, `"World2"`)
-  - `WorldPortal` → `TargetWorldId: string`
+  - `Workspace.Lobby` (`Spawn`, `PatrickLobbyNPC`, `UpgradeStation`, `PetEggStand`, `World1Portal`, `World2Portal`)
+  - `Workspace.Worlds.World1_CabbageMeadows` (`Spawn`, `PatrickNPC`, `LobbyPortal`, `Maps/Map1A`, `Maps/Map1B`)
+  - `Workspace.Worlds.World2_StreamerArena` (`Spawn`, `PatrickNPC`, `LobbyPortal`, `Maps/Map2A`, `Maps/Map2B`)
+- **Tagit & pakolliset atribuutit:**
+  - `PatrickNpc` → `WorldId: string` (`"Lobby" | "World1" | "World2"`)
+  - `WorldPortal` → `TargetWorldId: string` (`"Lobby" | "World1" | "World2"`)
   - `ParkourCheckpoint` → `WorldId: string`, `MapId: string`, `CheckpointIndex: number`
   - `ParkourGoal` → `WorldId: string`, `MapId: string`
-  - `KillBrick` → (ei vaadi atribuutteja; palauttaa viimeiseen checkpointiin tai kartan alkuun)
-  - `MovingPlatform` → `MoveOffset: Vector3`, `Speed: number`
+  - `KillBrick` → (palauttaa pelaajan viimeisimpään checkpointiin tai nykyisen maailman Spawniin)
+  - `MovingPlatform` → `MoveOffset: Vector3`, `Speed: number`, `PhaseOffset: number?`
   - `MissionCollectible` → `WorldId: string`, `MapId: string`, `TargetId: string`, `NodeId: string`
-  - `ChaseTargetRoot` → `WorldId: string`, `MapId: string`, `TargetId: string`, `Speed: number` (sisältää alikansion `Waypoints` numeroiduilla `BasePart`-pisteillä)
+  - `ChaseTargetRoot` → `WorldId: string`, `MapId: string`, `TargetId: string`, `Speed: number` + lapsikansio `Waypoints` (`BasePart`it nimetty `"1"`, `"2"`, ..., `"N"`)
+  - `UpgradeStation` → (sisältää `ProximityPrompt`-instanssin)
+  - `PetEggStand` → (sisältää `ProximityPrompt`-instanssin)
 
 ---
 
-## 7. Suorituskyky- & Tietoturvaperiaatteet
-1. **Zero Trust:** Client ei koskaan lähetä pistemääriä, hintoja, palkintoja tai suoria sijainteja; serveri lukee hahmon `HumanoidRootPart.Position`:n suoraan.
-2. **Hot-Path-kurinalaisuus:** `MovingPlatform`- ja `ChaseTarget`-päivitykset ajetaan ennalta välimuistitetuilla taulukoilla ja `workspace:BulkMoveTo`:lla; ei `Instance.new` tai `GetDescendants()` frame-loopeissa.
-3. **Pelaajakohtainen keräilyvisuaali:** Kun pelaaja kerää `MissionCollectible`-itemin, client piilottaa sen paikallisesti (`Transparency = 1` / poissa näkyvistä) aktiivisen missionin ajaksi, kun taas serveri pitää kirjaa `CollectedNodeIds`-joukosta — muut pelaajat voivat kerätä samat itemit häiriöttä.
-4. **DataStore-turva:** Tallennus vain profiilin muuttuessa (dirty-flag) + auto-save + `PlayerRemoving` + `BindToClose`; Studio-tilassa ilman API-oikeuksia pudotaan siististi muistipohjaiseen sessioon varoituksella.
+## 6. Suorituskyky- & Tietovirta-periaatteet
+
+```mermaid
+flowchart TB
+    Client["Client Controllers (Kaista B)"] -->|"Intent-pyynnöt (RemoteEvent)"| Server["Server Services (Kaista A)"]
+    Server -->|"Mutaatiot & Luku"| Data["DataService + DataStoreBackend (Kaista C)"]
+    Worlds["World Builders (Kaista C)"] -->|"CollectionService-tagit"| Server
+    Data -->|"ProfileUpdated + Attributes"| Client
+    Server -->|"ToastNotification / EquippedPetsSync"| Client
+```
+
+1. **Zero hot-path allocations:** `MovingPlatformService`, `TargetChaseService` ja `PetVisualController` käyttävät ennalta välimuistitettuja taulukoita ja `workspace:BulkMoveTo`:ta; ei `GetDescendants()`- tai `Instance.new`-kutsuja frame-silmukoissa.
+2. **Pelaajakohtainen keräily:** Client piilottaa kerätyn `MissionCollectible`-kohteen paikallisesti vain kyseiseltä pelaajalta; serveri validoi `CollectedNodeIds`-joukon.
+3. **Muistiturvallisuus:** Kaikki `RBXScriptConnection`-yhteydet ja ajastimet siivotaan `OnPlayerRemoving`- tai `Destroying`-tapahtumassa.

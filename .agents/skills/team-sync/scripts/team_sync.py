@@ -10,6 +10,7 @@ AI-chättiin tai versiohallintaan.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import getpass
 import json
 import mimetypes
@@ -31,6 +32,18 @@ DISCORD_MAX_MESSAGE_LEN = 2000
 
 ENV_FILENAME = ".env.local"
 GITIGNORE_FILENAME = ".gitignore"
+TASKS_REL_PATH = Path("docs") / "tasks.json"
+DONE_DIR_REL_PATH = Path("docs") / "done"
+
+MILESTONE_BONUS: dict[str, int] = {
+    "M1": 300,
+    "M2": 200,
+    "M3": 100,
+}
+
+TASK_CLAIM_RE = re.compile(r"\[TeamSync\]\[([^\]]+)\]\[CLAIM\]\s+([A-Za-z0-9_-]+)")
+TASK_DONE_RE = re.compile(r"\[TeamSync\]\[([^\]]+)\]\[DONE\]\s+([A-Za-z0-9_-]+)")
+TASK_RELEASE_RE = re.compile(r"\[TeamSync\]\[([^\]]+)\]\[RELEASE\]\s+([A-Za-z0-9_-]+)")
 
 DISCORD_CHANNEL_URL_RE = re.compile(
     r"^(?:https?://)?(?:(?:ptb|canary|www)\.)?(?:discord\.com|discordapp\.com)"
@@ -912,6 +925,491 @@ def cmd_fetch_wip(args: argparse.Namespace) -> int:
     return 0
 
 
+def _norm_path(path_str: str) -> str:
+    return path_str.replace("\\", "/").strip()
+
+
+def load_tasks_data(project_root: Path) -> dict[str, Any]:
+    """Lue ja perustarkista docs/tasks.json."""
+    tasks_path = project_root / TASKS_REL_PATH
+    if not tasks_path.is_file():
+        raise FileNotFoundError(f"Tehtävätiedostoa ei löydy: {tasks_path}")
+
+    raw = json.loads(tasks_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or not isinstance(raw.get("tasks"), list):
+        raise ValueError(f"Virheellinen rakenne tiedostossa {tasks_path}: 'tasks'-lista puuttuu.")
+    return raw
+
+
+def load_local_done_ids(project_root: Path) -> set[str]:
+    """Lue valmiit tehtävä-ID:t docs/done/<ID>.txt -tiedostoista."""
+    done_dir = project_root / DONE_DIR_REL_PATH
+    if not done_dir.is_dir():
+        return set()
+    return {p.stem for p in done_dir.glob("*.txt") if p.is_file()}
+
+
+def _get_optional_dev_lane(project_root: Path) -> str | None:
+    env_lane = os.environ.get("DEV_LANE")
+    if env_lane and env_lane.strip():
+        return env_lane.strip()
+    file_env = load_env_file(project_root / ENV_FILENAME)
+    val = file_env.get("DEV_LANE", "").strip()
+    return val or None
+
+
+def fetch_discord_task_state(
+    config: dict[str, str] | None,
+    offline: bool,
+) -> tuple[dict[str, str], set[str]]:
+    """Parsii Discord-kanavan viimeisimmistä 100 viestistä aktiiviset CLAIM- ja DONE-tilat."""
+    if offline or config is None:
+        return {}, set()
+
+    messages = _fetch_messages(config, 100)
+    active_claims: dict[str, str] = {}
+    discord_done: set[str] = set()
+
+    # Käsittele kronologisessa järjestyksessä (vanhin -> uusin)
+    for msg in reversed(messages):
+        content = str(msg.get("content", ""))
+        m_claim = TASK_CLAIM_RE.search(content)
+        if m_claim:
+            dev, task_id = m_claim.group(1), m_claim.group(2)
+            active_claims[task_id] = dev
+            discord_done.discard(task_id)
+            continue
+
+        m_release = TASK_RELEASE_RE.search(content)
+        if m_release:
+            task_id = m_release.group(2)
+            active_claims.pop(task_id, None)
+            continue
+
+        m_done = TASK_DONE_RE.search(content)
+        if m_done:
+            task_id = m_done.group(2)
+            active_claims.pop(task_id, None)
+            discord_done.add(task_id)
+
+    return active_claims, discord_done
+
+
+def compute_unblock_counts(tasks: list[dict[str, Any]]) -> dict[str, int]:
+    """Laske kuinka monta muuta tehtävää riippuu suoraan kustakin tehtävästä."""
+    counts: dict[str, int] = {str(t["id"]): 0 for t in tasks}
+    for task in tasks:
+        for dep in task.get("depends_on") or []:
+            if dep in counts:
+                counts[dep] += 1
+    return counts
+
+
+def score_task(
+    task: dict[str, Any],
+    unblock_counts: dict[str, int],
+    preferred_lane: str | None,
+) -> int:
+    """Laske deterministinen pisteytys `next`-komennolle (suurempi = tärkeämpi)."""
+    priority = int(task.get("priority", 50))
+    milestone = str(task.get("milestone", "")).upper()
+    wave = int(task.get("wave", 99))
+    lane = str(task.get("lane", "")).upper()
+    task_id = str(task.get("id", ""))
+
+    score = (
+        priority * 10
+        + MILESTONE_BONUS.get(milestone, 0)
+        + unblock_counts.get(task_id, 0) * 40
+        - wave * 10
+    )
+    if preferred_lane and lane == preferred_lane.upper():
+        score += 50
+    return score
+
+
+def get_locked_files(
+    tasks_by_id: dict[str, dict[str, Any]],
+    active_claims: dict[str, str],
+) -> dict[str, tuple[str, str]]:
+    """Palauta kartta: tiedostopolku -> (task_id, dev_name) kaikista varatuista tehtävistä."""
+    locked: dict[str, tuple[str, str]] = {}
+    for task_id, dev in active_claims.items():
+        task = tasks_by_id.get(task_id)
+        if not task:
+            continue
+        for fpath in task.get("files") or []:
+            locked[_norm_path(str(fpath))] = (task_id, dev)
+    return locked
+
+
+def _print_task_detail(task: dict[str, Any], score: int | None = None) -> None:
+    score_txt = f" | score={score}" if score is not None else ""
+    print(
+        f"=== [{task['id']}] {task['title']} "
+        f"(Milestone {task.get('milestone', '?')}, Aalto {task.get('wave', '?')}, "
+        f"Kaista {task.get('lane', '?')}, prio {task.get('priority', '?')}{score_txt}) ==="
+    )
+    deps = task.get("depends_on") or []
+    print(f"Riippuvuudet : {', '.join(deps) if deps else '(ei riippuvuuksia)'}")
+    print(f"Arvio        : ~{task.get('estimated_minutes', 30)} min")
+    print("Tiedostot    :")
+    for fpath in task.get("files") or []:
+        print(f"  - {fpath}")
+    print(f"Speksi       :\n  {task.get('spec', '').strip()}")
+    if task.get("acceptance"):
+        print(f"Hyväksyntä   :\n  {task['acceptance']}")
+
+
+def cmd_next(args: argparse.Namespace) -> int:
+    """Valitse paras vapaa, lukkovapaa tehtävä docs/tasks.json:sta pisteytyslogiikalla."""
+    project_root = get_project_root()
+    try:
+        data = load_tasks_data(project_root)
+    except Exception as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+
+    config: dict[str, str] | None = None
+    if not args.offline:
+        config = _require_valid_config()
+        if config is None:
+            return 1
+
+    try:
+        active_claims, discord_done = fetch_discord_task_state(config, args.offline)
+    except DiscordAPIError as err:
+        print(f"✗ {format_discord_troubleshooting(err, 'GET messages')}", file=sys.stderr)
+        return 1
+
+    tasks: list[dict[str, Any]] = data["tasks"]
+    tasks_by_id = {str(t["id"]): t for t in tasks}
+    local_done = load_local_done_ids(project_root)
+    unblock_counts = compute_unblock_counts(tasks)
+    locked_files = get_locked_files(tasks_by_id, active_claims)
+    preferred_lane = args.lane or _get_optional_dev_lane(project_root)
+
+    candidates: list[tuple[int, dict[str, Any]]] = []
+    for task in tasks:
+        tid = str(task["id"])
+        if tid in local_done or tid in discord_done or tid in active_claims:
+            continue
+        if args.milestone and str(task.get("milestone", "")).upper() != args.milestone.upper():
+            continue
+        if args.lane and str(task.get("lane", "")).upper() not in (
+            args.lane.upper(),
+            "SHARED",
+        ):
+            continue
+
+        deps = [str(d) for d in (task.get("depends_on") or [])]
+        if any(dep not in local_done for dep in deps):
+            continue
+
+        task_files = [_norm_path(str(f)) for f in (task.get("files") or [])]
+        if any(f in locked_files for f in task_files):
+            continue
+
+        sc = score_task(task, unblock_counts, preferred_lane)
+        candidates.append((sc, task))
+
+    candidates.sort(key=lambda item: (-item[0], int(item[1].get("wave", 99)), str(item[1]["id"])))
+
+    if args.json:
+        out = [
+            {"score": sc, "task": t}
+            for sc, t in candidates[: max(1, args.limit)]
+        ]
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+
+    if not candidates:
+        print("ℹ Ei vapaita lukkovapaita tehtäviä tällä hetkellä.")
+        if active_claims:
+            print("Aktiiviset varaukset:")
+            for cid, dev in active_claims.items():
+                print(f"  - {cid} ({dev})")
+        return 0
+
+    top_score, top_task = candidates[0]
+    _print_task_detail(top_task, top_score)
+
+    if args.claim:
+        if args.offline or config is None:
+            print("✗ --claim ei toimi --offline-tilassa.", file=sys.stderr)
+            return 1
+        files_csv = ", ".join(str(f) for f in (top_task.get("files") or []))
+        msg = f"{top_task['id']} — {top_task['title']} | files: {files_csv}"
+        content = _format_post_content(config["dev_name"], msg, "CLAIM", raw=False)
+        try:
+            discord_request(
+                "POST",
+                f"/channels/{config['channel_id']}/messages",
+                config["token"],
+                payload={"content": content},
+            )
+            print(f"\n✓ Tehtävä {top_task['id']} lukittu Discordissa ({config['dev_name']}).")
+        except DiscordAPIError as err:
+            print(f"✗ {format_discord_troubleshooting(err, 'POST claim')}", file=sys.stderr)
+            return 1
+    else:
+        print(
+            f"\nLukitse tehtävä komennolla:\n"
+            f"  python .agents/skills/team-sync/scripts/team_sync.py claim {top_task['id']}"
+        )
+
+    if len(candidates) > 1 and args.limit > 1:
+        print("\nMuut vapaat tehtävät:")
+        for sc, t in candidates[1 : args.limit]:
+            print(
+                f"  - [{t['id']}] (Aalto {t.get('wave')}, Kaista {t.get('lane')}, score={sc}) {t['title']}"
+            )
+    return 0
+
+
+def cmd_claim(args: argparse.Namespace) -> int:
+    """Lukitse yksittäinen tehtävä ja sen tiedostot Discord-kanavalla."""
+    project_root = get_project_root()
+    try:
+        data = load_tasks_data(project_root)
+    except Exception as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+
+    config = _require_valid_config()
+    if config is None:
+        return 1
+
+    tasks_by_id = {str(t["id"]): t for t in data["tasks"]}
+    task = tasks_by_id.get(args.task_id)
+    if not task:
+        print(f"✗ Tuntematon tehtävä-ID: {args.task_id}", file=sys.stderr)
+        return 1
+
+    local_done = load_local_done_ids(project_root)
+    if args.task_id in local_done and not args.force:
+        print(f"✗ Tehtävä {args.task_id} on jo merkitty valmiiksi (docs/done/{args.task_id}.txt).", file=sys.stderr)
+        return 1
+
+    missing_deps = [d for d in (task.get("depends_on") or []) if d not in local_done]
+    if missing_deps and not args.force:
+        print(
+            f"✗ Tehtävän {args.task_id} riippuvuudet eivät ole vielä mainissa (docs/done/): {', '.join(missing_deps)}",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        active_claims, _ = fetch_discord_task_state(config, offline=False)
+    except DiscordAPIError as err:
+        print(f"✗ {format_discord_troubleshooting(err, 'GET messages')}", file=sys.stderr)
+        return 1
+
+    if args.task_id in active_claims and not args.force:
+        print(
+            f"✗ Tehtävä {args.task_id} on jo varattu kehittäjälle: {active_claims[args.task_id]}",
+            file=sys.stderr,
+        )
+        return 1
+
+    locked_files = get_locked_files(tasks_by_id, active_claims)
+    conflicts = [
+        (f, locked_files[_norm_path(f)])
+        for f in (task.get("files") or [])
+        if _norm_path(f) in locked_files
+    ]
+    if conflicts and not args.force:
+        print(f"✗ Tiedostolukkokonflikti tehtävälle {args.task_id}:", file=sys.stderr)
+        for fpath, (other_id, other_dev) in conflicts:
+            print(f"  - {fpath} (lukittu tehtävässä {other_id} / {other_dev})", file=sys.stderr)
+        return 1
+
+    files_csv = ", ".join(str(f) for f in (task.get("files") or []))
+    msg = f"{task['id']} — {task['title']} | files: {files_csv}"
+    content = _format_post_content(config["dev_name"], msg, "CLAIM", raw=False)
+    try:
+        discord_request(
+            "POST",
+            f"/channels/{config['channel_id']}/messages",
+            config["token"],
+            payload={"content": content},
+        )
+    except DiscordAPIError as err:
+        print(f"✗ {format_discord_troubleshooting(err, 'POST claim')}", file=sys.stderr)
+        return 1
+
+    print(f"✓ Lukittu [{task['id']}] {task['title']} ({config['dev_name']}).")
+    _print_task_detail(task)
+    return 0
+
+
+def cmd_release(args: argparse.Namespace) -> int:
+    """Vapauta aiemmin varattu tehtävä Discord-kanavalla."""
+    config = _require_valid_config()
+    if config is None:
+        return 1
+
+    reason = f" — {args.reason.strip()}" if args.reason else ""
+    content = _format_post_content(config["dev_name"], f"{args.task_id}{reason}", "RELEASE", raw=False)
+    try:
+        discord_request(
+            "POST",
+            f"/channels/{config['channel_id']}/messages",
+            config["token"],
+            payload={"content": content},
+        )
+        print(f"✓ Tehtävä {args.task_id} vapautettu Discordissa.")
+        return 0
+    except DiscordAPIError as err:
+        print(f"✗ {format_discord_troubleshooting(err, 'POST release')}", file=sys.stderr)
+        return 1
+
+
+def cmd_finish(args: argparse.Namespace) -> int:
+    """Merkitse tehtävä valmiiksi (luo docs/done/<ID>.txt ja lähetä [DONE]-viesti Discordiin)."""
+    project_root = get_project_root()
+    try:
+        data = load_tasks_data(project_root)
+    except Exception as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+
+    tasks_by_id = {str(t["id"]): t for t in data["tasks"]}
+    task = tasks_by_id.get(args.task_id)
+    if not task:
+        print(f"✗ Tuntematon tehtävä-ID: {args.task_id}", file=sys.stderr)
+        return 1
+
+    config: dict[str, str] | None = None
+    dev_name = os.environ.get("DEV_NAME", "").strip()
+    if not args.offline:
+        config = _require_valid_config()
+        if config is None:
+            return 1
+        dev_name = config["dev_name"]
+    elif not dev_name:
+        file_env = load_env_file(project_root / ENV_FILENAME)
+        dev_name = file_env.get("DEV_NAME", "local-dev")
+
+    done_dir = project_root / DONE_DIR_REL_PATH
+    done_dir.mkdir(parents=True, exist_ok=True)
+    done_file = done_dir / f"{args.task_id}.txt"
+    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    git_info = _get_git_summary(project_root)
+    note_line = args.note.strip() if args.note else "Valmis ja testattu"
+
+    done_lines = [
+        f"task_id: {task['id']}",
+        f"title: {task['title']}",
+        f"milestone: {task.get('milestone', '')}",
+        f"lane: {task.get('lane', '')}",
+        f"completed_by: {dev_name}",
+        f"completed_at_utc: {now_utc}",
+        f"git: {git_info}",
+        f"note: {note_line}",
+        "files:",
+        *[f"  - {f}" for f in (task.get("files") or [])],
+    ]
+    done_file.write_text("\n".join(done_lines) + "\n", encoding="utf-8")
+    print(f"✓ Kirjoitettu valmistumismerkintä: {done_file}")
+
+    if not args.offline and config is not None:
+        msg = f"{task['id']} — {task['title']} ({note_line})"
+        content = _format_post_content(config["dev_name"], msg, "DONE", raw=False)
+        try:
+            discord_request(
+                "POST",
+                f"/channels/{config['channel_id']}/messages",
+                config["token"],
+                payload={"content": content},
+            )
+            print(f"✓ [DONE]-ilmoitus lähetetty Discordiin ({task['id']}).")
+        except DiscordAPIError as err:
+            print(f"✗ {format_discord_troubleshooting(err, 'POST done')}", file=sys.stderr)
+            return 1
+
+    print(
+        f"ℹ Muista commitoida `docs/done/{task['id']}.txt` PR:ään, jotta riippuvaiset tehtävät "
+        "aukeavat tiimille heti mergen jälkeen."
+    )
+    return 0
+
+
+def cmd_tasks(args: argparse.Namespace) -> int:
+    """Tulosta kaikkien docs/tasks.json-tehtävien nykytila (DONE / CLAIMED / READY / BLOCKED)."""
+    project_root = get_project_root()
+    try:
+        data = load_tasks_data(project_root)
+    except Exception as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+
+    config: dict[str, str] | None = None
+    if not args.offline:
+        config = _require_valid_config()
+        if config is None:
+            return 1
+
+    try:
+        active_claims, discord_done = fetch_discord_task_state(config, args.offline)
+    except DiscordAPIError as err:
+        print(f"✗ {format_discord_troubleshooting(err, 'GET messages')}", file=sys.stderr)
+        return 1
+
+    tasks: list[dict[str, Any]] = data["tasks"]
+    tasks_by_id = {str(t["id"]): t for t in tasks}
+    local_done = load_local_done_ids(project_root)
+    locked_files = get_locked_files(tasks_by_id, active_claims)
+
+    rows: list[dict[str, Any]] = []
+    for task in tasks:
+        tid = str(task["id"])
+        if args.milestone and str(task.get("milestone", "")).upper() != args.milestone.upper():
+            continue
+        if args.lane and str(task.get("lane", "")).upper() != args.lane.upper():
+            continue
+
+        deps = [str(d) for d in (task.get("depends_on") or [])]
+        tfiles = [_norm_path(str(f)) for f in (task.get("files") or [])]
+        if tid in local_done:
+            state = "DONE"
+        elif tid in discord_done:
+            state = "DONE(PR)"
+        elif tid in active_claims:
+            state = f"CLAIMED({active_claims[tid]})"
+        elif any(d not in local_done for d in deps):
+            state = "BLOCKED"
+        elif any(f in locked_files for f in tfiles):
+            state = "FILE-LOCKED"
+        else:
+            state = "READY"
+
+        rows.append(
+            {
+                "id": tid,
+                "milestone": task.get("milestone", ""),
+                "wave": task.get("wave", 0),
+                "lane": task.get("lane", ""),
+                "state": state,
+                "title": task.get("title", ""),
+                "files_count": len(tfiles),
+            }
+        )
+
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+
+    print(f"{'ID':<7} {'MS':<3} {'W':<2} {'KAISTA':<6} {'TILA':<18} {'TIED.':<5} OTSIKKO")
+    print("-" * 86)
+    for row in rows:
+        print(
+            f"{row['id']:<7} {row['milestone']:<3} {row['wave']:<2} "
+            f"{row['lane']:<6} {row['state']:<18} {row['files_count']:<5} {row['title']}"
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="team_sync.py",
@@ -1024,6 +1522,53 @@ def build_parser() -> argparse.ArgumentParser:
         help="Kohdekansio (oletus: .wip_cache).",
     )
     p_fetch_wip.set_defaults(func=cmd_fetch_wip)
+
+    p_next = subparsers.add_parser(
+        "next",
+        help="Suosittele (ja valinnaisesti lukitse) paras vapaa tehtävä docs/tasks.json:sta.",
+    )
+    p_next.add_argument("--lane", default=None, help="Suodata/priorisoi työkaista (A, B, C, Shared).")
+    p_next.add_argument("--milestone", default=None, help="Suodata virstanpylväs (M1, M2, M3).")
+    p_next.add_argument("--claim", action="store_true", help="Lukitse ykkössuositus heti Discordissa.")
+    p_next.add_argument("--offline", action="store_true", help="Älä lue Discordia (vain paikallinen docs/done/).")
+    p_next.add_argument("--json", action="store_true", help="Tulosta JSON-muodossa.")
+    p_next.add_argument("-n", "--limit", type=int, default=3, help="Näytettävien ehdokkaiden määrä (oletus: 3).")
+    p_next.set_defaults(func=cmd_next)
+
+    p_claim = subparsers.add_parser(
+        "claim",
+        help="Lukitse tietty tehtävä ja sen tiedostot Discord-kanavalla.",
+    )
+    p_claim.add_argument("task_id", help="Tehtävän ID (esim. M1-01).")
+    p_claim.add_argument("--force", action="store_true", help="Ohita riippuvuus- tai lukkovaroitukset.")
+    p_claim.set_defaults(func=cmd_claim)
+
+    p_release = subparsers.add_parser(
+        "release",
+        help="Vapauta aiemmin lukitsemasi tehtävä Discord-kanavalla.",
+    )
+    p_release.add_argument("task_id", help="Tehtävän ID.")
+    p_release.add_argument("--reason", default=None, help="Valinnainen syy vapautukselle.")
+    p_release.set_defaults(func=cmd_release)
+
+    p_finish = subparsers.add_parser(
+        "finish",
+        help="Merkitse tehtävä valmiiksi (luo docs/done/<ID>.txt ja lähetä [DONE]-viesti).",
+    )
+    p_finish.add_argument("task_id", help="Tehtävän ID.")
+    p_finish.add_argument("--note", default=None, help="Lyhyt yhteenveto tuloksesta/testeistä.")
+    p_finish.add_argument("--offline", action="store_true", help="Kirjoita vain docs/done/<ID>.txt ilman Discord-viestiä.")
+    p_finish.set_defaults(func=cmd_finish)
+
+    p_tasks = subparsers.add_parser(
+        "tasks",
+        help="Listaa kaikki docs/tasks.json-tehtävät ja niiden tilat.",
+    )
+    p_tasks.add_argument("--lane", default=None, help="Suodata kaista (A, B, C, Shared).")
+    p_tasks.add_argument("--milestone", default=None, help="Suodata virstanpylväs (M1, M2, M3).")
+    p_tasks.add_argument("--offline", action="store_true", help="Älä lue Discordia.")
+    p_tasks.add_argument("--json", action="store_true", help="Tulosta JSON-muodossa.")
+    p_tasks.set_defaults(func=cmd_tasks)
 
     return parser
 
