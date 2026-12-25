@@ -1,0 +1,11 @@
+task_id: S1-04
+title: ParkourService & CombatAndGadgetService (PvP + Turbo & Banaani)
+milestone: M1
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-25T23:45:19Z
+git: haara=feat/S1-04-parkour-combat-gadgets, muutoksia=2
+note: check.ps1 = 0 virhetta, Studio Playtest: Checkpoint, KillBrick, SpeedPad, Coin, ItemBox & TurboBoost/PvP OK
+files:
+  - src/server/Services/ParkourService.luau
+  - src/server/Services/CombatAndGadgetService.luau
