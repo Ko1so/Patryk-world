@@ -14,6 +14,8 @@ local WorldsData = require(DataFolder:WaitForChild("Worlds") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
+local FlowMomentumService =
+	require(script.Parent:WaitForChild("FlowMomentumService") :: ModuleScript)
 local ParkourService = require(script.Parent:WaitForChild("ParkourService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
@@ -45,6 +47,8 @@ local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 local instanceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
 local finishPortalsByWorld: { [string]: BasePart } = {}
+local stageFallHandlers: { (player: Player, worldId: string) -> () } = {}
+local stageClearHandlers: { (player: Player, worldId: string, stageOrder: number) -> () } = {}
 
 local function getOrCreatePlayerStage(player: Player): PlayerStageState
 	local existing = playerStages[player]
@@ -151,7 +155,7 @@ local function hasStageUnlockPrerequisites(player: Player, worldId: string): boo
 	if biome and profile then
 		local clearedCount = 0
 		for _, defeated in profile.DefeatedBosses do
-			if defeated then
+			if typeof(defeated) == "number" and defeated > 0 then
 				clearedCount += 1
 			end
 		end
@@ -185,7 +189,12 @@ local function respawnAtActiveStage(player: Player, worldId: string)
 
 	-- Classic Speed Run 4 rule: zero mid-stage checkpoints — falling restarts cleanly at Start Line
 	ParkourService.ResetCheckpoints(player)
+	FlowMomentumService.ResetMomentum(player)
 	state.StageStartedAt = now
+
+	for _, handler in stageFallHandlers do
+		handler(player, worldId)
+	end
 
 	local spawnCf = findWorldSpawnCFrame(worldId)
 	if spawnCf then
@@ -275,6 +284,10 @@ local function validateAndCompleteStage(player: Player, portalPart: BasePart, wo
 		BannerText = "STAGE CLEAR — PATRIK APPROVES (...)",
 		Quote = "*slow blink* Fast enough.",
 	})
+
+	for _, handler in stageClearHandlers do
+		handler(player, worldId, stageOrder)
+	end
 end
 
 local function disconnectInstance(inst: Instance)
@@ -357,6 +370,18 @@ local StageService = {
 function StageService.GetActiveStage(player: Player): string
 	local state = playerStages[player]
 	return if state then state.WorldId else "Lobby"
+end
+
+function StageService.RegisterStageFallHandler(handler: (player: Player, worldId: string) -> ())
+	table.insert(stageFallHandlers, handler)
+end
+
+function StageService.RegisterStageClearHandler(handler: (
+	player: Player,
+	worldId: string,
+	stageOrder: number
+) -> ())
+	table.insert(stageClearHandlers, handler)
 end
 
 function StageService.Init()
