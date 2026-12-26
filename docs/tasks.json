@@ -1866,6 +1866,38 @@
       ],
       "spec": "Lisää peliin täysin toimiva, virallisesti lisensoitu ilmainen Roblox Creator Store -musiikkiraita (APMOfficial & DistrokidOfficial, kaikki 8 biisiä esitarkistettu `AssetFetchStatus.Success`):\n1) **Dynaaminen taustamusiikki (`UIConfig.luau` + `PhonkAudioController.luau`):**\n   - Safe Home Lobby (`MusicLobby`): `rbxassetid://1839128813` (*Sunny Journey*, APMOfficial)\n   - Escape Highway Run (`MusicParkour`): `rbxassetid://96084114844964` (*ENTRY SPEED — Drift Phonk Beat*, DistrokidOfficial)\n   - Egg Carry Chase / Boss (`MusicBoss`): `rbxassetid://77813667358217` (*VANNILA | BRAZILIAN FUNK BEAT*, DistrokidOfficial)\n   - Automaattinen pehmeä crossfade Pupupomppu-attribuuttien (`InRunZone`, `CarriedEggRarity`) mukaan sekä automaattinen BGM-vaimennus tanssipadilla (`IsDanceTraining`).\n2) **5 Tanssipad-biisiä (`DanceConfig.luau` + `SkyBiomeController.luau`):** omat viralliset funk/disco-raidat kaikille 5 tanssille (`BunnyBounce`, `GoldenWind`, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`) + `MusicMuted`-kunnioitus.\n3) **Studded `Music`-kytkin (`LobbyShopAndPlotUI.luau`):** vasemman reunan nuppipintainen ON/OFF-kytkin (synkassa `[M]`-pikanäppäimen kanssa).",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa kaikkien 8 biisin latautumisen (`IsLoaded = true`), dynaamisen Lobby/Run/Carry/Dance-vaihtumisen & Music-kytkimen 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-26",
+      "title": "Mega Content Expansion: 9 3D Eggs, 64 Themed Pets (Brainrot, YouTuber/Streamer, Christmas & Cosmic) & 18 Live Trails",
+      "milestone": "M10",
+      "wave": 44,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-23"
+      ],
+      "files": [
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Config/EggConfig.luau",
+        "src/shared/Config/ToolConfig.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/Config/GameConfig.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/shared/Utils/EggModelFactory.luau",
+        "src/shared/Utils/PetVisualBuilder.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/client/Controllers/CosmeticTrailController.luau",
+        "src/client/Controllers/PlotPetMeadowController.luau",
+        "src/client/UI/EggHatchOverlayController.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Laajenna Pupupompun munien, pettien ja trailien sisältövalikoimaa reilusti (--!strict, 0 tiedostokonfliktia M10-25:n kanssa):\n1) **9 3D-munaa (`EggConfig`, `EggModelFactory`, `SkyBiomeConfig`, `Remotes`, `PlotAndEconomyService`):** lisää 4 uutta teemamunaa perus-5:n rinnalle: `Festive` (North Pole Christmas Egg tonttulakilla & kulkusella), `Brainrot` (Sigma Glitch Egg pikselilaseilla & leijuvilla glitch-kuutioilla), `Creator` (YouTuber/Streamer PlayButton Egg RGB-kuulokkeilla & Ring-Lightilla) ja `Cosmic` (Multiverse Saturn-Ring Egg). Kaikki 9 munaa saatavilla sekä Space Jumpista / Extraction-päivityksistä että suoraan `Index`-kaupasta (`RequestBuyEgg`, `$150`–`$180K`).\n2) **64 Teemapettiä & jaettu 3D-rakentaja (`PetVisualBuilder`, `PlotPetMeadowController`, `EggHatchOverlayController`):** Brainrot-petit (*Skibidi Bunny, Tralalero Hare, Bombardiro Rabbit, Tung Tung Patrik, Sigma Mewing Hare, Rizzler Cottontail, Ohio Boss Bunny, Cappuccino Assassino, Ballerina Capuchina, Grimace Shake Bunny*), YouTuber/Streamer-petit (*MrFeast Bunny, IShowHop, Kai Hopnat, CaseHop* XL-leveänä, *PewDieHare, Sketchy Bunny, Jynxzi Hare, KreekHop, Flamingo Hare*), Joulupetit (*Santa Patrik, Rudolph Hare* poronsarvilla & hohtavalla nenällä, *Frosty Snow Bunny* silinterillä & porkkananenällä, *Gingerbread Hopper, Elf Helper Bunny, Candy Cane Rabbit, Grinchy Hare, Polar Express Bunny, Jingle Bell Cottontail*) sekä Food/Cyber/Royal/Mythic/Cosmic-petit (`MaxPetInventory = 96`).\n3) **18 Moniväriliukuista 3D-trailia (`ToolConfig`, `CosmeticTrailController`, `LobbyShopAndPlotUI`):** Candy Cane Christmas, Blizzard Frost, Kapustochka Crunch, RGB Streamer Setup, Sigma Brainrot Glitch, 10M Diamond Play, Santa Sleigh Starlight, Hellfire Magma, Nuclear Wasteland, Mythical Sakura, Phantom Harbor Spectral, Hyper Prismatic Rainbow, Shadow Realm Eclipse & Multiverse Galaxy — näkyvät livenä 3D:nä kaikkien pelaajien hahmoissa.",
+      "acceptance": "check.ps1 = 0 virhettä; rojo build PASS; kaikki 9 3D-munaa, 64 teemapettiä, 18 live-trailia & RequestBuyEgg toimivat 0 konsolivirheellä."
     }
   ]
 }

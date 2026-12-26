@@ -1,5 +1,7 @@
 --!strict
--- Egg rarities, sky ring altitudes, hatch times, cash/sec, shield counts & solo AI guard scaling.
+-- M10-26: 9 Distinct 3D Egg Rarities & 64 Unique Collectible Pets!
+-- Includes Core Sky Eggs + North Pole Christmas Egg, Sigma Brainrot Egg,
+-- YouTuber/Streamer Creator Egg, and Multiverse Cosmic Egg.
 
 local PupupomppuTypes =
 	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)
@@ -10,97 +12,267 @@ type EggDef = PupupomppuTypes.EggDef
 local RARITY_ORDER: { EggRarity } = table.freeze({
 	"Common",
 	"Rare",
+	"Festive",
 	"Epic",
+	"Brainrot",
 	"Legendary",
+	"Creator",
 	"Mythic",
+	"Cosmic",
 })
 
 local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 	Common = table.freeze({
 		Rarity = "Common",
 		DisplayName = "Cloud Egg",
+		ThemeTag = "CLASSIC",
+		ShopPrice = 150,
 		MinY = 150,
 		RingRadius = 46,
 		AnchorCount = 6,
 		BeaconColor = Color3.fromRGB(75, 225, 255),
-		HatchSeconds = 20,
+		HatchSeconds = 18,
 		BaseCashPerSec = 4,
 		SellValueEstimate = 120,
 		SoloGuardCount = 1,
 		ShieldCount = 1,
 		IsSharedWorldEgg = false,
 		RespawnSeconds = 6,
-		PetNames = table.freeze({ "Cloud Bunny", "Puff Hare", "Dew Hop" }),
+		PetNames = table.freeze({
+			"Cloud Bunny",
+			"Puff Hare",
+			"Dew Hop",
+			"Marshmallow Bunny",
+			"Toaster Rabbit",
+			"Sleepy Cottontail",
+		}),
 	}),
 	Rare = table.freeze({
 		Rarity = "Rare",
 		DisplayName = "Emerald Sky Egg",
-		MinY = 420,
+		ThemeTag = "NATURE & FOOD",
+		ShopPrice = 650,
+		MinY = 360,
 		RingRadius = 56,
 		AnchorCount = 3,
 		BeaconColor = Color3.fromRGB(75, 245, 115),
-		HatchSeconds = 45,
+		HatchSeconds = 35,
 		BaseCashPerSec = 14,
 		SellValueEstimate = 450,
 		SoloGuardCount = 1,
 		ShieldCount = 1,
 		IsSharedWorldEgg = true,
 		RespawnSeconds = 18,
-		PetNames = table.freeze({ "Moss Hopper", "Mint Rabbit", "Emerald Ear" }),
+		PetNames = table.freeze({
+			"Moss Hopper",
+			"Mint Rabbit",
+			"Emerald Ear",
+			"Pizza Slice Bunny",
+			"Taco Hare",
+			"Boba Tea Bunny",
+		}),
+	}),
+	Festive = table.freeze({
+		Rarity = "Festive",
+		DisplayName = "North Pole Egg",
+		ThemeTag = "CHRISTMAS",
+		ShopPrice = 1400,
+		MinY = 500,
+		RingRadius = 58,
+		AnchorCount = 2,
+		BeaconColor = Color3.fromRGB(255, 74, 88),
+		HatchSeconds = 48,
+		BaseCashPerSec = 26,
+		SellValueEstimate = 950,
+		SoloGuardCount = 1,
+		ShieldCount = 1,
+		IsSharedWorldEgg = true,
+		RespawnSeconds = 24,
+		PetNames = table.freeze({
+			"Santa Patrik",
+			"Rudolph Hare",
+			"Frosty Snow Bunny",
+			"Gingerbread Hopper",
+			"Elf Helper Bunny",
+			"Candy Cane Rabbit",
+			"Grinchy Hare",
+			"Polar Express Bunny",
+			"Jingle Bell Cottontail",
+		}),
 	}),
 	Epic = table.freeze({
 		Rarity = "Epic",
 		DisplayName = "Storm Volt Egg",
+		ThemeTag = "CYBER & GAMER",
+		ShopPrice = 2600,
 		MinY = 660,
 		RingRadius = 62,
 		AnchorCount = 2,
 		BeaconColor = Color3.fromRGB(180, 95, 255),
-		HatchSeconds = 75,
-		BaseCashPerSec = 38,
-		SellValueEstimate = 1400,
+		HatchSeconds = 65,
+		BaseCashPerSec = 42,
+		SellValueEstimate = 1600,
 		SoloGuardCount = 2,
 		ShieldCount = 1,
 		IsSharedWorldEgg = true,
 		RespawnSeconds = 35,
-		PetNames = table.freeze({ "Volt Hare", "Thunder Bunny", "Cyber Cottontail" }),
+		PetNames = table.freeze({
+			"Volt Hare",
+			"Thunder Bunny",
+			"Cyber Cottontail",
+			"RGB Gamer Bunny",
+			"Ninja Shadow Hare",
+			"DJ Phonk Rabbit",
+		}),
+	}),
+	Brainrot = table.freeze({
+		Rarity = "Brainrot",
+		DisplayName = "Sigma Brainrot Egg",
+		ThemeTag = "BRAINROT",
+		ShopPrice = 5500,
+		MinY = 780,
+		RingRadius = 64,
+		AnchorCount = 2,
+		BeaconColor = Color3.fromRGB(132, 255, 58),
+		HatchSeconds = 85,
+		BaseCashPerSec = 75,
+		SellValueEstimate = 3100,
+		SoloGuardCount = 2,
+		ShieldCount = 1,
+		IsSharedWorldEgg = true,
+		RespawnSeconds = 45,
+		PetNames = table.freeze({
+			"Skibidi Bunny",
+			"Tralalero Hare",
+			"Bombardiro Rabbit",
+			"Tung Tung Patrik",
+			"Sigma Mewing Hare",
+			"Rizzler Cottontail",
+			"Ohio Boss Bunny",
+			"Cappuccino Assassino",
+			"Ballerina Capuchina",
+			"Grimace Shake Bunny",
+		}),
 	}),
 	Legendary = table.freeze({
 		Rarity = "Legendary",
 		DisplayName = "Sunburst Gold Egg",
-		MinY = 900,
+		ThemeTag = "ROYAL & DRIP",
+		ShopPrice = 12000,
+		MinY = 960,
 		RingRadius = 68,
 		AnchorCount = 2,
 		BeaconColor = Color3.fromRGB(255, 205, 50),
-		HatchSeconds = 120,
-		BaseCashPerSec = 110,
-		SellValueEstimate = 4500,
+		HatchSeconds = 110,
+		BaseCashPerSec = 125,
+		SellValueEstimate = 5200,
 		SoloGuardCount = 2,
 		ShieldCount = 1,
 		IsSharedWorldEgg = true,
 		RespawnSeconds = 60,
-		PetNames = table.freeze({ "Solar Patrik", "Gold Chain Bunny", "Sunburst King" }),
+		PetNames = table.freeze({
+			"Solar Patrik",
+			"Gold Chain Bunny",
+			"Sunburst King",
+			"24K Drip Hare",
+			"Pharaoh Bunny",
+			"Samurai Rabbit",
+		}),
+	}),
+	Creator = table.freeze({
+		Rarity = "Creator",
+		DisplayName = "Creator PlayButton Egg",
+		ThemeTag = "YOUTUBER & STREAMER",
+		ShopPrice = 28000,
+		MinY = 1220,
+		RingRadius = 64,
+		AnchorCount = 2,
+		BeaconColor = Color3.fromRGB(255, 52, 72),
+		HatchSeconds = 135,
+		BaseCashPerSec = 210,
+		SellValueEstimate = 10500,
+		SoloGuardCount = 2,
+		ShieldCount = 2,
+		IsSharedWorldEgg = true,
+		RespawnSeconds = 95,
+		PetNames = table.freeze({
+			"MrFeast Bunny",
+			"IShowHop",
+			"Kai Hopnat",
+			"CaseHop",
+			"PewDieHare",
+			"Sketchy Bunny",
+			"Jynxzi Hare",
+			"KreekHop",
+			"Flamingo Hare",
+		}),
 	}),
 	Mythic = table.freeze({
 		Rarity = "Mythic",
 		DisplayName = "Prismatic Mythic Egg",
+		ThemeTag = "MYTHIC MEME",
+		ShopPrice = 75000,
 		MinY = 1650,
 		RingRadius = 42,
 		AnchorCount = 1,
 		BeaconColor = Color3.fromRGB(255, 85, 240),
-		HatchSeconds = 180,
-		BaseCashPerSec = 360,
-		SellValueEstimate = 18000,
+		HatchSeconds = 165,
+		BaseCashPerSec = 380,
+		SellValueEstimate = 22000,
 		SoloGuardCount = 3,
 		ShieldCount = 2,
 		IsSharedWorldEgg = true,
-		RespawnSeconds = 240,
-		PetNames = table.freeze({ "Sigma Patrik Prime", "Tachyon Overlord", "Prismatic Hare" }),
+		RespawnSeconds = 210,
+		PetNames = table.freeze({
+			"Sigma Patrik Prime",
+			"Tachyon Overlord",
+			"Prismatic Hare",
+			"Kapustochka God",
+			"GigaChad Patrik",
+			"Ultra Instinct Bunny",
+		}),
+	}),
+	Cosmic = table.freeze({
+		Rarity = "Cosmic",
+		DisplayName = "Multiverse Cosmic Egg",
+		ThemeTag = "COSMIC SECRET",
+		ShopPrice = 180000,
+		MinY = 2150,
+		RingRadius = 40,
+		AnchorCount = 1,
+		BeaconColor = Color3.fromRGB(98, 224, 255),
+		HatchSeconds = 210,
+		BaseCashPerSec = 680,
+		SellValueEstimate = 48000,
+		SoloGuardCount = 3,
+		ShieldCount = 2,
+		IsSharedWorldEgg = true,
+		RespawnSeconds = 300,
+		PetNames = table.freeze({
+			"Galaxy Patrik",
+			"Black Hole Bunny",
+			"Nebula Empress",
+			"Chronos Rabbit",
+			"Multiverse King",
+			"Astral Kapustochka",
+		}),
 	}),
 })
+
+local TOTAL_PET_COUNT = 0
+local PET_TO_RARITY: { [string]: EggRarity } = {}
+for _, rarity in RARITY_ORDER do
+	local def = EGG_DEFS[rarity]
+	TOTAL_PET_COUNT += #def.PetNames
+	for _, petName in def.PetNames do
+		PET_TO_RARITY[petName] = rarity
+	end
+end
 
 local EggConfig = {
 	Order = RARITY_ORDER,
 	ByRarity = EGG_DEFS,
+	TotalPetCount = TOTAL_PET_COUNT,
 }
 
 function EggConfig.GetByRarity(rarity: string): EggDef?
@@ -109,6 +281,18 @@ end
 
 function EggConfig.IsValidRarity(rarity: unknown): boolean
 	return typeof(rarity) == "string" and (EGG_DEFS :: { [string]: EggDef })[rarity] ~= nil
+end
+
+function EggConfig.GetRarityForPetName(petName: string): EggRarity?
+	-- Strip optional extraction tier prefixes ("Prismatic ", "Diamond ", "Golden ", "Silver ")
+	local base = petName
+	for _, prefix in { "Prismatic ", "Diamond ", "Golden ", "Silver " } do
+		if string.sub(base, 1, #prefix) == prefix then
+			base = string.sub(base, #prefix + 1)
+			break
+		end
+	end
+	return PET_TO_RARITY[base]
 end
 
 function EggConfig.PickPetName(rarity: EggRarity, rng: Random?): string
