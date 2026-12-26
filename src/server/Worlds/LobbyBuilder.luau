@@ -922,6 +922,83 @@ local function buildLobby()
 		Vector3.new(0, 8.2, 0)
 	)
 
+	-- =========================================================================
+	-- TEST LAB PORTAL (West of Center Plaza — Hub for Blender Pets & Test Assets)
+	-- =========================================================================
+	local testLabPos = LOBBY_ORIGIN + Vector3.new(-16, 0, 2)
+	local testLabCf = CFrame.new(testLabPos) * CFrame.Angles(0, math.rad(35), 0)
+	createPart({
+		Name = "TestLabPortal_Pad",
+		Size = Vector3.new(13, 0.8, 7.5),
+		CFrame = testLabCf * CFrame.new(0, 0.4, 0),
+		Color = Color3.fromRGB(36, 40, 48),
+		Material = Enum.Material.Metal,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "TestLabArch_Left",
+		Size = Vector3.new(2.2, 11.5, 2.8),
+		CFrame = testLabCf * CFrame.new(-5.2, 6.2, 0),
+		Color = Color3.fromRGB(34, 38, 46),
+		Material = Enum.Material.Metal,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "TestLabArch_Right",
+		Size = Vector3.new(2.2, 11.5, 2.8),
+		CFrame = testLabCf * CFrame.new(5.2, 6.2, 0),
+		Color = Color3.fromRGB(34, 38, 46),
+		Material = Enum.Material.Metal,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "TestLabArch_Top",
+		Size = Vector3.new(13.2, 2.2, 3.2),
+		CFrame = testLabCf * CFrame.new(0, 12.6, 0),
+		Color = Color3.fromRGB(255, 198, 44),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "TestLabArch_NeonStrip",
+		Size = Vector3.new(11.4, 0.55, 3.45),
+		CFrame = testLabCf * CFrame.new(0, 12.6, 0),
+		Color = Color3.fromRGB(255, 214, 64),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+
+	local testLabPortal = createPart({
+		Name = "TestLabPortal",
+		Size = Vector3.new(8.4, 11.2, 2.2),
+		CFrame = testLabCf * CFrame.new(0, 6.2, 0),
+		Color = Color3.fromRGB(255, 196, 48),
+		Material = Enum.Material.Neon,
+		Transparency = 0.34,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	testLabPortal:SetAttribute("TargetWorldId", "TestLab")
+	CollectionService:AddTag(testLabPortal, Registry.CollectionTags.WorldPortal)
+
+	local testLabPrompt = Instance.new("ProximityPrompt")
+	testLabPrompt.Name = "EnterTestLabPrompt"
+	testLabPrompt.ActionText = "Enter Test Lab"
+	testLabPrompt.ObjectText = "Test Lab (Blender Pets & Prototypes)"
+	testLabPrompt.HoldDuration = 0
+	testLabPrompt.MaxActivationDistance = 14
+	testLabPrompt.RequiresLineOfSight = false
+	testLabPrompt.Parent = testLabPortal
+
+	addBillboardSign(
+		testLabPortal,
+		"TEST LAB PORTAL",
+		"OPEN! Blender Pets · Prototypes · All Test Assets",
+		Color3.fromRGB(255, 214, 68),
+		Vector3.new(0, 10.6, 0)
+	)
+
 	-- Safety KillBrick catch plane under the lobby ocean
 	local safetyKill = createPart({
 		Name = "LobbyKillBrick",

@@ -66,6 +66,26 @@ local function jumpPowerFromHeight(jumpHeight: number): number
 	return math.floor(math.sqrt(2 * ROBLOX_GRAVITY * jumpHeight) * 10 + 0.5) / 10
 end
 
+local testLabLighting: BiomeLightingPreset = table.freeze({
+	ClockTime = 13.0,
+	Brightness = 2.6,
+	Ambient = Color3.fromRGB(132, 138, 148),
+	OutdoorAmbient = Color3.fromRGB(172, 182, 198),
+	FogColor = Color3.fromRGB(228, 236, 248),
+	AtmosphereDensity = 0.14,
+	AtmosphereColor = Color3.fromRGB(224, 234, 248),
+	AtmosphereDecay = Color3.fromRGB(168, 186, 212),
+	AtmosphereGlare = 0.08,
+	AtmosphereHaze = 0.35,
+	BloomIntensity = 0.22,
+	Saturation = 0.08,
+	Contrast = 0.06,
+	TintColor = Color3.fromRGB(255, 255, 255),
+	CloudCover = 0.20,
+	CelestialBodiesShown = true,
+	StarCount = 1000,
+})
+
 local lobbyLighting: BiomeLightingPreset = table.freeze({
 	ClockTime = 14.5,
 	Brightness = 2.35,
@@ -328,6 +348,9 @@ function BiomeConfig.GetByWorldId(worldId: string): BiomeDef?
 end
 
 function BiomeConfig.GetLightingPreset(worldOrBiomeId: string?): BiomeLightingPreset
+	if worldOrBiomeId == "TestLab" then
+		return testLabLighting
+	end
 	if worldOrBiomeId then
 		local biome = BiomeConfig.GetById(worldOrBiomeId)
 		if biome then
