@@ -1,0 +1,48 @@
+# HyperRail Weapon (World 2 Rare Boss Drop — S3-06)
+# Sleek futuristic twin-rail electromagnetic railgun (~2.8 stud / 0.784 m long).
+# Coordinates: Z-up in Sculta -> Y-up in glTF; muzzle faces +Y (-Z in Roblox), z0 = 0.
+# Centered X = 0, Y = 0 (total Y span: -1.40*s .. +1.40*s).
+
+s = 0.28
+y_shift = 0.0
+
+# --- OBSIDIAN ERGONOMIC RECEIVER, STOCK & GRIP (resting on z = 0) ---
+_grip_base = box(0.32 * s, 0.42 * s, 0.14 * s, z0=0) | move(0, -0.58 * s, 0)
+_grip = box(0.28 * s, 0.36 * s, 0.72 * s) | rot(15, 0, 0) | move(0, -0.50 * s, 0.42 * s)
+_guard = (box(0.14 * s, 0.40 * s, 0.08 * s) | move(0, -0.18 * s, 0.44 * s)) | add(box(0.14 * s, 0.08 * s, 0.28 * s) | move(0, 0.0, 0.56 * s))
+_receiver = box(0.42 * s, 1.40 * s, 0.46 * s) | bevel(all, 0.06 * s, segs=1) | move(0, -0.36 * s, 0.90 * s)
+_stock = box(0.30 * s, 0.62 * s, 0.38 * s) | bevel(all, 0.05 * s, segs=1) | move(0, -1.09 * s, 0.84 * s)
+_buttpad = box(0.34 * s, 0.12 * s, 0.46 * s) | move(0, -1.34 * s, 0.82 * s)
+
+chassis = union([_grip_base, _grip, _guard, _receiver, _stock, _buttpad])
+  | move(0, y_shift, 0)
+  | mat("chassis_obsidian", color=(0.12, 0.14, 0.20), metallic=0.45, roughness=0.42)
+
+# --- SPLIT PARALLEL CHROME ACCELERATOR RAILS & OPTIC MOUNT ---
+_rail_top = box(0.24 * s, 1.32 * s, 0.12 * s) | bevel(all, 0.025 * s, segs=1) | move(0, 0.74 * s, 1.08 * s)
+_rail_bot = box(0.24 * s, 1.32 * s, 0.12 * s) | bevel(all, 0.025 * s, segs=1) | move(0, 0.74 * s, 0.74 * s)
+_bridge1 = box(0.32 * s, 0.14 * s, 0.44 * s) | move(0, 0.42 * s, 0.91 * s)
+_bridge2 = box(0.32 * s, 0.14 * s, 0.44 * s) | move(0, 0.96 * s, 0.91 * s)
+_optic_body = box(0.22 * s, 0.58 * s, 0.20 * s) | bevel(all, 0.03 * s, segs=1) | move(0, -0.20 * s, 1.24 * s)
+
+rails = union([_rail_top, _rail_bot, _bridge1, _bridge2, _optic_body])
+  | move(0, y_shift, 0)
+  | mat("rail_chrome", color=(0.74, 0.79, 0.86), metallic=0.92, roughness=0.22)
+
+# --- GLOWING CYAN PLASMA ACCELERATOR CORE & HOLOGRAPHIC OPTIC ---
+_plasma_core = box(0.14 * s, 1.24 * s, 0.14 * s) | move(0, 0.72 * s, 0.91 * s)
+_muzzle_tip = box(0.18 * s, 0.12 * s, 0.22 * s) | move(0, 1.34 * s, 0.91 * s)
+_optic_lens = box(0.16 * s, 0.08 * s, 0.14 * s) | move(0, 0.10 * s, 1.24 * s)
+
+plasma = union([_plasma_core, _muzzle_tip, _optic_lens])
+  | move(0, y_shift, 0)
+  | mat("plasma_cyan", color=(0.06, 0.94, 1.0), metallic=0.10, roughness=0.12, emissive=(0.08, 0.88, 1.0))
+
+# --- NEON MAGENTA CAPACITOR CELLS & STOCK STRIPE ---
+_cap_l = box(0.08 * s, 0.64 * s, 0.16 * s) | move(-0.23 * s, -0.24 * s, 0.92 * s)
+_cap_r = box(0.08 * s, 0.64 * s, 0.16 * s) | move( 0.23 * s, -0.24 * s, 0.92 * s)
+_stock_trim = box(0.34 * s, 0.36 * s, 0.08 * s) | move(0, -1.04 * s, 0.94 * s)
+
+trim = union([_cap_l, _cap_r, _stock_trim])
+  | move(0, y_shift, 0)
+  | mat("trim_magenta", color=(1.0, 0.16, 0.78), metallic=0.15, roughness=0.20, emissive=(0.95, 0.12, 0.72))
