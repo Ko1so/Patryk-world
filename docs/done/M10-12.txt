@@ -1,0 +1,15 @@
+task_id: M10-12
+title: Return of Standing Patrik (Center Lobby Monument) & Collectible Escape Highway Lettuces (Kapustochka)
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:37:11Z
+git: haara=feat/M10-12-patrik-center-and-run-lettuces, muutoksia=6
+note: Brought back canonical Standing Patrik in the center of Pupupomppu Valley (replacing black cube bunny in LobbyWorldBuilder + live Studio Edit + Team Create save v81) with deadpan quotes, ear twitch, shockwave & Lettuce turn-in (+ Cash & +5 Jump Power each), plus dynamic 64x 3D RunLettuces (incl. 12 Golden Lettuces) spawning along TrackWaypoints with 10 Hz high-speed pickup sweep. check.ps1 + selene tools/ + Studio Playtest PASS (0 errors).
+files:
+  - tools/Builders/LobbyWorldBuilder.luau
+  - src/server/Worlds/PatrikNpcService.luau
+  - src/server/Services/KapustochkaService.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

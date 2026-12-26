@@ -858,13 +858,14 @@ local function buildStripedMarketBooth(
 	)
 end
 
--- Hero Golden Bunny Courtyard Monument (focal landmark in the middle of the sunny valley!)
+-- Iconic Standing Patrik Hare Courtyard Monument (replaces old black bunny in the heart of the valley! M10-12)
 local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
 	local mon = Instance.new("Model")
 	mon.Name = "HeroBunnyMonument"
+	mon:SetAttribute("IsPatrikMonument", true)
 	mon.Parent = parent
 
-	-- Stepped stone fountain plinth
+	-- Stepped stone fountain plinth + glowing emerald/gold spotlight ring
 	makePart({
 		Name = "PlinthBase",
 		Size = Vector3.new(1.4, 24, 24),
@@ -885,54 +886,181 @@ local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
 		Name = "PlinthRing",
 		Size = Vector3.new(0.4, 16.8, 16.8),
 		CFrame = CFrame.new(pos + Vector3.new(0, 2.95, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.GoldGlow,
+		Color = Color3.fromRGB(95, 255, 130),
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
+		CastShadow = false,
 		Parent = mon,
 	})
 
-	-- Giant stylized Sigma Bunny Cube Statue facing -Z toward SkyRings!
-	local body = makePart({
-		Name = "StatueBody",
-		Size = Vector3.new(7.4, 6.8, 7.0),
-		CFrame = CFrame.new(pos + Vector3.new(0, 6.6, 0)),
-		Color = Color3.fromRGB(36, 38, 44),
-		Parent = mon,
-	})
-	for _, sx in { -1, 1 } do
-		makePart({
-			Name = "StatueEar",
-			Size = Vector3.new(2.0, 5.2, 1.2),
-			CFrame = CFrame.new(pos + Vector3.new(sx * 2.0, 12.2, 0))
-				* CFrame.Angles(0, 0, math.rad(-sx * 10)),
-			Color = Color3.fromRGB(36, 38, 44),
+	-- Canonical Standing Patrik Wild Hare (1.85x Hero Centerpiece scale, facing -Z toward Border & SkyRings!)
+	local s = 1.85
+	local baseCf = CFrame.new(pos + Vector3.new(0, 2.9, 0))
+	local furBrown = Color3.fromRGB(145, 114, 88)
+	local furCream = Color3.fromRGB(232, 220, 198)
+	local darkInk = Color3.fromRGB(22, 22, 28)
+
+	local function sp(
+		name: string,
+		sz: Vector3,
+		offset: Vector3,
+		col: Color3,
+		mat: Enum.Material?,
+		shape: Enum.PartType?,
+		rot: CFrame?,
+		canCollide: boolean?
+	): Part
+		return makePart({
+			Name = name,
+			Size = sz * s,
+			CFrame = baseCf * CFrame.new(offset * s) * (rot or CFrame.identity),
+			Color = col,
+			Material = mat,
+			Shape = shape,
+			CanCollide = canCollide,
 			Parent = mon,
 		})
 	end
+
+	sp("FootL", Vector3.new(0.85, 0.45, 1.65), Vector3.new(-0.7, 0.22, -0.25), furBrown)
+	sp("FootR", Vector3.new(0.85, 0.45, 1.65), Vector3.new(0.7, 0.22, -0.25), furBrown)
+	sp("LegL", Vector3.new(0.72, 1.45, 0.82), Vector3.new(-0.7, 1.15, 0), furBrown)
+	sp("LegR", Vector3.new(0.72, 1.45, 0.82), Vector3.new(0.7, 1.15, 0), furBrown)
+
+	local torso = sp("Torso", Vector3.new(2.2, 2.75, 1.75), Vector3.new(0, 3.05, 0), furBrown)
+	mon.PrimaryPart = torso
+
+	sp("Belly", Vector3.new(1.5, 2.1, 0.3), Vector3.new(0, 2.95, -0.82), furCream)
+	sp("ArmL", Vector3.new(0.48, 1.75, 0.56), Vector3.new(-1.3, 2.95, -0.06), furBrown)
+	sp("ArmR", Vector3.new(0.48, 1.75, 0.56), Vector3.new(1.3, 2.95, -0.06), furBrown)
+	sp(
+		"Tail",
+		Vector3.new(0.8, 0.8, 0.8),
+		Vector3.new(0, 2.0, 1.05),
+		furCream,
+		nil,
+		Enum.PartType.Ball
+	)
+
+	-- Angular wild-hare head + blank deadpan thousand-yard stare
+	local head = sp("Head", Vector3.new(1.75, 1.55, 1.9), Vector3.new(0, 5.05, -0.1), furBrown)
+	sp("Snout", Vector3.new(0.95, 0.72, 0.72), Vector3.new(0, 4.82, -1.15), furCream)
+	sp("Nose", Vector3.new(0.32, 0.22, 0.22), Vector3.new(0, 4.96, -1.52), darkInk)
+	sp(
+		"EyeL",
+		Vector3.new(0.38, 0.38, 0.38),
+		Vector3.new(-0.68, 5.26, -0.98),
+		darkInk,
+		nil,
+		Enum.PartType.Ball
+	)
+	sp(
+		"EyeR",
+		Vector3.new(0.38, 0.38, 0.38),
+		Vector3.new(0.68, 5.26, -0.98),
+		darkInk,
+		nil,
+		Enum.PartType.Ball
+	)
+
+	-- Tall dark-tipped wild-hare upright ears (EarR + EarTipR twitch on interaction!)
+	local earLRot = CFrame.Angles(0, 0, math.rad(5))
+	local earLCf = baseCf * CFrame.new(Vector3.new(-0.56, 6.9, 0.05) * s) * earLRot
 	makePart({
-		Name = "StatueShades",
-		Size = Vector3.new(8.0, 1.6, 0.8),
-		CFrame = CFrame.new(pos + Vector3.new(0, 7.6, -3.7)),
-		Color = Color3.fromRGB(14, 14, 18),
+		Name = "EarL",
+		Size = Vector3.new(0.42, 2.35, 0.30) * s,
+		CFrame = earLCf,
+		Color = furBrown,
 		Parent = mon,
 	})
 	makePart({
-		Name = "StatueGoldChain",
-		Size = Vector3.new(6.8, 1.0, 0.9),
-		CFrame = CFrame.new(pos + Vector3.new(0, 4.8, -3.6)),
-		Color = PALETTE.GoldMetal,
-		Material = Enum.Material.Metal,
+		Name = "EarTipL",
+		Size = Vector3.new(0.45, 0.52, 0.33) * s,
+		CFrame = earLCf * CFrame.new(0, 1.1 * s, 0),
+		Color = darkInk,
 		Parent = mon,
 	})
 
+	local earRRot = CFrame.Angles(0, 0, math.rad(-5))
+	local earRCf = baseCf * CFrame.new(Vector3.new(0.56, 6.9, 0.05) * s) * earRRot
+	makePart({
+		Name = "EarR",
+		Size = Vector3.new(0.42, 2.35, 0.30) * s,
+		CFrame = earRCf,
+		Color = furBrown,
+		Parent = mon,
+	})
+	makePart({
+		Name = "EarTipR",
+		Size = Vector3.new(0.45, 0.52, 0.33) * s,
+		CFrame = earRCf * CFrame.new(0, 1.1 * s, 0),
+		Color = darkInk,
+		Parent = mon,
+	})
+
+	-- Glowing golden meme halo ring behind his ears
+	local halo = sp(
+		"PatrikHalo",
+		Vector3.new(0.24, 2.6, 2.6),
+		Vector3.new(0, 6.85, 0.48),
+		PALETTE.GoldGlow,
+		Enum.Material.Neon,
+		Enum.PartType.Cylinder,
+		CFrame.Angles(0, math.rad(90), 0),
+		false
+	)
+	halo.Transparency = 0.22
+	halo.CastShadow = false
+
+	-- Crisp glowing Kapustochka (Lettuce) hovering right beside Patrik
+	local lettuce = sp(
+		"PatrikKapustochka",
+		Vector3.new(1.55, 1.45, 1.55),
+		Vector3.new(-2.4, 1.6, -0.7),
+		Color3.fromRGB(82, 232, 92),
+		Enum.Material.Neon,
+		Enum.PartType.Ball,
+		nil,
+		false
+	)
+	lettuce.CastShadow = false
+
+	local spotlight = Instance.new("PointLight")
+	spotlight.Name = "PatrikLight"
+	spotlight.Color = Color3.fromRGB(115, 255, 145)
+	spotlight.Brightness = 2.0
+	spotlight.Range = 28
+	spotlight.Shadows = false
+	spotlight.Parent = head
+
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Name = "KapustochkaBurst"
+	sparkles.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 255, 120)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 225, 70)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 235, 255)),
+	})
+	sparkles.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.9),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparkles.Lifetime = NumberRange.new(0.7, 1.3)
+	sparkles.Speed = NumberRange.new(14, 26)
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Rate = 5
+	sparkles.LightEmission = 0.85
+	sparkles.Parent = torso
+
+	CollectionService:AddTag(mon, "PatrikNpc")
+
 	createFloatingTitle(
-		body,
+		head,
 		"MonumentTitle",
-		Vector3.new(0, 11.4, 0),
-		"PUPUPOMPPU VALLEY",
-		"100% Safe Home · Jump the Border for Sky Eggs!",
-		PALETTE.GoldGlow
+		Vector3.new(0, 7.6, 0),
+		"PATRIK",
+		"...bring kapustochka from the run track.",
+		Color3.fromRGB(110, 255, 145)
 	)
 end
 

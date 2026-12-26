@@ -7,12 +7,27 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local NetFolder = Shared:WaitForChild("Net")
+local PupuRemotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
 local INTERACT_COOLDOWN_SECONDS = 1.5
 local WELCOME_COINS = 25
+local PUPU_WELCOME_CASH = 50
+local PUPU_CASH_PER_LETTUCE = 50
+local PUPU_POWER_PER_LETTUCE = 5
+
+local PUPU_PATRIK_LINES: { string } = {
+	"*ear twitch* ...Bring lettuce from the run track.",
+	"Still standing. Still unbothered.",
+	"*slow blink* ...No kapustochka. Run faster.",
+	"Jump into space. Bring back crispy lettuce.",
+	"The chasers are loud. I am standing here.",
+	"Adequate legs. Needs more kapustochka.",
+	"*blank stare* ...Go get an egg.",
+}
 
 type PatrikSpotConfig = {
 	SpotId: string,
@@ -664,15 +679,194 @@ local function spawnStandingPatrik(spot: PatrikSpotConfig)
 	table.insert(connections, promptConn)
 end
 
+local function getOptionalService(name: string): { [string]: any }?
+	local serverFolder = ServerScriptService:FindFirstChild("Server")
+	local servicesFolder = if serverFolder then serverFolder:FindFirstChild("Services") else nil
+	local mod = if servicesFolder then servicesFolder:FindFirstChild(name) else nil
+	if mod and mod:IsA("ModuleScript") then
+		local ok, svc = pcall(require, mod)
+		if ok and typeof(svc) == "table" then
+			return svc :: { [string]: any }
+		end
+	end
+	return nil
+end
+
+local function bindPupupomppuCenterPatrik()
+	local world = Workspace:FindFirstChild("World")
+	local lobby = if world then world:FindFirstChild("Lobby") else nil
+	if not lobby then
+		return
+	end
+
+	local mon = lobby:FindFirstChild("HeroBunnyMonument")
+	if not mon or not mon:IsA("Model") then
+		return
+	end
+
+	local torso = mon:FindFirstChild("Torso")
+	local head = mon:FindFirstChild("Head")
+	if not torso or not torso:IsA("BasePart") then
+		-- Fallback if running against an older place before Studio rebuild
+		local fallback = mon.PrimaryPart or mon:FindFirstChildWhichIsA("BasePart")
+		if not fallback then
+			return
+		end
+		torso = fallback
+	end
+
+	local anchorPart = torso :: BasePart
+	local earR = mon:FindFirstChild("EarR")
+	local earTipR = mon:FindFirstChild("EarTipR")
+	local earRBaseCf = if earR and earR:IsA("BasePart") then earR.CFrame else nil
+	local earTipRBaseCf = if earTipR and earTipR:IsA("BasePart") then earTipR.CFrame else nil
+	local kapustochka = mon:FindFirstChild("PatrikKapustochka")
+	local sparkles = anchorPart:FindFirstChild("KapustochkaBurst")
+	local spotlight = if head then head:FindFirstChild("PatrikLight") else nil
+
+	local existingPrompt = anchorPart:FindFirstChild("TalkToPatrikPrompt")
+	if existingPrompt then
+		existingPrompt:Destroy()
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "TalkToPatrikPrompt"
+	prompt.ActionText = "Offer Lettuce (Kapustochka)"
+	prompt.ObjectText = "Patrik"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 20
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = anchorPart
+
+	CollectionService:AddTag(mon, "PatrikNpc")
+
+	local noticeRemote = PupuRemotes.GetEvent(PupuRemotes.EventNames.GamepassNotice)
+	local memeEvent = Registry.GetOrCreateEvent("PatrikMemeEvent")
+	local accentColor = Color3.fromRGB(95, 255, 130)
+	local lineIndex = 0
+	local spawnPos = anchorPart.Position - Vector3.new(0, 4.5, 0)
+
+	local promptConn = prompt.Triggered:Connect(function(player: Player)
+		local now = os.clock()
+		local prev = lastInteractAt[player]
+		if prev and (now - prev) < INTERACT_COOLDOWN_SECONDS then
+			return
+		end
+		lastInteractAt[player] = now
+
+		-- 1) Deadpan ear twitch
+		if earR and earR:IsA("BasePart") and earRBaseCf then
+			earR.CFrame = earRBaseCf * CFrame.Angles(0, 0, math.rad(-14))
+			if earTipR and earTipR:IsA("BasePart") and earTipRBaseCf then
+				earTipR.CFrame = earTipRBaseCf * CFrame.Angles(0, 0, math.rad(-14))
+			end
+			task.delay(0.18, function()
+				if earR.Parent then
+					earR.CFrame = earRBaseCf
+				end
+				if earTipR and earTipR:IsA("BasePart") and earTipRBaseCf and earTipR.Parent then
+					earTipR.CFrame = earTipRBaseCf
+				end
+			end)
+		end
+
+		-- 2) Expanding neon shockwave ring & sparkle fountain
+		spawnShockwaveRing(spawnPos, accentColor)
+		if sparkles and sparkles:IsA("ParticleEmitter") then
+			sparkles:Emit(40)
+		end
+		if spotlight and spotlight:IsA("PointLight") then
+			spotlight.Brightness = 9.0
+			TweenService:Create(
+				spotlight,
+				TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Brightness = 2.0 }
+			):Play()
+		end
+		if kapustochka and kapustochka:IsA("BasePart") then
+			local cabOrigin = kapustochka.CFrame
+			TweenService:Create(
+				kapustochka,
+				TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, true),
+				{ CFrame = cabOrigin + Vector3.new(0, 2.0, 0) }
+			):Play()
+		end
+
+		-- 3) Turn in any held Lettuces (Kapustochka) for Pupupomppu Cash + Jump Power!
+		local kapSvc = getOptionalService("KapustochkaService")
+		local plotSvc = getOptionalService("PlotAndEconomyService")
+		local turnedIn = 0
+		if kapSvc and typeof(kapSvc.ConsumeHeldForPupupomppu) == "function" then
+			local ok, count = pcall(kapSvc.ConsumeHeldForPupupomppu, player)
+			if ok and typeof(count) == "number" then
+				turnedIn = math.max(0, math.floor(count))
+			end
+		end
+
+		popupIndex = (popupIndex % #MEME_POPUPS) + 1
+		local chosenPopup = MEME_POPUPS[popupIndex]
+		local bannerText: string
+
+		if turnedIn > 0 then
+			local cashReward = turnedIn * PUPU_CASH_PER_LETTUCE
+			local powerReward = turnedIn * PUPU_POWER_PER_LETTUCE
+			if plotSvc then
+				if typeof(plotSvc.AddCash) == "function" then
+					pcall(plotSvc.AddCash, player, cashReward)
+				end
+				if typeof(plotSvc.AddJumpPower) == "function" then
+					pcall(plotSvc.AddJumpPower, player, powerReward)
+				end
+			end
+			chosenPopup = string.format("ACCEPTABLE! (+%d LETTUCE)", turnedIn)
+			bannerText = string.format(
+				'Patrik: "*slow blink* ...Acceptable kapustochka." (+$%d Cash, +%d Jump Power!)',
+				cashReward,
+				powerReward
+			)
+		elseif not claimedWelcomeGift[player] then
+			claimedWelcomeGift[player] = true
+			if plotSvc and typeof(plotSvc.AddCash) == "function" then
+				pcall(plotSvc.AddCash, player, PUPU_WELCOME_CASH)
+			end
+			bannerText = string.format(
+				'Patrik: "*ear twitch* ...Bring lettuce from the run track." (+$%d Cash)',
+				PUPU_WELCOME_CASH
+			)
+		else
+			lineIndex = (lineIndex % #PUPU_PATRIK_LINES) + 1
+			bannerText = string.format('Patrik: "%s"', PUPU_PATRIK_LINES[lineIndex])
+		end
+
+		spawnFloatingPopup(anchorPart.Position + Vector3.new(0, 10.5, 0), chosenPopup, accentColor)
+		noticeRemote:FireClient(player, {
+			Message = bannerText,
+			AccentColor = accentColor,
+		})
+		memeEvent:FireClient(player, {
+			Kind = "PatrikInteract",
+			WorldId = "PupupomppuValley",
+			BannerText = chosenPopup,
+			Quote = bannerText,
+		})
+	end)
+
+	table.insert(connections, promptConn)
+end
+
 local PatrikNpcService: Types.ModuleLifecycle = {
 	Order = 26,
 }
 
 function PatrikNpcService.Init()
-	if initialized or workspace:FindFirstChild("World") then
+	if initialized then
 		return
 	end
 	initialized = true
+	if Workspace:FindFirstChild("World") then
+		bindPupupomppuCenterPatrik()
+		return
+	end
 	for _, spot in PATRIK_SPOTS do
 		spawnStandingPatrik(spot)
 	end
