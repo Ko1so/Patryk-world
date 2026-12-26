@@ -347,12 +347,19 @@ local function bindSpeedPad(inst: Instance)
 end
 
 local function bindBouncePad(inst: Instance)
+	-- Never physically bounce players on Pupupomppu's Space Jump Launch Pad (timed minigame only!)
+	if workspace:FindFirstChild("World") ~= nil then
+		return
+	end
 	local part = resolveTouchPart(inst)
 	if not part then
 		return
 	end
 
 	local conn = part.Touched:Connect(function(hit: BasePart)
+		if workspace:FindFirstChild("World") ~= nil then
+			return
+		end
 		local player = getPlayerFromHit(hit)
 		if not player then
 			return

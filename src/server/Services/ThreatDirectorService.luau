@@ -44,15 +44,22 @@ type ActiveGuard = {
 	LookDir: Vector3,
 	CurrentNodeOrder: number,
 	Action: WaypointAction | "Swing",
+	SpawnedAt: number,
 	AttackCooldown: number,
 	SwingAnimUntil: number,
 	TargetPlayer: Player,
 	TargetUserId: number,
 }
 
-local GUARD_ATTACK_COOLDOWN = 1.15
+local GUARD_ATTACK_COOLDOWN = 1.25
+local GUARD_SPAWN_ATTACK_GRACE = 2.2
 local GUARD_SWING_ANIM_SECONDS = 0.35
-local GUARD_STAGGER_SECONDS = 0.7
+local GUARD_INITIAL_SPAWN_DELAY = 3.2
+local GUARD_STAGGER_SECONDS = 1.6
+local GUARD_SPAWN_BACK_OFFSET_STUDS = 65
+local GUARD_EXTRA_BACK_PER_INDEX = 28
+local GUARD_INITIAL_SPEED_SCALE = 0.55
+local GUARD_SPEED_RAMP_SECONDS = 6.5
 local NODE_ADVANCE_RADIUS = 7.5
 local SNAPSHOT_INTERVAL = 1 / GameConfig.AIGuardSnapshotRateHz
 
@@ -208,7 +215,7 @@ local function clearGuardsForPlayerInternal(carrier: Player)
 	end
 end
 
-local function spawnSingleGuard(carrier: Player)
+local function spawnSingleGuard(carrier: Player, guardIndex: number)
 	if shuttingDown or carrier.Parent ~= Players then
 		return
 	end
@@ -220,23 +227,31 @@ local function spawnSingleGuard(carrier: Player)
 		refreshWaypointCache()
 	end
 
-	local startPos = GameConfig.WorldCoordinates.DropInStart + Vector3.new(0, 3, 0)
+	local anchorPos = GameConfig.WorldCoordinates.DropInStart + Vector3.new(0, 3, 0)
 	local startLook = Vector3.new(0, 0, -1)
 	local startOrder = 1
 	if #waypoints >= 1 then
-		startPos = waypoints[1].Pos
+		anchorPos = waypoints[1].Pos
 		startLook = waypoints[1].LookDir
 		startOrder = 1
 	end
+
+	local flatLook = Vector3.new(startLook.X, 0, startLook.Z)
+	local forwardDir = if flatLook.Magnitude > 1e-3 then flatLook.Unit else Vector3.new(0, 0, -1)
+	-- Spawn well behind the Drop-In landing zone so the carrier never gets spawn-killed!
+	local backDist = GUARD_SPAWN_BACK_OFFSET_STUDS
+		+ math.max(0, guardIndex - 1) * GUARD_EXTRA_BACK_PER_INDEX
+	local startPos = anchorPos - forwardDir * backDist + Vector3.new(0, 2, 0)
 
 	nextGuardId += 1
 	table.insert(activeGuards, {
 		Id = nextGuardId,
 		Position = startPos,
-		LookDir = startLook,
+		LookDir = forwardDir,
 		CurrentNodeOrder = startOrder,
 		Action = "Run",
-		AttackCooldown = 0.4,
+		SpawnedAt = os.clock(),
+		AttackCooldown = GUARD_SPAWN_ATTACK_GRACE,
 		SwingAnimUntil = 0,
 		TargetPlayer = carrier,
 		TargetUserId = carrier.UserId,
@@ -283,9 +298,15 @@ local function stepGuards(dt: number)
 		local toCarrier = targetPos - g.Position
 		local distToCarrier = toCarrier.Magnitude
 
-		-- Soft rubber-banding (+0..+12% when > 70 studs behind carrier)
+		-- Gentle opening speed ramp (0.55x -> 1.0x over 6.5s) prevents unfair spawn-kills!
+		local guardAge = math.max(0, now - g.SpawnedAt)
+		local rampAlpha = math.clamp(guardAge / GUARD_SPEED_RAMP_SECONDS, 0, 1)
+		local speedRampMult = GUARD_INITIAL_SPEED_SCALE
+			+ (1.0 - GUARD_INITIAL_SPEED_SCALE) * rampAlpha
+
+		-- Soft rubber-banding (+0..+12% when > 70 studs behind carrier) only after opening ramp!
 		local rubberMult = 1.0
-		if distToCarrier > GameConfig.AIGuardRubberBandDistance then
+		if rampAlpha >= 1 and distToCarrier > GameConfig.AIGuardRubberBandDistance then
 			local excess =
 				math.clamp((distToCarrier - GameConfig.AIGuardRubberBandDistance) / 90, 0, 1)
 			rubberMult += excess * GameConfig.AIGuardRubberBandMaxBonus
@@ -298,7 +319,7 @@ local function stepGuards(dt: number)
 			and hasClearLineOfSight(g.Position, targetPos, targetChar)
 
 		local desiredAction: WaypointAction | "Swing" = "Run"
-		local moveSpeed = baseSpeed * rubberMult
+		local moveSpeed = baseSpeed * speedRampMult * rubberMult
 
 		if useDirectChase then
 			if distToCarrier > 2.2 then
@@ -401,11 +422,11 @@ function ThreatDirectorService.OnEggPickedUp(carrier: Player, rarity: EggRarity)
 		carrierJanitors[carrier] = cJan
 	end
 
-	-- Stagger guard spawns starting 1.4s after carrier grabs the sky egg
+	-- Stagger guard spawns starting 3.2s after egg pickup so carrier lands & gets moving cleanly!
 	for idx = 1, guardCount do
-		local delaySec = GameConfig.AIGuardSpawnDelaySeconds + (idx - 1) * GUARD_STAGGER_SECONDS
+		local delaySec = GUARD_INITIAL_SPAWN_DELAY + (idx - 1) * GUARD_STAGGER_SECONDS
 		local th = task.delay(delaySec, function()
-			spawnSingleGuard(carrier)
+			spawnSingleGuard(carrier, idx)
 		end)
 		cJan:Add(th)
 	end

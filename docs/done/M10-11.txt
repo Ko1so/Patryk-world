@@ -1,0 +1,15 @@
+task_id: M10-11
+title: Anti-Spawn-Kill AI Guard Tuning (Further Back + Slow Ramp) & Non-Bouncing Space Jump Pad
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:31:13Z
+git: haara=feat/M10-11-fair-ai-guard-and-calm-jump-pad, muutoksia=6
+note: AI Guards now spawn 65 studs behind landing with 3.2s delay, 2.2s attack grace & 6.5s speed ramp (0.55x->1.0x) to eliminate spawn-kills; isolated legacy BouncePad physical bounce in ParkourService & SpeedLinesAndJuiceController so Space Jump Pad stays calm for the timing minigame. check.ps1 (0 errors) + live Studio Playtest PASS.
+files:
+  - src/server/Services/ThreatDirectorService.luau
+  - src/server/Services/ParkourService.luau
+  - src/client/Controllers/SpeedLinesAndJuiceController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
