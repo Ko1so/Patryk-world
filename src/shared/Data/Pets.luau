@@ -58,6 +58,17 @@ local petList: { Types.PetDef } = {
 		SpeedBonus = 3.0,
 		ModelKey = "omega_mech_pet",
 	}),
+	table.freeze({
+		Id = "CosmicPhoenix",
+		DisplayName = "Kosminen Feeniks",
+		Rarity = "Legendary",
+		Cost = 0,
+		BossDropOnly = true,
+		CoinMultiplierBonus = 1.50,
+		BossDpsBonus = 85,
+		SpeedBonus = 4.0,
+		ModelKey = "cosmic_phoenix",
+	}),
 }
 
 local byId: { [string]: Types.PetDef } = {}

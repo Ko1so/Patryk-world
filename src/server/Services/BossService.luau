@@ -18,6 +18,7 @@ local WeaponsData = require(DataFolder:WaitForChild("Weapons") :: ModuleScript)
 
 local CombatAndGadgetService =
 	require(script.Parent:WaitForChild("CombatAndGadgetService") :: ModuleScript)
+local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
@@ -338,6 +339,7 @@ local function handleBossDefeated(player: Player, session: BossSession)
 	-- Unlock next world seamlessly
 	if bossDef.UnlocksWorldId then
 		local newlyUnlocked = PlayerDataService.UnlockWorld(player, bossDef.UnlocksWorldId)
+		player:SetAttribute("Unlocked_" .. bossDef.UnlocksWorldId, true)
 		if newlyUnlocked then
 			PlayerDataService.SendToast(
 				player,
@@ -376,6 +378,9 @@ local function handleBossDefeated(player: Player, session: BossSession)
 		local runStart = PlayerStateManager.GetRunStartTime(player)
 		if runStart then
 			local elapsed = os.clock() - runStart
+			if elapsed > 0 then
+				LeaderboardService.SubmitSpeedrunTime(player, session.WorldId, elapsed)
+			end
 			if
 				elapsed > 0 and PlayerDataService.UpdateBestTime(player, session.WorldId, elapsed)
 			then
@@ -390,6 +395,7 @@ local function handleBossDefeated(player: Player, session: BossSession)
 	else
 		local completedWave = session.Wave or 1
 		PlayerDataService.UpdateBestBossRushWave(player, completedWave)
+		LeaderboardService.SubmitBossRushWave(player, completedWave)
 
 		if session.RushMode == "Gauntlet" then
 			local profile = PlayerDataService.GetProfile(player)
@@ -442,6 +448,19 @@ local function applyDamageToBoss(player: Player, rawDamage: number)
 			player,
 			"Info",
 			string.format("%s — VAIHE 2!", bossDef.DisplayName)
+		)
+	elseif
+		bossDef
+		and session.Phase == 2
+		and bossDef.MaxHp >= 4000
+		and session.Hp > 0
+		and session.Hp <= session.MaxHp * 0.25
+	then
+		session.Phase = 3
+		PlayerDataService.SendToast(
+			player,
+			"Info",
+			string.format("%s — RAIVO-VAIHE 3!", bossDef.DisplayName)
 		)
 	end
 
@@ -686,6 +705,12 @@ function BossService.Start()
 end
 
 function BossService.OnPlayerAdded(player: Player)
+	local profile = PlayerDataService.GetProfile(player)
+	player:SetAttribute(
+		"Unlocked_World3",
+		if profile then profile.UnlockedWorlds.World3 == true else false
+	)
+
 	playerStateConnections[player] = player
 		:GetAttributeChangedSignal("GameState")
 		:Connect(function()

@@ -68,6 +68,19 @@ local weaponList: { Types.WeaponDef } = {
 		PvpSlowDuration = 1.2,
 		ModelKey = "hyper_rail_weapon",
 	}),
+	table.freeze({
+		Id = "SolarNova",
+		DisplayName = "SolarNova-suurtykki",
+		Rarity = "Legendary",
+		Cost = 4200,
+		BossDropOnly = false,
+		BossDamage = 140,
+		FireRate = 3.5,
+		RangeStuds = 155,
+		PvpKnockback = 72,
+		PvpSlowDuration = 1.4,
+		ModelKey = "world3_titan_weapon",
+	}),
 }
 
 local byId: { [string]: Types.WeaponDef } = {}

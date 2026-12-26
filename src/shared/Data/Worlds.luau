@@ -19,6 +19,14 @@ local worldList: { Types.WorldDef } = {
 		RequiredWorldId = "World1",
 		DefaultUnlocked = false,
 	}),
+	table.freeze({
+		Id = "World3",
+		DisplayName = "World 3: Cosmic Lava Citadel",
+		Order = 3,
+		BossId = "World3Titan",
+		RequiredWorldId = "World2",
+		DefaultUnlocked = false,
+	}),
 }
 
 local byId: { [string]: Types.WorldDef } = {}
