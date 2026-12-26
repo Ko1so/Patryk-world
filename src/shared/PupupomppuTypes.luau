@@ -100,6 +100,7 @@ export type PupupomppuProfile = {
 	OwnedDances: { [string]: boolean },
 	EggInventory: { [EggRarity]: number },
 	DiscoveredRarities: { [EggRarity]: boolean },
+	DiscoveredPetNames: { [string]: boolean },
 	Incubators: { IncubatorSlot },
 	Pets: { HatchedPetRecord },
 	EquippedPetUids: { string },
@@ -169,6 +170,16 @@ export type ExtractionResultPayload = {
 	PlacedInIncubator: boolean,
 	HeatSeconds: number,
 	Reason: string?,
+}
+
+export type EggHatchedPayload = {
+	PetName: string,
+	Rarity: EggRarity,
+	CashPerSec: number,
+	IsNew: boolean,
+	AutoEquipped: boolean,
+	SoldForOverflow: boolean,
+	SellValue: number,
 }
 
 export type AntiCheatWindowKind = "InSkyDrop" | "InterceptLaunch"

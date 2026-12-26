@@ -1665,6 +1665,30 @@
       ],
       "spec": "Päivitä 6,400 studin 5-biomin super-pakorata mutkittelevammaksi, ohuemmaksi ja monipuolisemmaksi:\n1) **Sulava S-kaari-keskilinja (`getSpineXY`):** koko 6,400 m rata kiemurtelee leveissä S-kaarissa (`X = -47..+50` stud) ja kevyissä korkeusaalloissa (`+5.5` stud) yhdistyen saumattomasti jokaiselle 5 Extraction Gate -aukiolle (0 Z-fighting micro-Y porrastuksella).\n2) **Ohuemmat & vauhdikkaammat kaistat:** päärata `12–13` stud, haarautuvat sivukaistat `9–11` stud, taitopalkit `6.5–7.5` stud ja tiiviimmät `54–60` stud keskushubit.\n3) **Monipuolisemmat erikoisosiot per biomi:** Zone 1 vallihautahyppykivet sinisen vallihaudan yli + metsäslalom, Zone 2 porrastetut pilvenpiirtäjien kattoloikat valoikkunoilla + kaareva lasikävelysilta, Zone 3 siksak-keidasmesat turkoosin kanavan yli + dyynivuoristorata, Zone 4 porrastetut magmapilariloikat + kaarevat kaksoistakorautapalkit turva-alatasolla, Zone 5 vuorottelevat korkea/matala cyber-kaistat & 7.5 studin kapea cyber-palkki.\n4) **256 tangenttisuunnattua `TrackWaypoints`-solmua:** seuraavat täsmälleen kaarevaa 3D-keskilinjaa, jotta CFrame AI-vartijat ja 64 `RunLettuces`-salaattia kaartelevat mukana saumattomasti.",
       "acceptance": "check.ps1 & selene tools/ = 0 virhettä; Studio Edit & Playtest vahvistavat 1,409 osan mutkittelevan 5-biomin radan, 256 kaarevaa waypointia, 64 RunLettuces-salaattia ja 5 portaalia 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-16",
+      "title": "3D Egg Hatching Cinematic & New Pet Black-Silhouette Spin Reveal (Incubator Hatch)",
+      "milestone": "M10",
+      "wave": 37,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M10-06",
+        "M10-07"
+      ],
+      "files": [
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/client/UI/EggHatchOverlayController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Toteuta näyttävä 3D-munankuoriutumisanimaatio ja uuden petin musta siluetti -paljastus incubaattorista kuoriutuessa (--!strict, 0 konfliktia M10-15:n kanssa):\n1) **Server Discovery Tracking & `EggHatched`-remote (`PupupomppuTypes`, `Remotes`, `PlotAndEconomyService`):** lisää profiiliin pysyvä `DiscoveredPetNames: { [string]: boolean }` (migroi vanhat petit automaattisesti). Kun pelaaja painaa Hatch incubaattorissa (3D-prompt tai Home-valikko), serveri tarkistaa onko petin nimi uusi (`IsNew`), tallentaa sen löydetyksi ja lähettää `Pupu_EggHatched`-eventin (`PetName`, `Rarity`, `CashPerSec`, `IsNew`, `AutoEquipped`, `SoldForOverflow`, `SellValue`).\n2) **3D Egg Hatch & Silhouette Reveal (`src/client/UI/EggHatchOverlayController.luau`, `Order = 62`):**\n   - Koko näytön moderni `ViewportFrame`-animaatio (`DisplayOrder = 30`, `ZIndexBehavior = Sibling`):\n   - **Vaihe 1 (Pop-in & kiihtyvä heiluminen):** 3D-muna ponnahtaa näytölle harvinaisuuden auringonsäteiden eteen ja heiluu 4 vaiheessa yhä kovempaa ja nopeammin säröjen hehkuessa kunnes pamahtaa auki välähdyksellä ja 28 konfettipalalla.\n   - **Vaihe 2 (Uuden petin musta siluetti → pyörähdyspaljastus):** jos `IsNew == true`, 3D-pettimalli ponnahtaa munasta ensin täysin **mustana siluettina (`???` + `NEW PET!`)**, pyörähtää dramaattisen 360°-kierroksen, minkä keskikohdassa värit, kruunut/aurinkolasit/hohto, **petin nimi** ja toinen konfettipurkaus pamahtavat esiin! Jos petti on jo ennestään avattu, 3D-malli paljastuu heti täysvärisenä pyörien.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat 3D-munan kiihtyvän heilumisen, pamahtamisen, uuden petin mustan siluetti-vaiheen, 360-pyörähdyspaljastuksen ja nimen ponnahtamisen 0 konsolivirheellä."
     }
   ]
 }
