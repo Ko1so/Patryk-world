@@ -1064,56 +1064,144 @@ local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
 	)
 end
 
--- Terraced green canyon walls & hillsides framing the East, West & South edges of the valley! (L1-02)
+-- Terraced green canyon walls & hillsides with iconic hanging grass overhangs framing the valley! (L1-02 + M10-21)
 local function buildTerracedValleyHills(parent: Instance)
 	local hills = Instance.new("Folder")
 	hills.Name = "ValleyHills"
 	hills.Parent = parent
 
 	local hillSpecs = {
-		-- West terraced hills (X = -278..-248)
-		{ Pos = Vector3.new(-264, 9, 125), Size = Vector3.new(34, 18, 250), DirtH = 14 },
-		{ Pos = Vector3.new(-284, 22, 130), Size = Vector3.new(28, 26, 236), DirtH = 22 },
-		-- East terraced hills (X = +248..+278)
-		{ Pos = Vector3.new(264, 9, 125), Size = Vector3.new(34, 18, 250), DirtH = 14 },
-		{ Pos = Vector3.new(284, 22, 130), Size = Vector3.new(28, 26, 236), DirtH = 22 },
-		-- South terraced hills (Z = +240..+286)
-		{ Pos = Vector3.new(0, 9, 256), Size = Vector3.new(540, 18, 34), DirtH = 14 },
-		{ Pos = Vector3.new(0, 22, 276), Size = Vector3.new(570, 26, 28), DirtH = 22 },
+		-- West terraced hills (X = -278..-248, facing East +X)
+		{
+			Pos = Vector3.new(-264, 9, 125),
+			Size = Vector3.new(34, 18, 250),
+			DirtH = 14,
+			Face = "East",
+		},
+		{
+			Pos = Vector3.new(-286, 22, 130),
+			Size = Vector3.new(28, 26, 236),
+			DirtH = 22,
+			Face = "East",
+		},
+		-- East terraced hills (X = +248..+278, facing West -X)
+		{
+			Pos = Vector3.new(264, 9, 125),
+			Size = Vector3.new(34, 18, 250),
+			DirtH = 14,
+			Face = "West",
+		},
+		{
+			Pos = Vector3.new(286, 22, 130),
+			Size = Vector3.new(28, 26, 236),
+			DirtH = 22,
+			Face = "West",
+		},
+		-- South terraced hills (Z = +240..+286, facing North -Z)
+		{
+			Pos = Vector3.new(0, 9, 256),
+			Size = Vector3.new(540, 18, 34),
+			DirtH = 14,
+			Face = "North",
+		},
+		{
+			Pos = Vector3.new(0, 22, 278),
+			Size = Vector3.new(570, 26, 28),
+			DirtH = 22,
+			Face = "North",
+		},
 	}
 
+	local overhangHeights = { 3.5, 6.2, 2.8, 7.0, 4.4, 2.5, 5.8 }
 	for idx, h in hillSpecs do
 		local dirtBottomY = h.Pos.Y - h.Size.Y * 0.5
-		makePart({
+		local dirtTopY = dirtBottomY + h.DirtH
+		local dirtPart = makePart({
 			Name = "HillDirt_" .. tostring(idx),
 			Size = Vector3.new(h.Size.X, h.DirtH, h.Size.Z),
 			CFrame = CFrame.new(h.Pos.X, dirtBottomY + h.DirtH * 0.5, h.Pos.Z),
-			Color = PALETTE.CliffDirt,
+			Color = if idx % 2 == 0 then PALETTE.CliffDeep else PALETTE.CliffDirt,
 			Material = Enum.Material.SmoothPlastic,
-			Parent = hills,
-		})
-		local grassH = h.Size.Y - h.DirtH
-		makePart({
-			Name = "HillGrass_" .. tostring(idx),
-			Size = Vector3.new(h.Size.X + 1.5, grassH, h.Size.Z + 1.5),
-			CFrame = CFrame.new(h.Pos.X, dirtBottomY + h.DirtH + grassH * 0.5, h.Pos.Z),
-			Color = if idx % 2 == 0 then PALETTE.HillGrassTop else PALETTE.HillGrass,
 			TopSurface = Enum.SurfaceType.Studs,
 			Parent = hills,
 		})
+		dirtPart.FrontSurface = Enum.SurfaceType.Studs
+		dirtPart.BackSurface = Enum.SurfaceType.Studs
+		dirtPart.LeftSurface = Enum.SurfaceType.Studs
+		dirtPart.RightSurface = Enum.SurfaceType.Studs
+
+		local grassH = h.Size.Y - h.DirtH
+		local grassCol = if idx % 2 == 0 then PALETTE.HillGrassTop else PALETTE.HillGrass
+		makePart({
+			Name = "HillGrass_" .. tostring(idx),
+			Size = Vector3.new(h.Size.X + 2.2, grassH, h.Size.Z + 2.2),
+			CFrame = CFrame.new(h.Pos.X, dirtTopY + grassH * 0.5, h.Pos.Z),
+			Color = grassCol,
+			TopSurface = Enum.SurfaceType.Studs,
+			Parent = hills,
+		})
+
+		-- Iconic Image 1 staggered hanging blocky turf overhangs along the inner cliff face!
+		if h.Face == "East" or h.Face == "West" then
+			local faceX = if h.Face == "East"
+				then (h.Pos.X + h.Size.X * 0.5 + 0.55)
+				else (h.Pos.X - h.Size.X * 0.5 - 0.55)
+			local toothLen = 14
+			local steps = math.floor(h.Size.Z / toothLen)
+			local startZ = h.Pos.Z - h.Size.Z * 0.5 + toothLen * 0.5
+			for t = 0, steps - 1 do
+				local dropH = overhangHeights[(t + idx) % #overhangHeights + 1]
+				makePart({
+					Name = "TurfOverhang",
+					Size = Vector3.new(1.2, dropH, toothLen - 0.6),
+					CFrame = CFrame.new(faceX, dirtTopY - dropH * 0.5 + 0.3, startZ + t * toothLen),
+					Color = grassCol,
+					TopSurface = Enum.SurfaceType.Studs,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = hills,
+				})
+			end
+		elseif h.Face == "North" then
+			local faceZ = h.Pos.Z - h.Size.Z * 0.5 - 0.55
+			local toothLen = 16
+			local steps = math.floor(h.Size.X / toothLen)
+			local startX = h.Pos.X - h.Size.X * 0.5 + toothLen * 0.5
+			for t = 0, steps - 1 do
+				local dropH = overhangHeights[(t + idx) % #overhangHeights + 1]
+				makePart({
+					Name = "TurfOverhang",
+					Size = Vector3.new(toothLen - 0.6, dropH, 1.2),
+					CFrame = CFrame.new(startX + t * toothLen, dirtTopY - dropH * 0.5 + 0.3, faceZ),
+					Color = grassCol,
+					TopSurface = Enum.SurfaceType.Studs,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = hills,
+				})
+			end
+		end
 	end
 
-	-- Cheerful blocky simulator trees along the valley hills & lawn corners
+	-- Cheerful blocky simulator trees along BOTH lower & upper valley ledges + meadow corners
 	local treeCoords = {
 		{ Pos = Vector3.new(-254, 18, 32), Scale = 1.45 },
 		{ Pos = Vector3.new(-258, 18, 108), Scale = 1.6 },
 		{ Pos = Vector3.new(-254, 18, 188), Scale = 1.5 },
+		{ Pos = Vector3.new(-284, 35, 68), Scale = 1.7 },
+		{ Pos = Vector3.new(-284, 35, 160), Scale = 1.75 },
 		{ Pos = Vector3.new(254, 18, 32), Scale = 1.45 },
 		{ Pos = Vector3.new(258, 18, 108), Scale = 1.6 },
 		{ Pos = Vector3.new(254, 18, 188), Scale = 1.5 },
-		{ Pos = Vector3.new(-125, 18, 250), Scale = 1.65 },
-		{ Pos = Vector3.new(0, 18, 250), Scale = 1.8 },
-		{ Pos = Vector3.new(125, 18, 250), Scale = 1.65 },
+		{ Pos = Vector3.new(284, 35, 68), Scale = 1.7 },
+		{ Pos = Vector3.new(284, 35, 160), Scale = 1.75 },
+		{ Pos = Vector3.new(-155, 18, 250), Scale = 1.65 },
+		{ Pos = Vector3.new(-55, 18, 250), Scale = 1.55 },
+		{ Pos = Vector3.new(55, 18, 250), Scale = 1.55 },
+		{ Pos = Vector3.new(155, 18, 250), Scale = 1.65 },
+		{ Pos = Vector3.new(-110, 35, 276), Scale = 1.85 },
+		{ Pos = Vector3.new(0, 35, 276), Scale = 1.9 },
+		{ Pos = Vector3.new(110, 35, 276), Scale = 1.85 },
 		{ Pos = Vector3.new(-132, 0, 152), Scale = 1.15 },
 		{ Pos = Vector3.new(132, 0, 152), Scale = 1.15 },
 	}

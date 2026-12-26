@@ -1,0 +1,6 @@
+M10-21 DONE (Ko1so)
+10 Randomized Theme Biomes + Reference Corridor & Terraced Overhang Details (Lobby + Escape Highway).
+- LobbyWorldBuilder.luau: Upgraded ValleyHills with studded 2-tier canyon cliffs, 134 staggered hanging blocky TurfOverhangs, and 19 trees on lower & upper cliff ledges (Standing Patrik & Plot Dance Pads preserved untouched).
+- EscapeTrackWorldBuilder.luau: Added all 10 theme biomes (Winter, Prehistoric Forest, Deep Waters, Hell, Ancient Ruins, Mythical Paradise, Shadow Realm, Harvest Fields, Phantom Harbor, Nuclear Wasteland) in Fisher-Yates randomized order across 10 x 640-stud stretches (2 per 1,280m portal tier) with Image 1-4 flanking corridor details, wide +-50 splits, mandatory WallRun chasm gaps, grounded Y=-36 world floor, 5 portals, 256 curved waypoints, and BiomeSlot_1..10 attributes.
+- FlowParkourHudView.luau: Dynamically reads EscapeTrack BiomeSlot_1..10 attributes for live shuffled biome HUD name & accent color.
+- Verified: check.ps1 PASS, selene tools/ PASS, stylua --check tools/ PASS, Studio Edit build + Play Solo PASS (0 console errors).
