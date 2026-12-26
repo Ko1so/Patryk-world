@@ -42,7 +42,7 @@
 ### Maailmahierarkia (`Workspace/World`)
 - `Workspace/World/Lobby` (`X = -260..+260`, `Z = 0..+240`, `Y = 0`) — Kaista A (`L1-02..L1-04`, `M10-04`)
   - `Plot_1..Plot_8`: `56×56` stud U-pihassa (`SpawnPad`, `EggIncubator_1..3`, `PetEnclosure` pyöreä niittykehä, `CashCollector`, `OwnerSign`, päivitettävä Lv 1–6 `PlotTrainingPad` etuportin edessä `local Z = -38.5`)
-  - Keskusaukio & kaupat: `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`, `HeroBunnyMonument`, `GlobalMythicTimer`
+  - Keskusaukio & kaupat: `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`, `HeroBunnyMonument` (Seisova **Patrik**-jänis + Kapustochka-salaattipalautus, `M10-12`), `GlobalMythicTimer`. Juoksualueelle spawnaa dynaamisesti 3D-salaatteja (`RunLettuces`, normal + Golden Lettuce) `TrackWaypoints`-reitin varrelle.
 - `Workspace/World/BorderAndJumpZone` (`X = -180..+180`, `Z = -85..0`, `Y = 0`) & `Workspace/World/SkyRings` (`X = 0, Z = -45`) — Kaista B (`P1-02`, `M10-01`, `M10-05`)
   - `Z = 0`: Keltapunainen rajaviiva + `45` stud `OneWayReturnWall`
   - Siistitty hyppyalue: 1 iso keskitetty kultainen **Space Jump Launch Pad** (`X = 0, Z = -45`), 2× `EmptyReturnPad` (`X = ±105, Z = -18`), 2× `ChaserInterceptPad` (`X = ±76, Z = -68`), 8 avaruusbiomia dynaamisella `Sky` + `ClientSpaceBiomeBackdrop` -taustalla (*Sunny Meadow* → *The Multiverse*)

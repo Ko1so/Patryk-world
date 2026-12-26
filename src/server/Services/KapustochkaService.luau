@@ -3,9 +3,13 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
+local NetFolder = Shared:WaitForChild("Net")
+local PupuRemotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local DataFolder = Shared:WaitForChild("Data")
@@ -14,6 +18,8 @@ local PatrikQuests = require(DataFolder:WaitForChild("PatrikQuests") :: ModuleSc
 local FlowMomentumService =
 	require(script.Parent:WaitForChild("FlowMomentumService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local PlotAndEconomyService =
+	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
 
 type PlayerKapustochkaState = {
@@ -25,18 +31,34 @@ type PlayerKapustochkaState = {
 
 local KAPUSTOCHKA_TAG = "Kapustochka"
 local PATRIK_NPC_TAG = "PatrikNpc"
-local RESPAWN_SECONDS = 30
-local MAX_PICKUP_DISTANCE = 18
+local RESPAWN_SECONDS = 25
+local MAX_PICKUP_DISTANCE = 20
 local MAX_TURNIN_DISTANCE = 26
+
+local PUPU_NORMAL_LETTUCE_CASH = 35
+local PUPU_NORMAL_LETTUCE_POWER = 2
+local PUPU_GOLDEN_LETTUCE_CASH = 125
+local PUPU_GOLDEN_LETTUCE_POWER = 6
+local LETTUCE_WAYPOINT_STRIDE = 4
+local LETTUCE_MAGNET_RADIUS_STUDS = 7.5
+local LETTUCE_SWEEP_INTERVAL = 0.1
+
+type CachedRunLettuce = {
+	Model: Model,
+	Core: BasePart,
+	Position: Vector3,
+}
 
 local playerStates: { [Player]: PlayerKapustochkaState } = {}
 local nodeCooldowns: { [Player]: { [string]: number } } = {}
 local nodeParts: { [Instance]: RBXScriptConnection } = {}
+local runLettuceCache: { CachedRunLettuce } = {}
 local globalConnections: { RBXScriptConnection } = {}
 
 local memeEventRemote: RemoteEvent? = nil
 local questStateRemote: RemoteEvent? = nil
 local collectibleCollectedRemote: RemoteEvent? = nil
+local pupuNoticeRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
 	local model = hit.Parent
@@ -200,7 +222,16 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 		state.GoldenCollected += 1
 	end
 
-	FlowMomentumService.AddSurge(player, 0.28)
+	local isPupu = Workspace:FindFirstChild("World") ~= nil
+
+	if isPupu then
+		local cashGain = if isGolden then PUPU_GOLDEN_LETTUCE_CASH else PUPU_NORMAL_LETTUCE_CASH
+		local powerGain = if isGolden then PUPU_GOLDEN_LETTUCE_POWER else PUPU_NORMAL_LETTUCE_POWER
+		PlotAndEconomyService.AddCash(player, cashGain)
+		PlotAndEconomyService.AddJumpPower(player, powerGain)
+	else
+		FlowMomentumService.AddSurge(player, 0.28)
+	end
 	syncState(player)
 
 	if collectibleCollectedRemote and player.Parent == Players then
@@ -212,22 +243,184 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 		})
 	end
 
-	local caption = if isGolden
-		then "GOLDEN KAPUSTOCHKA! (+3)"
-		else string.format("KAPUSTOCHKA +%d", value)
+	local caption = if isGolden then "GOLDEN LETTUCE! (+3)" else string.format("LETTUCE +%d", value)
 	fireMemeEvent(
 		player,
 		if isGolden then "GoldenKapustochka" else "KapustochkaPickup",
 		caption,
 		value
 	)
-	PlayerDataService.SendToast(
-		player,
-		"Reward",
-		if isGolden
-			then "Golden Kapustochka! (+3) Bring to Patrik."
-			else string.format("Kapustochka +%d! Bring to Patrik.", value)
-	)
+
+	if isPupu then
+		if pupuNoticeRemote and player.Parent == Players then
+			local cashGain = if isGolden then PUPU_GOLDEN_LETTUCE_CASH else PUPU_NORMAL_LETTUCE_CASH
+			local powerGain = if isGolden
+				then PUPU_GOLDEN_LETTUCE_POWER
+				else PUPU_NORMAL_LETTUCE_POWER
+			pupuNoticeRemote:FireClient(player, {
+				Message = if isGolden
+					then string.format(
+						"GOLDEN LETTUCE! +$%d Cash & +%d Power · Bring to Patrik! (%d held)",
+						cashGain,
+						powerGain,
+						state.HeldCount
+					)
+					else string.format(
+						"CRISP LETTUCE! +$%d Cash & +%d Power · Bring to Patrik! (%d held)",
+						cashGain,
+						powerGain,
+						state.HeldCount
+					),
+				AccentColor = if isGolden
+					then Color3.fromRGB(255, 214, 62)
+					else Color3.fromRGB(82, 244, 128),
+			})
+		end
+	else
+		PlayerDataService.SendToast(
+			player,
+			"Reward",
+			if isGolden
+				then "Golden Kapustochka! (+3) Bring to Patrik."
+				else string.format("Kapustochka +%d! Bring to Patrik.", value)
+		)
+	end
+end
+
+local function buildLettuceModel(
+	parent: Instance,
+	nodeId: string,
+	pos: Vector3,
+	isGolden: boolean
+): Model
+	local model = Instance.new("Model")
+	model.Name = nodeId
+	model:SetAttribute("NodeId", nodeId)
+	model:SetAttribute("IsGolden", isGolden)
+	model:SetAttribute("Value", if isGolden then 3 else 1)
+	model.Parent = parent
+
+	local coreColor = if isGolden
+		then Color3.fromRGB(255, 224, 72)
+		else Color3.fromRGB(96, 238, 108)
+	local leafColor = if isGolden then Color3.fromRGB(246, 186, 42) else Color3.fromRGB(54, 198, 72)
+	local scale = if isGolden then 1.25 else 1.0
+
+	-- Crisp inner lettuce core (PrimaryPart / Touch trigger)
+	local core = Instance.new("Part")
+	core.Name = "LettuceCore"
+	core.Shape = Enum.PartType.Ball
+	core.Size = Vector3.new(2.2, 2.0, 2.2) * scale
+	core.CFrame = CFrame.new(pos)
+	core.Color = coreColor
+	core.Material = Enum.Material.Neon
+	core.Anchored = true
+	core.CanCollide = false
+	core.CanQuery = false
+	core.CastShadow = false
+	core.Parent = model
+	model.PrimaryPart = core
+
+	-- 4 layered stylized outer lettuce leaves wrapping the glowing core!
+	for i = 0, 3 do
+		local ang = i * (math.pi * 0.5)
+		local leaf = Instance.new("Part")
+		leaf.Name = "Leaf_" .. tostring(i + 1)
+		leaf.Shape = Enum.PartType.Ball
+		leaf.Size = Vector3.new(1.85, 1.55, 0.85) * scale
+		leaf.CFrame = CFrame.new(pos)
+			* CFrame.Angles(0, ang, 0)
+			* CFrame.new(0, 0.1 * scale, -0.85 * scale)
+			* CFrame.Angles(math.rad(-22), 0, 0)
+		leaf.Color = leafColor
+		leaf.Material = Enum.Material.SmoothPlastic
+		leaf.Anchored = true
+		leaf.CanCollide = false
+		leaf.CanQuery = false
+		leaf.CanTouch = false
+		leaf.CastShadow = false
+		leaf.Parent = model
+	end
+
+	local light = Instance.new("PointLight")
+	light.Color = coreColor
+	light.Brightness = if isGolden then 2.4 else 1.4
+	light.Range = if isGolden then 18 else 12
+	light.Shadows = false
+	light.Parent = core
+
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Color = ColorSequence.new(coreColor, Color3.fromRGB(255, 255, 255))
+	sparkle.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.45 * scale),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparkle.Lifetime = NumberRange.new(0.5, 0.9)
+	sparkle.Rate = if isGolden then 14 else 7
+	sparkle.Speed = NumberRange.new(1.5, 3.8)
+	sparkle.SpreadAngle = Vector2.new(180, 180)
+	sparkle.LightEmission = 0.9
+	sparkle.Parent = core
+
+	CollectionService:AddTag(model, KAPUSTOCHKA_TAG)
+	return model
+end
+
+local function populateRunZoneLettuces()
+	local world = Workspace:FindFirstChild("World")
+	if not world then
+		return
+	end
+	local wpFolder = world:FindFirstChild("TrackWaypoints")
+	if not wpFolder then
+		return
+	end
+
+	local existing = world:FindFirstChild("RunLettuces")
+	if existing then
+		existing:Destroy()
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "RunLettuces"
+	folder.Parent = world
+
+	local nodes: { { Order: number, Part: BasePart } } = {}
+	for _, child in wpFolder:GetChildren() do
+		if child:IsA("BasePart") then
+			local ord = child:GetAttribute("Order")
+			if typeof(ord) == "number" and ord >= 1 then
+				table.insert(nodes, { Order = math.floor(ord), Part = child })
+			end
+		end
+	end
+	table.sort(nodes, function(a, b)
+		return a.Order < b.Order
+	end)
+
+	local laneOffsets = { 0, -6, 6, -4, 4 }
+	table.clear(runLettuceCache)
+	local spawnedCount = 0
+	for i = 3, #nodes, LETTUCE_WAYPOINT_STRIDE do
+		local entry = nodes[i]
+		spawnedCount += 1
+		local isGolden = (spawnedCount % 5) == 0
+		local lateral = laneOffsets[((spawnedCount - 1) % #laneOffsets) + 1]
+		local floorAttr = entry.Part:GetAttribute("FloorY")
+		local baseY = if typeof(floorAttr) == "number"
+			then (floorAttr :: number) + 3.4
+			else entry.Part.Position.Y + 1.2
+		local pos = Vector3.new(entry.Part.Position.X + lateral, baseY, entry.Part.Position.Z)
+		local nodeId = string.format("RunLettuce_%03d", spawnedCount)
+		local model = buildLettuceModel(folder, nodeId, pos, isGolden)
+		if model.PrimaryPart then
+			table.insert(runLettuceCache, {
+				Model = model,
+				Core = model.PrimaryPart,
+				Position = pos,
+			})
+		end
+	end
 end
 
 local function bindKapustochka(inst: Instance)
@@ -335,11 +528,23 @@ function KapustochkaService.GetHeldCount(player: Player): number
 	return if state then state.HeldCount else 0
 end
 
+function KapustochkaService.ConsumeHeldForPupupomppu(player: Player): number
+	local state = playerStates[player]
+	if not state or state.HeldCount <= 0 then
+		return 0
+	end
+	local count = state.HeldCount
+	state.HeldCount = 0
+	syncState(player)
+	return count
+end
+
 function KapustochkaService.Init()
 	memeEventRemote = Registry.GetOrCreateEvent("PatrikMemeEvent")
 	questStateRemote = Registry.GetOrCreateEvent("PatrikQuestStateSync")
 	collectibleCollectedRemote =
 		Registry.GetOrCreateEvent(Registry.RemoteNames.CollectibleCollected)
+	pupuNoticeRemote = PupuRemotes.GetEvent(PupuRemotes.EventNames.GamepassNotice)
 	local turnInRemote = Registry.GetOrCreateEvent("RequestTurnInKapustochka")
 	local claimRemote = Registry.GetOrCreateEvent("RequestClaimPatrikQuest")
 
@@ -365,6 +570,50 @@ function KapustochkaService.Start()
 			end
 		end)
 	)
+
+	-- Spawn collectible Lettuces (Kapustochka) dynamically along the Escape Highway in Pupupomppu mode!
+	if Workspace:FindFirstChild("World") then
+		populateRunZoneLettuces()
+		local world = Workspace:FindFirstChild("World")
+		if world then
+			table.insert(
+				globalConnections,
+				world.ChildAdded:Connect(function(child: Instance)
+					if child.Name == "TrackWaypoints" then
+						task.defer(populateRunZoneLettuces)
+					end
+				end)
+			)
+		end
+
+		-- Reliable 10 Hz high-speed pickup sweep so runners at 70 studs/s never tunnel past a Lettuce!
+		local sweepAccum = 0
+		table.insert(
+			globalConnections,
+			RunService.Heartbeat:Connect(function(dt: number)
+				sweepAccum += dt
+				if sweepAccum < LETTUCE_SWEEP_INTERVAL or #runLettuceCache == 0 then
+					return
+				end
+				sweepAccum = 0
+				for _, player in Players:GetPlayers() do
+					local root = getCharacterRoot(player)
+					if not root or root.Position.Z >= 0 then
+						continue
+					end
+					local pPos = root.Position
+					for _, item in runLettuceCache do
+						if
+							item.Model.Parent
+							and (item.Position - pPos).Magnitude <= LETTUCE_MAGNET_RADIUS_STUDS
+						then
+							collectKapustochka(player, item.Model, item.Core)
+						end
+					end
+				end
+			end)
+		)
+	end
 end
 
 function KapustochkaService.OnPlayerAdded(player: Player)
