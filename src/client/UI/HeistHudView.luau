@@ -453,11 +453,11 @@ local function buildUi()
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
 
-	-- 5. Jump Power Training Dock (Bottom-Left, visible when training/preparing to jump)
+	-- 5. Jump Power Training Dock (Bottom-Center, cleanly clear of Left Cash/Bounce & BounceChargeBar)
 	local tDock = Instance.new("Frame")
 	tDock.Name = "LegTrainingDock"
-	tDock.AnchorPoint = Vector2.new(0, 1)
-	tDock.Position = UDim2.new(0, 18, 1, -20)
+	tDock.AnchorPoint = Vector2.new(0.5, 1)
+	tDock.Position = UDim2.new(0.5, 0, 1, -18)
 	tDock.Size = UDim2.fromOffset(252, 84)
 	tDock.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
 	tDock.BackgroundTransparency = 0.14
