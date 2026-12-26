@@ -1,0 +1,1 @@
+DONE M10-02 — Straight 3,200-stud Escape Highway + 5 Push-Your-Luck Tiered Extraction Portals (Bronze 1.0x -> Silver 1.5x -> Gold +1 Rarity 2.25x -> Diamond +1 Rarity 3.5x -> Mythic +2 Rarity 5.0x), server-authoritative ExtractionService (0.1s overlap sweep + pet quality queue) & HUD updates (commit bbad0e7).

@@ -1,52 +1,60 @@
-# PUPUPOMPPU — Safe Home, High-Stakes Sky Heist & Tachyon Flow (MVP v2)
+# PUPUPOMPPU — Safe Home, Jump-Into-Space Sky Heist & Multi-Lane Extraction Highway (MVP v2+)
 
-> **Aktiivinen pelisuunnan määrittely (Pivot: Steal an Egg -kilpailija, Brownfield-turvallinen).**
+> **Aktiivinen pelisuunnan määrittely (Steal an Egg -kilpailija, Brownfield-turvallinen, päivitetty M9–M10).**
 > Kaikki uudet ja muokatut `.luau`-tiedostot noudattavat `--!strict`-tilaa, eksplisiittisiä `export type` -rajapintoja, keskitettyä `Janitor`-siivousta ja 60 FPS (PC + Mobiili) suorituskykybudjettia.
 
 ---
 
 ## 1. Pelin 3 ydintä
-1. **100 % Turvallinen Safe Zone -koti (`Kaista A — Lobby`):** 8 rinnakkaista pelaajatonttia (`Plot_1..8`), joista KUKAAN ei voi varastaa munia, kirsturahoja tai pettejä. Kasvu, haudonta (`EggIncubator`), tulonkeruu (`CashCollector`, 8 min katto + 2x Heat) ja kaupat tapahtuvat turvasatamassa.
-2. **High-Stakes Sky Heist & Steal an Egg PvP (`Kaista B — Hyppy`):** Koko kaaos tapahtuu `Z < 0` rajaviivan ulkopuolella. Lobbyn promenadilta näkyy suoraan taivaan 4 rengastasoa (`Y = 150 / 420 / 900 / 1650`), Global Mythic Timer sekä pakorata. Kantaja on hitaampi (`46` vs `52` stud/s) ja kantaa 1–2 kilpeä — `CarrotBat` ja `StickyCabbage` pudottavat munan radalle turvallisesti (`FloorY + 3`), jolloin kuka tahansa `InRun`-pelaaja voi ryöstää sen kesken paon!
-3. **Tachyon Flow -parkour + fysiikkavapaa CFrame-AI (`Kaista C — Juoksu`):** 850 studin kovaääninen, värikoodattu *Aurinkoinen Pilvikanjoni* -hevosenkenkäsilmukka (13–18 s juoksuaika, 110° kovera 32-segmentin seinäjuoksukaari, `4.2` studin `SlideGate`-alitukset, `2.8` studin `VaultBlock`-esteet, 3-haarainen loppusuora) sekä 45 samasta CFrame-reitistä generoitua `TrackWaypoints`-solmua fysiikkavapaille CFrame-AI-vartijoille (1–2p: 1–3 vartijaa, 3–6p: 1 vartija Epic+, 7+p: 0 vartijaa).
+1. **100 % Turvallinen Safe Home Valley (`Kaista A — Lobby`, M8 + M9):** Avara `520 × 240` aurinkoinen ruutunurmilaakso (`X = -260..+260, Z = 0..+240`), jossa on **8 avaraa `56 × 56` Ranch-tonttia** (`Plot_1..8`, X-ristikkoaidat, hehkuva pyöreä Pet-niittykehä, lasikupuhautomot `EggIncubator_1..3` ja `CashCollector` 8 min katolla + 2x Heat). KUKAAN ei voi varastaa munia, rahoja tai pettejä kotitontilta. Promenadilla raidalliset markiisikatoskaupat (`Shop_Legs`, `Shop_Gear`, `Board_EggIndex`), Hero Bunny -patsas ja Global Mythic Timer.
+2. **Jump-Into-Space Sky Heist & Steal an Egg PvP (`Kaista B — Hyppy`, M8 + M10-01 PR #45):** Koko kaaos tapahtuu `Z < 0` rajaviivan ulkopuolella. Pelaajat treenaavat Jump Poweria (`[E]` + Auto-Train + 2x Leg Power Gym), laukaisevat PERFECT 1.35× -ajoituksella 8 dynaamisesti vaihtuvan taivas-/avaruusbiomin läpi (*Sunny Meadow* → *The Multiverse*, `SkyBiomeConfig` + `SkyBiomeController` live-valaistuksella) ja nappaavat korkeuteen skaalautuvia munia (`Common` → `Mythic`, `1–2` kilpeä) suoraan Escape Highwayn Sky-Dropiin. `CarrotBat` ja `StickyCabbage` pudottavat munan radalle turvallisesti (`FloorY + 3`), jolloin kuka tahansa `InRun`-pelaaja voi ryöstää sen kesken paon!
+3. **3 200 studin Monikaistainen Suora Super-Pakorata + 5-Tasoinen "Push Your Luck" Extraction + CFrame-AI (`Kaista C — Juoksu`, M8 + M10-02 + M10-03):**
+   - Suoraan pohjoiseen (`-Z`, `Z = -125 → -3 325`) kulkeva **3–4-kaistainen punottu super-pakorata** (lähes 4× pidempi kuin alkuperäinen 850-stud silmukka!), jossa rinnakkaiset kaistat haarautuvat, risteävät diagonaalisilla ylityssilloilla & välikeskuksilla, nousevat korkeille Sky-Bridgeille ja Rolling Wave -kummuille ja yhdistyvät tasaisin `640` studin välein **5 leveään Extraction Gate -aukioon**.
+   - **Push Your Luck -portaalit (helppo kaartaa sisään 40° sivu-bayhin tai paahtaa ohi parempaan!):**
+     - **Tier 1 BRONZE GATE (`640 m`, Itä):** `1.00x` Pet, `+0` Rarity, `1.00x` Heat
+     - **Tier 2 SILVER GATE (`1 280 m`, Länsi):** `1.50x` `"Silver "` Pet, `+0` Rarity, `1.25x` Heat
+     - **Tier 3 GOLD GATE (`1 920 m`, Itä):** `2.25x` `"Golden "` Pet, **`+1 Rarity`**, `1.50x` Heat
+     - **Tier 4 DIAMOND GATE (`2 560 m`, Länsi):** `3.50x` `"Diamond "` Pet, **`+1 Rarity`**, `1.75x` Heat
+     - **Tier 5 MYTHIC END GATE (`3 200 m`, Koko leveyden maali + Pinkki Horisonttipilari):** **`5.00x` `"Prismatic "` Pet**, **`+2 Rarity`**, `2.00x` Heat
+   - **128 synkattua `TrackWaypoints`-solmua (`Node_1..Node_128`)** fysiikkavapaille CFrame-AI-vartijoille (1–2p: 1–3 vartijaa, 3–6p: 1 vartija Epic+, 7+p: 0 vartijaa).
 
 ---
 
-## 2. Brownfield-suojaus & olemassa olevan projektin auditointi (Vaihe 0)
+## 2. Brownfield-suojaus & olemassa olevan projektin auditointi
 - **Argon/Rojo-suojaus:** `default.project.json` sisältää `"Workspace": { "$className": "Workspace", "$ignoreUnknownInstances": true }`, joten synkronointi ei koskaan poista MCP:n tai tiimin 3D-maailmaa.
-- **Asset-säilytys:** Kaikki valmiit Blender/Sculta `.glb`-mallit (`assets/models/test_sigma_patrik_pet.glb` + 19 muuta validoidua mallia) sekä ladattu Roblox-asset (`SigmaPatrikTestPet`, Asset ID `113839585520240`) säilytetään täysin koskemattomina.
-- **Legacy-eristys:** `tools/BuildWorld.luau` siirtää uuden maailman koordinaatteihin osuvat vanhat testiosat talteen kansioon `ServerStorage/LegacyBackup` — ei koskaan tuhoa olemassa olevia custom-malleja sokeasti.
-- **Koodin siirtymä:** Vanhat Patrik Speedrun/Boss -palvelut pysyvät tallessa; `P0-01` kytkee puhtaan `Pupupomppu`-käynnistystilan ilman riippuvuussotkuja tai päällekkäisiä `WalkSpeed`/valaistuskonflikteja.
+- **Asset-säilytys:** Kaikki valmiit Blender/Sculta `.glb`-mallit (`assets/models/test_sigma_patrik_pet.glb` + muut validoidut mallit) sekä ladattu Roblox-asset (`SigmaPatrikTestPet`, Asset ID `113839585520240`) säilytetään koskemattomina.
+- **Legacy-eristys (`L1-01`):** Kaikki vanhat Patrik World 1–4 -rakentajat ja vanhat HUD-kontrollerit sisältävät `if workspace:FindFirstChild("World") then return end` -suojan, joten ne eivät koskaan vuoda Pupupomppu-tilaan.
 
 ---
 
-## 3. Kolmen kaistan täysin konfliktivapaa vastuujako
+## 3. Kolmen kaistan konfliktivapaa vastuujako
 
-| Kaista | Teema | Omistetut maailma- & kooditiedostot (0 päällekkäisyyttä) |
+| Kaista | Teema | Omistetut maailma- & kooditiedostot |
 |---|---|---|
-| **Shared (`P0-01`)** | Sopimukset & pohja | `default.project.json`, `src/shared/Utils/Janitor.luau`, `src/shared/PupupomppuTypes.luau`, `src/shared/Config/GameConfig.luau`, `src/shared/Config/EggConfig.luau`, `src/shared/Config/LegUpgradeConfig.luau`, `src/shared/Config/ToolConfig.luau`, `src/shared/Net/Remotes.luau`, `tools/BuildWorld.luau` |
-| **Kaista A — LOBBY** | Safe Home, Tontit, Talous, Kaupat, Extraction & LOD | `tools/Builders/LobbyWorldBuilder.luau`, `src/server/Services/PlotAndEconomyService.luau`, `src/server/Services/ExtractionService.luau`, `src/client/UI/LobbyShopAndPlotUI.luau`, `src/client/Performance/ZoneVisibilityController.luau` |
-| **Kaista B — HYPPY** | Rajaviiva, Hyppyalue, Taivasrenkaat, Muna-spawn, Steal PvP & Juice | `tools/Builders/JumpAndSkyWorldBuilder.luau`, `src/server/Services/CollisionService.luau`, `src/server/Services/BounceAndEggService.luau`, `src/server/Services/CombatAndStealService.luau`, `src/client/Controllers/HeistJuiceController.luau`, `src/client/UI/HeistHudView.luau` |
-| **Kaista C — JUOKSU** | 850-stud Escape Track, 45 Waypoints, Tachyon Flow, Kamera/VFX, CFrame-AI & AntiCheat | `tools/Builders/EscapeTrackWorldBuilder.luau`, `src/server/Services/ThreatDirectorService.luau`, `src/server/Services/AntiCheatService.luau`, `src/client/ParkourEngine/MovementController.luau`, `src/client/ParkourEngine/SurfaceScanner.luau`, `src/client/ParkourEngine/CameraEngine.luau`, `src/client/ParkourEngine/SpeedVFX.luau`, `src/client/AI/AIGuardRenderer.luau`, `src/client/UI/FlowParkourHudView.luau` |
+| **Shared (`P0-01`)** | Sopimukset & pohja | `default.project.json`, `src/shared/Utils/Janitor.luau`, `src/shared/PupupomppuTypes.luau`, `src/shared/Config/GameConfig.luau`, `src/shared/Config/EggConfig.luau`, `src/shared/Config/LegUpgradeConfig.luau`, `src/shared/Config/ToolConfig.luau`, `src/shared/Config/SkyBiomeConfig.luau`, `src/shared/Net/Remotes.luau`, `tools/BuildWorld.luau` |
+| **Kaista A — LOBBY** | Safe Home Valley, Tontit, Talous, Kaupat, Tiered Extraction & LOD | `tools/Builders/LobbyWorldBuilder.luau`, `src/server/Services/PlotAndEconomyService.luau`, `src/server/Services/ExtractionService.luau`, `src/client/UI/LobbyShopAndPlotUI.luau`, `src/client/Performance/ZoneVisibilityController.luau` |
+| **Kaista B — HYPPY** | Rajaviiva, Hyppyalue, 8 Space-biomia, Jump Training, SkyRings, Steal PvP & Juice | `tools/Builders/JumpAndSkyWorldBuilder.luau`, `src/server/Services/CollisionService.luau`, `src/server/Services/BounceAndEggService.luau`, `src/server/Services/CombatAndStealService.luau`, `src/client/Controllers/SkyBiomeController.luau`, `src/client/Controllers/HeistJuiceController.luau`, `src/client/UI/HeistHudView.luau` |
+| **Kaista C — JUOKSU** | 3 200-stud Monikaistainen Super-Highway, 5 Tiered Portals, 128 Waypoints, Tachyon Flow, Kamera/VFX, CFrame-AI & AntiCheat | `tools/Builders/EscapeTrackWorldBuilder.luau`, `src/server/Services/ThreatDirectorService.luau`, `src/server/Services/AntiCheatService.luau`, `src/client/ParkourEngine/MovementController.luau`, `src/client/ParkourEngine/SurfaceScanner.luau`, `src/client/ParkourEngine/CameraEngine.luau`, `src/client/ParkourEngine/SpeedVFX.luau`, `src/client/AI/AIGuardRenderer.luau`, `src/client/UI/FlowParkourHudView.luau` |
 
 ---
 
 ## 4. Lukitut koordinaatti- ja rajapintasopimukset (kaikkien kaistojen yhteiset)
 
 ### Maailmahierarkia (`Workspace/World`)
-- `Workspace/World/Lobby` (`X = -220..+220`, `Z = 0..+110`, `Y = 0`) — Kaista A
-  - `Plot_1..Plot_8`: `46×46` stud, väli `8` stud, linjassa `Z = 52..98` (`SpawnPad`, `EggIncubator_1..3`, `PetEnclosure`, `CashCollector`, `OwnerSign`)
-  - Promenadi (`Z = 18..36`): `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`, `GlobalMythicTimer`
-- `Workspace/World/BorderAndJumpZone` (`X = -180..+180`, `Z = -85..0`, `Y = 0`) — Kaista B
-  - `Z = 0`: Keltapunainen rajaviiva + `45` stud korkea `OneWayReturnWall` (tagi `OneWayWall`, ryhmä `OneWayReturnWall`)
-  - `Z = -75..-12`, `X = -105..+105`: 8× `BouncePad`, 2× `EmptyReturnPad` (`X = ±95, Z = -20`), 3× `ChaserInterceptPad`
-- `Workspace/World/SkyRings` (keskipiste `X = 0, Z = -45`) — Kaista B
-  - `Tier1_Common` (`Y = 150`, 6 ankkuria), `Tier2_Rare` (`Y = 420`, 3 ankkuria), `Tier3_Legendary` (`Y = 900`, 2 ankkuria), `Tier4_Mythic` (`Y = 1650`, 1 ankkuri + taivaspilari)
-- `Workspace/World/EscapeTrack` (~850 stud silmukka) & `Workspace/World/TrackWaypoints` (`Node_1..Node_45`) — Kaista C
-  - Alku: `DropInRamp` `(0, 95, -125)` (`120` stud) → Sektori 1 (`210` stud, `26` stud `WallRun`, leveys `22` stud) → Sektori 2 (`180` stud, `SlideGate` alareuna `4.2` stud, `VaultBlock` `2.8` stud) → Sektori 3 (`200` stud, 110° kovera kaariseinä `R=52`, `N=32`, korkeus `28` + `FallbackFloor`) → Sektori 4 (`140` stud, 3 haaraa Lobbyn eteen)
-  - Jokaisessa `Node_1..Node_45`: `Order: number`, `Action: "Run" | "Jump" | "Slide" | "WallRunLeft" | "WallRunRight"`, `SpeedMult: number`, `FloorY: number`
-- `Workspace/World/ExtractionZone` (Safe Zonen etureuna `Z ≈ 0..8`) — Kaista A
-  - `ExtractionPortal_High`, `ExtractionPortal_Mid`, `ExtractionPortal_Low` + `22` studin `NoCampZone` kunkin edessä
+- `Workspace/World/Lobby` (`X = -260..+260`, `Z = 0..+240`, `Y = 0`) — Kaista A (`L1-02..L1-04`)
+  - `Plot_1..Plot_8`: `56×56` stud U-pihassa (`SpawnPad`, `EggIncubator_1..3`, `PetEnclosure` pyöreä niittykehä, `CashCollector`, `OwnerSign`)
+  - Keskusaukio & kaupat: `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`, `HeroBunnyMonument`, `GlobalMythicTimer`
+- `Workspace/World/BorderAndJumpZone` (`X = -180..+180`, `Z = -85..0`, `Y = 0`) & `Workspace/World/SkyRings` (`X = 0, Z = -45`) — Kaista B (`P1-02`, `M10-01`)
+  - `Z = 0`: Keltapunainen rajaviiva + `45` stud `OneWayReturnWall`
+  - Hyppyalue: `BouncePad`it, 2× `EmptyReturnPad`, 3× `ChaserInterceptPad`, 2× Leg Power Gym, 8 avaruusbiomia (*Sunny Meadow* → *The Multiverse*)
+- `Workspace/World/EscapeTrack` (`Z = -125..-3 325`, 3 200 stud, 3–4 punottua kaistaa) & `Workspace/World/TrackWaypoints` (`Node_1..Node_128`) & `Workspace/World/ExtractionZone` (5 Tiered Portals) — Kaista C (`M10-02`, `M10-03`)
+  - Drop-In (`0, 95, -125` → `0, 22, -245`) → Launch Split Plaza (`Z = -270`)
+  - Sektori 1 (Bronze Tri-Split): West Elevated Sky-Hop + Center Dual WallRun + East Slide/Vault + Crossover → **Bronze Gate Plaza (`Z = -765`)**
+  - Sektori 2 (Silver Braided Canyon): West Double Slide + Center Dual-Level Sky-Bridge (`Y = 36` yli `Y = 22`) + East Zig-Zag WallRun + X-Weave → **Silver Gate Plaza (`Z = -1 405`)**
+  - Sektori 3 (Gold 4-Lane Overpass): Twin Outer Elevated Skyways (`X = ±42, Y = 31`) + Inner Twin Lanes + Mid-Convergence Hub (`Z = -1 725`) → **Gold Gate Plaza (`Z = -2 045`)**
+  - Sektori 4 (Diamond Wave Hills): West Rollercoaster Waves (`Y = 22..35`) + Center Turbo Gauntlet + East Twin Narrow Split Beams + Safe Fallback + Crossovers → **Diamond Gate Plaza (`Z = -2 685`)**
+  - Sektori 5 (Mythic 4-Lane Overdrive): Far Outer Mythic Sky-Arches (`X = ±46, Y = 36`) + Inner 3-Strip Boulevard + Prismatic Hub (`Z = -3 015`) → **Mythic End Gate (`Z = -3 325`)**
+  - Jokaisessa `ExtractionPortal`-osassa server-auktoritatiiviset attribuutit: `PortalTier`, `TierLabel`, `QualityMultiplier`, `RarityBoost`, `TierPrefix`, `HeatDurationMult`, `TrackDistanceStuds`, `AccentColor` + `22` stud `NoCampZone`.
 
 ### Törmäysryhmät (`PhysicsService`)
 | Ryhmä | `OneWayReturnWall` | `SafeZone` | `InRun` | `AIGuard` | `DroppedEgg` |
@@ -54,14 +62,9 @@
 | `SafeZone` | `false` | `false` | `false` | `false` | `false` |
 | `InRun` | `true` | `false` | `false` | `false` | `false` |
 
-### Visuaalinen värikoodaus (*Aurinkoinen Pilvikanjoni*)
-- `Lighting`: `Technology = Future` (tai `ShadowMap`), `Brightness = 3.0`, `ClockTime = 10.5`, `GlobalShadows = true`, `OutdoorAmbient = (115, 138, 185)`; `Atmosphere`: `Density = 0.20`, `Offset = 0.25`, `Color = (200, 220, 245)`.
-- `WallRun` = Syaani `(0, 225, 255)` | `SlideGate` = Keltamusta `(255, 210, 0)` | `BoostRamp` = Lime `(80, 255, 90)` | `ChaserInterceptPad` = Oranssi `(255, 130, 30)` | `ExtractionPortal` = Kultavalkoinen `(255, 215, 100)`.
-
 ### Tasapainovakiot (`GameConfig.luau`)
 - Jahtaajat: `ChaserBaseSpeed = 52`, `ChaserMaxFlowSpeed = 72`.
-- Kantaja: `CarrierBaseSpeed = 46`, `CarrierMaxFlowSpeed = 70` (painorangaistus → Flow-ketjutus ratkaisee!).
+- Kantaja: `CarrierBaseSpeed = 46`, `CarrierMaxFlowSpeed = 70` (painorangaistus → Flow-ketjutus & kaistanvaihdot ratkaisevat!).
 - Parkour: `FlowDecayTime = 2.6`, `DropInSpeed = 58`, `DropInInvuln = 1.5`, `WallRunGravityScale = 0.14`, `WallStickForce = 35`, `WallKickCooldown = 0.25`, `SlideBoost = 15`, `SlideClearanceHeight = 3.2`.
 - Steal PvP: `CarrierShieldsDefault = 1`, `CarrierShieldsMythic = 2`, `HitIFrames = 0.65`, `EggDropPickupDelay = 0.45`, `StumbleDuration = 0.55`, `NoCampMaxSeconds = 3.0`.
 - AI-skaalaus: `SoloMaxPlayers = 2` (1–3 vartijaa), `MidMaxPlayers = 6` (1 vartija Epic+), `7+` = 0 vartijaa.
-

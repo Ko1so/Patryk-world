@@ -18,10 +18,12 @@ At the start of every coding session (and before starting any new task), EVERY a
 4. **Always announce before editing and when done:**
    - Roadmap task: `python .agents/skills/team-sync/scripts/team_sync.py claim <TASK_ID>` before writing code, and `finish <TASK_ID> --note "..."` before opening/merging the PR (commit `docs/done/<TASK_ID>.txt`).
    - Ad-hoc / non-roadmap edit: `python .agents/skills/team-sync/scripts/team_sync.py send --tag WIP "<summary + files>"` before editing, and `send --tag DONE "<summary + PR>"` after merging.
+5. **MANDATORY Roadmap & Spec Sync Rule (NEVER skip!):**
+   - Whenever you build ANY new feature, pivot, or ad-hoc architectural change (even if it wasn't originally in `docs/tasks.json`), you MUST update **`docs/ROADMAP.md`**, **`docs/tasks.json`** (add a new Milestone/Task ID + commit `docs/done/<ID>.txt`), and **`docs/PUPUPOMPPU_SPEC.md`** before merging to `main`! This guarantees every teammate and future AI agent always works from 100% accurate project state.
 
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
-- `docs/PUPUPOMPPU_SPEC.md` — **ACTIVE MVP v2 SPEC (PIVOT):** Safe Home Lobby (Lane A), Sky Heist & Steal-an-Egg PvP (Lane B), and 850-stud Tachyon Flow Escape Track + Physics-Free CFrame AI (Lane C). Always read this before starting any `P0..P4` task!
+- `docs/PUPUPOMPPU_SPEC.md` — **ACTIVE MVP v2+ SPEC:** Spacious 520×240 Safe Home Valley Lobby (Lane A), Jump-Into-Space 8-Biome Sky Heist & Steal-an-Egg PvP (Lane B), and 3,200-stud Multi-Lane Braided Escape Super-Highway + 5 Tiered Push-Your-Luck Extraction Portals + 128-node CFrame AI (Lane C). Always read this before starting any `P0..P4`, `L1..`, or `M10+` task!
 - `docs/PATRYK_STUDY.md` — **MANDATORY CHARACTER & TONE RULE:** Before creating any NPC dialogue, quest, world concept, UI copy, or audio trigger for Patrik World, always read `docs/PATRYK_STUDY.md` to stay 100% faithful to Patryk's character and meme tone.
 - `docs/SPEEDRUN_WORLD_DESIGN.md` — **MANDATORY LEVEL ARCHITECTURE RULE:** Before creating, editing, or polishing any World, course, biome, or lighting preset, always read `docs/SPEEDRUN_WORLD_DESIGN.md`. Never create generic floating micro-pads, straight-line obbies, or neon borders on terrain platforms; always use grounded Speed Run 4 macro geometry, strict biome containment, and the hybrid `ServerStorage/Worlds/` workflow.
 - `docs/GDD.md` — Game concept, core loop (Parkour + PvP Disruption + Instanced Running Boss Fights + Shoes/Weapons/Pets + Boss Rush), worlds, and MVP scope.

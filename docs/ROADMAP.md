@@ -249,12 +249,25 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 21** | Client & Juice | **`P3-01`** `LobbyShopAndPlotUI` & `ZoneVisibilityController` (60 FPS Client LOD) | **`P3-02`** `HeistJuiceController` (vinjetti, kantaja-Billboard, serverikuulutus) & `HeistHudView` | **`P3-03`** `ParkourEngine` (WallRun/Slide/Vault/Flow, Bezier Sky-Drop), `CameraEngine`, `SpeedVFX`, 60 FPS `AIGuardRenderer` & `FlowParkourHudView` |
 | **Aalto 22** | QA & Kovennus | **`P4-01`** Safe Home -tietoturva, `UpdateAsync` & `NoCampZone` multi-client QA | **`P4-02`** Edge-Case-stressitesti (Combat Log, Void Fall, Race Conditions, R15) | **`P4-03`** 110° Kaariseinä, AntiCheat, AI-skaalaus & 60 FPS Mobiili/PC-QA |
 
-### Steal an Egg Valley Lobby Overhaul (`M9`, Kaista A — Aallot 23–24)
+### Steal an Egg Valley Lobby Overhaul (`M9`, Kaista A — Aallot 23–24, VALMIS)
 Referenssikuvan mukainen avara, vehreä simulaattorilaakso ilman vanhan Patrik-pelin jäänteitä:
-- **`L1-01` (Aalto 23, Kaista A):** Vanhojen Patrik World 1–4 -rakenteiden & vanhan HUDin täysi eristys (`if workspace:FindFirstChild("World") then return end`).
-- **`L1-02` (Aalto 23, Kaista A):** **2.5× avarampi laakso-Lobby (`X = -260..+260, Z = 0..240`)**, ruutukuvioitu lime/smaragdinurmi, orgaaniset astinkivipolut, porrastetut nurmi-/kanjonirinteet & keskusmaamerkki.
-- **`L1-03` (Aalto 24, Kaista A):** **Avarat `56×56` Ranch-tontit (`Plot_1..8`)** väljässä U-pihassa (`16–20` stud käytävät), lämpimät puu-X-ristikkoaidat & iso hehkuva pyöreä Pet-niittykehä kunkin tontin keskellä.
-- **`L1-04` (Aalto 24, Kaista A):** **Raidalliset markiisikatoskaupat** (`TRAILS/GEAR SHOP`, `LEGS SHOP`, `EGG INDEX`) hehkuvilla rengasalustoilla ja kelluvilla keltaisilla 3D-otsikoilla + puhdas vasemman reunan **Steal an Egg Simulator HUD** (`Shop`, `Index`, `$Cash` + jalkataso).
+- [x] **`L1-01` (Aalto 23, Kaista A):** Vanhojen Patrik World 1–4 -rakenteiden & vanhan HUDin täysi eristys (`if workspace:FindFirstChild("World") then return end`).
+- [x] **`L1-02` (Aalto 23, Kaista A):** **2.5× avarampi laakso-Lobby (`X = -260..+260, Z = 0..240`)**, ruutukuvioitu lime/smaragdinurmi, orgaaniset astinkivipolut, porrastetut nurmi-/kanjonirinteet & Hero Bunny -keskusmaamerkki.
+- [x] **`L1-03` (Aalto 24, Kaista A):** **Avarat `56×56` Ranch-tontit (`Plot_1..8`)** väljässä U-pihassa (`16–20` stud käytävät), lämpimät puu-X-ristikkoaidat & iso hehkuva pyöreä Pet-niittykehä kunkin tontin keskellä.
+- [x] **`L1-04` (Aalto 24, Kaista A):** **Raidalliset markiisikatoskaupat** (`TRAILS/GEAR SHOP`, `LEGS SHOP`, `EGG INDEX`) hehkuvilla rengasalustoilla ja kelluvilla keltaisilla 3D-otsikoilla + puhdas vasemman reunan **Steal an Egg Simulator HUD** (`Shop`, `Index`, `Home`, `$Cash` + jalkataso).
+
+---
+
+### Space-Jump Biomes & Multi-Lane 3,200-Stud Extraction Super-Highway (`M10`, Aallot 25–26, VALMIS)
+Suurimmat pelattavuus- ja skaalapäivitykset koko pelin ydinlooppiin (katso tarkat koordinaatit [docs/PUPUPOMPPU_SPEC.md](PUPUPOMPPU_SPEC.md)):
+
+| Aalto | Tehtävä | Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 25** | **`M10-01`** | B (HYPPY) | **DONE** (PR #45, `Tappaja567`) | **Jump-Into-Space Egg Acquisition Overhaul:** Jump Power -treenaus (`[E]` + Auto-Train + 2x Leg Power Gym), PERFECT 1.35× ajoituslaukaisu, **8 vaihtuvaa taivas-/avaruusbiomia** (*Sunny Meadow* → *The Multiverse*) live-valaistussiirtymillä & korkeuteen skaalautuva munan palkitseminen suoraan Escape Highwayn Sky-Dropiin (`SkyBiomeConfig`, `SkyBiomeController`, `JumpAndSkyWorldBuilder`, `BounceAndEggService`, `PlotAndEconomyService`, `HeistHudView`). |
+| **Aalto 25** | **`M10-02`** | A / C | **DONE** (`bbad0e7`, `Ko1so`) | **Straight 3,200-Stud Escape Highway + 5 Tiered Push-Your-Luck Extraction Portals:** 4× pidempi suora `-Z` pakorata (`Z = -125..-3 325`), 5 tasavälein (640m) olevaa portaalia (**Bronze 1.0x → Silver 1.5x → Gold +1 Rarity 2.25x → Diamond +1 Rarity 3.5x → Mythic +2 Rarity 5.0x**), Zero-Trust `ExtractionService` (`0.1 s` tilatarkistus + pettilaatu-jono + AntiCheat-etäisyysvalidointi), `FlowParkourHudView` & `LobbyShopAndPlotUI` (`GameConfig`, `ExtractionService`, `FlowParkourHudView`, `LobbyShopAndPlotUI`, `LobbyWorldBuilder`). |
+| **Aalto 26** | **`M10-03`** | C (JUOKSU) | **DONE** (`Ko1so`) | **Multi-Lane Braided Super-Highway & Obstacle Variety Overhaul:** 3–4 paikoittain haarautuvaa, risteävää ja Gate-aukioilla yhdistyvää kaistaa — korkeat Sky-Bridget (`Y = 30..36`), Rolling Wave -kummut, Twin Narrow Split Beamit + turva-Fallback, diagonaaliset X-ylityssillat, sektorikohtaiset neon-kaistaraidat (Bronze → Mythic), Mid-Convergence-keskukset & 128 synkattua `TrackWaypoints`-solmua (`EscapeTrackWorldBuilder.luau`, `ROADMAP.md`, `tasks.json`, `PUPUPOMPPU_SPEC.md`, `AGENTS.md`). |
+
+> **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
