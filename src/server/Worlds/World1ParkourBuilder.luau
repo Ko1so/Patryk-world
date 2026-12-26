@@ -154,7 +154,7 @@ local function addCheckpoint(
 	addSign(
 		pad,
 		string.format("CHECKPOINT %d", index),
-		"Tallennettu paluupiste",
+		"Saved respawn point",
 		Color3.fromRGB(85, 255, 145),
 		Vector3.new(0, 5.5, 0)
 	)
@@ -186,7 +186,7 @@ local function addSpeedPad(
 	addSign(
 		pad,
 		"SPEED PAD >>",
-		string.format("%.1fx vauhti!", multiplier),
+		string.format("%.1fx Speed Boost!", multiplier),
 		Color3.fromRGB(0, 235, 255),
 		Vector3.new(0, 4, 0)
 	)
@@ -215,7 +215,7 @@ local function addBouncePad(
 	addSign(
 		pad,
 		"BOUNCE PAD ^",
-		"Ponnahda ylätasolle!",
+		"Launch to the upper deck!",
 		Color3.fromRGB(255, 115, 225),
 		Vector3.new(0, 4.5, 0)
 	)
@@ -260,11 +260,62 @@ local function addItemBox(parent: Instance, boxIndex: number, worldPos: Vector3)
 	addSign(
 		box,
 		"? ITEM BOX ?",
-		"Turbo / Banaani",
+		"Turbo / Banana / Gadgets",
 		Color3.fromRGB(255, 190, 50),
 		Vector3.new(0, 3.2, 0)
 	)
 	return box
+end
+
+local function addKapustochka(
+	parent: Instance,
+	index: number,
+	worldPos: Vector3,
+	isGolden: boolean
+): Part
+	local nodeId = string.format("W1_Kapustochka_%02d", index)
+	local coreColor = if isGolden then Color3.fromRGB(255, 215, 55) else Color3.fromRGB(85, 235, 95)
+	local leafColor = if isGolden then Color3.fromRGB(255, 180, 30) else Color3.fromRGB(45, 185, 65)
+
+	local cabbage = createPart({
+		Name = nodeId,
+		Size = if isGolden then Vector3.new(2.4, 2.2, 2.4) else Vector3.new(1.9, 1.75, 1.9),
+		CFrame = CFrame.new(worldPos),
+		Color = coreColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = parent,
+	})
+	cabbage.CastShadow = false
+	cabbage:SetAttribute("WorldId", WORLD_ID)
+	cabbage:SetAttribute("NodeId", nodeId)
+	cabbage:SetAttribute("IsGolden", isGolden)
+	cabbage:SetAttribute("Value", if isGolden then 3 else 1)
+	CollectionService:AddTag(cabbage, "Kapustochka")
+
+	-- Crisp decorative outer leaf ring so it reads unmistakably as a stylized cabbage
+	local leafRing = createPart({
+		Name = nodeId .. "_LeafRing",
+		Size = if isGolden then Vector3.new(0.45, 3.1, 3.1) else Vector3.new(0.35, 2.5, 2.5),
+		CFrame = CFrame.new(worldPos + Vector3.new(0, -0.25, 0))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = leafColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = cabbage,
+	})
+	leafRing.CastShadow = false
+
+	addSign(
+		cabbage,
+		if isGolden then "GOLDEN KAPUSTOCHKA" else "KAPUSTOCHKA",
+		if isGolden then "+3 Rare Cabbage" else "Bring to Patrik",
+		coreColor,
+		Vector3.new(0, 3.2, 0)
+	)
+	return cabbage
 end
 
 local function addKillBrick(parent: Instance, name: string, center: Vector3, size: Vector3): Part
@@ -321,6 +372,10 @@ local function buildWorld1Parkour()
 	shortcutsFolder.Name = "ShoeShortcuts"
 	shortcutsFolder.Parent = parkourFolder
 
+	local kapustochkaFolder = Instance.new("Folder")
+	kapustochkaFolder.Name = "Kapustochkas"
+	kapustochkaFolder.Parent = parkourFolder
+
 	local hazardsFolder = Instance.new("Folder")
 	hazardsFolder.Name = "KillBricks"
 	hazardsFolder.Parent = parkourFolder
@@ -343,6 +398,12 @@ local function buildWorld1Parkour()
 		addItemBox(boxesFolder, boxCounter, pos)
 	end
 
+	local kapCounter = 0
+	local function spawnKapustochka(pos: Vector3, isGolden: boolean)
+		kapCounter += 1
+		addKapustochka(kapustochkaFolder, kapCounter, pos, isGolden)
+	end
+
 	local O = WORLD_ORIGIN
 
 	-- =========================================================================
@@ -360,7 +421,7 @@ local function buildWorld1Parkour()
 	addSign(
 		spawnDeck,
 		"WORLD 1: DRAGON PEAK",
-		"Juokse, kerää ItemBoxeja & haasta Lohikäärmebossi!",
+		"Run, grab Item Boxes & challenge the Dragon Boss!",
 		Color3.fromRGB(115, 255, 140),
 		Vector3.new(0, 8, -4)
 	)
@@ -381,7 +442,7 @@ local function buildWorld1Parkour()
 	addSign(
 		lobbyPortal,
 		"<- LOBBY",
-		"Palaa keskusaukiolle",
+		"Return to Lobby",
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7, 0)
 	)
@@ -445,6 +506,7 @@ local function buildWorld1Parkour()
 		Vector3.new(16, 2.5, 14),
 		Color3.fromRGB(95, 195, 105)
 	)
+	spawnKapustochka(O + Vector3.new(0, 6.8, 106.5), false)
 
 	-- Checkpoint 1: Z=121..137 (gap 7.5)
 	addCheckpoint(parkourFolder, 1, O + Vector3.new(0, 4, 129), Vector3.new(18, 3, 16))
@@ -509,8 +571,8 @@ local function buildWorld1Parkour()
 	)
 	addSign(
 		shortcut1Start,
-		"KENKÄ-OIKOREITTI ⚡",
-		"Paremmilla kengillä suoraan CP 2:een (+20 kolikkoa)",
+		"SHOE SHORTCUT ⚡",
+		"Upgraded shoes straight to CP 2 (+20 Coins)",
 		Color3.fromRGB(70, 245, 235),
 		Vector3.new(0, 5.5, 0)
 	)
@@ -523,6 +585,8 @@ local function buildWorld1Parkour()
 	)
 	spawnCoinRow(O + Vector3.new(20, 25, 185), Vector3.new(0, 0, 3), 3, 20)
 	spawnCoinRow(O + Vector3.new(20, 25, 206), Vector3.new(0, 0, 3), 3, 20)
+	spawnKapustochka(O + Vector3.new(20, 25.8, 209), true)
+	spawnKapustochka(O + Vector3.new(-5, 20.5, 193.5), false)
 
 	-- Checkpoint 2: Z=224.5..240.5 (gap 6.5)
 	addCheckpoint(parkourFolder, 2, O + Vector3.new(0, 18, 232.5), Vector3.new(20, 3, 16))
@@ -606,6 +670,7 @@ local function buildWorld1Parkour()
 		Color3.fromRGB(165, 110, 225)
 	)
 	spawnBox(O + Vector3.new(0, 35, 339))
+	spawnKapustochka(O + Vector3.new(5.5, 35.5, 339), false)
 
 	-- Checkpoint 3: Z=353.5..369.5 (gap 6.5)
 	addCheckpoint(parkourFolder, 3, O + Vector3.new(0, 32, 361.5), Vector3.new(18, 3, 16))
@@ -660,12 +725,14 @@ local function buildWorld1Parkour()
 	)
 	addSign(
 		shortcut2,
-		"KENKÄ-OIKOREITTI ⚡",
-		"Tuplahyppy / Superkengät (+25 kolikkoa)",
+		"SHOE SHORTCUT ⚡",
+		"Double Jump / Super Shoes (+25 Coins)",
 		Color3.fromRGB(70, 245, 235),
 		Vector3.new(0, 5.5, 0)
 	)
 	spawnCoinRow(O + Vector3.new(-19, 42, 389), Vector3.new(0, 0, 4), 3, 25)
+	spawnKapustochka(O + Vector3.new(-19, 42.8, 399), true)
+	spawnKapustochka(O + Vector3.new(0, 42.4, 444), false)
 
 	-- Checkpoint 4 (Summit Terrace): Z=437.5..457.5 (8.5-stud speed gap from Platform 16)
 	addCheckpoint(parkourFolder, 4, O + Vector3.new(0, 39, 447.5), Vector3.new(22, 3, 20))
@@ -725,8 +792,8 @@ local function buildWorld1Parkour()
 
 	addSign(
 		bossTrigger,
-		"BOSS FIGHT: LOHIKÄÄRMEBOSSI",
-		"Astu portista käynnistääksesi juoksevan Boss Fightin!",
+		"BOSS FIGHT: DRAGON BOSS",
+		"Enter the gate to start the Running Boss Fight!",
 		Color3.fromRGB(255, 110, 60),
 		Vector3.new(0, 10, 0)
 	)

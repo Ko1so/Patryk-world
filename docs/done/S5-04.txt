@@ -1,0 +1,14 @@
+task_id: S5-04
+title: Standing Patrik & Kapustochka Collectibles Across Worlds 1–3 + English Signs
+milestone: M5
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:38:47Z
+git: haara=feat/S5-04-patrik-worlds-kapustochka-en, muutoksia=5
+note: Standing Patrik + 19 Kapustochkas (incl. Golden shortcuts) across W1-W3 + 100% English signs; check.ps1 & rojo build PASS
+files:
+  - src/server/Worlds/PatrikNpcService.luau
+  - src/server/Worlds/World1ParkourBuilder.luau
+  - src/server/Worlds/World1BossTrackBuilder.luau
+  - src/server/Worlds/World2Builder.luau
+  - src/server/Worlds/World3Builder.luau

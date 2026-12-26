@@ -166,11 +166,62 @@ local function addCheckpoint(
 	addSign(
 		pad,
 		string.format("CYBER CP %d", index),
-		"Tallennettu paluupiste",
+		"Saved respawn point",
 		Color3.fromRGB(0, 235, 255),
 		Vector3.new(0, 5.5, 0)
 	)
 	return pad
+end
+
+local function addKapustochka(
+	parent: Instance,
+	index: number,
+	pos: Vector3,
+	isGolden: boolean
+): Part
+	local nodeId = string.format("W2_Kapustochka_%02d", index)
+	local coreColor = if isGolden
+		then Color3.fromRGB(255, 215, 55)
+		else Color3.fromRGB(85, 255, 130)
+	local leafColor = if isGolden then Color3.fromRGB(255, 175, 25) else Color3.fromRGB(40, 200, 95)
+
+	local cabbage = createPart({
+		Name = nodeId,
+		Size = if isGolden then Vector3.new(2.4, 2.2, 2.4) else Vector3.new(1.9, 1.75, 1.9),
+		CFrame = CFrame.new(pos),
+		Color = coreColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = parent,
+	})
+	cabbage.CastShadow = false
+	cabbage:SetAttribute("WorldId", WORLD2_ID)
+	cabbage:SetAttribute("NodeId", nodeId)
+	cabbage:SetAttribute("IsGolden", isGolden)
+	cabbage:SetAttribute("Value", if isGolden then 3 else 1)
+	CollectionService:AddTag(cabbage, "Kapustochka")
+
+	local leafRing = createPart({
+		Name = nodeId .. "_LeafRing",
+		Size = if isGolden then Vector3.new(0.45, 3.1, 3.1) else Vector3.new(0.35, 2.5, 2.5),
+		CFrame = CFrame.new(pos + Vector3.new(0, -0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = leafColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = cabbage,
+	})
+	leafRing.CastShadow = false
+
+	addSign(
+		cabbage,
+		if isGolden then "GOLDEN KAPUSTOCHKA" else "KAPUSTOCHKA",
+		if isGolden then "+3 Rare Cabbage" else "Bring to Patrik",
+		coreColor,
+		Vector3.new(0, 3.2, 0)
+	)
+	return cabbage
 end
 
 local function addSpeedPad(
@@ -488,13 +539,19 @@ local function buildWorld2()
 		addItemBox(parkourFolder, WORLD2_ID, "W2", boxIdx, pos)
 	end
 
+	local kapIdx = 0
+	local function placeKapustochka(pos: Vector3, isGolden: boolean)
+		kapIdx += 1
+		addKapustochka(parkourFolder, kapIdx, pos, isGolden)
+	end
+
 	-- Start Deck + Lobby Return Portal
 	local spawnDeck =
 		addPlatform(worldFolder, "Spawn", O, Vector3.new(22, 3, 20), Color3.fromRGB(26, 32, 54))
 	addSign(
 		spawnDeck,
 		"WORLD 2: CYBER NEON ARENA",
-		"Liikkuvat alustat, Double Jump -oikoreitit & Mecha Overlord!",
+		"Moving platforms, Double Jump shortcuts & Mecha Overlord!",
 		Color3.fromRGB(0, 235, 255),
 		Vector3.new(0, 8, -4)
 	)
@@ -514,7 +571,7 @@ local function buildWorld2()
 	addSign(
 		lobbyPortal,
 		"<- LOBBY",
-		"Palaa keskusaukiolle",
+		"Return to Lobby",
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7, 0)
 	)
@@ -568,6 +625,7 @@ local function buildWorld2()
 	)
 
 	addCheckpoint(parkourFolder, WORLD2_ID, 1, O + Vector3.new(0, 3.5, 98), Vector3.new(18, 3, 16))
+	placeKapustochka(O + Vector3.new(5.5, 6.8, 98), false)
 
 	-- SECTION 2: Cyber Ferry & Bounce Tower + Air Dash Shortcut #1 (MovingPlatforms 3 & 4 -> CP 2)
 	addMovingPlatform(
@@ -628,12 +686,14 @@ local function buildWorld2()
 	)
 	addSign(
 		dashShortcut1,
-		"AIR DASH -OIKOREITTI ⚡",
-		"Double Jump / Air Dash (+35 kolikkoa)",
+		"AIR DASH SHORTCUT ⚡",
+		"Double Jump / Air Dash (+35 Coins)",
 		Color3.fromRGB(255, 110, 235),
 		Vector3.new(0, 5.5, 0)
 	)
 	coinRow(O + Vector3.new(22, 20, 138), Vector3.new(0, 0, 5), 3, 35)
+	placeKapustochka(O + Vector3.new(22, 21.0, 151), true)
+	placeKapustochka(O + Vector3.new(0, 20.5, 168), false)
 
 	addCheckpoint(parkourFolder, WORLD2_ID, 2, O + Vector3.new(0, 23, 208), Vector3.new(18, 3, 16))
 
@@ -700,6 +760,7 @@ local function buildWorld2()
 	coinRow(O + Vector3.new(0, 28, 294), Vector3.new(0, 0, 4), 3, 25)
 
 	addCheckpoint(parkourFolder, WORLD2_ID, 3, O + Vector3.new(0, 26, 322), Vector3.new(18, 3, 16))
+	placeKapustochka(O + Vector3.new(-5.5, 29.4, 322), false)
 
 	-- SECTION 4: Cyber Tower Ascent + Dash Shortcut #2 -> Checkpoint 4 -> Mecha Boss Trigger
 	addPlatform(
@@ -738,12 +799,14 @@ local function buildWorld2()
 	)
 	addSign(
 		dashShortcut2,
-		"CYBER-OIKOREITTI ⚡",
-		"Air Dash suoraan huipulle (+35 kolikkoa)",
+		"CYBER SHORTCUT ⚡",
+		"Air Dash straight to the summit (+35 Coins)",
 		Color3.fromRGB(0, 240, 255),
 		Vector3.new(0, 5.5, 0)
 	)
 	coinRow(O + Vector3.new(20, 43, 344), Vector3.new(0, 0, 4), 3, 35)
+	placeKapustochka(O + Vector3.new(20, 43.8, 354), true)
+	placeKapustochka(O + Vector3.new(-5, 43.5, 364), false)
 
 	addCheckpoint(parkourFolder, WORLD2_ID, 4, O + Vector3.new(0, 41, 388), Vector3.new(22, 3, 18))
 
@@ -795,7 +858,7 @@ local function buildWorld2()
 	addSign(
 		bossTrigger,
 		"BOSS FIGHT: MECHA OVERLORD",
-		"Astu sisään — väistä pystysäteet ja energiakuulat!",
+		"Step in — dodge vertical lasers & energy orbs!",
 		Color3.fromRGB(0, 240, 255),
 		Vector3.new(0, 10.5, 0)
 	)
@@ -829,8 +892,8 @@ local function buildWorld2()
 	CollectionService:AddTag(exitPortal, Registry.CollectionTags.WorldPortal)
 	addSign(
 		exitPortal,
-		"VOITTO! -> LOBBY",
-		"Palaa Lobbyyn & Boss Rushiin",
+		"VICTORY! -> LOBBY",
+		"Return to Lobby & Boss Rush",
 		Color3.fromRGB(90, 255, 165),
 		Vector3.new(0, 10, 0)
 	)
@@ -878,8 +941,8 @@ local function buildBossRushArena()
 		addPlatform(arenaFolder, "Spawn", O, Vector3.new(26, 3, 18), Color3.fromRGB(46, 30, 68))
 	addSign(
 		spawnDeck,
-		"BOSS RUSH -AREENA",
-		"Gauntlet-putki · Kasvava loottikerroin joka aallolla!",
+		"BOSS RUSH ARENA",
+		"Gauntlet run · Rising loot multiplier every wave!",
 		Color3.fromRGB(220, 110, 255),
 		Vector3.new(0, 8, -3)
 	)
@@ -900,7 +963,7 @@ local function buildBossRushArena()
 	addSign(
 		lobbyPortal,
 		"<- LOBBY",
-		"Poistu Boss Rushista",
+		"Exit Boss Rush",
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7, 0)
 	)

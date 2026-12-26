@@ -163,11 +163,62 @@ local function addCheckpoint(
 	addSign(
 		pad,
 		string.format("CITADEL CP %d", index),
-		"Tallennettu paluupiste",
+		"Saved respawn point",
 		Color3.fromRGB(255, 185, 65),
 		Vector3.new(0, 5.5, 0)
 	)
 	return pad
+end
+
+local function addKapustochka(
+	parent: Instance,
+	index: number,
+	pos: Vector3,
+	isGolden: boolean
+): Part
+	local nodeId = string.format("W3_Kapustochka_%02d", index)
+	local coreColor = if isGolden
+		then Color3.fromRGB(255, 215, 55)
+		else Color3.fromRGB(95, 245, 115)
+	local leafColor = if isGolden then Color3.fromRGB(255, 170, 25) else Color3.fromRGB(50, 190, 75)
+
+	local cabbage = createPart({
+		Name = nodeId,
+		Size = if isGolden then Vector3.new(2.5, 2.3, 2.5) else Vector3.new(2.0, 1.85, 2.0),
+		CFrame = CFrame.new(pos),
+		Color = coreColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = parent,
+	})
+	cabbage.CastShadow = false
+	cabbage:SetAttribute("WorldId", WORLD3_ID)
+	cabbage:SetAttribute("NodeId", nodeId)
+	cabbage:SetAttribute("IsGolden", isGolden)
+	cabbage:SetAttribute("Value", if isGolden then 3 else 1)
+	CollectionService:AddTag(cabbage, "Kapustochka")
+
+	local leafRing = createPart({
+		Name = nodeId .. "_LeafRing",
+		Size = if isGolden then Vector3.new(0.45, 3.2, 3.2) else Vector3.new(0.35, 2.6, 2.6),
+		CFrame = CFrame.new(pos + Vector3.new(0, -0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = leafColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = cabbage,
+	})
+	leafRing.CastShadow = false
+
+	addSign(
+		cabbage,
+		if isGolden then "GOLDEN KAPUSTOCHKA" else "KAPUSTOCHKA",
+		if isGolden then "+3 Rare Cabbage" else "Bring to Patrik",
+		coreColor,
+		Vector3.new(0, 3.2, 0)
+	)
+	return cabbage
 end
 
 local function addSpeedPad(
@@ -305,6 +356,12 @@ local function buildWorld3()
 		addItemBox(parkourFolder, boxIdx, pos)
 	end
 
+	local kapIdx = 0
+	local function placeKapustochka(pos: Vector3, isGolden: boolean)
+		kapIdx += 1
+		addKapustochka(parkourFolder, kapIdx, pos, isGolden)
+	end
+
 	local obsidian = Color3.fromRGB(38, 26, 52)
 	local basalt = Color3.fromRGB(58, 32, 68)
 	local magmaTrim = Color3.fromRGB(255, 95, 30)
@@ -315,7 +372,7 @@ local function buildWorld3()
 	addSign(
 		spawnDeck,
 		"WORLD 3: COSMIC LAVA CITADEL",
-		"Huippuparkour, liikkuvat laava-alustat & 3-vaiheinen Titan Boss!",
+		"Extreme parkour, moving lava platforms & 3-phase Titan Boss!",
 		Color3.fromRGB(255, 145, 55),
 		Vector3.new(0, 8.5, -4)
 	)
@@ -335,7 +392,7 @@ local function buildWorld3()
 	addSign(
 		lobbyPortal,
 		"<- LOBBY",
-		"Palaa keskusaukiolle",
+		"Return to Lobby",
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7, 0)
 	)
@@ -405,6 +462,7 @@ local function buildWorld3()
 	coinRow(O + Vector3.new(-3, 8.5, 114), Vector3.new(3, 0, 0), 3, 30)
 
 	addCheckpoint(parkourFolder, 1, O + Vector3.new(0, 6, 136), Vector3.new(18, 3, 16))
+	placeKapustochka(O + Vector3.new(5.5, 9.5, 136), false)
 
 	-- SECTION 2: Cosmic Bounce Spire, Ferry & Air Dash Shortcut #1 (Plats 5–8 + MP 3–4 -> CP 2)
 	addPlatform(
@@ -480,12 +538,14 @@ local function buildWorld3()
 	)
 	addSign(
 		shortcut1,
-		"KOSMINEN OIKOREITTI ⚡",
-		"Air Dash / TitanStriders (+50 kolikkoa)",
+		"COSMIC SHORTCUT ⚡",
+		"Air Dash / TitanStriders (+50 Coins)",
 		Color3.fromRGB(255, 190, 75),
 		Vector3.new(0, 5.5, 0)
 	)
 	coinRow(O + Vector3.new(23, 29, 208), Vector3.new(0, 0, 5), 4, 50)
+	placeKapustochka(O + Vector3.new(23, 30.0, 225), true)
+	placeKapustochka(O + Vector3.new(0, 22.5, 178), false)
 
 	addCheckpoint(parkourFolder, 2, O + Vector3.new(0, 28, 286), Vector3.new(18, 3, 16))
 
@@ -559,6 +619,7 @@ local function buildWorld3()
 	coinRow(O + Vector3.new(-3, 34, 398), Vector3.new(3, 0, 0), 3, 35)
 
 	addCheckpoint(parkourFolder, 3, O + Vector3.new(0, 31, 419), Vector3.new(18, 3, 16))
+	placeKapustochka(O + Vector3.new(-5.5, 34.4, 419), false)
 
 	-- SECTION 4: Citadel Spire Climb & Shortcut #2 (Plats 13–16 -> CP 4 -> BossTrigger)
 	addPlatform(
@@ -628,12 +689,14 @@ local function buildWorld3()
 	)
 	addSign(
 		shortcut2,
-		"TITAN-OIKOREITTI ⚡",
-		"Double Jump + Air Dash (+50 kolikkoa)",
+		"TITAN SHORTCUT ⚡",
+		"Double Jump + Air Dash (+50 Coins)",
 		Color3.fromRGB(220, 130, 255),
 		Vector3.new(0, 5.5, 0)
 	)
 	coinRow(O + Vector3.new(-21, 61, 476), Vector3.new(0, 0, 5), 4, 50)
+	placeKapustochka(O + Vector3.new(-21, 62.0, 492), true)
+	placeKapustochka(O + Vector3.new(0, 49.5, 461), false)
 
 	addCheckpoint(parkourFolder, 4, O + Vector3.new(0, 58, 534), Vector3.new(22, 3, 18))
 
@@ -679,7 +742,7 @@ local function buildWorld3()
 	addSign(
 		bossTrigger,
 		"BOSS FIGHT: COSMIC LAVA TITAN",
-		"3-vaiheinen huipputaistelu — väistä laavapilarit ja meteorit!",
+		"3-phase showdown — dodge lava pillars & meteors!",
 		Color3.fromRGB(255, 155, 55),
 		Vector3.new(0, 11.5, 0)
 	)
@@ -836,8 +899,8 @@ local function buildWorld3()
 	CollectionService:AddTag(victoryPortal, Registry.CollectionTags.WorldPortal)
 	addSign(
 		victoryPortal,
-		"CITADEL VOITETTU! -> LOBBY",
-		"Palaa Lobbyyn keräämään lootti & Boss Rushiin!",
+		"CITADEL CONQUERED! -> LOBBY",
+		"Return to Lobby for loot & Boss Rush!",
 		Color3.fromRGB(255, 215, 80),
 		Vector3.new(0, 10.5, 0)
 	)
@@ -918,7 +981,7 @@ local function upgradeLobbyForSprint4()
 
 		local w3Prompt = Instance.new("ProximityPrompt")
 		w3Prompt.Name = "EnterWorld3Prompt"
-		w3Prompt.ActionText = "Astu sisään"
+		w3Prompt.ActionText = "Enter"
 		w3Prompt.ObjectText = "World 3: Cosmic Lava Citadel"
 		w3Prompt.HoldDuration = 0
 		w3Prompt.MaxActivationDistance = 14
@@ -928,7 +991,7 @@ local function upgradeLobbyForSprint4()
 		addSign(
 			world3Portal,
 			"WORLD 3: LAVA CITADEL",
-			"Aukeaa World 2 Mecha Overlordin kaadosta!",
+			"Unlocks by defeating World 2 Mecha Overlord!",
 			Color3.fromRGB(255, 135, 50),
 			Vector3.new(0, 10.8, 0)
 		)
@@ -951,7 +1014,7 @@ local function upgradeLobbyForSprint4()
 
 		local wheelPrompt = Instance.new("ProximityPrompt")
 		wheelPrompt.Name = "SpinDailyWheelPrompt"
-		wheelPrompt.ActionText = "Pyöritä Onnenpyörää"
+		wheelPrompt.ActionText = "Spin Daily Wheel"
 		wheelPrompt.ObjectText = "Daily Wheel & Quests"
 		wheelPrompt.HoldDuration = 0
 		wheelPrompt.MaxActivationDistance = 14
@@ -1003,7 +1066,7 @@ local function upgradeLobbyForSprint4()
 		addSign(
 			wheelStand,
 			"DAILY WHEEL & QUESTS",
-			"Ilmainen päiväspinni & bonuskolikot!",
+			"Free daily spin & bonus coins!",
 			Color3.fromRGB(255, 210, 65),
 			Vector3.new(0, 10.2, 0)
 		)
@@ -1042,8 +1105,8 @@ local function upgradeLobbyForSprint4()
 
 		local lbPrompt = Instance.new("ProximityPrompt")
 		lbPrompt.Name = "OpenLeaderboardPrompt"
-		lbPrompt.ActionText = "Avaa Top 10"
-		lbPrompt.ObjectText = "Speedrun & Boss Rush -tulokset"
+		lbPrompt.ActionText = "View Top 10"
+		lbPrompt.ObjectText = "Speedrun & Boss Rush Records"
 		lbPrompt.HoldDuration = 0
 		lbPrompt.MaxActivationDistance = 14
 		lbPrompt.RequiresLineOfSight = false
@@ -1097,7 +1160,7 @@ local function upgradeLobbyForSprint4()
 			row.BorderSizePixel = 0
 			row.Font = Enum.Font.GothamBold
 			row.TextXAlignment = Enum.TextXAlignment.Left
-			row.Text = string.format("  #%d  —  Odotetaan tuloksia...", rank)
+			row.Text = string.format("  #%d  —  Waiting for records...", rank)
 			row.TextColor3 = if rank == 1
 				then Color3.fromRGB(255, 215, 65)
 				else Color3.fromRGB(225, 235, 250)
