@@ -106,6 +106,7 @@ export type PupupomppuProfile = {
 	TotalSteals: number,
 	JumpPower: number,
 	BestAltitude: number,
+	DancePadLevel: number,
 }
 
 export type CarriedEggState = {
@@ -205,6 +206,15 @@ export type PowerTrainResultPayload = {
 	JumpPower: number,
 	Gain: number,
 	OnGymPad: boolean,
+}
+
+export type DancePadUpgradeDef = {
+	Level: number,
+	DisplayName: string,
+	Cost: number,
+	Multiplier: number,
+	PadColor: Color3,
+	RingColor: Color3,
 }
 
 return table.freeze({})

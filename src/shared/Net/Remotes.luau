@@ -25,6 +25,7 @@ local EventNames = table.freeze({
 	RequestBounceLaunch = "Pupu_RequestBounceLaunch",
 	RequestTrainPower = "Pupu_RequestTrainPower",
 	RequestStopTraining = "Pupu_RequestStopTraining",
+	RequestUpgradeDancePad = "Pupu_RequestUpgradeDancePad",
 	TrainingSessionChanged = "Pupu_TrainingSessionChanged",
 	PowerTrained = "Pupu_PowerTrained",
 	SkyLaunchApproved = "Pupu_SkyLaunchApproved",

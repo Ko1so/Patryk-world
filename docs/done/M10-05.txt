@@ -1,0 +1,23 @@
+task_id: M10-05
+title: HYPPY & UX Polish: Päivitettävä Tanssipadi (Lv 1–6), Siistitty Hyppyalue, Avaruushyppy-VFX/Taustabiomit & Q-Dash
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T16:47:03Z
+git: haara=feat/M10-05-upgradeable-dance-pad-space-vfx-clean-zone, muutoksia=14
+note: Upgradeable Dance Pad (Lv 1-6, 1.0x->20.0x, live 3D plot visuals + mid-dance Upgrade btn), Cleaned Jump Zone (1 iconic centerpiece Space Launch Pad replacing 8 cluttered yellow pads & old gyms), Space-Jump Pizazz VFX (takeoff sonic boom, biome Mach rings, apex 3D reveal egg, dynamic Sky + ClientSpaceBiomeBackdrop + full-screen biome vignette), and Q-bound Dash/Slide (Shift free for Shift Lock). check.ps1 & Studio Playtest PASS (Failed=0, 41 server / 40 client, 0 errors)
+files:
+  - src/shared/Config/SkyBiomeConfig.luau
+  - src/shared/PupupomppuTypes.luau
+  - src/shared/Net/Remotes.luau
+  - tools/Builders/JumpAndSkyWorldBuilder.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/client/Controllers/SkyBiomeController.luau
+  - src/client/UI/HeistHudView.luau
+  - src/client/Controllers/MovementController.luau
+  - src/client/ParkourEngine/MovementController.luau
+  - src/client/UI/FlowParkourHudView.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

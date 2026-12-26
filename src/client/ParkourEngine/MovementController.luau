@@ -681,16 +681,16 @@ function MovementController.Start()
 		end))
 	end
 
-	-- 2-Button PC Controls: Jump (Space -> WallKick/Jump) + Slide (C / LeftControl / LeftShift)
+	-- 2-Button PC Controls: Jump (Space -> WallKick/Jump) + Dash/Slide (Q / C / LeftControl; Shift stays free for Shift Lock!)
 	globalJanitor:Add(
 		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 			if gameProcessed or not isPupuWorldActive() then
 				return
 			end
 			if
-				input.KeyCode == Enum.KeyCode.C
+				input.KeyCode == Enum.KeyCode.Q
+				or input.KeyCode == Enum.KeyCode.C
 				or input.KeyCode == Enum.KeyCode.LeftControl
-				or input.KeyCode == Enum.KeyCode.LeftShift
 			then
 				enterSlide(os.clock())
 			elseif input.KeyCode == Enum.KeyCode.Space then

@@ -195,7 +195,7 @@ local function updateDashButtonVisual()
 		dashButton.TextColor3 = UIConfig.Colors.TextMuted
 		dashButtonStroke.Color = UIConfig.Colors.PanelStroke
 	else
-		dashButton.Text = if UserInputService.TouchEnabled then "DASH" else "DASH\n[SHIFT]"
+		dashButton.Text = if UserInputService.TouchEnabled then "DASH" else "DASH\n[Q]"
 		dashButton.TextColor3 = UIConfig.Colors.AccentCyan
 		dashButtonStroke.Color = UIConfig.Colors.AccentCyan
 	end
@@ -268,7 +268,7 @@ local function buildDashButtonUi()
 	btn.BackgroundTransparency = 0.08
 	btn.AutoButtonColor = true
 	btn.Font = UIConfig.Fonts.Heading
-	btn.Text = "DASH\n[SHIFT]"
+	btn.Text = "DASH\n[Q]"
 	btn.TextColor3 = UIConfig.Colors.AccentCyan
 	btn.TextSize = 13
 	btn.Visible = false
@@ -709,10 +709,7 @@ function MovementController.Start()
 			if gameProcessed then
 				return
 			end
-			if
-				input.KeyCode == Enum.KeyCode.LeftShift
-				or input.KeyCode == Enum.KeyCode.RightShift
-			then
+			if input.KeyCode == Enum.KeyCode.Q then
 				triggerAirDash()
 			end
 		end)
