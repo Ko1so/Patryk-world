@@ -1,0 +1,12 @@
+task_id: S3-02
+title: BossRushController UI & World 2 Bossin hyökkäyskuviot
+milestone: M3
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:20:59Z
+git: haara=feat/S3-02-bossrush-ui-w2-mecha, muutoksia=3
+note: BossRushView + BossRushController (Order 62) + World2Mecha 3D malli ja hyokkayskuviot (orbitaalisateet + ristituli) valmis. check.ps1, Rojo sourcemap & Studio Playtest OK.
+files:
+  - src/client/Controllers/BossRushController.luau
+  - src/client/UI/BossRushView.luau
+  - src/client/Controllers/BossClientController.luau
