@@ -1,0 +1,13 @@
+task_id: M10-14
+title: Fix Dance Pad Limb Animation for Roblox 2026 AnimationConstraint Rigs (PreSimulation Transform)
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:45:45Z
+git: haara=fix/M10-14-dance-animationconstraint-fix, muutoksia=3
+note: Fixed Dance Pad frozen limbs on Roblox 2026 AnimationConstraint rigs: SkyBiomeController now captures both AnimationConstraint & Motor6D joints and drives joint.Transform in RunService.PreSimulation across all 5 dances (verified visually via Studio Playtest screenshot: maxHipDeg=68, maxArmDeg=100, 0 console errors).
+files:
+  - src/client/Controllers/SkyBiomeController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

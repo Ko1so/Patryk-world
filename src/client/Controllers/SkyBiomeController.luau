@@ -76,15 +76,14 @@ local cachedHum: Humanoid? = nil
 local rocketTrail: Trail? = nil
 local rocketSparks: ParticleEmitter? = nil
 
--- Plot-front Dance-Training Pad state & Motor6D animation cache (R15 + R6 compatible!)
+-- Plot-front Dance-Training Pad state & AnimationConstraint/Motor6D Transform cache (2026 AJU + R15/R6 compatible!)
 local isDanceTraining = false
 local dancePadCFrame: CFrame? = nil
 local danceBeat = 0
 local activeDanceId = DanceConfig.DefaultId
 local danceRingToggle = false
 local danceMusicSound: Sound? = nil
-local savedMotorC0: { [Motor6D]: CFrame } = {}
-local danceMotors: { [string]: Motor6D } = {}
+local danceJoints: { [string]: Motor6D | AnimationConstraint } = {}
 
 local activeLaunch: ActiveLaunch? = nil
 local claimApexRemote: RemoteEvent? = nil
@@ -289,24 +288,23 @@ local function syncDanceMusic(danceDef: DanceConfig.DanceDef)
 	end
 end
 
-local function resetMotorsToRest()
-	for motor, origC0 in savedMotorC0 do
-		if motor.Parent then
-			motor.C0 = origC0
+local function resetJointsToRest()
+	for _, joint in danceJoints do
+		if joint.Parent then
+			joint.Transform = CFrame.identity
 		end
 	end
 end
 
 local function restoreDanceMotors()
-	resetMotorsToRest()
-	table.clear(savedMotorC0)
-	table.clear(danceMotors)
+	resetJointsToRest()
+	table.clear(danceJoints)
 end
 
 local function captureDanceMotors(character: Model)
 	restoreDanceMotors()
 	for _, desc in character:GetDescendants() do
-		if desc:IsA("Motor6D") then
+		if desc:IsA("Motor6D") or desc:IsA("AnimationConstraint") then
 			local n = desc.Name
 			if
 				n == "Root"
@@ -317,17 +315,20 @@ local function captureDanceMotors(character: Model)
 				or n == "RightHip"
 				or n == "LeftKnee"
 				or n == "RightKnee"
+				or n == "LeftAnkle"
+				or n == "RightAnkle"
 				or n == "LeftShoulder"
 				or n == "RightShoulder"
 				or n == "LeftElbow"
 				or n == "RightElbow"
+				or n == "LeftWrist"
+				or n == "RightWrist"
 				or n == "Left Hip"
 				or n == "Right Hip"
 				or n == "Left Shoulder"
 				or n == "Right Shoulder"
 			then
-				savedMotorC0[desc] = desc.C0
-				danceMotors[n] = desc
+				danceJoints[n] = desc
 			end
 		end
 	end
@@ -365,10 +366,9 @@ local function spawnDanceBeatRing(pos: Vector3)
 end
 
 local function setDanceMotor(name: string, offset: CFrame)
-	local m = danceMotors[name]
-	local orig = if m then savedMotorC0[m] else nil
-	if m and orig and m.Parent then
-		m.C0 = orig * offset
+	local joint = danceJoints[name]
+	if joint and joint.Parent then
+		joint.Transform = offset
 	end
 end
 
@@ -849,9 +849,16 @@ local function stepLegDanceAnimation(dt: number)
 	if danceDef.Id ~= activeDanceId then
 		activeDanceId = danceDef.Id
 		danceBeat = 0
-		resetMotorsToRest()
 		syncDanceMusic(danceDef)
 	end
+
+	-- Re-capture joints lazily if character finished loading after session started
+	if next(danceJoints) == nil and localPlayer.Character then
+		captureDanceMotors(localPlayer.Character)
+	end
+
+	-- Clear all joint Transforms first so Roblox's default Idle animation never fights our dance!
+	resetJointsToRest()
 
 	danceBeat += dt * (danceDef.Bpm / 60)
 
@@ -1403,9 +1410,12 @@ function SkyBiomeController.Start()
 		task.spawn(bindCharacter, localPlayer.Character)
 	end
 
-	globalJanitor:Add(RunService.PreSimulation:Connect(onPreSimulation))
-	globalJanitor:Add(RunService.RenderStepped:Connect(function(dt: number)
+	globalJanitor:Add(RunService.PreSimulation:Connect(function(dt: number)
+		onPreSimulation()
+		-- Apply AnimationConstraint/Motor6D.Transform dance poses right after Animator in PreSimulation!
 		stepLegDanceAnimation(dt)
+	end))
+	globalJanitor:Add(RunService.RenderStepped:Connect(function(dt: number)
 		local root = cachedRoot
 		local altY = if root and root.Parent then math.max(0, root.Position.Y) else 0
 		updateBiomeLighting(altY, dt)

@@ -1624,6 +1624,26 @@
       ],
       "spec": "Eristä vanhan version pelaajan takana leijuvat kuutiopetit (`PetVisualController.luau`) Pupupomppu-tilassa (`if workspace:FindFirstChild(\"World\") ~= nil then return end`), jotta Pupupomppussa vain pelaajan oman tontin `PetEnclosure`-aitauksessa harhailevat 3D-petit (`PlotPetMeadowController`) näkyvät.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa ettei ClientPetVisuals-kansiota eikä vanhoja leijuvia kuutiopettejä spawnaa pelaajan taakse 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-14",
+      "title": "Fix Dance Pad Limb Animation for Roblox 2026 AnimationConstraint Rigs (PreSimulation Transform)",
+      "milestone": "M10",
+      "wave": 36,
+      "lane": "B",
+      "priority": 99,
+      "estimated_minutes": 15,
+      "depends_on": [
+        "M10-09"
+      ],
+      "files": [
+        "src/client/Controllers/SkyBiomeController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korjaa tanssipadin raajojen jäätyminen moderneilla Roblox 2026 `AnimationConstraint`-avatareilla (`SkyBiomeController.luau`): päivitä `captureDanceMotors` hyväksymään sekä `AnimationConstraint` että `Motor6D`, nollaa idle-animaation `Transform` ennen jokaista tanssiframea ja kirjoita kaikkien 5 tanssikoreografian (`BunnyBounce`, `GoldenWind`, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`) liikeradat `joint.Transform`-ominaisuuteen virallisessa `RunService.PreSimulation`-vaiheessa (heti Animatorin jälkeen).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat että R15 AnimationConstraint -avatarin jalat, polvet, kädet, kyynärpäät ja ylävartalo liikkuvat selvästi tanssiessa 0 konsolivirheellä."
     }
   ]
 }
