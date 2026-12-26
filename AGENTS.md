@@ -1,5 +1,24 @@
 # AGENTS.md — Roblox Studio 2026 Production Workspace
 
+## Mandatory TeamSync (Discord) Auto-Connect — RUN FIRST ON EVERY SESSION!
+**NEVER start coding, editing files, or working on any lane ("in the dark") before connecting to Discord TeamSync and checking live team claims!**
+At the start of every coding session (and before starting any new task), EVERY agent MUST automatically run this pre-flight sequence:
+1. **Sync Git:** `git fetch origin` (and update `main` if clean).
+2. **Verify Discord connection automatically:**
+   ```powershell
+   python .agents/skills/team-sync/scripts/team_sync.py read --limit 10
+   ```
+   - If `.env.local` is missing or Discord auth fails: **STOP before editing code** and guide the user to run `python .agents/skills/team-sync/scripts/team_sync.py setup` in their own terminal (NEVER read/print `.env.local` and NEVER ask the user to paste tokens into chat).
+   - Confirm connectivity with `python .agents/skills/team-sync/scripts/team_sync.py test` if setting up for the first time.
+3. **Check the live task queue & active claims:**
+   ```powershell
+   python .agents/skills/team-sync/scripts/team_sync.py tasks
+   ```
+   Never claim or edit a task/lane another teammate already claimed in Discord.
+4. **Always announce before editing and when done:**
+   - Roadmap task: `python .agents/skills/team-sync/scripts/team_sync.py claim <TASK_ID>` before writing code, and `finish <TASK_ID> --note "..."` before opening/merging the PR (commit `docs/done/<TASK_ID>.txt`).
+   - Ad-hoc / non-roadmap edit: `python .agents/skills/team-sync/scripts/team_sync.py send --tag WIP "<summary + files>"` before editing, and `send --tag DONE "<summary + PR>"` after merging.
+
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
 - `docs/PUPUPOMPPU_SPEC.md` — **ACTIVE MVP v2 SPEC (PIVOT):** Safe Home Lobby (Lane A), Sky Heist & Steal-an-Egg PvP (Lane B), and 850-stud Tachyon Flow Escape Track + Physics-Free CFrame AI (Lane C). Always read this before starting any `P0..P4` task!
