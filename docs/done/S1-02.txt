@@ -1,0 +1,13 @@
+task_id: S1-02
+title: UIConfig, StateController, HudController & ToastView
+milestone: M1
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-25T23:52:19Z
+git: haara=feat/S1-02-state-hud-toast, muutoksia=5
+note: check.ps1=0, Rojo OK, Studio Playtest HUD + 3-toast stack & live remotes verified (Config.luau moved to Config/init.luau for Rojo)
+files:
+  - src/shared/Config/UIConfig.luau
+  - src/client/Controllers/StateController.luau
+  - src/client/Controllers/HudController.luau
+  - src/client/UI/ToastView.luau

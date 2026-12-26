@@ -1,0 +1,11 @@
+task_id: S1-05
+title: MovementController & WeaponAndAimController (Auto/Free Aim)
+milestone: M1
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-25T23:58:11Z
+git: haara=feat/S1-05-movement-weapon-aim, muutoksia=2
+note: check.ps1=0, Rojo OK, Studio Playtest verified MovementController (BananaSlip/Knockback/SmokeBlind) + WeaponAndAimController (Auto/Free Aim, LMB, E-gadget, pooled bolt VFX)
+files:
+  - src/client/Controllers/MovementController.luau
+  - src/client/Controllers/WeaponAndAimController.luau
