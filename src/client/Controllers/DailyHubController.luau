@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RemotesFolder = Shared:WaitForChild("Remotes")
@@ -24,6 +25,7 @@ local dailyState: DailyQuestView.ClientDailyState = {
 	Claimed = {},
 }
 local nextFreeSpinAt = 0
+local isPupupomppuMode = false
 
 local dockGui: ScreenGui? = nil
 local wheelDot: Frame? = nil
@@ -56,11 +58,16 @@ local function refreshNotificationDots()
 end
 
 local function openWheelModal()
-	DailyQuestView.Close()
+	if not isPupupomppuMode then
+		DailyQuestView.Close()
+	end
 	DailyWheelView.Open(nextFreeSpinAt)
 end
 
 local function openQuestModal()
+	if isPupupomppuMode then
+		return
+	end
 	DailyWheelView.Close()
 	DailyQuestView.Open(dailyState)
 end
@@ -180,36 +187,73 @@ local DailyHubController = {
 	Order = 67,
 }
 
-function DailyHubController.Init()
-	if workspace:FindFirstChild("World") then
-		return
-	end
-	DailyWheelView.Init()
-	DailyQuestView.Init()
-	buildQuickDock()
+function DailyHubController.OpenWheel()
+	openWheelModal()
+end
 
+function DailyHubController.CloseWheel()
+	DailyWheelView.Close()
+end
+
+function DailyHubController.ToggleWheel()
+	if DailyWheelView.IsOpen() then
+		DailyWheelView.Close()
+	else
+		openWheelModal()
+	end
+end
+
+function DailyHubController.IsFreeSpinReady(): boolean
+	return os.time() >= nextFreeSpinAt
+end
+
+function DailyHubController.GetNextFreeSpinAt(): number
+	return nextFreeSpinAt
+end
+
+function DailyHubController.Init()
+	isPupupomppuMode = Workspace:FindFirstChild("World") ~= nil
+
+	-- Daily Wheel is active in BOTH Pupupomppu (opened via modern HUD Wheel button) & Legacy!
+	DailyWheelView.Init()
 	DailyWheelView.SetCallbacks(function(usePaidSpin: boolean)
 		if spinRemote then
 			spinRemote:FireServer({ UsePaidSpin = usePaidSpin })
 		end
 	end, function() end)
 
-	DailyQuestView.SetCallbacks(function(questId: string)
-		if claimRemote then
-			claimRemote:FireServer({ QuestId = questId })
-		end
-	end, function() end)
+	-- Keep legacy PatrykDailyDock & DailyQuestView hidden in Pupupomppu mode to avoid UI overlap
+	if not isPupupomppuMode then
+		DailyQuestView.Init()
+		buildQuickDock()
+		DailyQuestView.SetCallbacks(function(questId: string)
+			if claimRemote then
+				claimRemote:FireServer({ QuestId = questId })
+			end
+		end, function() end)
+	end
 end
 
 function DailyHubController.Start()
-	if workspace:FindFirstChild("World") then
-		return
-	end
 	local attrFree = localPlayer:GetAttribute("NextFreeSpinAt")
 	if typeof(attrFree) == "number" then
 		nextFreeSpinAt = attrFree
 	end
 	refreshNotificationDots()
+
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("NextFreeSpinAt"):Connect(function()
+			local updated = localPlayer:GetAttribute("NextFreeSpinAt")
+			if typeof(updated) == "number" then
+				nextFreeSpinAt = updated
+				if DailyWheelView.IsOpen() then
+					DailyWheelView.UpdateCooldown(nextFreeSpinAt)
+				end
+				refreshNotificationDots()
+			end
+		end)
+	)
 
 	for _, inst in CollectionService:GetTagged(DAILY_WHEEL_STAND_TAG) do
 		bindWheelStand(inst)
@@ -232,7 +276,9 @@ function DailyHubController.Start()
 
 	task.spawn(function()
 		spinRemote = Registry.WaitForEvent("RequestSpinDailyWheel", 10)
-		claimRemote = Registry.WaitForEvent("RequestClaimDailyQuest", 10)
+		if not isPupupomppuMode then
+			claimRemote = Registry.WaitForEvent("RequestClaimDailyQuest", 10)
+		end
 
 		local stateSync = Registry.WaitForEvent("DailyStateSync", 10)
 		if stateSync then
@@ -253,7 +299,7 @@ function DailyHubController.Start()
 						nextFreeSpinAt = data.NextFreeSpinAt :: number
 					end
 
-					if DailyQuestView.IsOpen() then
+					if not isPupupomppuMode and DailyQuestView.IsOpen() then
 						DailyQuestView.Update(dailyState)
 					end
 					if DailyWheelView.IsOpen() then
@@ -273,15 +319,24 @@ function DailyHubController.Start()
 						return
 					end
 					local data = payload :: { [string]: unknown }
+					if typeof(data.NextFreeSpinAt) == "number" then
+						nextFreeSpinAt = data.NextFreeSpinAt :: number
+					end
+					if typeof(data.Error) == "string" then
+						if not DailyWheelView.IsOpen() then
+							openWheelModal()
+						end
+						DailyWheelView.UpdateCooldown(nextFreeSpinAt)
+						DailyWheelView.ShowError(data.Error :: string)
+						refreshNotificationDots()
+						return
+					end
 					local sectorIdx = if typeof(data.SectorIndex) == "number"
 						then data.SectorIndex :: number
 						else 1
 					local label = if typeof(data.RewardLabel) == "string"
 						then data.RewardLabel :: string
 						else "Reward!"
-					if typeof(data.NextFreeSpinAt) == "number" then
-						nextFreeSpinAt = data.NextFreeSpinAt :: number
-					end
 
 					if not DailyWheelView.IsOpen() then
 						openWheelModal()

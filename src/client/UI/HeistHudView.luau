@@ -218,31 +218,37 @@ local function buildUi()
 	gui.Name = "PupuHeistHud"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 14
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = pg
 	screenGui = gui
 	globalJanitor:Add(gui)
 
-	-- 1. Live Server Heist Top Banner
+	-- 1. Live Server Heist Top Banner (Modern 2026 Glassmorphic Pill)
 	local banner = Instance.new("Frame")
 	banner.Name = "HeistTopBanner"
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Position = UDim2.new(0.5, 0, 0, 56)
-	banner.Size = UDim2.fromOffset(440, 40)
-	banner.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
-	banner.BackgroundTransparency = 0.12
+	banner.Size = UDim2.fromOffset(456, 44)
+	banner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	banner.BackgroundTransparency = 0.08
 	banner.BorderSizePixel = 0
 	banner.Visible = false
 	banner.Parent = gui
 	topBanner = banner
 
 	local bCorner = Instance.new("UICorner")
-	bCorner.CornerRadius = UDim.new(0, 12)
+	bCorner.CornerRadius = UDim.new(0, 14)
 	bCorner.Parent = banner
+
+	local bGrad = Instance.new("UIGradient")
+	bGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 58), Color3.fromRGB(13, 18, 32))
+	bGrad.Rotation = 90
+	bGrad.Parent = banner
 
 	local bStroke = Instance.new("UIStroke")
 	bStroke.Color = GameConfig.Colors.ExtractionPortal
-	bStroke.Thickness = 2.6
+	bStroke.Thickness = 2.2
 	bStroke.Parent = banner
 	topBannerStroke = bStroke
 
@@ -455,26 +461,32 @@ local function buildUi()
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
 
-	-- 5a. Clean Passive Jump Power Pill + Quick Dance Pad Upgrade Button (Bottom-Center)
+	-- 5a. Clean Passive Jump Power Glass Card + Quick Dance Pad Upgrade Button (Bottom-Center)
 	local tDock = Instance.new("Frame")
 	tDock.Name = "LegTrainingDock"
 	tDock.AnchorPoint = Vector2.new(0.5, 1)
 	tDock.Position = UDim2.new(0.5, 0, 1, -18)
-	tDock.Size = UDim2.fromOffset(320, 82)
-	tDock.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
-	tDock.BackgroundTransparency = 0.14
+	tDock.Size = UDim2.fromOffset(332, 86)
+	tDock.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	tDock.BackgroundTransparency = 0.10
 	tDock.BorderSizePixel = 0
 	tDock.Visible = false
 	tDock.Parent = gui
 	trainDock = tDock
 
 	local tdCorner = Instance.new("UICorner")
-	tdCorner.CornerRadius = UDim.new(0, 12)
+	tdCorner.CornerRadius = UDim.new(0, 16)
 	tdCorner.Parent = tDock
 
+	local tdGrad = Instance.new("UIGradient")
+	tdGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 58), Color3.fromRGB(12, 18, 32))
+	tdGrad.Rotation = 90
+	tdGrad.Parent = tDock
+
 	local tdStroke = Instance.new("UIStroke")
-	tdStroke.Color = Color3.fromRGB(80, 255, 130)
+	tdStroke.Color = Color3.fromRGB(72, 238, 138)
 	tdStroke.Thickness = 2.0
+	tdStroke.Transparency = 0.15
 	tdStroke.Parent = tDock
 
 	local tpLbl = Instance.new("TextLabel")
@@ -687,26 +699,31 @@ local function buildUi()
 	bvStroke.Parent = bVig
 	biomeVignetteStroke = bvStroke
 
-	-- 6. Live Space-Jump Altitude & Changing Biome HUD (Top-Center during rocket climb!)
+	-- 6. Live Space-Jump Altitude & Changing Biome Glass Card (Top-Center during rocket climb!)
 	local aPanel = Instance.new("Frame")
 	aPanel.Name = "SpaceAscentPanel"
 	aPanel.AnchorPoint = Vector2.new(0.5, 0)
 	aPanel.Position = UDim2.new(0.5, 0, 0, 106)
-	aPanel.Size = UDim2.fromOffset(330, 96)
-	aPanel.BackgroundColor3 = Color3.fromRGB(14, 18, 32)
-	aPanel.BackgroundTransparency = 0.12
+	aPanel.Size = UDim2.fromOffset(344, 100)
+	aPanel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	aPanel.BackgroundTransparency = 0.08
 	aPanel.BorderSizePixel = 0
 	aPanel.Visible = false
 	aPanel.Parent = gui
 	ascentPanel = aPanel
 
 	local apCorner = Instance.new("UICorner")
-	apCorner.CornerRadius = UDim.new(0, 14)
+	apCorner.CornerRadius = UDim.new(0, 16)
 	apCorner.Parent = aPanel
+
+	local apGrad = Instance.new("UIGradient")
+	apGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 60), Color3.fromRGB(12, 17, 30))
+	apGrad.Rotation = 90
+	apGrad.Parent = aPanel
 
 	local apStroke = Instance.new("UIStroke")
 	apStroke.Color = Color3.fromRGB(75, 225, 255)
-	apStroke.Thickness = 2.6
+	apStroke.Thickness = 2.2
 	apStroke.Parent = aPanel
 	ascentStroke = apStroke
 

@@ -4,17 +4,23 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local DataFolder = Shared:WaitForChild("Data")
 local DailyRewards = require(DataFolder:WaitForChild("DailyRewards") :: ModuleScript)
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local PlotAndEconomyService =
+	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
 local ShopService = require(script.Parent:WaitForChild("ShopService") :: ModuleScript)
 local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
+
+type EggRarity = PupupomppuTypes.EggRarity
 
 local WHEEL_STORE_NAME = "PatrykWorld_DailyWheel_v1"
 local SPIN_RATE_LIMIT_SECONDS = 1.5
@@ -30,8 +36,12 @@ local memoryFallback = false
 local wheelResultRemote: RemoteEvent? = nil
 local dailyStateSyncRemote: RemoteEvent? = nil
 
-local function rollWheelSector(): DailyRewards.WheelSectorDef
-	local sectors = DailyRewards.WheelSectors
+local function isPupupomppuMode(): boolean
+	return Workspace:FindFirstChild("World") ~= nil
+end
+
+local function rollWheelSector(isPupupomppu: boolean): DailyRewards.WheelSectorDef
+	local sectors = DailyRewards.GetActiveWheelSectors(isPupupomppu)
 	local totalWeight = 0
 	for _, sector in sectors do
 		totalWeight += math.max(0, sector.Weight)
@@ -91,7 +101,28 @@ local function formatRemainingCooldown(seconds: number): string
 	return string.format("%dm %ds", mins, clamped % 60)
 end
 
-local function grantWheelSectorReward(player: Player, sector: DailyRewards.WheelSectorDef): string
+local function grantWheelSectorReward(
+	player: Player,
+	sector: DailyRewards.WheelSectorDef,
+	isPupupomppu: boolean
+): string
+	if isPupupomppu then
+		if sector.Kind == "Cash" then
+			PlotAndEconomyService.AddCash(player, sector.Amount)
+			return sector.Label
+		elseif sector.Kind == "JumpPower" then
+			PlotAndEconomyService.AddJumpPower(player, sector.Amount)
+			return sector.Label
+		elseif sector.Kind == "Heat" then
+			PlotAndEconomyService.ActivateHeatMultiplier(player, sector.Amount)
+			return sector.Label
+		elseif sector.Kind == "Egg" and sector.EggRarity then
+			PlotAndEconomyService.AddEggToInventory(player, sector.EggRarity :: EggRarity, 1)
+			return sector.Label .. " (sent to Plot!)"
+		end
+		return sector.Label
+	end
+
 	if sector.Kind == "Coins" then
 		PlayerDataService.AddCoins(player, sector.Amount)
 		return sector.Label
@@ -112,9 +143,18 @@ local function grantWheelSectorReward(player: Player, sector: DailyRewards.Wheel
 		if granted then
 			return sector.Label
 		end
-		return string.format("%s (omistit jo -> +150 kolikkoa)", sector.Label)
+		return string.format("%s (already owned -> +150 Coins)", sector.Label)
 	end
 	return sector.Label
+end
+
+local function sendWheelError(player: Player, message: string, freeAt: number)
+	if wheelResultRemote and player.Parent == Players then
+		wheelResultRemote:FireClient(player, {
+			Error = message,
+			NextFreeSpinAt = freeAt,
+		})
+	end
 end
 
 local function onRequestSpinDailyWheel(player: Player, payload: unknown)
@@ -129,25 +169,35 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 		return
 	end
 
+	local pupuMode = isPupupomppuMode()
 	local now = os.time()
 	local freeAt = nextFreeSpinAt[player] or 0
 
 	if usePaidSpin then
-		if not PlayerDataService.SpendCoins(player, DailyRewards.PaidSpinCost) then
-			PlayerDataService.SendToast(
-				player,
-				"Error",
-				string.format("Tarvitset %d kolikkoa lisäspinniin!", DailyRewards.PaidSpinCost)
-			)
+		local paid = if pupuMode
+			then PlotAndEconomyService.SpendCash(player, DailyRewards.PaidSpinCost)
+			else PlayerDataService.SpendCoins(player, DailyRewards.PaidSpinCost)
+		if not paid then
+			local errMsg = if pupuMode
+				then string.format("Need $%d Cash for an Extra Spin!", DailyRewards.PaidSpinCost)
+				else string.format(
+					"Need %d Coins for an Extra Spin!",
+					DailyRewards.PaidSpinCost
+				)
+			sendWheelError(player, errMsg, freeAt)
+			if not pupuMode then
+				PlayerDataService.SendToast(player, "Error", errMsg)
+			end
 			return
 		end
 	else
 		if now < freeAt then
-			PlayerDataService.SendToast(
-				player,
-				"Info",
-				string.format("Seuraava ilmainen spinni: %s", formatRemainingCooldown(freeAt - now))
-			)
+			local errMsg =
+				string.format("Next Free Spin in %s", formatRemainingCooldown(freeAt - now))
+			sendWheelError(player, errMsg, freeAt)
+			if not pupuMode then
+				PlayerDataService.SendToast(player, "Info", errMsg)
+			end
 			return
 		end
 		freeAt = now + DailyRewards.FreeSpinCooldownSeconds
@@ -156,10 +206,12 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 		task.spawn(saveNextSpinTime, player.UserId, freeAt)
 	end
 
-	local winningSector = rollWheelSector()
-	local rewardText = grantWheelSectorReward(player, winningSector)
+	local winningSector = rollWheelSector(pupuMode)
+	local rewardText = grantWheelSectorReward(player, winningSector, pupuMode)
 
-	PlayerDataService.SendToast(player, "Reward", string.format("Onnenpyörä: %s!", rewardText))
+	if not pupuMode then
+		PlayerDataService.SendToast(player, "Reward", string.format("Daily Wheel: %s!", rewardText))
+	end
 
 	if wheelResultRemote and player.Parent == Players then
 		wheelResultRemote:FireClient(player, {
@@ -168,6 +220,7 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 			RewardLabel = rewardText,
 			NextFreeSpinAt = freeAt,
 			PaidSpin = usePaidSpin,
+			IsPupupomppu = pupuMode,
 		})
 	end
 

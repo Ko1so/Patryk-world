@@ -24,6 +24,7 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 local CollisionService = require(script.Parent:WaitForChild("CollisionService") :: ModuleScript)
+local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 
@@ -681,7 +682,8 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local petCount = if profile then #profile.EquippedPetUids else 0
 	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
-	local gain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
+	local rawGain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
+	local gain = math.max(1, math.floor(rawGain * GamepassService.GetPowerMultiplier(player) + 0.5))
 	local newPower = PlotAndEconomyService.AddJumpPower(player, gain)
 
 	if powerTrainedRemote and player.Parent == Players then
@@ -852,8 +854,9 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	local timingLabel, timingMult = SkyBiomeConfig.EvaluateTiming(alpha)
 	local targetApexY = SkyBiomeConfig.ComputeApexAltitude(jumpPower, legsDef.Id, timingMult)
 	local duration = SkyBiomeConfig.ComputeAscentDuration(targetApexY)
+	local effectiveLuck = legsDef.LuckMultiplier + GamepassService.GetLuckBonus(player)
 	local rewardRarity, luckyUpgrade, biome, stage =
-		SkyBiomeConfig.RollRewardRarity(targetApexY, legsDef.LuckMultiplier, launchRng)
+		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
 
 	nextLaunchId += 1
 	local myLaunchId = nextLaunchId

@@ -10,7 +10,7 @@ export type DailyQuestDef = {
 	RewardCoins: number,
 }
 
-export type WheelRewardKind = "Coins" | "Gear" | "Turbo"
+export type WheelRewardKind = "Coins" | "Gear" | "Turbo" | "Cash" | "JumpPower" | "Heat" | "Egg"
 
 export type WheelSectorDef = {
 	Index: number,
@@ -20,6 +20,7 @@ export type WheelSectorDef = {
 	Amount: number,
 	Category: Types.GearCategory?,
 	ItemId: string?,
+	EggRarity: string?,
 	Weight: number,
 	Color: Color3,
 }
@@ -144,13 +145,117 @@ local wheelSectors: { WheelSectorDef } = {
 	}),
 }
 
+local pupupomppuWheelSectors: { WheelSectorDef } = {
+	table.freeze({
+		Index = 1,
+		Id = "PupuCash250",
+		Label = "+$250 Cash",
+		Kind = "Cash" :: WheelRewardKind,
+		Amount = 250,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = nil,
+		Weight = 25,
+		Color = Color3.fromRGB(255, 206, 62),
+	}),
+	table.freeze({
+		Index = 2,
+		Id = "PupuPower25",
+		Label = "+25 Jump Power",
+		Kind = "JumpPower" :: WheelRewardKind,
+		Amount = 25,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = nil,
+		Weight = 22,
+		Color = Color3.fromRGB(64, 214, 255),
+	}),
+	table.freeze({
+		Index = 3,
+		Id = "PupuHeat5m",
+		Label = "2x Heat (5m)",
+		Kind = "Heat" :: WheelRewardKind,
+		Amount = 300,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = nil,
+		Weight = 16,
+		Color = Color3.fromRGB(255, 128, 48),
+	}),
+	table.freeze({
+		Index = 4,
+		Id = "PupuCash1000",
+		Label = "+$1,000 Cash",
+		Kind = "Cash" :: WheelRewardKind,
+		Amount = 1000,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = nil,
+		Weight = 14,
+		Color = Color3.fromRGB(56, 224, 122),
+	}),
+	table.freeze({
+		Index = 5,
+		Id = "PupuRareEgg",
+		Label = "Rare Egg",
+		Kind = "Egg" :: WheelRewardKind,
+		Amount = 1,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = "Rare",
+		Weight = 9,
+		Color = Color3.fromRGB(48, 220, 168),
+	}),
+	table.freeze({
+		Index = 6,
+		Id = "PupuPower75",
+		Label = "+75 Jump Power",
+		Kind = "JumpPower" :: WheelRewardKind,
+		Amount = 75,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = nil,
+		Weight = 7,
+		Color = Color3.fromRGB(88, 156, 255),
+	}),
+	table.freeze({
+		Index = 7,
+		Id = "PupuEpicEgg",
+		Label = "Epic Egg",
+		Kind = "Egg" :: WheelRewardKind,
+		Amount = 1,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = "Epic",
+		Weight = 5,
+		Color = Color3.fromRGB(178, 92, 255),
+	}),
+	table.freeze({
+		Index = 8,
+		Id = "PupuLegendaryEgg",
+		Label = "JACKPOT: Legendary Egg!",
+		Kind = "Egg" :: WheelRewardKind,
+		Amount = 1,
+		Category = nil,
+		ItemId = nil,
+		EggRarity = "Legendary",
+		Weight = 2,
+		Color = Color3.fromRGB(255, 78, 114),
+	}),
+}
+
 local DailyRewards = {
 	PaidSpinCost = 250,
 	FreeSpinCooldownSeconds = 86400,
 	DailyQuests = table.freeze(dailyQuests),
 	QuestById = table.freeze(questById),
 	WheelSectors = table.freeze(wheelSectors),
+	PupupomppuWheelSectors = table.freeze(pupupomppuWheelSectors),
 }
+
+function DailyRewards.GetActiveWheelSectors(isPupupomppu: boolean): { WheelSectorDef }
+	return if isPupupomppu then DailyRewards.PupupomppuWheelSectors else DailyRewards.WheelSectors
+end
 
 function DailyRewards.GetQuestById(questId: string): DailyQuestDef?
 	return questById[questId]

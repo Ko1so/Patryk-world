@@ -23,6 +23,8 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
+
 type EggRarity = PupupomppuTypes.EggRarity
 type IncubatorSlot = PupupomppuTypes.IncubatorSlot
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
@@ -319,6 +321,10 @@ local function computeBaseCashPerSec(profile: PupupomppuProfile): number
 	return total
 end
 
+local function getEffectiveMaxPetSlots(player: Player, profile: PupupomppuProfile): number
+	return profile.MaxEquippedPets + GamepassService.GetExtraPetSlots(player)
+end
+
 local function getHeatMultiplier(profile: PupupomppuProfile, nowUnix: number): number
 	if profile.HeatExpiresAt > nowUnix then
 		return GameConfig.HeatMultiplier
@@ -398,14 +404,17 @@ local function updatePlotWorldVisuals(plotIndex: number)
 		local titleLbl = card:FindFirstChild("TitleLabel")
 		local subLbl = card:FindFirstChild("SubLabel")
 		if titleLbl and titleLbl:IsA("TextLabel") and subLbl and subLbl:IsA("TextLabel") then
-			if profile then
+			if profile and owner then
 				local cap = computeStorageCap(profile)
 				local mult = getHeatMultiplier(profile, now)
-				local rate = math.floor(computeBaseCashPerSec(profile) * mult)
+				local gpMult = GamepassService.GetCashMultiplier(owner)
+				local rate = math.floor(computeBaseCashPerSec(profile) * mult * gpMult)
 				titleLbl.Text = string.format("$%d / $%d", profile.StoredCollectorCash, cap)
-				if mult > 1.0 then
+				if GamepassService.HasAutoCollect(owner) then
+					subLbl.Text = string.format("AUTO-COLLECT ACTIVE · +$%d/s", rate)
+				elseif mult > 1.0 then
 					local rem = formatSeconds(profile.HeatExpiresAt - now)
-					subLbl.Text = string.format("🔥 2x HEAT (%s) · +$%d/s", rem, rate)
+					subLbl.Text = string.format("2x HEAT (%s) · +$%d/s", rem, rate)
 				else
 					subLbl.Text = string.format("+$%d/s · Run track for 2x Heat!", rate)
 				end
@@ -493,6 +502,7 @@ local function buildPlotSummaries(): { PlotSummary }
 		local profile = if owner then profiles[owner] else nil
 		if owner and profile then
 			local mult = getHeatMultiplier(profile, now)
+			local gpMult = GamepassService.GetCashMultiplier(owner)
 			local equippedPets = getEquippedPetRecords(profile)
 			summaries[i] = {
 				PlotIndex = i,
@@ -501,7 +511,7 @@ local function buildPlotSummaries(): { PlotSummary }
 				StoredCash = profile.StoredCollectorCash,
 				CashCap = computeStorageCap(profile),
 				HeatRemaining = math.max(0, profile.HeatExpiresAt - now),
-				CashPerSecTotal = math.floor(computeBaseCashPerSec(profile) * mult),
+				CashPerSecTotal = math.floor(computeBaseCashPerSec(profile) * mult * gpMult),
 				PetCount = #equippedPets,
 				EquippedPets = equippedPets,
 				Incubators = profile.Incubators,
@@ -716,12 +726,16 @@ function PlotAndEconomyService.DepositExtractedEgg(
 
 	local placedInIncubator = false
 	local now = os.time()
+	local hatchSec = math.max(
+		3,
+		math.floor(eggDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5)
+	)
 	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
 		local inc = profile.Incubators[slot]
 		if inc and inc.Rarity == nil then
 			inc.Rarity = rarity
 			inc.StartedAt = now
-			inc.FinishesAt = now + eggDef.HatchSeconds
+			inc.FinishesAt = now + hatchSec
 			placedInIncubator = true
 			break
 		end
@@ -817,7 +831,7 @@ function PlotAndEconomyService.InteractIncubator(
 			}
 			table.insert(profile.Pets, petRec)
 			-- Auto-equip freshly hatched pet if an open equip slot is available!
-			if #profile.EquippedPetUids < profile.MaxEquippedPets then
+			if #profile.EquippedPetUids < getEffectiveMaxPetSlots(player, profile) then
 				table.insert(profile.EquippedPetUids, petRec.Uid)
 			end
 		else
@@ -860,7 +874,13 @@ function PlotAndEconomyService.InteractIncubator(
 	profile.EggInventory[chosenRarity] -= 1
 	inc.Rarity = chosenRarity
 	inc.StartedAt = now
-	inc.FinishesAt = now + chosenDef.HatchSeconds
+	inc.FinishesAt = now
+		+ math.max(
+			3,
+			math.floor(
+				chosenDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5
+			)
+		)
 	dirtyPlayers[player] = true
 	syncPlayerProfile(player)
 	updatePlotWorldVisuals(myPlot)
@@ -1091,6 +1111,7 @@ function PlotAndEconomyService.Init()
 			Profile = profiles[player],
 			PlotIndex = plotIndexByPlayer[player],
 			Plots = buildPlotSummaries(),
+			OwnedGamepasses = GamepassService.GetOwnedMap(player),
 		}
 	end
 end
@@ -1098,7 +1119,57 @@ end
 function PlotAndEconomyService.Start()
 	bindPlotPrompts()
 
-	-- Passive pet income loop (1 Hz, respects 8-minute storage cap + 2x Heat Multiplier)
+	-- Immediately refresh economy & visuals whenever a player unlocks a Gamepass mid-session
+	GamepassService.OnPassUnlocked(function(player: Player, passId: string)
+		local profile = profiles[player]
+		if not profile then
+			return
+		end
+		if passId == "InstantHatch" then
+			if profile.StoredCollectorCash > 0 then
+				profile.Cash += profile.StoredCollectorCash
+				profile.StoredCollectorCash = 0
+			end
+			local now = os.time()
+			for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+				local inc = profile.Incubators[slot]
+				if inc and inc.Rarity and inc.FinishesAt > now then
+					local rem = inc.FinishesAt - now
+					inc.FinishesAt = now + math.max(1, math.floor(rem * 0.5))
+				end
+			end
+		elseif passId == "ExtraPetSlots" then
+			local maxSlots = getEffectiveMaxPetSlots(player, profile)
+			local eqSet: { [string]: boolean } = {}
+			for _, uid in profile.EquippedPetUids do
+				eqSet[uid] = true
+			end
+			local spares: { HatchedPetRecord } = {}
+			for _, pet in profile.Pets do
+				if not eqSet[pet.Uid] then
+					table.insert(spares, pet)
+				end
+			end
+			table.sort(spares, function(a, b)
+				return a.CashPerSec > b.CashPerSec
+			end)
+			for _, pet in spares do
+				if #profile.EquippedPetUids >= maxSlots then
+					break
+				end
+				table.insert(profile.EquippedPetUids, pet.Uid)
+			end
+		end
+		dirtyPlayers[player] = true
+		syncPlayerProfile(player)
+		local plotIdx = plotIndexByPlayer[player]
+		if plotIdx then
+			updatePlotWorldVisuals(plotIdx)
+		end
+		broadcastPlots()
+	end)
+
+	-- Passive pet income loop (1 Hz, respects 8-minute storage cap + 2x Heat + Gamepass Multipliers)
 	local accum = 0
 	local autosaveAccum = 0
 	globalJanitor:Add(RunService.Heartbeat:Connect(function(dt: number)
@@ -1113,11 +1184,20 @@ function PlotAndEconomyService.Start()
 			for player, profile in profiles do
 				local baseRate = computeBaseCashPerSec(profile)
 				if baseRate > 0 then
-					local cap = computeStorageCap(profile)
-					if profile.StoredCollectorCash < cap then
-						local mult = getHeatMultiplier(profile, now)
-						local earned = math.floor(baseRate * mult * elapsed + 0.5)
-						if earned > 0 then
+					local mult = getHeatMultiplier(profile, now)
+					local gpMult = GamepassService.GetCashMultiplier(player)
+					local earned = math.floor(baseRate * mult * gpMult * elapsed + 0.5)
+					if GamepassService.HasAutoCollect(player) then
+						local totalAdd = earned + profile.StoredCollectorCash
+						if totalAdd > 0 then
+							profile.Cash += totalAdd
+							profile.StoredCollectorCash = 0
+							dirtyPlayers[player] = true
+							syncPlayerProfile(player)
+						end
+					else
+						local cap = computeStorageCap(profile)
+						if profile.StoredCollectorCash < cap and earned > 0 then
 							profile.StoredCollectorCash =
 								math.min(cap, profile.StoredCollectorCash + earned)
 							dirtyPlayers[player] = true
@@ -1253,7 +1333,7 @@ function PlotAndEconomyService.ToggleEquipPet(player: Player, petUid: string): b
 	if existingIdx then
 		table.remove(profile.EquippedPetUids, existingIdx)
 	else
-		if #profile.EquippedPetUids >= profile.MaxEquippedPets then
+		if #profile.EquippedPetUids >= getEffectiveMaxPetSlots(player, profile) then
 			return false
 		end
 		table.insert(profile.EquippedPetUids, petUid)
@@ -1287,7 +1367,7 @@ function PlotAndEconomyService.EquipBestPets(player: Player): boolean
 	end)
 
 	table.clear(profile.EquippedPetUids)
-	local limit = math.min(#sorted, profile.MaxEquippedPets)
+	local limit = math.min(#sorted, getEffectiveMaxPetSlots(player, profile))
 	for i = 1, limit do
 		table.insert(profile.EquippedPetUids, sorted[i].Uid)
 	end
@@ -1333,8 +1413,80 @@ function PlotAndEconomyService.TryUpgradePetSlots(player: Player): boolean
 			end
 		end
 	end
-	if bestSpare and #profile.EquippedPetUids < profile.MaxEquippedPets then
+	if bestSpare and #profile.EquippedPetUids < getEffectiveMaxPetSlots(player, profile) then
 		table.insert(profile.EquippedPetUids, bestSpare.Uid)
+	end
+
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	broadcastPlots()
+	return true
+end
+
+function PlotAndEconomyService.AddCash(player: Player, amount: number): number
+	local profile = profiles[player]
+	if not profile or typeof(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return if profile then profile.Cash else 0
+	end
+	profile.Cash += math.floor(amount + 0.5)
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	return profile.Cash
+end
+
+function PlotAndEconomyService.SpendCash(player: Player, amount: number): boolean
+	local profile = profiles[player]
+	if not profile or typeof(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return false
+	end
+	local cost = math.floor(amount + 0.5)
+	if profile.Cash < cost then
+		return false
+	end
+	profile.Cash -= cost
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	return true
+end
+
+function PlotAndEconomyService.AddEggToInventory(
+	player: Player,
+	rarity: EggRarity,
+	count: number?
+): boolean
+	local profile = profiles[player]
+	local eggDef = EggConfig.GetByRarity(rarity)
+	if not profile or not eggDef then
+		return false
+	end
+	local qty = math.max(1, math.floor(count or 1))
+	profile.DiscoveredRarities[rarity] = true
+
+	-- Auto-place into an open incubator if available, remainder goes to EggInventory
+	local remaining = qty
+	local now = os.time()
+	local hatchSec = math.max(
+		3,
+		math.floor(eggDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5)
+	)
+	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+		if remaining <= 0 then
+			break
+		end
+		local inc = profile.Incubators[slot]
+		if inc and inc.Rarity == nil then
+			inc.Rarity = rarity
+			inc.StartedAt = now
+			inc.FinishesAt = now + hatchSec
+			remaining -= 1
+		end
+	end
+	if remaining > 0 then
+		profile.EggInventory[rarity] = (profile.EggInventory[rarity] or 0) + remaining
 	end
 
 	dirtyPlayers[player] = true
