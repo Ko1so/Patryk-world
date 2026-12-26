@@ -80,6 +80,13 @@ function FlowMomentumService.GetMomentum(player: Player): number
 	return flowMomentum[player] or 0
 end
 
+function FlowMomentumService.ResetMomentum(player: Player)
+	if player.Parent ~= Players then
+		return
+	end
+	applyFlowToPlayer(player, 0)
+end
+
 function FlowMomentumService.Init() end
 
 function FlowMomentumService.Start()

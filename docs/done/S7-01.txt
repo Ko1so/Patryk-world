@@ -1,0 +1,12 @@
+task_id: S7-01
+title: Random World Pet Egg Spawner & Dynamic Harder Obstacles Service
+milestone: M7
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:27:06Z
+git: haara=feat/S7-01-pet-eggs-random-obstacles, muutoksia=3
+note: PetEggs.luau, PetEggSpawnService (12 random world Pet Eggs + auto-hatch & PetEggHatched) & RandomObstacleService (42 scaling dynamic obstacles across W1-W4 via BulkMoveTo); check.ps1 & Studio Playtest PASS
+files:
+  - src/shared/Data/PetEggs.luau
+  - src/server/Services/PetEggSpawnService.luau
+  - src/server/Services/RandomObstacleService.luau

@@ -1,0 +1,13 @@
+task_id: S6-01
+title: Speed Run 4 Integration QA, Flawless Run Streak & Player Titles/Achievements Server
+milestone: M6
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:19:57Z
+git: haara=feat/S6-01-sr4-qa-flawless-titles, muutoksia=4
+note: TitlesAndAchievements, AchievementAndTitleService (Flawless Streak + overhead BillboardGui), StageService & FlowMomentumService Speed Run 4 integration QA; check.ps1 & Studio Playtest PASS (36 server / 29 client modules, 0 errors)
+files:
+  - src/shared/Data/TitlesAndAchievements.luau
+  - src/server/Services/AchievementAndTitleService.luau
+  - src/server/Services/StageService.luau
+  - src/server/Services/FlowMomentumService.luau

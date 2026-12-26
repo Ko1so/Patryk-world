@@ -1,0 +1,12 @@
+task_id: S6-04
+title: Server-Wide Live Events (Kapustochka Rain / 2x Phonk Fever) & Promo Codes Service
+milestone: M6
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:21:56Z
+git: haara=feat/S6-04-live-events-promo-codes, muutoksia=3
+note: PromoCodes.luau (5 launch codes), LiveEventService (Kapustochka Rain + 2x Phonk Fever) & PromoCodeService (Zero-Trust one-time redemption); check.ps1 & Studio Playtest PASS
+files:
+  - src/shared/Data/PromoCodes.luau
+  - src/server/Services/LiveEventService.luau
+  - src/server/Services/PromoCodeService.luau

@@ -799,13 +799,15 @@ local function buildWorld4()
 	-- Looping Bass Boss Runway (252 studs long, arches every 36 studs)
 	local trackOrigin = gateDeck + Vector3.new(0, 0, 9)
 	local totalLen = 252
-	createPart({
+	local runwayFloor = createPart({
 		Name = "BassRunwayFloor",
 		Size = Vector3.new(TRACK_WIDTH, 3, totalLen),
 		CFrame = CFrame.new(trackOrigin + Vector3.new(0, -1.5, totalLen * 0.5)),
 		Color = bassSlate,
 		Parent = bossTrackFolder,
 	})
+	runwayFloor:SetAttribute("TrackWidth", TRACK_WIDTH)
+	runwayFloor:SetAttribute("KapustochkaRainZone", true)
 	local railX = TRACK_WIDTH * 0.5 + 0.7
 	createPart({
 		Name = "BassLeftRail",
@@ -858,6 +860,20 @@ local function buildWorld4()
 			Material = Enum.Material.Neon,
 			Parent = bossTrackFolder,
 		})
+		-- Bass Dimension glowing subwoofer halo speakers mounted on pillars
+		for _, side in { -1, 1 } do
+			local sub = createPart({
+				Name = string.format("BassSubwoofer_%d_%s", zOff, if side < 0 then "L" else "R"),
+				Size = Vector3.new(1.2, 4.6, 4.6),
+				CFrame = CFrame.new(trackOrigin + Vector3.new(side * (halfW - 1.5), 10.5, zOff)),
+				Color = archCol,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				Parent = bossTrackFolder,
+			})
+			sub.CastShadow = false
+		end
 	end
 
 	local loopStart = createPart({
@@ -872,6 +888,7 @@ local function buildWorld4()
 	})
 	loopStart:SetAttribute("WorldId", WORLD4_ID)
 	loopStart:SetAttribute("BossId", WORLD4_BOSS_ID)
+	loopStart:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
 
 	local loopEnd = createPart({
@@ -886,6 +903,7 @@ local function buildWorld4()
 	})
 	loopEnd:SetAttribute("WorldId", WORLD4_ID)
 	loopEnd:SetAttribute("BossId", WORLD4_BOSS_ID)
+	loopEnd:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
 	-- Boss Track obstacles & SpeedPad

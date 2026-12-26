@@ -1373,6 +1373,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 		Material = pal.TopMaterial,
 		Parent = bossFolder,
 	})
+	runway:SetAttribute("TrackWidth", width)
+	runway:SetAttribute("KapustochkaRainZone", true)
 	addOutlineIfVoid(runway, cursor.Biome)
 
 	if not pal.UseOutlineSelectionBox then
@@ -1415,6 +1417,24 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 			Material = Enum.Material.Neon,
 			Parent = bossFolder,
 		})
+		for _, side in { -1, 1 } do
+			local beacon = createPart({
+				Name = string.format("BossBeacon_%d_%s", zOff, if side < 0 then "L" else "R"),
+				Size = Vector3.new(1.5, 2.4, 1.5),
+				CFrame = CFrame.new(O + Vector3.new(side * (halfW - 1.8), 14.0, zOff)),
+				Color = pal.AccentColor,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = bossFolder,
+			})
+			beacon.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = pal.AccentColor
+			pl.Brightness = 1.25
+			pl.Range = 36
+			pl.Shadows = false
+			pl.Parent = beacon
+		end
 		addOutlineIfVoid(aL, cursor.Biome)
 		addOutlineIfVoid(aR, cursor.Biome)
 	end
@@ -1431,6 +1451,7 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 	})
 	loopStart:SetAttribute("WorldId", cursor.Biome.WorldId)
 	loopStart:SetAttribute("BossId", cursor.Biome.BossId)
+	loopStart:SetAttribute("TrackWidth", width)
 	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
 
 	local loopEnd = createPart({
@@ -1445,6 +1466,7 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 	})
 	loopEnd:SetAttribute("WorldId", cursor.Biome.WorldId)
 	loopEnd:SetAttribute("BossId", cursor.Biome.BossId)
+	loopEnd:SetAttribute("TrackWidth", width)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
 	createPart({

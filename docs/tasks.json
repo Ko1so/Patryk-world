@@ -781,6 +781,188 @@
       ],
       "spec": "Tuota ja validoi Sprint 5:n / World 4:n 4 pää-3D-mallia Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world4_mirror_boss.glb`: Ultra-Nonchalant Mirror Patrik -salabossi (~15 stud korkea, seisova jättijänis neon-aurinkolaseilla ja bassorenkailla, ≤ 6 500 kolmiota).\n2) `kapustochka_blaster.glb`: tyylitelty Kapustochka-ydintykki (~3.0 stud, ≤ 2 200 kolmiota).\n3) `king_patrik_pet.glb`: kruunupäinen seisova mini-Patrik-petti (~2.2 stud, ≤ 1 800 kolmiota).\n4) `bass_subwoofer_pad.glb`: neon-subwoofer `BouncePad` (~5.0 stud leveä, ≤ 1 800 kolmiota).\nValidoi kaikki 4 mallia `validate_glb.py`:llä (0 virhettä, 0 varoitusta).\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` (0 virhettä, 0 varoitusta) kaikille 4 mallille.",
       "acceptance": "validate_glb.py PASS (0 virhettä, 0 varoitusta) malleille world4_mirror_boss.glb, kapustochka_blaster.glb, king_patrik_pet.glb ja bass_subwoofer_pad.glb."
+    },
+    {
+      "id": "S6-01",
+      "title": "Speed Run 4 Integration QA, Flawless Run Streak & Player Titles/Achievements Server",
+      "milestone": "M6",
+      "wave": 15,
+      "lane": "A",
+      "priority": 36,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-08"
+      ],
+      "files": [
+        "src/shared/Data/TitlesAndAchievements.luau",
+        "src/server/Services/AchievementAndTitleService.luau",
+        "src/server/Services/StageService.luau",
+        "src/server/Services/FlowMomentumService.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PATRYK_STUDY.md` ja `docs/SPEEDRUN_WORLD_DESIGN.md`! Suorita Speed Run 4 -integraatio-QA ja toteuta Flawless Run -kombo + saavutukset & deadpan-pelaajatittelit serverille 100 % englanniksi (--!strict):\n1) `src/shared/Data/TitlesAndAchievements.luau`: määrittele 6 avattavaa deadpan Patrik -titteliä & saavutusta (`SilentRunner` \"[Silent Runner]\", `KapustochkaHoarder` \"[Kapustochka Collector]\", `ZeroFallLegend` \"[Zero-Fall Legend]\", `MirrorBreaker` \"[Mirror Breaker]\", `RebirthMaster` \"[Rebirth Ascended]\", `BossRushSurvivor` \"[Boss Rush Survivor]\") väreineen, palkintokolikoineen ja Flawless Run -bonuskertoimineen.\n2) `src/server/Services/AchievementAndTitleService.luau` (`Order = 36`): seuraa pelaajan 0-putoamisen **Flawless Run** -putkea uusissa 0-checkpoint Speed Run 4 -maailmoissa (`FlawlessStreak`-attribuutti, extra kolikkobonus maalissa), tarkistaa saavutukset (`Coins`, `TotalKapustochka`, `RebirthCount`, `DefeatedBosses`, `BestBossRushWave`, `FlawlessStreak`), tallentaa DataStoreen (`PatrykWorld_Titles_v1`, Studio-fallback), käsittelee `RequestEquipTitle`- ja `RequestTitlesState`-remotet (`RateLimitGuard`), lähettää `TitlesSync`-päivityksen ja luo hahmon pään yläpuolelle tyylitellyn `BillboardGui`-tittelin.\n3) **Speed Run 4 Integration QA (`StageService.luau`, `FlowMomentumService.luau`):** tarkista live Studio Playtestissä että `StageService`, `FlowMomentumService`, `StatService`, `SpeedRunMapBuilder`, `BossTrigger`, `KapustochkaService` ja `SpeedrunGhostService` toimivat ristiriidattomasti (ei kilpailevaa WalkSpeed/JumpHeight-asetusta, Flawless-putki nollautuu putoamisesta ja palkitaan maaliin pääsystä) 0 konsolivirheellä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa Flawless Streak-, Achievement/Title-serverin sekä puhtaan Speed Run 4 -integraation.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa TitlesAndAchievements-datan, AchievementAndTitleServicen (Flawless + BillboardGui-titteli) ja ristiriidattoman Speed Run 4 -integraation."
+    },
+    {
+      "id": "S6-02",
+      "title": "High-Detail Boss Sprites & Procedural Rig Overhaul (BossModelFactory + BossHudView)",
+      "milestone": "M6",
+      "wave": 15,
+      "lane": "B",
+      "priority": 36,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-09"
+      ],
+      "files": [
+        "src/client/UI/BossModelFactory.luau",
+        "src/client/Controllers/BossClientController.luau",
+        "src/client/UI/BossHudView.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md`! Päivitä kaikkien 4 bossin pelinsisäiset spritet, mallit ja HUD-muotokuvat huomattavasti yksityiskohtaisemmiksi 100 % englanniksi (--!strict):\n1) `src/client/UI/BossModelFactory.luau`: rakenna yksityiskohtaiset, kerrostetut ja animoidut boss-rigit kaikille 4 bossille (ei enää pelkkiä yksinkertaisia laatikoita):\n   - `World1Dragon`: suomupanssari, sarvet, hehkuva kita, nivelletyt siivet siipikalvoilla ja hännänpää.\n   - `World2Mecha`: kerrostetut metallipanssarit, pyörivä neon-reaktoriydin, olkatykit, anturit ja skannaava visiiri.\n   - `World3Titan`: halkeileva obsidian-laavapanssari, leijuvat kruunukivet, olkapiikit ja sykkivä magmasydän.\n   - `World4PatrikMirror`: erittäin yksityiskohtainen seisova peili-Patrik (viistetyt korvat, heijastavat neon-aurinkolasit, kultainen kapustochka-kruunu, pyörivät RGB-bassorenkaat & deadpan-ilme).\n   - Lisäksi vaihekohtainen animaatio (`UpdateBossRig(rig, dt, phase, hitFlash)`) ilman per-frame `Instance.new`-kutsuja.\n2) `src/client/Controllers/BossClientController.luau`: korvaa vanhat yksinkertaiset boss-visuaalit `BossModelFactory`:lla ja kytke sulava vaihe- & osuma-animaatio.\n3) `src/client/UI/BossHudView.luau`: lisää yksityiskohtainen boss-muotokuva-/emblem-sprite (kerrostettu hahmoikoni + hehkuva kehys kullekin bossille) ja selkeä Phase 1/2/3 -badge HP-palkin viereen.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä kaikki 4 bossia ja BossHudView-emblemit renderöityvät tarkasti ja sulavasti 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa BossModelFactoryn 4 yksityiskohtaista boss-rigiä, vaiheanimaatiot ja BossHudView-bossispritet."
+    },
+    {
+      "id": "S6-03",
+      "title": "High-Detail Sculta 3D Boss Asset Upgrade & Lobby Codes/Titles Kiosk",
+      "milestone": "M6",
+      "wave": 15,
+      "lane": "C",
+      "priority": 36,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-10"
+      ],
+      "files": [
+        "assets/sculta/world1_dragon_boss.sculta",
+        "assets/models/world1_dragon_boss.glb",
+        "assets/sculta/world2_mecha_boss.sculta",
+        "assets/models/world2_mecha_boss.glb",
+        "assets/sculta/world3_titan_boss.sculta",
+        "assets/models/world3_titan_boss.glb",
+        "assets/sculta/world4_mirror_boss.sculta",
+        "assets/models/world4_mirror_boss.glb",
+        "src/server/Worlds/LobbyBuilder.luau"
+      ],
+      "spec": "Päivitä kaikkien 4 bossin Sculta 3D -mallit tarkemmiksi (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`, `validate_glb.py` PASS, 0 varoitusta) ja lisää Lobbyyn Promo Codes & Titles -kioski (--!strict):\n1) Korota yksityiskohtatasoa kaikissa 4 bossimallissa (`world1_dragon_boss.glb`, `world2_mecha_boss.glb`, `world3_titan_boss.glb`, `world4_mirror_boss.glb`): lisää terävämmät harjapiikit/siipikalvot, panssarisaumat/visiiri, magmakruunu/riimukivet ja peili-Patrikin aurinkolasit/kaalikruunu pysyen Roblox-kolmiobudjetissa (≤ 6 500–7 000 tris, vesitiivis, nimetyt `mat(...)`-materiaalit, bottom-center origo).\n2) `src/server/Worlds/LobbyBuilder.luau`: lisää Lobbyyn tyylikäs **Codes & Titles Stand** (`CollectionService`-tagi `CodesTitlesStand` + `ProximityPrompt` \"Codes & Titles\" 100 % englanniksi) sekä näyttävä Live Event -taivastaulu, kunnioittaen `docs/SPEEDRUN_WORLD_DESIGN.md`-tyyliä.\nHyväksymiskriteeri: `validate_glb.py` PASS kaikille 4 bossimallille ja `./scripts/check.ps1` = 0 virhettä; Lobbyssa `CodesTitlesStand` generoituu puhtaasti.",
+      "acceptance": "validate_glb.py PASS kaikille 4 päivitetyille bossimallille; check.ps1 = 0 virhettä; Studio Playtest vahvistaa Lobbyn CodesTitlesStand-kioskin."
+    },
+    {
+      "id": "S6-04",
+      "title": "Server-Wide Live Events (Kapustochka Rain / 2x Phonk Fever) & Promo Codes Service",
+      "milestone": "M6",
+      "wave": 16,
+      "lane": "A",
+      "priority": 32,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S6-01"
+      ],
+      "files": [
+        "src/shared/Data/PromoCodes.luau",
+        "src/server/Services/LiveEventService.luau",
+        "src/server/Services/PromoCodeService.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md`! Toteuta serverinlaajuiset Live-tapahtumat ja julkaisun Promo Codes -lunastuspalvelu 100 % englanniksi (--!strict):\n1) `src/shared/Data/PromoCodes.luau`: jäädytetty kooditaulukko (`PATRIK`, `KAPUSTOCHKA`, `PHONK`, `SPEEDRUN4`, `MIRROR2026`) palkintoineen (kolikot, bonus-Kapustochka tai ilmainen Daily Wheel -spinni) ja deadpan-vastausrepliikeillä.\n2) `src/server/Services/LiveEventService.luau` (`Order = 38`): ajastaa kevyesti 8 min välein 90 s serverinlaajuisen tapahtuman, vuorotellen **Kapustochka Rain** (pudottaa bonus-`Kapustochka`-keräiltäviä aktiivisiin maailmoihin & Lobbyyn, siivoaa vanhat automaattisesti) ja **2x Phonk Fever** (`2.0x` kolikkokerroin `StatService.RegisterBonusProvider`:lla kaikille pelaajille). Synkkaa `LiveEventSync`-remotella (myös `RequestLiveEventState`), asettaa `Workspace`-attribuutit (`ActiveLiveEvent`, `LiveEventEndsAt`) ja lähettää Patrikin deadpan-kuulutuksen (`PatrikMemeEvent`).\n3) `src/server/Services/PromoCodeService.luau` (`Order = 39`): käsittelee `RequestRedeemCode` (`{ Code: string }`) `RateLimitGuard`-validoinnilla (normalisoi isot kirjaimet, max 24 merkkiä, estää tuplalunastuksen per pelaaja DataStorella `PatrykWorld_PromoCodes_v1` + Studio-fallback), myöntää palkinnon serverillä ja vastaa `PromoCodeResult`-remotella.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Promo Code -lunastus (kerran onnistuu, toinen kerta estyy) ja Live Event -aktivointi + 2x kerroin toimivat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa PromoCodeServicen (kertakäyttöinen Zero-Trust-lunastus) ja LiveEventServicen (Kapustochka Rain + 2x Phonk Fever)."
+    },
+    {
+      "id": "S6-05",
+      "title": "Live Event Banner, Titles/Achievements Modal & Promo Codes Redemption UI",
+      "milestone": "M6",
+      "wave": 16,
+      "lane": "B",
+      "priority": 32,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S6-01",
+        "S6-04"
+      ],
+      "files": [
+        "src/client/UI/LiveEventBannerView.luau",
+        "src/client/UI/CodesAndTitlesView.luau",
+        "src/client/Controllers/LiveOpsController.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md`! Toteuta Sprint 6:n LiveOps-käyttöliittymä 100 % englanniksi (--!strict, mobiiliturvallinen `CoreUISafeInsets`):\n1) `src/client/UI/LiveEventBannerView.luau`: yläreunan kompakti, tyylikäs laskuribanneri aktiiviselle Live-tapahtumalle (**KAPUSTOCHKA RAIN** / **2x PHONK FEVER**) jäljellä olevalla ajalla ja kevyellä vihreä/neon-partikkelikehyksellä.\n2) `src/client/UI/CodesAndTitlesView.luau`: 2-välilehtinen modal-ikkuna (**Promo Codes** `TextBox` + `Redeem`-nappi + palauteteksti; **Titles & Achievements** saavutuskortit edistymispalkeilla ja `Equip Title` / `Equipped` -napeilla).\n3) `src/client/Controllers/LiveOpsController.luau` (`Order = 72`): yhdistää `LiveEventSync`, `TitlesSync`, `PromoCodeResult`, Lobbyn `CodesTitlesStand`-`ProximityPrompt`:in ja kompaktin `Codes & Titles` -pikanapin.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Live Event -banneri, Promo Code -syöttö ja Titles-varustaminen toimivat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa LiveEventBannerView'n, CodesAndTitlesView'n ja LiveOpsControllerin 0 virheellä."
+    },
+    {
+      "id": "S6-06",
+      "title": "Boss Arena Visual Polish & Speed Run 4 Collectible/Boss Anchor Verification",
+      "milestone": "M6",
+      "wave": 16,
+      "lane": "C",
+      "priority": 32,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S6-03"
+      ],
+      "files": [
+        "src/server/Worlds/World1BossTrackBuilder.luau",
+        "src/server/Worlds/World4Builder.luau",
+        "src/server/Services/SpeedRunMapBuilder.luau"
+      ],
+      "spec": "Lue `docs/SPEEDRUN_WORLD_DESIGN.md` ja `docs/PATRYK_STUDY.md`! Viimeistele boss-areenoiden tunnelma ja varmista kaikkien Speed Run 4 -maailmojen keräiltävä-/bossi-ankkurit (--!strict):\n1) `World1BossTrackBuilder.luau` & `World4Builder.luau`: päivitä boss-areenojen maadoitetut pylväät, valoheittimet, Bass Dimension -subwoofer-kehät ja `KapustochkaRain`-pudotusalueet ilman kelluvia neon-reunuksia.\n2) `SpeedRunMapBuilder.luau`: varmista että jokaisessa Speed Run 4 -maailmassa (1–4) on ehjät, helposti löydettävät `Kapustochka`-keräiltävät (myös Golden-oikoreitit), seisova `PatrikNpc`-tarkkailupiste ja toimiva `BossTrigger` + `BossTrack`-yhteys 0 varoituksella.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä kaikki 4 maailmaa ja boss-areenat generoituvat oikeilla tageilla 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa päivitetyt boss-areenat sekä World 1–4 Kapustochka/Patrik/BossTrigger-ankkurit."
+    },
+    {
+      "id": "S7-01",
+      "title": "Random World Pet Egg Spawner & Dynamic Harder Obstacles Service",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "A",
+      "priority": 30,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S6-04"
+      ],
+      "files": [
+        "src/shared/Data/PetEggs.luau",
+        "src/server/Services/PetEggSpawnService.luau",
+        "src/server/Services/RandomObstacleService.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md` ja `docs/SPEEDRUN_WORLD_DESIGN.md`! Toteuta maailmoihin satunnaisesti ilmestyvät Pet Egg -munat sekä dynaamisesti vaikeutuvat satunnaisesteet World 1–4 -radoille 100 % englanniksi (--!strict, 0 tiedostokonfliktia Kaista B/C kanssa):\n1) `src/shared/Data/PetEggs.luau`: määrittele 4 kerättävää Pet Egg -tyyppiä (`MeadowEgg`, `NeonEgg`, `CosmicEgg`, harvinainen `GoldenKapustochkaEgg`) väreineen, maailmakohtaisine todennäköisyyksineen ja painotettuine pet-loottitaulukoineen.\n2) `src/server/Services/PetEggSpawnService.luau` (`Order = 39`): spawnaa satunnaisesti hehkuvia, pyöriviä 3D Pet Egg -munia `Workspace.Worlds.World1..4` -tasojen päälle (`MAX_EGGS_PER_WORLD = 3`, uusi kierto 35–50 s välein, `BillboardGui` + `ProximityPrompt` + kosketuspoiminta Zero-Trust etäisyysvalidoinnilla `<= 18 stud` & `RateLimitGuard`). Kuoriutuessa arpoo petin serverillä, myöntää sen `ShopService.GrantBossDrop(player, \"Pet\", petId)`:lla, lähettää `PetEggHatched`-remoten, `PatrikMemeEvent`:n ja englanninkielisen toastin.\n3) `src/server/Services/RandomObstacleService.luau` (`Order = 41`): generoi kaikkiin 4 maailmaan (`Workspace.Worlds.World1..4`) **satunnaisesti vaihtuvia, vaikeusasteeltaan skaalautuvia dynaamisia esteitä** (liukuvat estepalkit, pyörivät puomit, vuorotellen nousevat/laskevat väistöseinämät, kapeat laser-/happoportit — World 1 kevyt, World 2 keskivaikea, World 3 haastava, World 4 erittäin vaikea). Kaikkia liikkuvia esteitä ohjataan yhdellä `RunService.Heartbeat` + `workspace:BulkMoveTo` -silmukalla (nolla per-frame allokaatiota), esteiden sijoittelu kiertää satunnaisesti ja osuma heittää pelaajan taaksepäin tai palauttaa vaaravyöhykkeelle.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Pet Egg -munat spawnaavat maailmoihin ja kuoriutuvat peteiksi, ja World 1–4:ssä on dynaamisia satunnaisesteitä 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa PetEggSpawnServicen (satunnaiset munat + kuoriutuminen) ja RandomObstacleServicen (dynaamiset vaikeutuvat esteet W1–W4)."
+    },
+    {
+      "id": "S7-02",
+      "title": "Wide Boss Arena Attack Scaling & Pet Egg Hatch Celebration UI",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "B",
+      "priority": 30,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S6-02",
+        "S7-01"
+      ],
+      "files": [
+        "src/client/UI/PetEggHatchView.luau",
+        "src/client/Controllers/BossClientController.luau"
+      ],
+      "spec": "Päivitä client-puoli tukemaan paljon tilavampia boss-areenoita ja lisää näyttävä Pet Egg -kuoriutumisanimaatio 100 % englanniksi (--!strict):\n1) `src/client/UI/PetEggHatchView.luau`: kuuntelee `PetEggHatched`-remotea ja näyttää lyhyen, tyylikkään ja mobiiliturvallisen kuoriutumis-popupin (munan tärinä + räjähdys + kuoriutuneen petin nimi, harvinaisuusväri ja deadpan-Patrik-kommentti).\n2) `src/client/Controllers/BossClientController.luau`: päivitä `DEFAULT_TRACK_WIDTH` ja dynaaminen areenaleveyden tunnistus tukemaan tilavia `58–72` studin boss-areenoita (leveämmät pyyhkäisylaserit, reilummat väistövälit ja selkeä kameranäkyvyys).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa PetEggHatchView'n ja leveiden boss-areenoiden skaalauksen 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa PetEggHatchView'n ja leveille boss-areenoille skaalatut hyökkäyskuviot."
+    },
+    {
+      "id": "S7-03",
+      "title": "Much More Spacious Lobby Island, Giant Wide Boss Arenas & Harder Stage Courses",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "C",
+      "priority": 30,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "S6-06"
+      ],
+      "files": [
+        "src/server/Worlds/LobbyBuilder.luau",
+        "src/server/Worlds/World1BossTrackBuilder.luau",
+        "src/server/Worlds/World2Builder.luau",
+        "src/server/Worlds/World3Builder.luau",
+        "src/server/Worlds/World4Builder.luau",
+        "src/server/Services/SpeedRunMapBuilder.luau"
+      ],
+      "spec": "Lue `docs/SPEEDRUN_WORLD_DESIGN.md`! Toteuta pelitestipalautteen 3 suurta karttapäivitystä (--!strict, 100 % English signs):\n1) **Paljon tilavampi Lobby (`LobbyBuilder.luau`):** laajenna Lobby-saaren halkaisija selvästi suuremmaksi (~1.7x, avara keskusaukio, leveät kulkuväylät, enemmän hengitystilaa 4 portaalin, Patrikin monumentin, Daily Wheelin, Craft Standin ja Codes/Titles -kioskin välillä).\n2) **Paljon tilavammat Boss-areenat (`World1BossTrackBuilder`, `World2Builder`, `World3Builder`, `World4Builder`):** kasvata KAIKKIEN 4 bossin taisteluradat ja `BossRushArena` nykyisestä ahtaasta (~28–32 stud) reilusti **60–72 studin levyisiksi** ja pidemmiksi väistöareenoiksi, jotta pelaajalla on kunnolla tilaa juosta, hypätä ja väistää hyökkäyksiä! Aseta areenapartteihin `TrackWidth`-attribuutti (`64`), jotta `BossClientController` skaalaa automaattisesti.\n3) **Vaikeammat Speed Run 4 -tasot (`SpeedRunMapBuilder.luau`):** lisää World 2–4 -radoille selvästi kovempaa haastetta (tiukemmat hyppyvälit pysyen reilun maksimihypyn rajoissa, enemmän kapeita korkean riskin palkkeja, vaativampia slalom-esteitä, korotettuja porrastuksia ja split-reittejä).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa avaran Lobbyn, 60+ stud leveät Boss-areenat ja haastavammat World 2–4 -tasot 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa tilavamman Lobbyn, 60–72 studin levyiset Boss-areenat (W1–W4 + Boss Rush) sekä vaikeammat Speed Run 4 -tasot."
     }
   ]
 }

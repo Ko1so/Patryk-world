@@ -1,59 +1,67 @@
-# World 3 Cosmic Lava Titan Boss ("World3Titan" — S4-06)
-# Colossal volcanic-cosmic titan (~14 stud / 3.92 m tall) with glowing lava core,
-# massive tiered shoulder pauldrons, cosmic violet crystals, and golden titan crown.
+# World 3 Cosmic Lava Titan Boss ("World3Titan" — S6-03 High-Detail Upgrade)
+# Colossal volcanic-cosmic titan (~14.5 stud / 4.06 m tall) with glowing magma heart,
+# layered volcanic pauldrons, armored knuckle gauntlets, knee plates, cosmic violet
+# crystal halo, and ornate golden titan crown.
 # Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
 
 s = 0.28
-y_shift = 0.0552
+y_shift = 0.0884
 
-# --- COLOSSAL OBSIDIAN ARMOR LEGS, TORSO, GAUNTLETS & HELM ---
-def titan_leg(sx) = (box(2.3 * s, 3.0 * s, 1.0 * s, z0=0) | bevel(vertical, 0.3 * s, segs=1) | move(sx * 2.3 * s, 0.1 * s, 0)) | add(box(1.9 * s, 2.1 * s, 3.3 * s) | bevel(all, 0.22 * s, segs=1) | move(sx * 2.3 * s, 0, 2.5 * s)) | add(box(2.2 * s, 2.3 * s, 2.8 * s) | bevel(all, 0.25 * s, segs=1) | move(sx * 2.3 * s, 0, 5.4 * s))
+# --- COLOSSAL OBSIDIAN ARMOR LEGS, TORSO, GAUNTLETS, KNEE PLATES & HELM ---
+def titan_leg(sx) = (box(2.35 * s, 3.05 * s, 1.0 * s, z0=0) | bevel(vertical, 0.30 * s, segs=1) | move(sx * 2.3 * s, 0.1 * s, 0)) | add(box(1.95 * s, 2.15 * s, 3.35 * s) | bevel(all, 0.22 * s, segs=1) | move(sx * 2.3 * s, 0, 2.5 * s)) | add(box(2.25 * s, 2.35 * s, 2.85 * s) | bevel(all, 0.25 * s, segs=1) | move(sx * 2.3 * s, 0, 5.4 * s)) | add(box(1.7 * s, 0.85 * s, 1.3 * s) | bevel(all, 0.16 * s, segs=1) | move(sx * 2.3 * s, 1.15 * s, 4.1 * s))
 
-def titan_arm(sx) = (box(3.0 * s, 3.4 * s, 3.0 * s) | bevel(all, 0.40 * s, segs=1) | move(sx * 4.8 * s, 0, 10.2 * s)) | add(box(1.7 * s, 1.8 * s, 3.0 * s) | bevel(all, 0.2 * s, segs=1) | move(sx * 5.0 * s, 0.1 * s, 7.6 * s)) | add(box(2.2 * s, 2.4 * s, 2.6 * s) | bevel(all, 0.28 * s, segs=1) | move(sx * 5.2 * s, 0.4 * s, 5.2 * s))
+def titan_arm(sx) = (box(3.15 * s, 3.55 * s, 3.1 * s) | bevel(all, 0.42 * s, segs=1) | move(sx * 4.85 * s, 0, 10.2 * s)) | add(box(1.75 * s, 1.85 * s, 3.05 * s) | bevel(all, 0.22 * s, segs=1) | move(sx * 5.0 * s, 0.1 * s, 7.6 * s)) | add(box(2.35 * s, 2.55 * s, 2.7 * s) | bevel(all, 0.30 * s, segs=1) | move(sx * 5.2 * s, 0.45 * s, 5.2 * s)) | add(box(2.55 * s, 0.9 * s, 1.2 * s) | bevel(all, 0.14 * s, segs=1) | move(sx * 5.2 * s, 1.45 * s, 4.7 * s))
 
-_pelvis = box(5.0 * s, 2.8 * s, 1.8 * s) | bevel(all, 0.28 * s, segs=1) | move(0, 0, 6.8 * s)
-_torso = box(6.2 * s, 4.0 * s, 4.6 * s) | bevel(all, 0.50 * s, segs=1) | move(0, 0, 9.6 * s)
-_head = box(2.5 * s, 2.5 * s, 2.2 * s) | bevel(all, 0.30 * s, segs=1) | move(0, 0.1 * s, 12.6 * s)
-_back_spire = box(4.0 * s, 1.6 * s, 3.6 * s) | bevel(all, 0.3 * s, segs=1) | move(0, -2.2 * s, 10.0 * s)
+_pelvis = box(5.1 * s, 2.9 * s, 1.85 * s) | bevel(all, 0.28 * s, segs=1) | move(0, 0, 6.8 * s)
+_torso = box(6.35 * s, 4.1 * s, 4.7 * s) | bevel(all, 0.50 * s, segs=1) | move(0, 0, 9.6 * s)
+_gorget = box(4.2 * s, 2.8 * s, 0.95 * s) | bevel(all, 0.18 * s, segs=1) | move(0, 0.1 * s, 11.75 * s)
+_head = box(2.6 * s, 2.6 * s, 2.25 * s) | bevel(all, 0.30 * s, segs=1) | move(0, 0.1 * s, 12.7 * s)
+_jaw_guard = box(2.2 * s, 1.2 * s, 0.9 * s) | bevel(all, 0.14 * s, segs=1) | move(0, 0.95 * s, 11.95 * s)
+_back_spire = box(4.2 * s, 1.75 * s, 3.8 * s) | bevel(all, 0.32 * s, segs=1) | move(0, -2.2 * s, 10.1 * s)
 
-obsidian = union([titan_leg(-1), titan_leg(1), titan_arm(-1), titan_arm(1), _pelvis, _torso, _head, _back_spire])
+obsidian = union([titan_leg(-1), titan_leg(1), titan_arm(-1), titan_arm(1), _pelvis, _torso, _gorget, _head, _jaw_guard, _back_spire])
   | move(0, y_shift, 0)
-  | mat("obsidian_armor", color=(0.14, 0.11, 0.18), metallic=0.58, roughness=0.40)
+  | mat("obsidian_armor", color=(0.14, 0.11, 0.18), metallic=0.60, roughness=0.38)
 
-# --- INCANDESCENT MOLTEN LAVA CORE, EYES & GAUNTLET VEINS ---
-_core_orb = sphere(1.45 * s, segs=14, rings=8) | move(0, 1.65 * s, 9.8 * s)
-_eye_l = box(0.52 * s, 0.30 * s, 0.32 * s) | move(-0.62 * s, 1.25 * s, 12.8 * s)
-_eye_r = box(0.52 * s, 0.30 * s, 0.32 * s) | move( 0.62 * s, 1.25 * s, 12.8 * s)
-_fist_glow_l = box(1.3 * s, 1.3 * s, 1.0 * s) | move(-5.2 * s, 1.2 * s, 5.0 * s)
-_fist_glow_r = box(1.3 * s, 1.3 * s, 1.0 * s) | move( 5.2 * s, 1.2 * s, 5.0 * s)
-_shin_lava_l = box(0.55 * s, 0.25 * s, 2.2 * s) | move(-2.3 * s, 1.05 * s, 2.5 * s)
-_shin_lava_r = box(0.55 * s, 0.25 * s, 2.2 * s) | move( 2.3 * s, 1.05 * s, 2.5 * s)
-_back_vent = box(2.4 * s, 0.45 * s, 2.0 * s) | move(0, -2.9 * s, 10.0 * s)
+# --- INCANDESCENT MOLTEN LAVA CORE, MAGMA CRACKS, EYES & GAUNTLET VEINS ---
+_core_orb = sphere(1.52 * s, segs=14, rings=8) | move(0, 1.68 * s, 9.8 * s)
+_crack_l = box(1.4 * s, 0.32 * s, 0.38 * s) | rot(0, -28, 0) | move(-2.0 * s, 2.02 * s, 10.4 * s)
+_crack_r = box(1.4 * s, 0.32 * s, 0.38 * s) | rot(0,  28, 0) | move( 2.0 * s, 2.02 * s, 10.4 * s)
+_eye_l = box(0.56 * s, 0.32 * s, 0.34 * s) | move(-0.64 * s, 1.32 * s, 12.9 * s)
+_eye_r = box(0.56 * s, 0.32 * s, 0.34 * s) | move( 0.64 * s, 1.32 * s, 12.9 * s)
+_fist_glow_l = box(1.38 * s, 1.38 * s, 1.05 * s) | move(-5.2 * s, 1.25 * s, 5.0 * s)
+_fist_glow_r = box(1.38 * s, 1.38 * s, 1.05 * s) | move( 5.2 * s, 1.25 * s, 5.0 * s)
+_shin_lava_l = box(0.58 * s, 0.28 * s, 2.25 * s) | move(-2.3 * s, 1.08 * s, 2.5 * s)
+_shin_lava_r = box(0.58 * s, 0.28 * s, 2.25 * s) | move( 2.3 * s, 1.08 * s, 2.5 * s)
+_back_vent = box(2.6 * s, 0.48 * s, 2.15 * s) | move(0, -3.0 * s, 10.1 * s)
 
-lava_core = union([_core_orb, _eye_l, _eye_r, _fist_glow_l, _fist_glow_r, _shin_lava_l, _shin_lava_r, _back_vent])
+lava_core = union([_core_orb, _crack_l, _crack_r, _eye_l, _eye_r, _fist_glow_l, _fist_glow_r, _shin_lava_l, _shin_lava_r, _back_vent])
   | move(0, y_shift, 0)
   | mat("lava_core", color=(1.0, 0.42, 0.06), metallic=0.05, roughness=0.14, emissive=(1.0, 0.38, 0.04))
 
-# --- COSMIC VIOLET CRYSTAL SPIKES (shoulders & back halo) ---
-_crys_l1 = cone(0.70 * s, 0.08 * s, 2.6 * s, segs=6) | rot(0, -24, 0) | move(-5.4 * s, 0, 12.4 * s)
-_crys_l2 = cone(0.52 * s, 0.06 * s, 2.0 * s, segs=6) | rot(0, -45, 0) | move(-6.2 * s, -0.3 * s, 11.4 * s)
-_crys_r1 = cone(0.70 * s, 0.08 * s, 2.6 * s, segs=6) | rot(0,  24, 0) | move( 5.4 * s, 0, 12.4 * s)
-_crys_r2 = cone(0.52 * s, 0.06 * s, 2.0 * s, segs=6) | rot(0,  45, 0) | move( 6.2 * s, -0.3 * s, 11.4 * s)
-_crys_back_l = cone(0.55 * s, 0.06 * s, 2.4 * s, segs=6) | rot(-20, -18, 0) | move(-1.5 * s, -2.6 * s, 12.6 * s)
-_crys_back_r = cone(0.55 * s, 0.06 * s, 2.4 * s, segs=6) | rot(-20,  18, 0) | move( 1.5 * s, -2.6 * s, 12.6 * s)
+# --- COSMIC VIOLET CRYSTAL SPIKES (shoulders & back radial halo) ---
+_crys_l1 = cone(0.72 * s, 0.08 * s, 2.8 * s, segs=6) | rot(0, -24, 0) | move(-5.4 * s, 0, 12.5 * s)
+_crys_l2 = cone(0.55 * s, 0.06 * s, 2.2 * s, segs=6) | rot(0, -48, 0) | move(-6.35 * s, -0.3 * s, 11.4 * s)
+_crys_r1 = cone(0.72 * s, 0.08 * s, 2.8 * s, segs=6) | rot(0,  24, 0) | move( 5.4 * s, 0, 12.5 * s)
+_crys_r2 = cone(0.55 * s, 0.06 * s, 2.2 * s, segs=6) | rot(0,  48, 0) | move( 6.35 * s, -0.3 * s, 11.4 * s)
+_crys_back_c = cone(0.62 * s, 0.07 * s, 2.8 * s, segs=6) | rot(-18, 0, 0) | move(0, -2.85 * s, 13.0 * s)
+_crys_back_l = cone(0.56 * s, 0.06 * s, 2.5 * s, segs=6) | rot(-20, -22, 0) | move(-1.7 * s, -2.65 * s, 12.6 * s)
+_crys_back_r = cone(0.56 * s, 0.06 * s, 2.5 * s, segs=6) | rot(-20,  22, 0) | move( 1.7 * s, -2.65 * s, 12.6 * s)
 
-crystals = union([_crys_l1, _crys_l2, _crys_r1, _crys_r2, _crys_back_l, _crys_back_r])
+crystals = union([_crys_l1, _crys_l2, _crys_r1, _crys_r2, _crys_back_c, _crys_back_l, _crys_back_r])
   | move(0, y_shift, 0)
   | mat("cosmic_crystal", color=(0.68, 0.22, 1.0), metallic=0.25, roughness=0.18, emissive=(0.55, 0.14, 0.95))
 
-# --- GOLDEN TITAN CROWN, COLLAR & BELT BUCKLE ---
-_crown_band = cyl(1.38 * s, 0.45 * s, segs=12) | move(0, 0.1 * s, 13.65 * s)
-_crown_c = cone(0.36 * s, 0.05 * s, 1.05 * s, segs=6) | move(0, 1.0 * s, 14.25 * s)
-_crown_l = cone(0.30 * s, 0.05 * s, 0.85 * s, segs=6) | move(-0.95 * s, 0.55 * s, 14.15 * s)
-_crown_r = cone(0.30 * s, 0.05 * s, 0.85 * s, segs=6) | move( 0.95 * s, 0.55 * s, 14.15 * s)
-_belt = box(5.2 * s, 3.0 * s, 0.65 * s) | move(0, 0, 7.2 * s)
-_chest_ring = cyl(1.65 * s, 0.45 * s, segs=12, axis=y) | move(0, 1.92 * s, 9.8 * s)
+# --- GOLDEN TITAN CROWN, SHOULDER TRIM, BELT BUCKLE & REACTOR RING ---
+_crown_band = cyl(1.44 * s, 0.50 * s, segs=12) | move(0, 0.1 * s, 13.8 * s)
+_crown_c = cone(0.40 * s, 0.05 * s, 1.25 * s, segs=6) | move(0, 1.05 * s, 14.45 * s)
+_crown_l = cone(0.32 * s, 0.05 * s, 0.95 * s, segs=6) | move(-0.98 * s, 0.58 * s, 14.3 * s)
+_crown_r = cone(0.32 * s, 0.05 * s, 0.95 * s, segs=6) | move( 0.98 * s, 0.58 * s, 14.3 * s)
+_crown_bl = cone(0.28 * s, 0.05 * s, 0.85 * s, segs=6) | move(-0.85 * s, -0.65 * s, 14.25 * s)
+_crown_br = cone(0.28 * s, 0.05 * s, 0.85 * s, segs=6) | move( 0.85 * s, -0.65 * s, 14.25 * s)
+_belt = box(5.35 * s, 3.1 * s, 0.72 * s) | bevel(all, 0.12 * s, segs=1) | move(0, 0, 7.2 * s)
+_chest_ring = torus(1.62 * s, 0.22 * s, segs=18, rings=6) | rot(90, 0, 0) | move(0, 2.02 * s, 9.8 * s)
 
-gold_crown = union([_crown_band, _crown_c, _crown_l, _crown_r, _belt, _chest_ring])
+gold_crown = union([_crown_band, _crown_c, _crown_l, _crown_r, _crown_bl, _crown_br, _belt, _chest_ring])
   | move(0, y_shift, 0)
-  | mat("gold_crown", color=(0.98, 0.78, 0.20), metallic=0.86, roughness=0.24)
+  | mat("gold_crown", color=(0.98, 0.78, 0.20), metallic=0.88, roughness=0.22)
