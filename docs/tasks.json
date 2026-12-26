@@ -1535,6 +1535,29 @@
       ],
       "spec": "Lisää kosmeettiset Dance Pad -tanssit uutena keräily- ja tyyliulottuvuutena (--!strict, 0% P2W):\n1) **`DanceConfig.luau`:** 5 erilaista tanssia (`BunnyBounce` ilmainen oletus, `GoldenWind` — JoJo Osa 5 *Torture Dance* / *Canzoni Preferite* -inspiroitu 4-osainen 16-tahdin koreografia YouTube Shortsin pohjalta, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`). Jokaisessa tanssissa oma BPM, neon-rengasvärit ja 1-rivinen `MusicAssetId`-kenttä tekijänoikeusvapaalle/lisensoidulle Roblox-audiolle.\n2) **Server-persistenssi (`PupupomppuTypes`, `Remotes`, `PlotAndEconomyService`):** `OwnedDances`, `EquippedDance`, `RequestBuyDance` & `RequestEquipDance` Zero-Trust-validoinnilla + `EquippedDance`-attribuuttisynkka.\n3) **Proseduraalinen koreografiamoottori (`SkyBiomeController`):** R15 (sis. kyynärpäät `LeftElbow`/`RightElbow`) + R6 koreografiat kaikille 5 tanssille, dynaaminen live-vaihto padilla seistessä, tanssikohtaiset neon-rytmirenkaat ja siisti `Sound`-toisto jos `MusicAssetId` on asetettu.\n4) **Moderni UI (`LobbyShopAndPlotUI`):** uusi **`DANCES`**-välilehti Hub-modaalissa (ostaminen rahalla, välitön `EQUIP / EQUIPPED`, tyylitagit & BPM-tiedot).",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa DANCES-välilehden, tanssien oston/equipin (GoldenWind jne.) ja kaikkien 5 tanssikoreografian sulavan pyörimisen Dance Padilla 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-10",
+      "title": "JUOKSU 5-Biome Overhaul: 6,400-stud Teemallinen Super-Highway (2x Portaaliväli 1,280m: Linna -> Kaupungin Katot -> Aavikko -> Tulivuori -> Cyber)",
+      "milestone": "M10",
+      "wave": 33,
+      "lane": "C",
+      "priority": 97,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-03",
+        "M10-08"
+      ],
+      "files": [
+        "src/shared/Config/GameConfig.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Tuplaa Extraction-portaalien välimatka (640m -> 1,280m, kokonaispituus 6,400 stud, 256 synkattua TrackWaypoints-solmua) ja rakenna jokaiselle 5 vyöhykkeelle oma täysin erottuva, näyttävä teemamaailma (`SPEEDRUN_WORLD_DESIGN.md` maadoitettu makrogeometria, 3–4 punottua kaistaa per vyöhyke):\n1) **Zone 1 (0–1,280m, Bronze Gate):** *Royal Castle & Grassy Meadows* — vihreät nurminiityt, mukulakivi-/tiililinnamuurit, vartiotornit lippuineen, nostosillat, puut (ei neon-reunoja nurmeen/kiveen!).\n2) **Zone 2 (1,280–2,560m, Silver Gate):** *Metro Skyline Rooftops (City Parkour)* — maadoitettujen pilvenpiirtäjien katot valaistuilla ikkunaraidoilla, radioantennit, korkea lasikävelysilta (`Y=36`), kattoloikat turvasilloilla, jättimäinen Helipad-aukio & teräskraanasillat.\n3) **Zone 3 (2,560–3,840m, Gold Gate):** *Golden Desert Canyon & Pyramids* — hiekkakivimesat, 4-kaistainen kanjoni, taustalla porrastetut pyramidit, kaktukset & Pharaoh Oasis -keskusaukio.\n4) **Zone 4 (3,840–5,120m, Diamond Gate):** *Volcanic Obsidian Citadel* — basalttikansi, alapuolella hehkuva laavajoki, obsidiaanipiikit, magma-aaltokummut, kapeat takorautapalkit turva-alatasolla & Caldera Hub.\n5) **Zone 5 (5,120–6,400m, Mythic End Gate):** *Cyber Neon Overdrive* — matta-obsidiaani cyber-bulevardi neon-kaiteilla, kelluvat holotimantti-monoliitit, korkeat Twin Cyber Sky-Arches (`Y=38`), 3x neon-kaari & 520-stud Mythic Horizon Beacon.\n6) Päivitä `GameConfig.luau` (`TrackTotalLengthStuds = 6400`, `WaypointCount = 256`, `BiomeName`) ja `FlowParkourHudView.luau` näyttämään aktiivinen biomi (`ZONE: ...`) siististi PlayerListin alapuolella.",
+      "acceptance": "check.ps1 & selene tools/ = 0 virhettä; 6,400-stud 5-biome monikaistainen pakorata (650 osaa, 5 portaalia, 256 waypointia) rakennettu livenä Studioon ja Playtest PASS 0 konsolivirheellä."
     }
   ]
 }
