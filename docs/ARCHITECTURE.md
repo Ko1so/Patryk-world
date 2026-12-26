@@ -180,3 +180,23 @@ Kenttärakentaminen (`src/server/Worlds/*` tai Studio Team Create) pysyy täysin
 1. **Instanssoidut bossit ilman serverinvaihtoa:** Serveri pitää kevyen numerotilan per pelaaja (`BossService`: HP, vaihe, RNG-seed, sydämet), ja `BossClientController` renderöi 3D-bossin ja ammukset vain paikalliselle pelaajalle — nolla fysiikka- tai osumakonfliktia muiden pelaajien kanssa.
 2. **Zero hot-path allocations:** `MovingPlatform`-päivitykset ajetaan keskitetysti `workspace:BulkMoveTo`:lla; `PetVisualController` käyttää yhtä `RenderStepped`-silmukkaa; `VfxPool` kierrättää efekti-instansseja ilman `Instance.new`/`Destroy`-spämmiä.
 3. **Anti-Stunlock & Zero Trust:** PvP-häirinnällä on pelaajakohtainen koskemattomuusikkuna (`Config.AntiStunlockSeconds = 2.0`), aseiden vahinko/tulinopeus ja esineiden hinnat luetaan aina serverin `Data/*`-taulukoista, ja kaikki yhteydet siivotaan `OnPlayerRemoving`:ssä.
+
+---
+
+## 7. Sprintti 4 -laajennusten moduulit & sopimukset
+
+Sprintti 4 laajentaa arkkitehtuuria **nollakonflikteilla** uusina auto-loadattuina moduuleina (luovat omat RemoteEventinsä `Registry.GetOrCreateEvent`:llä):
+
+- **Shared Data:** `src/shared/Data/DailyRewards.luau` (päivittäiset tehtävät + 8-sektorinen Daily Wheel -palkintotaulukko)
+- **Kaista A (Server Services):**
+  - `DailyQuestService.luau` (`Order = 44`): seuraa päivittäisiä tavoitteita (`CollectCoins`, `PvpHits`, `DefeatBoss`), validoi `RequestClaimDailyQuest` ja synkkaa `DailyStateSync`
+  - `DailyWheelService.luau` (`Order = 46`): validoi 24 h ilmaisen spinnin / kolikkospinnin (`RequestSpinDailyWheel`), arpoo palkinnon server-RNG:llä ja lähettää `DailyWheelResult` (voittosektori + palkinto animaatiota varten)
+  - `LeaderboardService.luau` (`Order = 48`): `OrderedDataStore` Top-10 Speedrun & Boss Rush -listat (`RequestLeaderboards` / `LeaderboardsUpdated`) Studio-fallbackilla
+  - `PvpSpecialGadgetsService.luau` (`Order = 37`): **Koukku (`GrappleHook`)** ja **Paikanvaihto (`PositionSwap`)** (`RequestSpecialGadget` / `SpecialGadgetVfx`)
+- **Kaista B (Client Controllers & UI):**
+  - `SpeedLinesAndJuiceController.luau` (`Order = 66`) + `SpeedLinesView.luau` + `DamageNumberView.luau` (dynaamiset juoksu-vauhtiviivat, kenkätrailit/partikkelit, floating damage-numerot, kevyt camera shake)
+  - `DailyHubController.luau` (`Order = 67`) + `DailyWheelView.luau` + `DailyQuestView.luau`
+  - `LeaderboardController.luau` (`Order = 68`) + `LeaderboardView.luau`
+- **Kaista C (World 3 & 3D):**
+  - `World3Builder.luau` (`Order = 25`): `Workspace.Worlds.World3` (`Cosmic Lava Citadel` + `World3Titan` boss-rata) + Lobbyn `DailyWheelStand` (`DailyWheelStand`-tag) & `LeaderboardBoard` (`LeaderboardBoard`-tag)
+  - Sculta + Blender `.glb` -mallit: `world3_titan_boss.glb`, `daily_wheel_stand.glb`, `world3_titan_weapon.glb`, `world3_lava_shoes.glb`
