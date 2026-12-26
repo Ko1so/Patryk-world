@@ -1,0 +1,12 @@
+task_id: S6-06
+title: Boss Arena Visual Polish & Speed Run 4 Collectible/Boss Anchor Verification
+milestone: M6
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:39:32Z
+git: haara=feat/S6-06-boss-arena-polish-sr4-anchors, muutoksia=3
+note: Boss arena grounded beacon sconces, subwoofer halos, KapustochkaRainZone & TrackWidth anchor verification across Worlds 1-4; check.ps1 & Studio Playtest PASS
+files:
+  - src/server/Worlds/World1BossTrackBuilder.luau
+  - src/server/Worlds/World4Builder.luau
+  - src/server/Services/SpeedRunMapBuilder.luau
