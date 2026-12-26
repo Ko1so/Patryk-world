@@ -93,7 +93,61 @@ local function polishInteractiveElements()
 				else inst:FindFirstChildWhichIsA("BasePart")
 			if part then
 				addLight(part, part.Color, 2.2, 26)
-				addSparkles(part, part.Color, 10, 3, 6, 0.55)
+				addSparkles(part, part.Color, 16, 4, 9, 0.62)
+				if not part:FindFirstChild("PortalSwirlEmitter") then
+					local swirl = Instance.new("ParticleEmitter")
+					swirl.Name = "PortalSwirlEmitter"
+					swirl.Color = ColorSequence.new(part.Color, Color3.fromRGB(255, 255, 255))
+					swirl.LightEmission = 1
+					swirl.Rate = 18
+					swirl.Speed = NumberRange.new(2, 6)
+					swirl.Lifetime = NumberRange.new(0.7, 1.35)
+					swirl.SpreadAngle = Vector2.new(180, 180)
+					swirl.RotSpeed = NumberRange.new(-140, 140)
+					swirl.Size = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.15),
+						NumberSequenceKeypoint.new(0.45, 0.55),
+						NumberSequenceKeypoint.new(1, 0),
+					})
+					swirl.Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.8),
+						NumberSequenceKeypoint.new(0.3, 0.15),
+						NumberSequenceKeypoint.new(1, 1),
+					})
+					swirl.Parent = part
+				end
+			end
+		end
+	end
+
+	-- Bubbling acid mist on World 3 Acid Waterfalls
+	local worldsFolder = Workspace:FindFirstChild("Worlds")
+	local world3 = if worldsFolder then worldsFolder:FindFirstChild("World3") else nil
+	if world3 then
+		for _, desc in world3:GetDescendants() do
+			if
+				desc:IsA("BasePart")
+				and string.find(desc.Name, "AcidWaterfall_", 1, true)
+				and not desc:FindFirstChild("AcidMistEmitter")
+			then
+				local mist = Instance.new("ParticleEmitter")
+				mist.Name = "AcidMistEmitter"
+				mist.Color =
+					ColorSequence.new(Color3.fromRGB(110, 255, 82), Color3.fromRGB(195, 255, 165))
+				mist.LightEmission = 0.85
+				mist.Rate = 10
+				mist.Speed = NumberRange.new(3, 8)
+				mist.Lifetime = NumberRange.new(1.0, 2.1)
+				mist.SpreadAngle = Vector2.new(85, 85)
+				mist.Size = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.7),
+					NumberSequenceKeypoint.new(1, 2.2),
+				})
+				mist.Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.35),
+					NumberSequenceKeypoint.new(1, 1),
+				})
+				mist.Parent = desc
 			end
 		end
 	end

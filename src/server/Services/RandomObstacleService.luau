@@ -429,6 +429,43 @@ local function buildSawbladeVisuals(
 	)
 	table.insert(moving, { Part = coreRing, LocalCF = discLocal, SpinsLocalZ = true })
 
+	-- Grinding hot orange-gold rail sparks spraying out where the circular saw slices the steel rail!
+	local sparkAnchorLocal = CFrame.new(0, -3.2, 0)
+	local sparkAnchor = makeVisualPart(
+		model,
+		"SawSparkOrigin",
+		Vector3.new(0.4, 0.4, 0.4),
+		originCF * sparkAnchorLocal,
+		accentColor,
+		Enum.Material.SmoothPlastic,
+		nil,
+		1
+	)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "SawRailSparks"
+	sparks.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 185)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 162, 38)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 68, 22)),
+	})
+	sparks.LightEmission = 1
+	sparks.Rate = 22
+	sparks.Speed = NumberRange.new(8, 18)
+	sparks.Lifetime = NumberRange.new(0.22, 0.45)
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.SpreadAngle = Vector2.new(65, 65)
+	sparks.Acceleration = Vector3.new(0, -32, 0)
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.32),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	sparks.Parent = sparkAnchor
+	table.insert(moving, { Part = sparkAnchor, LocalCF = sparkAnchorLocal })
+
 	local toothCount = 8
 	for tIdx = 0, toothCount - 1 do
 		local ang = (tIdx / toothCount) * math.pi * 2
