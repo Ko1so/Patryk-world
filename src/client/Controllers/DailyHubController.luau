@@ -181,6 +181,9 @@ local DailyHubController = {
 }
 
 function DailyHubController.Init()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	DailyWheelView.Init()
 	DailyQuestView.Init()
 	buildQuickDock()
@@ -199,6 +202,9 @@ function DailyHubController.Init()
 end
 
 function DailyHubController.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	local attrFree = localPlayer:GetAttribute("NextFreeSpinAt")
 	if typeof(attrFree) == "number" then
 		nextFreeSpinAt = attrFree

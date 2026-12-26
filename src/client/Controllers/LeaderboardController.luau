@@ -232,6 +232,9 @@ function LeaderboardController.Refresh()
 end
 
 function LeaderboardController.Init()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	local screenGui = HudController.GetScreenGui()
 	local parent: Instance = if screenGui
 		then (screenGui:FindFirstChild("HudRoot") or screenGui)
@@ -251,6 +254,9 @@ function LeaderboardController.Init()
 end
 
 function LeaderboardController.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	for _, inst in CollectionService:GetTagged(TAG_LEADERBOARD_BOARD) do
 		bindBoardInstance(inst)
 	end

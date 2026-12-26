@@ -1005,7 +1005,7 @@ local World4Builder: Types.ModuleLifecycle = {
 }
 
 function World4Builder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

@@ -202,7 +202,7 @@ local WorldVisualPolishService: Types.ModuleLifecycle = {
 function WorldVisualPolishService.Init() end
 
 function WorldVisualPolishService.Start()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

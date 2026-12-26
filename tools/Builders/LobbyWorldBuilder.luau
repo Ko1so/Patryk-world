@@ -1,37 +1,63 @@
 --!strict
--- Lane A (LOBBY): Deterministic 3D builder for Workspace/World/Lobby & Workspace/World/ExtractionZone.
--- Sunny Cloud Canyon aesthetic: 8 identical 46x46 safe plots (8-stud gaps), central promenade shops,
--- Giant Global Mythic Timer board, and 3 gold-white Extraction Portals with 22-stud NoCampZones.
--- Zero Z-fighting, zero runtime scripts placed inside Workspace.
+-- Lane A (LOBBY): Steal-an-Egg Valley Lobby Overhaul (M9: L1-02, L1-03, L1-04).
+-- Spacious 520x240 sunny checkered-grass meadow valley (X=-260..+260, Z=0..+240),
+-- terraced green canyon hills, organic stepping-stone paths, 8 airy 56x56 X-braced ranch plots
+-- with glowing circular Safe Pet Meadows, striped-awning simulator booths with bold floating
+-- 3D text, Hero Golden Bunny courtyard monument, Global Mythic Timer, and 3 Extraction Portals.
+-- Preserves exact Z=0 alignment with Lane B (BorderAndJumpZone) & ExtractionZone.
 
 local CollectionService = game:GetService("CollectionService")
 
 local PALETTE = {
-	Grass = Color3.fromRGB(98, 204, 102),
-	GrassAccent = Color3.fromRGB(116, 216, 114),
-	Cliff = Color3.fromRGB(224, 198, 164),
-	CliffDeep = Color3.fromRGB(186, 162, 134),
-	Promenade = Color3.fromRGB(242, 234, 218),
-	PathTrim = Color3.fromRGB(216, 202, 178),
-	Wood = Color3.fromRGB(224, 186, 134),
-	WoodDark = Color3.fromRGB(168, 128, 86),
-	PastelMint = Color3.fromRGB(132, 236, 198),
-	PastelCoral = Color3.fromRGB(255, 162, 132),
-	PastelSky = Color3.fromRGB(142, 212, 255),
-	PastelLav = Color3.fromRGB(196, 164, 255),
-	GoldGlow = Color3.fromRGB(255, 215, 100),
-	GoldChest = Color3.fromRGB(244, 188, 52),
-	WhiteCloud = Color3.fromRGB(248, 250, 255),
+	GrassLight = Color3.fromRGB(126, 224, 78),
+	GrassDark = Color3.fromRGB(106, 206, 66),
+	HillGrass = Color3.fromRGB(92, 194, 58),
+	HillGrassTop = Color3.fromRGB(116, 218, 72),
+	CliffDirt = Color3.fromRGB(184, 134, 86),
+	CliffDeep = Color3.fromRGB(148, 102, 66),
+	SteppingStone = Color3.fromRGB(232, 236, 240),
+	SteppingStoneAlt = Color3.fromRGB(218, 224, 230),
+	CedarWood = Color3.fromRGB(186, 114, 58),
+	CedarDark = Color3.fromRGB(146, 86, 42),
+	BoothWood = Color3.fromRGB(198, 134, 78),
+	AwningYellow = Color3.fromRGB(255, 220, 62),
+	AwningMint = Color3.fromRGB(92, 232, 178),
+	AwningPurple = Color3.fromRGB(178, 126, 255),
+	AwningWhite = Color3.fromRGB(252, 252, 255),
+	PetMeadowGreen = Color3.fromRGB(76, 228, 112),
+	PetMeadowRim = Color3.fromRGB(246, 252, 248),
+	GoldGlow = Color3.fromRGB(255, 215, 76),
+	GoldMetal = Color3.fromRGB(245, 192, 48),
+	SkyPadBlue = Color3.fromRGB(98, 198, 255),
 	Glass = Color3.fromRGB(205, 238, 255),
 	NoCampTint = Color3.fromRGB(255, 145, 70),
+	TreeTrunk = Color3.fromRGB(132, 84, 48),
+	TreeLeafA = Color3.fromRGB(74, 188, 62),
+	TreeLeafB = Color3.fromRGB(98, 212, 74),
 }
 
-local PLOT_COUNT = 8
-local PLOT_SIZE = 46
-local PLOT_GAP = 8
-local PLOT_STEP = PLOT_SIZE + PLOT_GAP -- 54 studs
-local PLOT_ROW_Z = 75 -- spans Z = 52 .. 98
-local FIRST_PLOT_X = -((PLOT_COUNT - 1) * PLOT_STEP) * 0.5 -- -189 .. +189
+local PLOT_SIZE = 56
+
+type PlotPlacement = {
+	Index: number,
+	Center: Vector3,
+	YawDeg: number, -- Local -Z points out the front gate into the Courtyard!
+}
+
+-- 8 spacious 56x56 ranch plots arranged in a wide, airy U-courtyard (280x160 open center lawn!)
+local PLOT_PLACEMENTS: { PlotPlacement } = {
+	-- West Wing (facing East into Courtyard; 16-stud lush alleys between plots)
+	{ Index = 1, Center = Vector3.new(-196, 0, 56), YawDeg = -90 },
+	{ Index = 2, Center = Vector3.new(-196, 0, 128), YawDeg = -90 },
+	{ Index = 3, Center = Vector3.new(-196, 0, 200), YawDeg = -90 },
+	-- South Wing (facing North straight toward SkyRings & Mythic Pillar!)
+	{ Index = 4, Center = Vector3.new(-52, 0, 200), YawDeg = 0 },
+	{ Index = 5, Center = Vector3.new(52, 0, 200), YawDeg = 0 },
+	-- East Wing (facing West into Courtyard)
+	{ Index = 6, Center = Vector3.new(196, 0, 200), YawDeg = 90 },
+	{ Index = 7, Center = Vector3.new(196, 0, 128), YawDeg = 90 },
+	{ Index = 8, Center = Vector3.new(196, 0, 56), YawDeg = 90 },
+}
 
 local function makePart(props: {
 	Name: string,
@@ -42,7 +68,9 @@ local function makePart(props: {
 	Transparency: number?,
 	CanCollide: boolean?,
 	CanQuery: boolean?,
+	CastShadow: boolean?,
 	Shape: Enum.PartType?,
+	TopSurface: Enum.SurfaceType?,
 	Parent: Instance,
 }): Part
 	local part = Instance.new("Part")
@@ -55,7 +83,10 @@ local function makePart(props: {
 	part.Anchored = true
 	part.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
 	part.CanQuery = if props.CanQuery ~= nil then props.CanQuery else true
-	part.TopSurface = Enum.SurfaceType.Smooth
+	if props.CastShadow ~= nil then
+		part.CastShadow = props.CastShadow
+	end
+	part.TopSurface = props.TopSurface or Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	if props.Shape then
 		part.Shape = props.Shape
@@ -70,7 +101,7 @@ local function createSurfaceSign(
 	title: string,
 	subtitle: string,
 	accent: Color3
-): (TextLabel, TextLabel)
+)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "SignSurface_" .. face.Name
 	gui.Face = face
@@ -82,7 +113,7 @@ local function createSurfaceSign(
 	local bg = Instance.new("Frame")
 	bg.Name = "Bg"
 	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(22, 28, 42)
+	bg.BackgroundColor3 = Color3.fromRGB(24, 30, 44)
 	bg.BorderSizePixel = 0
 	bg.Parent = gui
 
@@ -112,11 +143,52 @@ local function createSurfaceSign(
 	subLabel.TextColor3 = Color3.fromRGB(240, 246, 255)
 	subLabel.TextScaled = true
 	subLabel.Parent = bg
-
-	return titleLabel, subLabel
 end
 
-local function createBillboard(
+-- Bold cartoon simulator floating text (exact "TRAILS SHOP" outlined floating look — no dark box!)
+local function createFloatingTitle(
+	parent: BasePart,
+	name: string,
+	offset: Vector3,
+	title: string,
+	subtitle: string,
+	titleColor: Color3
+)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = name
+	bb.Size = UDim2.fromScale(15.5, 4.4)
+	bb.StudsOffset = offset
+	bb.AlwaysOnTop = false
+	bb.MaxDistance = 160
+	bb.Parent = parent
+
+	local tLbl = Instance.new("TextLabel")
+	tLbl.Name = "TitleLabel"
+	tLbl.Size = UDim2.fromScale(1, 0.65)
+	tLbl.BackgroundTransparency = 1
+	tLbl.Font = Enum.Font.FredokaOne
+	tLbl.Text = title
+	tLbl.TextColor3 = titleColor
+	tLbl.TextStrokeColor3 = Color3.fromRGB(28, 22, 16)
+	tLbl.TextStrokeTransparency = 0
+	tLbl.TextScaled = true
+	tLbl.Parent = bb
+
+	local sLbl = Instance.new("TextLabel")
+	sLbl.Name = "SubLabel"
+	sLbl.Size = UDim2.fromScale(1, 0.34)
+	sLbl.Position = UDim2.fromScale(0, 0.66)
+	sLbl.BackgroundTransparency = 1
+	sLbl.Font = Enum.Font.FredokaOne
+	sLbl.Text = subtitle
+	sLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	sLbl.TextStrokeColor3 = Color3.fromRGB(22, 26, 36)
+	sLbl.TextStrokeTransparency = 0.05
+	sLbl.TextScaled = true
+	sLbl.Parent = bb
+end
+
+local function createBillboardCard(
 	parent: BasePart,
 	name: string,
 	sizeScale: Vector2,
@@ -124,7 +196,7 @@ local function createBillboard(
 	title: string,
 	subtitle: string,
 	accent: Color3
-): (TextLabel, TextLabel)
+)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = name
 	bb.Size = UDim2.fromScale(sizeScale.X, sizeScale.Y)
@@ -137,7 +209,7 @@ local function createBillboard(
 	card.Name = "Card"
 	card.Size = UDim2.fromScale(1, 1)
 	card.BackgroundColor3 = Color3.fromRGB(20, 26, 38)
-	card.BackgroundTransparency = 0.12
+	card.BackgroundTransparency = 0.14
 	card.BorderSizePixel = 0
 	card.Parent = bb
 
@@ -171,11 +243,10 @@ local function createBillboard(
 	subLabel.TextColor3 = Color3.fromRGB(240, 246, 255)
 	subLabel.TextScaled = true
 	subLabel.Parent = card
-
-	return titleLabel, subLabel
 end
 
-local function buildFenceLine(
+-- Authentic Steal-an-Egg warm cedar X-braced ranch fence!
+local function buildXBracedFence(
 	parent: Instance,
 	namePrefix: string,
 	startPos: Vector3,
@@ -184,215 +255,340 @@ local function buildFenceLine(
 )
 	local delta = endPos - startPos
 	local len = delta.Magnitude
-	if len < 0.5 then
+	if len < 1.0 then
 		return
 	end
 	local mid = (startPos + endPos) * 0.5
 	local lookCf = CFrame.lookAt(mid, endPos)
 
-	-- Horizontal wooden rails
+	-- Top & bottom horizontal cedar rails
 	makePart({
 		Name = namePrefix .. "_RailTop",
-		Size = Vector3.new(0.45, 0.45, len),
-		CFrame = lookCf * CFrame.new(0, height - 0.5, 0),
-		Color = PALETTE.Wood,
+		Size = Vector3.new(0.42, 0.44, len),
+		CFrame = lookCf * CFrame.new(0, height - 0.55, 0),
+		Color = PALETTE.CedarWood,
 		Material = Enum.Material.Wood,
 		Parent = parent,
 	})
 	makePart({
-		Name = namePrefix .. "_RailMid",
-		Size = Vector3.new(0.4, 0.4, len),
-		CFrame = lookCf * CFrame.new(0, height * 0.48, 0),
-		Color = PALETTE.Wood,
+		Name = namePrefix .. "_RailBot",
+		Size = Vector3.new(0.42, 0.44, len),
+		CFrame = lookCf * CFrame.new(0, 0.95, 0),
+		Color = PALETTE.CedarWood,
 		Material = Enum.Material.Wood,
 		Parent = parent,
 	})
 
-	-- Posts spaced cleanly every ~9 studs
-	local postCount = math.max(2, math.floor(len / 9) + 1)
-	for i = 0, postCount - 1 do
-		local alpha = i / (postCount - 1)
-		local p = startPos:Lerp(endPos, alpha)
+	local bayCount = math.max(1, math.round(len / 9.5))
+	local bayLen = len / bayCount
+	local diagLen = math.sqrt(bayLen * bayLen + (height - 1.5) * (height - 1.5))
+	local diagPitch = math.atan2(height - 1.5, bayLen)
+	local midY = 0.95 + (height - 1.5) * 0.5
+
+	for i = 0, bayCount do
+		local p = startPos:Lerp(endPos, i / bayCount)
 		makePart({
 			Name = string.format("%s_Post_%d", namePrefix, i + 1),
-			Size = Vector3.new(0.75, height + 0.3, 0.75),
-			CFrame = CFrame.new(p + Vector3.new(0, (height + 0.3) * 0.5, 0)),
-			Color = PALETTE.WoodDark,
+			Size = Vector3.new(0.85, height + 0.35, 0.85),
+			CFrame = CFrame.new(p + Vector3.new(0, (height + 0.35) * 0.5, 0)),
+			Color = PALETTE.CedarDark,
 			Material = Enum.Material.Wood,
 			Parent = parent,
 		})
+
+		-- Diagonal X-crossbars inside each bay!
+		if i < bayCount then
+			local pNext = startPos:Lerp(endPos, (i + 1) / bayCount)
+			local bayMid = (p + pNext) * 0.5
+			local bayCf =
+				CFrame.lookAt(bayMid + Vector3.new(0, midY, 0), pNext + Vector3.new(0, midY, 0))
+			makePart({
+				Name = string.format("%s_X1_%d", namePrefix, i + 1),
+				Size = Vector3.new(0.28, 0.32, diagLen),
+				CFrame = bayCf * CFrame.Angles(diagPitch, 0, 0),
+				Color = PALETTE.CedarWood,
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = string.format("%s_X2_%d", namePrefix, i + 1),
+				Size = Vector3.new(0.28, 0.32, diagLen),
+				CFrame = bayCf * CFrame.Angles(-diagPitch, 0, 0),
+				Color = PALETTE.CedarWood,
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
 	end
 end
 
-local function buildPlayerPlot(parent: Instance, plotIndex: number, centerX: number)
+local function buildStylizedTree(parent: Instance, pos: Vector3, scale: number)
+	local trunkH = 9 * scale
+	makePart({
+		Name = "TreeTrunk",
+		Size = Vector3.new(2.2 * scale, trunkH, 2.2 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH * 0.5, 0)),
+		Color = PALETTE.TreeTrunk,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "TreeCanopy1",
+		Size = Vector3.new(9.5 * scale, 5.2 * scale, 9.5 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 1.6 * scale, 0)),
+		Color = PALETTE.TreeLeafA,
+		TopSurface = Enum.SurfaceType.Studs,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "TreeCanopy2",
+		Size = Vector3.new(6.8 * scale, 4.4 * scale, 6.8 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 5.6 * scale, 0))
+			* CFrame.Angles(0, math.rad(28), 0),
+		Color = PALETTE.TreeLeafB,
+		TopSurface = Enum.SurfaceType.Studs,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+local function addSteppingStone(
+	parent: Instance,
+	pos: Vector3,
+	radius: number,
+	yawDeg: number,
+	alt: boolean
+)
+	makePart({
+		Name = "SteppingStone",
+		Size = Vector3.new(0.24, radius * 2, radius * 1.78),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0))
+			* CFrame.Angles(0, math.rad(yawDeg), math.rad(90)),
+		Color = if alt then PALETTE.SteppingStoneAlt else PALETTE.SteppingStone,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+local function buildSteppingStoneTrail(parent: Instance, a: Vector3, b: Vector3, spacing: number)
+	local dist = (b - a).Magnitude
+	local steps = math.max(2, math.floor(dist / spacing))
+	local perp = (b - a).Unit:Cross(Vector3.yAxis)
+	for i = 0, steps do
+		local t = i / steps
+		local jitter = ((i % 2 == 0) and 1 or -1) * 1.6
+		local p = a:Lerp(b, t) + perp * jitter
+		local rad = if i % 3 == 0 then 4.4 else 3.4
+		addSteppingStone(parent, p, rad, (i * 37) % 180, i % 2 == 1)
+	end
+end
+
+-- Spacious 56x56 X-braced ranch plot with glowing circular Safe Pet Meadow (L1-03)
+local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
+	local plotIndex = placement.Index
 	local plotModel = Instance.new("Model")
 	plotModel.Name = "Plot_" .. tostring(plotIndex)
 	plotModel:SetAttribute("PlotIndex", plotIndex)
 	plotModel.Parent = parent
 
-	local baseCenter = Vector3.new(centerX, 0, PLOT_ROW_Z)
-	local half = PLOT_SIZE * 0.5 -- 23 studs
+	local originCf = CFrame.new(placement.Center) * CFrame.Angles(0, math.rad(placement.YawDeg), 0)
+	local half = PLOT_SIZE * 0.5 -- 28 studs
 
-	-- Plot lawn slab sitting cleanly at Y = 0.08..0.28 (zero z-fighting with Y=0 lobby floor)
+	local function toWorld(localPos: Vector3): Vector3
+		return (originCf * CFrame.new(localPos)).Position
+	end
+
+	-- Plot subtle grass highlight pad (sits cleanly at Y=0.05..0.19)
 	makePart({
 		Name = "PlotFloor",
-		Size = Vector3.new(PLOT_SIZE, 0.28, PLOT_SIZE),
-		CFrame = CFrame.new(baseCenter + Vector3.new(0, 0.14, 0)),
-		Color = PALETTE.GrassAccent,
-		Material = Enum.Material.Grass,
+		Size = Vector3.new(PLOT_SIZE, 0.14, PLOT_SIZE),
+		CFrame = originCf * CFrame.new(0, 0.12, 0),
+		Color = PALETTE.GrassLight,
+		TopSurface = Enum.SurfaceType.Studs,
 		Parent = plotModel,
 	})
 
-	-- Low white stone border framing the safe plot
-	makePart({
-		Name = "PlotCurbBack",
-		Size = Vector3.new(PLOT_SIZE, 0.5, 1.0),
-		CFrame = CFrame.new(baseCenter + Vector3.new(0, 0.25, half - 0.5)),
-		Color = PALETTE.WhiteCloud,
-		Parent = plotModel,
-	})
-	makePart({
-		Name = "PlotCurbLeft",
-		Size = Vector3.new(1.0, 0.5, PLOT_SIZE - 2),
-		CFrame = CFrame.new(baseCenter + Vector3.new(-half + 0.5, 0.25, 0)),
-		Color = PALETTE.WhiteCloud,
-		Parent = plotModel,
-	})
-	makePart({
-		Name = "PlotCurbRight",
-		Size = Vector3.new(1.0, 0.5, PLOT_SIZE - 2),
-		CFrame = CFrame.new(baseCenter + Vector3.new(half - 0.5, 0.25, 0)),
-		Color = PALETTE.WhiteCloud,
-		Parent = plotModel,
-	})
-
-	-- Perimeter light-wood fencing with wide front entryway on -Z facing Promenade
-	buildFenceLine(
+	-- Warm cedar X-braced ranch perimeter fence (wide 18-stud front opening on local -Z)
+	buildXBracedFence(
 		plotModel,
 		"FenceBack",
-		baseCenter + Vector3.new(-half + 0.5, 0.28, half - 0.5),
-		baseCenter + Vector3.new(half - 0.5, 0.28, half - 0.5),
-		3.6
+		toWorld(Vector3.new(-half, 0.18, half)),
+		toWorld(Vector3.new(half, 0.18, half)),
+		4.4
 	)
-	buildFenceLine(
+	buildXBracedFence(
 		plotModel,
 		"FenceLeft",
-		baseCenter + Vector3.new(-half + 0.5, 0.28, -half + 0.5),
-		baseCenter + Vector3.new(-half + 0.5, 0.28, half - 0.5),
-		3.6
+		toWorld(Vector3.new(-half, 0.18, -half)),
+		toWorld(Vector3.new(-half, 0.18, half)),
+		4.4
 	)
-	buildFenceLine(
+	buildXBracedFence(
 		plotModel,
 		"FenceRight",
-		baseCenter + Vector3.new(half - 0.5, 0.28, -half + 0.5),
-		baseCenter + Vector3.new(half - 0.5, 0.28, half - 0.5),
-		3.6
+		toWorld(Vector3.new(half, 0.18, -half)),
+		toWorld(Vector3.new(half, 0.18, half)),
+		4.4
 	)
-	buildFenceLine(
+	buildXBracedFence(
 		plotModel,
 		"FenceFrontL",
-		baseCenter + Vector3.new(-half + 0.5, 0.28, -half + 0.5),
-		baseCenter + Vector3.new(-8, 0.28, -half + 0.5),
-		3.6
+		toWorld(Vector3.new(-half, 0.18, -half)),
+		toWorld(Vector3.new(-9, 0.18, -half)),
+		4.4
 	)
-	buildFenceLine(
+	buildXBracedFence(
 		plotModel,
 		"FenceFrontR",
-		baseCenter + Vector3.new(8, 0.28, -half + 0.5),
-		baseCenter + Vector3.new(half - 0.5, 0.28, -half + 0.5),
-		3.6
+		toWorld(Vector3.new(9, 0.18, -half)),
+		toWorld(Vector3.new(half, 0.18, -half)),
+		4.4
 	)
 
-	-- OwnerSign archway right at front gate (-Z side, readable from Promenade)
-	local gateZ = baseCenter.Z - half + 0.6
+	-- Rustic Ranch Gate Archway + OwnerSign
 	makePart({
 		Name = "GatePillarL",
-		Size = Vector3.new(1.4, 9.2, 1.4),
-		CFrame = CFrame.new(centerX - 8, 4.6, gateZ),
-		Color = PALETTE.WoodDark,
+		Size = Vector3.new(1.5, 10.2, 1.5),
+		CFrame = originCf * CFrame.new(-9, 5.1, -half),
+		Color = PALETTE.CedarDark,
 		Material = Enum.Material.Wood,
 		Parent = plotModel,
 	})
 	makePart({
 		Name = "GatePillarR",
-		Size = Vector3.new(1.4, 9.2, 1.4),
-		CFrame = CFrame.new(centerX + 8, 4.6, gateZ),
-		Color = PALETTE.WoodDark,
+		Size = Vector3.new(1.5, 10.2, 1.5),
+		CFrame = originCf * CFrame.new(9, 5.1, -half),
+		Color = PALETTE.CedarDark,
 		Material = Enum.Material.Wood,
 		Parent = plotModel,
 	})
 	local ownerSign = makePart({
 		Name = "OwnerSign",
-		Size = Vector3.new(16.6, 3.2, 0.9),
-		CFrame = CFrame.new(centerX, 9.8, gateZ),
-		Color = PALETTE.WhiteCloud,
+		Size = Vector3.new(19.2, 3.4, 1.0),
+		CFrame = originCf * CFrame.new(0, 10.8, -half),
+		Color = PALETTE.CedarWood,
+		Material = Enum.Material.Wood,
 		Parent = plotModel,
 	})
 	createSurfaceSign(
 		ownerSign,
 		Enum.NormalId.Front,
 		string.format("PLOT #%d — OPEN", plotIndex),
-		"100% SAFE HOME · ZERO THEFT ZONE",
-		PALETTE.PastelMint
+		"100% SAFE HOME · ZERO THEFT",
+		PALETTE.AwningMint
 	)
 	createSurfaceSign(
 		ownerSign,
 		Enum.NormalId.Back,
 		string.format("PLOT #%d — OPEN", plotIndex),
-		"100% SAFE HOME · ZERO THEFT ZONE",
-		PALETTE.PastelMint
+		"100% SAFE HOME · ZERO THEFT",
+		PALETTE.AwningMint
 	)
 
-	-- Home SpawnPad facing -Z (straight out toward SkyRings & EscapeTrack!)
+	-- Home SpawnPad facing local -Z straight out into the sunny valley courtyard!
 	local spawnPad = makePart({
 		Name = "SpawnPad",
-		Size = Vector3.new(9, 0.45, 9),
-		CFrame = CFrame.new(baseCenter + Vector3.new(0, 0.45, -13)),
-		Color = PALETTE.PastelSky,
+		Size = Vector3.new(9.5, 0.36, 9.5),
+		CFrame = originCf * CFrame.new(0, 0.34, -18),
+		Color = PALETTE.SkyPadBlue,
 		Parent = plotModel,
 	})
 	plotModel.PrimaryPart = spawnPad
 
-	-- 3 Egg Incubators (Left Wing of Plot) with Glass Domes & Live Timer Billboards
+	-- Iconic Steal-an-Egg Glowing Circular Safe Pet Meadow Ring in the heart of the plot!
+	local enclosure = Instance.new("Folder")
+	enclosure.Name = "PetEnclosure"
+	enclosure.Parent = plotModel
+
+	local meadowCenter = originCf * CFrame.new(4, 0.24, 6)
+	-- Crisp bright white outer outline ring (exact look from reference screenshot!)
+	makePart({
+		Name = "MeadowOutline",
+		Size = Vector3.new(0.18, 33.4, 33.4),
+		CFrame = meadowCenter * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.PetMeadowRim,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = enclosure,
+	})
+	local meadowPad = makePart({
+		Name = "BoundsPart",
+		Size = Vector3.new(0.26, 31.6, 31.6),
+		CFrame = meadowCenter * CFrame.new(0, 0.04, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.PetMeadowGreen,
+		Material = Enum.Material.SmoothPlastic,
+		TopSurface = Enum.SurfaceType.Studs,
+		Shape = Enum.PartType.Cylinder,
+		Parent = enclosure,
+	})
+	-- Subtle celebratory sparkles inside the Safe Pet Meadow (auto-LOD'd by ZoneVisibilityController!)
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Name = "SafeMeadowSparkles"
+	sparkles.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 255, 190))
+	sparkles.Size = NumberSequence.new(0.35, 0)
+	sparkles.Lifetime = NumberRange.new(1.4, 2.4)
+	sparkles.Rate = 10
+	sparkles.Speed = NumberRange.new(1.5, 3.2)
+	sparkles.SpreadAngle = Vector2.new(25, 25)
+	sparkles.Parent = meadowPad
+
+	-- 3 Sleek Glass-Dome Egg Incubators along the Left Wing of the plot
 	for slot = 1, 3 do
-		local incZ = baseCenter.Z - 4 + (slot - 1) * 9.5
-		local incPos = Vector3.new(centerX - 14.5, 0.28, incZ)
+		local incLocal = Vector3.new(-19.5, 0.2, -5 + (slot - 1) * 12)
+		local incCf = originCf * CFrame.new(incLocal)
 		local incModel = Instance.new("Model")
 		incModel.Name = "EggIncubator_" .. tostring(slot)
 		incModel:SetAttribute("PlotIndex", plotIndex)
 		incModel:SetAttribute("SlotIndex", slot)
 		incModel.Parent = plotModel
 
-		local pedestal = makePart({
+		local ped = makePart({
 			Name = "Pedestal",
-			Size = Vector3.new(6.2, 1.8, 6.2),
-			CFrame = CFrame.new(incPos + Vector3.new(0, 0.9, 0)),
-			Color = PALETTE.WhiteCloud,
+			Size = Vector3.new(2.0, 6.8, 6.8),
+			CFrame = incCf * CFrame.new(0, 1.0, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.AwningWhite,
+			Shape = Enum.PartType.Cylinder,
 			Parent = incModel,
 		})
 		makePart({
 			Name = "NeonRing",
-			Size = Vector3.new(6.5, 0.28, 6.5),
-			CFrame = CFrame.new(incPos + Vector3.new(0, 1.82, 0)),
-			Color = PALETTE.PastelMint,
+			Size = Vector3.new(0.35, 7.2, 7.2),
+			CFrame = incCf * CFrame.new(0, 2.02, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.AwningMint,
 			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
 			CanCollide = false,
 			Parent = incModel,
 		})
 		makePart({
 			Name = "GlassDome",
-			Size = Vector3.new(4.6, 5.2, 4.6),
-			CFrame = CFrame.new(incPos + Vector3.new(0, 4.5, 0)),
+			Size = Vector3.new(5.0, 5.6, 5.0),
+			CFrame = incCf * CFrame.new(0, 4.7, 0),
 			Color = PALETTE.Glass,
 			Material = Enum.Material.Glass,
 			Transparency = 0.68,
 			CanCollide = false,
+			Shape = Enum.PartType.Ball,
 			Parent = incModel,
 		})
 		local eggAnchor = makePart({
 			Name = "EggAnchor",
-			Size = Vector3.new(2.2, 2.8, 2.2),
-			CFrame = CFrame.new(incPos + Vector3.new(0, 3.6, 0)),
+			Size = Vector3.new(2.4, 3.0, 2.4),
+			CFrame = incCf * CFrame.new(0, 3.8, 0),
 			Color = PALETTE.GoldGlow,
 			Shape = Enum.PartType.Ball,
 			Transparency = 1,
@@ -400,62 +596,30 @@ local function buildPlayerPlot(parent: Instance, plotIndex: number, centerX: num
 			CanQuery = false,
 			Parent = incModel,
 		})
-		incModel.PrimaryPart = pedestal
+		incModel.PrimaryPart = ped
 
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "IncubatorPrompt"
 		prompt.ActionText = "Hatch / Claim Egg"
 		prompt.ObjectText = string.format("Incubator #%d", slot)
 		prompt.HoldDuration = 0
-		prompt.MaxActivationDistance = 12
+		prompt.MaxActivationDistance = 13
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = pedestal
+		prompt.Parent = ped
 
-		createBillboard(
+		createBillboardCard(
 			eggAnchor,
 			"TimerGui",
-			Vector2.new(8.2, 2.6),
-			Vector3.new(0, 4.2, 0),
+			Vector2.new(8.5, 2.6),
+			Vector3.new(0, 4.4, 0),
 			string.format("INCUBATOR #%d", slot),
 			"EMPTY — Bring an Egg!",
-			PALETTE.PastelMint
+			PALETTE.AwningMint
 		)
 	end
 
-	-- Fenced PetEnclosure (Right-Back Wing of Plot) where hatched pets roam peacefully
-	local enclosure = Instance.new("Folder")
-	enclosure.Name = "PetEnclosure"
-	enclosure.Parent = plotModel
-
-	local penCenter = baseCenter + Vector3.new(7.5, 0.28, 6.5)
-	local penSize = Vector3.new(23, 0.24, 24)
-	makePart({
-		Name = "BoundsPart",
-		Size = penSize,
-		CFrame = CFrame.new(penCenter + Vector3.new(0, 0.12, 0)),
-		Color = Color3.fromRGB(122, 224, 118),
-		Material = Enum.Material.Grass,
-		Parent = enclosure,
-	})
-	local penHalfX = penSize.X * 0.5
-	local penHalfZ = penSize.Z * 0.5
-	buildFenceLine(
-		enclosure,
-		"PenWest",
-		penCenter + Vector3.new(-penHalfX, 0.24, -penHalfZ),
-		penCenter + Vector3.new(-penHalfX, 0.24, penHalfZ),
-		2.4
-	)
-	buildFenceLine(
-		enclosure,
-		"PenNorth",
-		penCenter + Vector3.new(-penHalfX, 0.24, -penHalfZ),
-		penCenter + Vector3.new(penHalfX, 0.24, -penHalfZ),
-		2.4
-	)
-
-	-- CashCollector Chest (Right-Front Wing of Plot, super convenient right next to SpawnPad)
-	local collectorPos = baseCenter + Vector3.new(13.5, 0.28, -12.5)
+	-- Ornate Golden CashCollector Chest on a glowing circular ring right near the gate!
+	local colCf = originCf * CFrame.new(17.5, 0.2, -16.5)
 	local collectorModel = Instance.new("Model")
 	collectorModel.Name = "CashCollector"
 	collectorModel:SetAttribute("PlotIndex", plotIndex)
@@ -463,25 +627,26 @@ local function buildPlayerPlot(parent: Instance, plotIndex: number, centerX: num
 
 	local collectPad = makePart({
 		Name = "CollectPad",
-		Size = Vector3.new(8.2, 0.55, 8.2),
-		CFrame = CFrame.new(collectorPos + Vector3.new(0, 0.275, 0)),
+		Size = Vector3.new(0.42, 10.6, 10.6),
+		CFrame = colCf * CFrame.new(0, 0.21, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
 		Parent = collectorModel,
 	})
 	local chestBody = makePart({
 		Name = "ChestBody",
-		Size = Vector3.new(5.2, 3.2, 3.6),
-		CFrame = CFrame.new(collectorPos + Vector3.new(0, 2.15, 0)),
-		Color = PALETTE.WoodDark,
+		Size = Vector3.new(5.6, 3.4, 3.8),
+		CFrame = colCf * CFrame.new(0, 2.1, 0),
+		Color = PALETTE.CedarDark,
 		Material = Enum.Material.Wood,
 		Parent = collectorModel,
 	})
 	makePart({
 		Name = "ChestTrim",
-		Size = Vector3.new(5.5, 0.65, 3.9),
-		CFrame = CFrame.new(collectorPos + Vector3.new(0, 3.65, 0)),
-		Color = PALETTE.GoldChest,
+		Size = Vector3.new(5.9, 0.72, 4.1),
+		CFrame = colCf * CFrame.new(0, 3.7, 0),
+		Color = PALETTE.GoldMetal,
 		Material = Enum.Material.Metal,
 		Parent = collectorModel,
 	})
@@ -492,71 +657,129 @@ local function buildPlayerPlot(parent: Instance, plotIndex: number, centerX: num
 	collectPrompt.ActionText = "Collect Cash"
 	collectPrompt.ObjectText = "Safe Cash Chest"
 	collectPrompt.HoldDuration = 0
-	collectPrompt.MaxActivationDistance = 12
+	collectPrompt.MaxActivationDistance = 13
 	collectPrompt.RequiresLineOfSight = false
 	collectPrompt.Parent = chestBody
 
-	createBillboard(
+	createBillboardCard(
 		chestBody,
 		"CollectorGui",
-		Vector2.new(11, 3.6),
-		Vector3.new(0, 5.0, 0),
+		Vector2.new(11.5, 3.6),
+		Vector3.new(0, 5.2, 0),
 		"$0 / $0",
 		"8m Storage Cap · 1x Rate",
 		PALETTE.GoldGlow
 	)
 end
 
-local function buildPromenadeKiosk(
+-- Charming Steal-an-Egg wooden market booth with striped pitched awning roof & floating 3D title! (L1-04)
+local function buildStripedMarketBooth(
 	parent: Instance,
 	name: string,
 	tagName: string,
 	pos: Vector3,
-	roofColor: Color3,
+	yawDeg: number,
+	stripeColor: Color3,
 	title: string,
 	subtitle: string,
 	promptAction: string
 )
-	local kiosk = Instance.new("Model")
-	kiosk.Name = name
-	kiosk.Parent = parent
+	local booth = Instance.new("Model")
+	booth.Name = name
+	booth.Parent = parent
 
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+
+	-- Glowing golden circular interact stand ring on the grass in front of the counter!
 	makePart({
-		Name = "Deck",
-		Size = Vector3.new(18, 0.6, 12),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)),
-		Color = PALETTE.WhiteCloud,
-		Parent = kiosk,
+		Name = "StandRingOuter",
+		Size = Vector3.new(0.24, 14.5, 14.5),
+		CFrame = cf * CFrame.new(0, 0.14, -7.2) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = booth,
 	})
-	for _, ox in { -7.5, 7.5 } do
-		for _, oz in { -4.5, 4.5 } do
+	makePart({
+		Name = "StandRingInner",
+		Size = Vector3.new(0.28, 12.2, 12.2),
+		CFrame = cf * CFrame.new(0, 0.16, -7.2) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GrassLight,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = booth,
+	})
+
+	-- Wooden booth base & rustic counter
+	makePart({
+		Name = "BoothDeck",
+		Size = Vector3.new(16, 0.7, 10),
+		CFrame = cf * CFrame.new(0, 0.35, 0),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		Parent = booth,
+	})
+	local counter = makePart({
+		Name = "Counter",
+		Size = Vector3.new(14.6, 3.8, 3.4),
+		CFrame = cf * CFrame.new(0, 2.6, -2.4),
+		Color = PALETTE.BoothWood,
+		Material = Enum.Material.WoodPlanks,
+		Parent = booth,
+	})
+	makePart({
+		Name = "CounterTop",
+		Size = Vector3.new(15.4, 0.55, 4.2),
+		CFrame = cf * CFrame.new(0, 4.7, -2.4),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		Parent = booth,
+	})
+
+	-- Corner wooden posts supporting the striped pitched awning
+	for _, ox in { -6.8, 6.8 } do
+		for _, oz in { -3.8, 3.8 } do
 			makePart({
-				Name = "Pillar",
-				Size = Vector3.new(1.1, 9.6, 1.1),
-				CFrame = CFrame.new(pos + Vector3.new(ox, 5.4, oz)),
-				Color = PALETTE.Wood,
+				Name = "Post",
+				Size = Vector3.new(0.95, 10.6, 0.95),
+				CFrame = cf * CFrame.new(ox, 5.7, oz),
+				Color = PALETTE.CedarDark,
 				Material = Enum.Material.Wood,
-				Parent = kiosk,
+				Parent = booth,
 			})
 		end
 	end
-	makePart({
-		Name = "CanopyRoof",
-		Size = Vector3.new(19.6, 1.5, 13.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, 10.6, 0)),
-		Color = roofColor,
-		Parent = kiosk,
-	})
 
-	local counter = makePart({
-		Name = "Counter",
-		Size = Vector3.new(13.5, 3.6, 3.2),
-		CFrame = CFrame.new(pos + Vector3.new(0, 2.4, 0)),
-		Color = PALETTE.WoodDark,
-		Material = Enum.Material.Wood,
-		Parent = kiosk,
-	})
-	kiosk.PrimaryPart = counter
+	-- Iconic 9-stripe pitched market awning (alternating bright color & crisp white!)
+	local stripeCount = 9
+	local totalW = 17.6
+	local stripeW = totalW / stripeCount
+	for i = 0, stripeCount - 1 do
+		local xOff = -totalW * 0.5 + stripeW * (i + 0.5)
+		local col = if i % 2 == 0 then stripeColor else PALETTE.AwningWhite
+		-- Front pitched roof slope
+		makePart({
+			Name = "AwningFront_" .. tostring(i + 1),
+			Size = Vector3.new(stripeW + 0.04, 0.65, 7.2),
+			CFrame = cf * CFrame.new(xOff, 11.4, -2.6) * CFrame.Angles(math.rad(-20), 0, 0),
+			Color = col,
+			Parent = booth,
+		})
+		-- Back pitched roof slope
+		makePart({
+			Name = "AwningBack_" .. tostring(i + 1),
+			Size = Vector3.new(stripeW + 0.04, 0.65, 7.2),
+			CFrame = cf * CFrame.new(xOff, 11.4, 2.6) * CFrame.Angles(math.rad(20), 0, 0),
+			Color = col,
+			Parent = booth,
+		})
+	end
+
+	booth.PrimaryPart = counter
 	CollectionService:AddTag(counter, tagName)
 
 	local prompt = Instance.new("ProximityPrompt")
@@ -564,48 +787,181 @@ local function buildPromenadeKiosk(
 	prompt.ActionText = promptAction
 	prompt.ObjectText = title
 	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 15
+	prompt.MaxActivationDistance = 16
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = counter
 
-	createBillboard(
+	createFloatingTitle(
 		counter,
-		"KioskSign",
-		Vector2.new(14, 3.8),
-		Vector3.new(0, 10.6, 0),
+		"FloatingShopTitle",
+		Vector3.new(0, 12.6, 0),
 		title,
 		subtitle,
-		roofColor
+		stripeColor
 	)
 end
 
+-- Hero Golden Bunny Courtyard Monument (focal landmark in the middle of the sunny valley!)
+local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
+	local mon = Instance.new("Model")
+	mon.Name = "HeroBunnyMonument"
+	mon.Parent = parent
+
+	-- Stepped stone fountain plinth
+	makePart({
+		Name = "PlinthBase",
+		Size = Vector3.new(1.4, 24, 24),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.SteppingStone,
+		Shape = Enum.PartType.Cylinder,
+		Parent = mon,
+	})
+	makePart({
+		Name = "PlinthTop",
+		Size = Vector3.new(1.6, 16, 16),
+		CFrame = CFrame.new(pos + Vector3.new(0, 2.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.AwningWhite,
+		Shape = Enum.PartType.Cylinder,
+		Parent = mon,
+	})
+	makePart({
+		Name = "PlinthRing",
+		Size = Vector3.new(0.4, 16.8, 16.8),
+		CFrame = CFrame.new(pos + Vector3.new(0, 2.95, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = mon,
+	})
+
+	-- Giant stylized Sigma Bunny Cube Statue facing -Z toward SkyRings!
+	local body = makePart({
+		Name = "StatueBody",
+		Size = Vector3.new(7.4, 6.8, 7.0),
+		CFrame = CFrame.new(pos + Vector3.new(0, 6.6, 0)),
+		Color = Color3.fromRGB(36, 38, 44),
+		Parent = mon,
+	})
+	for _, sx in { -1, 1 } do
+		makePart({
+			Name = "StatueEar",
+			Size = Vector3.new(2.0, 5.2, 1.2),
+			CFrame = CFrame.new(pos + Vector3.new(sx * 2.0, 12.2, 0))
+				* CFrame.Angles(0, 0, math.rad(-sx * 10)),
+			Color = Color3.fromRGB(36, 38, 44),
+			Parent = mon,
+		})
+	end
+	makePart({
+		Name = "StatueShades",
+		Size = Vector3.new(8.0, 1.6, 0.8),
+		CFrame = CFrame.new(pos + Vector3.new(0, 7.6, -3.7)),
+		Color = Color3.fromRGB(14, 14, 18),
+		Parent = mon,
+	})
+	makePart({
+		Name = "StatueGoldChain",
+		Size = Vector3.new(6.8, 1.0, 0.9),
+		CFrame = CFrame.new(pos + Vector3.new(0, 4.8, -3.6)),
+		Color = PALETTE.GoldMetal,
+		Material = Enum.Material.Metal,
+		Parent = mon,
+	})
+
+	createFloatingTitle(
+		body,
+		"MonumentTitle",
+		Vector3.new(0, 11.4, 0),
+		"PUPUPOMPPU VALLEY",
+		"100% Safe Home · Jump the Border for Sky Eggs!",
+		PALETTE.GoldGlow
+	)
+end
+
+-- Terraced green canyon walls & hillsides framing the East, West & South edges of the valley! (L1-02)
+local function buildTerracedValleyHills(parent: Instance)
+	local hills = Instance.new("Folder")
+	hills.Name = "ValleyHills"
+	hills.Parent = parent
+
+	local hillSpecs = {
+		-- West terraced hills (X = -278..-248)
+		{ Pos = Vector3.new(-264, 9, 125), Size = Vector3.new(34, 18, 250), DirtH = 14 },
+		{ Pos = Vector3.new(-284, 22, 130), Size = Vector3.new(28, 26, 236), DirtH = 22 },
+		-- East terraced hills (X = +248..+278)
+		{ Pos = Vector3.new(264, 9, 125), Size = Vector3.new(34, 18, 250), DirtH = 14 },
+		{ Pos = Vector3.new(284, 22, 130), Size = Vector3.new(28, 26, 236), DirtH = 22 },
+		-- South terraced hills (Z = +240..+286)
+		{ Pos = Vector3.new(0, 9, 256), Size = Vector3.new(540, 18, 34), DirtH = 14 },
+		{ Pos = Vector3.new(0, 22, 276), Size = Vector3.new(570, 26, 28), DirtH = 22 },
+	}
+
+	for idx, h in hillSpecs do
+		local dirtBottomY = h.Pos.Y - h.Size.Y * 0.5
+		makePart({
+			Name = "HillDirt_" .. tostring(idx),
+			Size = Vector3.new(h.Size.X, h.DirtH, h.Size.Z),
+			CFrame = CFrame.new(h.Pos.X, dirtBottomY + h.DirtH * 0.5, h.Pos.Z),
+			Color = PALETTE.CliffDirt,
+			Material = Enum.Material.SmoothPlastic,
+			Parent = hills,
+		})
+		local grassH = h.Size.Y - h.DirtH
+		makePart({
+			Name = "HillGrass_" .. tostring(idx),
+			Size = Vector3.new(h.Size.X + 1.5, grassH, h.Size.Z + 1.5),
+			CFrame = CFrame.new(h.Pos.X, dirtBottomY + h.DirtH + grassH * 0.5, h.Pos.Z),
+			Color = if idx % 2 == 0 then PALETTE.HillGrassTop else PALETTE.HillGrass,
+			TopSurface = Enum.SurfaceType.Studs,
+			Parent = hills,
+		})
+	end
+
+	-- Cheerful blocky simulator trees along the valley hills & lawn corners
+	local treeCoords = {
+		{ Pos = Vector3.new(-254, 18, 32), Scale = 1.45 },
+		{ Pos = Vector3.new(-258, 18, 108), Scale = 1.6 },
+		{ Pos = Vector3.new(-254, 18, 188), Scale = 1.5 },
+		{ Pos = Vector3.new(254, 18, 32), Scale = 1.45 },
+		{ Pos = Vector3.new(258, 18, 108), Scale = 1.6 },
+		{ Pos = Vector3.new(254, 18, 188), Scale = 1.5 },
+		{ Pos = Vector3.new(-125, 18, 250), Scale = 1.65 },
+		{ Pos = Vector3.new(0, 18, 250), Scale = 1.8 },
+		{ Pos = Vector3.new(125, 18, 250), Scale = 1.65 },
+		{ Pos = Vector3.new(-132, 0, 152), Scale = 1.15 },
+		{ Pos = Vector3.new(132, 0, 152), Scale = 1.15 },
+	}
+	for _, tc in treeCoords do
+		buildStylizedTree(hills, tc.Pos, tc.Scale)
+	end
+end
+
 local function buildGlobalMythicBoard(parent: Instance)
-	-- Placed at Promenade center (X = 0, Z = 27) — elevated & wide so every plot sees it clearly,
-	-- while keeping a clean high sightline underneath toward SkyRings and EscapeTrack!
+	-- Tall open sky-arch at Z = 36 framing the view straight out toward SkyRings & Mythic Pillar!
 	local boardModel = Instance.new("Model")
 	boardModel.Name = "GlobalMythicTimer"
 	boardModel.Parent = parent
 
-	local center = Vector3.new(0, 0, 27)
+	local center = Vector3.new(0, 0, 36)
 	makePart({
 		Name = "LeftPylon",
-		Size = Vector3.new(2.2, 16, 2.2),
-		CFrame = CFrame.new(center + Vector3.new(-15, 8, 0)),
-		Color = PALETTE.WhiteCloud,
+		Size = Vector3.new(2.4, 18, 2.4),
+		CFrame = CFrame.new(center + Vector3.new(-16, 9, 0)),
+		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
 	makePart({
 		Name = "RightPylon",
-		Size = Vector3.new(2.2, 16, 2.2),
-		CFrame = CFrame.new(center + Vector3.new(15, 8, 0)),
-		Color = PALETTE.WhiteCloud,
+		Size = Vector3.new(2.4, 18, 2.4),
+		CFrame = CFrame.new(center + Vector3.new(16, 9, 0)),
+		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
-
 	local screen = makePart({
 		Name = "TimerScreen",
-		Size = Vector3.new(32, 9.5, 1.8),
-		CFrame = CFrame.new(center + Vector3.new(0, 18.5, 0)),
+		Size = Vector3.new(34, 9.8, 1.8),
+		CFrame = CFrame.new(center + Vector3.new(0, 20.5, 0)),
 		Color = Color3.fromRGB(22, 24, 38),
 		Parent = boardModel,
 	})
@@ -637,8 +993,6 @@ local function buildExtractionZone(worldRoot: Folder)
 	extFolder.Name = "ExtractionZone"
 	extFolder.Parent = worldRoot
 
-	-- 3 parallel gold-white portals along the front edge of the Safe Zone (Z = 2)
-	-- matching Sector 4's High (wall-kick), Mid (slide), and Low (wide ramp) branches.
 	local portalSpecs = {
 		{
 			Name = "ExtractionPortal_High",
@@ -670,40 +1024,37 @@ local function buildExtractionZone(worldRoot: Folder)
 		pModel.Parent = extFolder
 
 		local p = spec.Pos
-		local width = 14
-		local height = 14
+		local width, height = 14, 14
 
-		-- Supporting deck underneath elevated portals
 		if p.Y > 0.1 then
 			makePart({
 				Name = "LandingDeck",
 				Size = Vector3.new(width + 6, 1.5, 10),
 				CFrame = CFrame.new(p + Vector3.new(0, -0.75, 2)),
-				Color = PALETTE.WhiteCloud,
+				Color = PALETTE.AwningWhite,
 				Parent = pModel,
 			})
 			makePart({
 				Name = "SupportColumn",
 				Size = Vector3.new(4, p.Y, 4),
 				CFrame = CFrame.new(p.X, p.Y * 0.5, p.Z + 3),
-				Color = PALETTE.Cliff,
+				Color = PALETTE.CliffDirt,
 				Parent = pModel,
 			})
 		end
 
-		-- Gold-white glowing portal arch
 		makePart({
 			Name = "PillarL",
 			Size = Vector3.new(2.4, height, 2.8),
 			CFrame = CFrame.new(p + Vector3.new(-(width * 0.5 + 1.2), height * 0.5, 0)),
-			Color = PALETTE.WhiteCloud,
+			Color = PALETTE.AwningWhite,
 			Parent = pModel,
 		})
 		makePart({
 			Name = "PillarR",
 			Size = Vector3.new(2.4, height, 2.8),
 			CFrame = CFrame.new(p + Vector3.new(width * 0.5 + 1.2, height * 0.5, 0)),
-			Color = PALETTE.WhiteCloud,
+			Color = PALETTE.AwningWhite,
 			Parent = pModel,
 		})
 		makePart({
@@ -715,7 +1066,6 @@ local function buildExtractionZone(worldRoot: Folder)
 			Parent = pModel,
 		})
 
-		-- Trigger curtain tagged ExtractionPortal
 		local curtain = makePart({
 			Name = "PortalTrigger",
 			Size = Vector3.new(width, height, 3.2),
@@ -731,17 +1081,15 @@ local function buildExtractionZone(worldRoot: Folder)
 		CollectionService:AddTag(curtain, "ExtractionPortal")
 		pModel.PrimaryPart = curtain
 
-		createBillboard(
+		createFloatingTitle(
 			curtain,
 			"PortalSign",
-			Vector2.new(13, 3.5),
 			Vector3.new(0, height * 0.5 + 4.8, 0),
 			spec.Label,
 			spec.Sub,
 			PALETTE.GoldGlow
 		)
 
-		-- Exact 22-stud NoCampZone directly in front (-Z side) of each Extraction portal
 		local noCamp = makePart({
 			Name = spec.Name .. "_NoCampZone",
 			Size = Vector3.new(width + 6, 16, 22),
@@ -778,122 +1126,131 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 	shopsFolder.Name = "Shops"
 	shopsFolder.Parent = lobbyFolder
 
-	-- 1. Main Safe Home Lobby Terrain (X = -220..+220, Z = 0..+110, top surface at Y = 0)
+	local pathsFolder = Instance.new("Folder")
+	pathsFolder.Name = "SteppingStones"
+	pathsFolder.Parent = lobbyFolder
+
+	-- 1. Spacious 520x240 Sunny Valley Base + Deep Grounded Earth Foundation
 	makePart({
-		Name = "LobbyGrassDeck",
-		Size = Vector3.new(440, 4, 110),
-		CFrame = CFrame.new(0, -2, 55),
-		Color = PALETTE.Grass,
-		Material = Enum.Material.Grass,
+		Name = "LobbyBaseDeck",
+		Size = Vector3.new(520, 4, 240),
+		CFrame = CFrame.new(0, -2, 120),
+		Color = PALETTE.GrassDark,
+		TopSurface = Enum.SurfaceType.Studs,
 		Parent = lobbyFolder,
 	})
-	-- Grounded sunlit canyon cliff strata extending downward (no paper-thin floating slabs!)
 	makePart({
 		Name = "LobbyCliffUpper",
-		Size = Vector3.new(432, 24, 104),
-		CFrame = CFrame.new(0, -16, 55),
-		Color = PALETTE.Cliff,
-		Material = Enum.Material.Sandstone,
+		Size = Vector3.new(516, 24, 236),
+		CFrame = CFrame.new(0, -16, 120),
+		Color = PALETTE.CliffDirt,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = lobbyFolder,
 	})
 	makePart({
-		Name = "LobbyCliffLower",
-		Size = Vector3.new(410, 46, 92),
-		CFrame = CFrame.new(0, -51, 55),
+		Name = "LobbyCliffDeep",
+		Size = Vector3.new(496, 48, 220),
+		CFrame = CFrame.new(0, -52, 120),
 		Color = PALETTE.CliffDeep,
-		Material = Enum.Material.Sandstone,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = lobbyFolder,
 	})
 
-	-- Open Sunny Promenade Walkway (Z = 2..50) with clear sightlines to SkyRings & EscapeTrack
-	makePart({
-		Name = "PromenadeWalkway",
-		Size = Vector3.new(426, 0.16, 48),
-		CFrame = CFrame.new(0, 0.08, 26),
-		Color = PALETTE.Promenade,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = lobbyFolder,
-	})
+	-- Bright Checkered Lime/Emerald Studded Meadow Grass Tiles (lean 26x12 grid = only 156 accent tiles!)
+	local tileFolder = Instance.new("Folder")
+	tileFolder.Name = "CheckeredGrass"
+	tileFolder.Parent = lobbyFolder
+	local tileSize = 20
+	for ix = 0, 25 do
+		for iz = 0, 11 do
+			if (ix + iz) % 2 == 0 then
+				local tx = -250 + ix * tileSize
+				local tz = 10 + iz * tileSize
+				makePart({
+					Name = "GrassTile",
+					Size = Vector3.new(tileSize, 0.08, tileSize),
+					CFrame = CFrame.new(tx, 0.04, tz),
+					Color = PALETTE.GrassLight,
+					TopSurface = Enum.SurfaceType.Studs,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = tileFolder,
+				})
+			end
+		end
+	end
 
-	-- Back & Side wooden fences (Front Z = 0 stays completely open toward Border & Jump Zone!)
-	buildFenceLine(
-		lobbyFolder,
-		"LobbyBackFence",
-		Vector3.new(-218, 0, 108),
-		Vector3.new(218, 0, 108),
-		4.2
-	)
-	buildFenceLine(
-		lobbyFolder,
-		"LobbyWestFence",
-		Vector3.new(-218, 0, 2),
-		Vector3.new(-218, 0, 108),
-		4.2
-	)
-	buildFenceLine(
-		lobbyFolder,
-		"LobbyEastFence",
-		Vector3.new(218, 0, 2),
-		Vector3.new(218, 0, 108),
-		4.2
-	)
+	-- Organic Stepping-Stone Trails connecting Central Courtyard, Shops, Plots & Z=0 Border!
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(0, 0, 8), 11)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-82, 0, 62), 11)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(82, 0, 62), 11)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-82, 0, 134), 11)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-155, 0, 128), 12)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(155, 0, 128), 12)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-52, 0, 165), 11)
+	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(52, 0, 165), 11)
 
-	-- Fallback Lobby SpawnLocation (PlotAndEconomyService pivots players to their own Plot SpawnPad)
+	-- Fallback Lobby SpawnLocation inside the sunny Central Courtyard
 	local lobbySpawn = Instance.new("SpawnLocation")
 	lobbySpawn.Name = "LobbySpawn"
-	lobbySpawn.Size = Vector3.new(12, 0.5, 12)
-	lobbySpawn.CFrame = CFrame.new(0, 0.25, 42)
+	lobbySpawn.Size = Vector3.new(12, 0.4, 12)
+	lobbySpawn.CFrame = CFrame.new(0, 0.2, 74)
 	lobbySpawn.Anchored = true
 	lobbySpawn.Neutral = true
 	lobbySpawn.Duration = 0
-	lobbySpawn.Color = PALETTE.PastelSky
+	lobbySpawn.Color = PALETTE.SkyPadBlue
 	lobbySpawn.Material = Enum.Material.SmoothPlastic
 	lobbySpawn.Parent = lobbyFolder
 
-	-- 2. 8 Identical Side-by-Side Safe Home Plots (Plot_1 .. Plot_8)
-	for i = 1, PLOT_COUNT do
-		local cx = FIRST_PLOT_X + (i - 1) * PLOT_STEP
-		buildPlayerPlot(plotsFolder, i, cx)
+	-- 2. Terraced Green Canyon Hills & Stylized Trees enclosing East/West/South valley edges
+	buildTerracedValleyHills(lobbyFolder)
+
+	-- 3. 8 Spacious 56x56 X-Braced Ranch Plots with Glowing Circular Pet Meadows
+	for _, placement in PLOT_PLACEMENTS do
+		buildRanchPlot(plotsFolder, placement)
 	end
 
-	-- 3. Central Promenade Shops, Egg Index & Giant Global Mythic Timer Board (Z = 18..36)
-	buildPromenadeKiosk(
+	-- 4. Striped-Awning Simulator Market Booths & Hero Courtyard Landmarks
+	buildStripedMarketBooth(
 		shopsFolder,
 		"Shop_Legs",
 		"Shop_Legs",
-		Vector3.new(-54, 0.16, 27),
-		PALETTE.PastelMint,
-		"BUNNY LEGS SHOP",
-		"Bounce · Air Control · Luck (0 Run-Speed P2W!)",
+		Vector3.new(-84, 0, 56),
+		24,
+		PALETTE.AwningMint,
+		"LEGS SHOP",
+		"Bounce · Air Control · Luck (0% Run P2W)",
 		"Open Legs Shop"
 	)
-	buildPromenadeKiosk(
+	buildStripedMarketBooth(
 		shopsFolder,
 		"Shop_Gear",
 		"Shop_Gear",
-		Vector3.new(54, 0.16, 27),
-		PALETTE.PastelCoral,
-		"GEAR & TRAILS SHOP",
+		Vector3.new(84, 0, 56),
+		-24,
+		PALETTE.AwningYellow,
+		"TRAILS & GEAR SHOP",
 		"Carrot Bat · Sticky Cabbage · Trails",
 		"Open Gear Shop"
 	)
-	buildPromenadeKiosk(
+	buildStripedMarketBooth(
 		shopsFolder,
 		"Board_EggIndex",
 		"Board_EggIndex",
-		Vector3.new(0, 0.16, 36),
-		PALETTE.PastelLav,
+		Vector3.new(-86, 0, 134),
+		58,
+		PALETTE.AwningPurple,
 		"EGG INDEX",
 		"Common · Rare · Epic · Legendary · Mythic",
 		"Open Egg Index"
 	)
+
+	buildHeroBunnyMonument(lobbyFolder, Vector3.new(0, 0, 108))
 	buildGlobalMythicBoard(lobbyFolder)
 
-	-- 4. ExtractionZone (3 gold-white portals + 22-stud NoCampZones)
+	-- 5. ExtractionZone (3 gold-white portals + 22-stud NoCampZones)
 	buildExtractionZone(worldRoot)
 end
 

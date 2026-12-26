@@ -880,10 +880,16 @@ function HudController.SetAudioMuteMode(mode: "On" | "MusicOff" | "Muted")
 end
 
 function HudController.Init()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	buildHud()
 end
 
 function HudController.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	requestTeleportRemote = Registry.WaitForEvent(Registry.RemoteNames.RequestTeleport, 10)
 	requestUseGadgetRemote = Registry.WaitForEvent(Registry.RemoteNames.RequestUseGadget, 10)
 

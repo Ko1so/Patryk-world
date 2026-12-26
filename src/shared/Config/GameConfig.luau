@@ -53,11 +53,11 @@ local GameConfig = {
 	AIGuardSpawnDelaySeconds = 1.4,
 	AIGuardSnapshotRateHz = 18,
 
-	-- Safe Home Lobby & Economy
+	-- Safe Home Lobby & Economy (Spacious Steal-an-Egg Valley)
 	PlotCount = 8,
-	PlotSizeStuds = 46,
-	PlotGapStuds = 8,
-	PlotRowZ = 75,
+	PlotSizeStuds = 56,
+	PlotGapStuds = 16,
+	PlotRowZ = 128,
 	MaxIncubatorsPerPlot = 3,
 	MaxPetsPerPlot = 12,
 	CashStorageCapSeconds = 8 * 60, -- 8 minute cap encourages returning / active play
@@ -67,10 +67,10 @@ local GameConfig = {
 
 	-- Locked world coordinate boundaries (shared contract across Lanes A, B, C)
 	WorldCoordinates = table.freeze({
-		LobbyMinX = -220,
-		LobbyMaxX = 220,
+		LobbyMinX = -260,
+		LobbyMaxX = 260,
 		LobbyMinZ = 0,
-		LobbyMaxZ = 110,
+		LobbyMaxZ = 240,
 		BorderZ = 0,
 		RunEntryZ = -2,
 		SkyRingCenter = Vector3.new(0, 0, -45),

@@ -116,6 +116,9 @@ local LiveOpsController = {
 function LiveOpsController.Init() end
 
 function LiveOpsController.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 
 	local gui = Instance.new("ScreenGui")

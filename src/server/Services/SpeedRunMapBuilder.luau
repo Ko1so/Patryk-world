@@ -2760,7 +2760,7 @@ local SpeedRunMapBuilder: Types.ModuleLifecycle = {
 }
 
 function SpeedRunMapBuilder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true
