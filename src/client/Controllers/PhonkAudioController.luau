@@ -170,7 +170,9 @@ local function applyGroupVolumes()
 	localPlayer:SetAttribute("MusicMuted", isMusicMuted())
 	localPlayer:SetAttribute("SfxMuted", isSfxMuted())
 
-	HudController.SetAudioMuteMode(muteMode)
+	if typeof((HudController :: any).SetAudioMuteMode) == "function" then
+		HudController.SetAudioMuteMode(muteMode)
+	end
 end
 
 local function cancelTrackTween(key: TrackKey)
