@@ -6,7 +6,7 @@ local bossList: { Types.BossDef } = {
 	table.freeze({
 		Id = "World1Dragon",
 		WorldId = "World1",
-		DisplayName = "Lohikäärmebossi",
+		DisplayName = "Kapustochka Dragon",
 		MaxHp = 1200,
 		Phase2Threshold = 0.5,
 		CoinReward = 250,

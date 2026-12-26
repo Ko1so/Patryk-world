@@ -5,7 +5,7 @@ local Types = require(script.Parent.Parent:WaitForChild("Types") :: ModuleScript
 local weaponList: { Types.WeaponDef } = {
 	table.freeze({
 		Id = "StarterBlaster",
-		DisplayName = "Aloitusblasteri",
+		DisplayName = "Starter Blaster",
 		Rarity = "Common",
 		Cost = 0,
 		BossDropOnly = false,
@@ -18,7 +18,7 @@ local weaponList: { Types.WeaponDef } = {
 	}),
 	table.freeze({
 		Id = "PulseCarbine",
-		DisplayName = "Pulssikarbiini",
+		DisplayName = "Pulse Carbine",
 		Rarity = "Common",
 		Cost = 200,
 		BossDropOnly = false,
@@ -31,7 +31,7 @@ local weaponList: { Types.WeaponDef } = {
 	}),
 	table.freeze({
 		Id = "ScatterCannon",
-		DisplayName = "Sirpaletykki",
+		DisplayName = "Scatter Cannon",
 		Rarity = "Rare",
 		Cost = 550,
 		BossDropOnly = false,
@@ -44,7 +44,7 @@ local weaponList: { Types.WeaponDef } = {
 	}),
 	table.freeze({
 		Id = "DragonBreath",
-		DisplayName = "Lohikäärmetykki",
+		DisplayName = "Dragon Breath",
 		Rarity = "Epic",
 		Cost = 1100,
 		BossDropOnly = false,
@@ -57,7 +57,7 @@ local weaponList: { Types.WeaponDef } = {
 	}),
 	table.freeze({
 		Id = "HyperRail",
-		DisplayName = "Hyper-raidetykki",
+		DisplayName = "Hyper Railgun",
 		Rarity = "Legendary",
 		Cost = 2200,
 		BossDropOnly = false,
@@ -70,7 +70,7 @@ local weaponList: { Types.WeaponDef } = {
 	}),
 	table.freeze({
 		Id = "SolarNova",
-		DisplayName = "SolarNova-suurtykki",
+		DisplayName = "Solar Nova Cannon",
 		Rarity = "Legendary",
 		Cost = 4200,
 		BossDropOnly = false,

@@ -5,7 +5,7 @@ local Types = require(script.Parent.Parent:WaitForChild("Types") :: ModuleScript
 local worldList: { Types.WorldDef } = {
 	table.freeze({
 		Id = "World1",
-		DisplayName = "World 1: Dragon Peak Parkour",
+		DisplayName = "World 1: Kapustochka Peak",
 		Order = 1,
 		BossId = "World1Dragon",
 		RequiredWorldId = nil,
@@ -13,7 +13,7 @@ local worldList: { Types.WorldDef } = {
 	}),
 	table.freeze({
 		Id = "World2",
-		DisplayName = "World 2: Cyber Neon Arena",
+		DisplayName = "World 2: Phonk Neon Arena",
 		Order = 2,
 		BossId = "World2Mecha",
 		RequiredWorldId = "World1",

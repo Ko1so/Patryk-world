@@ -5,7 +5,7 @@ local Types = require(script.Parent.Parent:WaitForChild("Types") :: ModuleScript
 local petList: { Types.PetDef } = {
 	table.freeze({
 		Id = "SparkSlime",
-		DisplayName = "Kipinälima",
+		DisplayName = "Spark Slime",
 		Rarity = "Common",
 		Cost = 120,
 		BossDropOnly = false,
@@ -16,7 +16,7 @@ local petList: { Types.PetDef } = {
 	}),
 	table.freeze({
 		Id = "TurboCorgi",
-		DisplayName = "Turbocorgi",
+		DisplayName = "Turbo Corgi",
 		Rarity = "Rare",
 		Cost = 350,
 		BossDropOnly = false,
@@ -27,7 +27,7 @@ local petList: { Types.PetDef } = {
 	}),
 	table.freeze({
 		Id = "EmberDrake",
-		DisplayName = "Pikkulohikäärme",
+		DisplayName = "Ember Drake",
 		Rarity = "Epic",
 		Cost = 700,
 		BossDropOnly = false,
@@ -38,7 +38,7 @@ local petList: { Types.PetDef } = {
 	}),
 	table.freeze({
 		Id = "NeonDrone",
-		DisplayName = "Neondroni",
+		DisplayName = "Neon Drone",
 		Rarity = "Rare",
 		Cost = 900,
 		BossDropOnly = false,
@@ -49,7 +49,7 @@ local petList: { Types.PetDef } = {
 	}),
 	table.freeze({
 		Id = "OmegaMechPet",
-		DisplayName = "Omega-minimech",
+		DisplayName = "Omega Mini-Mech",
 		Rarity = "Legendary",
 		Cost = 0,
 		BossDropOnly = true,
@@ -60,7 +60,7 @@ local petList: { Types.PetDef } = {
 	}),
 	table.freeze({
 		Id = "CosmicPhoenix",
-		DisplayName = "Kosminen Feeniks",
+		DisplayName = "Cosmic Phoenix",
 		Rarity = "Legendary",
 		Cost = 0,
 		BossDropOnly = true,

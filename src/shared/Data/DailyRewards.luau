@@ -27,22 +27,22 @@ export type WheelSectorDef = {
 local dailyQuests: { DailyQuestDef } = {
 	table.freeze({
 		Id = "DailyCoins",
-		Title = "Kolikkokeräilijä",
-		Description = "Kerää 150 kolikkoa radoilta",
+		Title = "Coin Runner",
+		Description = "Collect 150 Coins across courses",
 		Goal = 150,
 		RewardCoins = 200,
 	}),
 	table.freeze({
 		Id = "DailyPvp",
-		Title = "Ratojen kiusankappale",
-		Description = "Osu toisiin pelaajiin 3 kertaa PvP-häirinnällä",
+		Title = "Track Menace",
+		Description = "Land 3 PvP disruptions on rival runners",
 		Goal = 3,
 		RewardCoins = 250,
 	}),
 	table.freeze({
 		Id = "DailyBoss",
-		Title = "Bossin kaataja",
-		Description = "Kaada 1 bossi normaalissa pelissä tai Boss Rushissa",
+		Title = "Boss Breaker",
+		Description = "Defeat 1 Boss in normal or Boss Rush mode",
 		Goal = 1,
 		RewardCoins = 400,
 	}),
@@ -57,7 +57,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 1,
 		Id = "Coins100",
-		Label = "+100 Kolikkoa",
+		Label = "+100 Coins",
 		Kind = "Coins",
 		Amount = 100,
 		Category = nil,
@@ -68,7 +68,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 2,
 		Id = "Coins200",
-		Label = "+200 Kolikkoa",
+		Label = "+200 Coins",
 		Kind = "Coins",
 		Amount = 200,
 		Category = nil,
@@ -79,7 +79,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 3,
 		Id = "TurboBlessing",
-		Label = "Mega Turbo + 150 Kolikkoa",
+		Label = "Mega Turbo + 150 Coins",
 		Kind = "Turbo",
 		Amount = 150,
 		Category = nil,
@@ -90,7 +90,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 4,
 		Id = "Coins400",
-		Label = "+400 Kolikkoa",
+		Label = "+400 Coins",
 		Kind = "Coins",
 		Amount = 400,
 		Category = nil,
@@ -101,7 +101,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 5,
 		Id = "PetTurboCorgi",
-		Label = "Rare Pet: Turbocorgi",
+		Label = "Rare Pet: Turbo Corgi",
 		Kind = "Gear",
 		Amount = 0,
 		Category = "Pet" :: Types.GearCategory,
@@ -112,7 +112,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 6,
 		Id = "Coins800",
-		Label = "+800 Kolikkoa!",
+		Label = "+800 Coins",
 		Kind = "Coins",
 		Amount = 800,
 		Category = nil,
@@ -123,7 +123,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 7,
 		Id = "ShoeSpringBoots",
-		Label = "Kengät: Jousisaappaat",
+		Label = "Shoes: Spring Boots",
 		Kind = "Gear",
 		Amount = 0,
 		Category = "Shoe" :: Types.GearCategory,
@@ -134,7 +134,7 @@ local wheelSectors: { WheelSectorDef } = {
 	table.freeze({
 		Index = 8,
 		Id = "WeaponDragonBreath",
-		Label = "JACKPOT: Lohikäärmetykki!",
+		Label = "JACKPOT: Dragon Breath",
 		Kind = "Gear",
 		Amount = 0,
 		Category = "Weapon" :: Types.GearCategory,

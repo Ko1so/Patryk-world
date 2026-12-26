@@ -1,0 +1,18 @@
+task_id: S5-02
+title: Kapustochka Quest & Collectible Service + 100% English Data Localization
+milestone: M5
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:43:08Z
+git: haara=feat/S5-02-kapustochka-english-data, muutoksia=9
+note: KapustochkaService, PatrikQuests & 100% English Data localization; check.ps1 & Studio Playtest PASS
+files:
+  - src/server/Services/KapustochkaService.luau
+  - src/shared/Data/PatrikQuests.luau
+  - src/shared/Data/Worlds.luau
+  - src/shared/Data/Bosses.luau
+  - src/shared/Data/Shoes.luau
+  - src/shared/Data/Weapons.luau
+  - src/shared/Data/Pets.luau
+  - src/shared/Data/Gadgets.luau
+  - src/shared/Data/DailyRewards.luau
