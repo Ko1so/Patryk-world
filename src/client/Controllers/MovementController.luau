@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -11,8 +12,13 @@ local UIConfig = require(ConfigFolder:WaitForChild("UIConfig") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
+local DataFolder = Shared:WaitForChild("Data")
+local ShoesData = require(DataFolder:WaitForChild("Shoes") :: ModuleScript)
+
+local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
 
 export type DisruptionListener = (payload: Types.DisruptionPayload) -> ()
+export type AbilityUsedListener = (abilityKind: "DoubleJump" | "AirDash") -> ()
 
 local VALID_DISRUPTION_KINDS: { [string]: boolean } = {
 	Knockback = true,
@@ -29,18 +35,45 @@ local SLIP_TOTAL_RADIANS = math.rad(360)
 local SMOKE_TWEEN_IN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SMOKE_TWEEN_OUT = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
+local DOUBLE_JUMP_AIR_DELAY = 0.12
+local AIR_DASH_COOLDOWN_SECONDS = 1.5
+local AIR_DASH_SPEED = 66
+local AIR_DASH_LIFT = 14
+local RING_POOL_SIZE = 4
+local RING_TWEEN_INFO = TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local HIDDEN_CFRAME = CFrame.new(0, -10000, 0)
+
 local localPlayer = Players.LocalPlayer
 
 local disruptionListeners: { [number]: DisruptionListener } = {}
+local abilityListeners: { [number]: AbilityUsedListener } = {}
 local nextListenerId = 0
 
 local connections: { RBXScriptConnection } = {}
+local characterStateConn: RBXScriptConnection? = nil
+local unsubscribeState: (() -> ())? = nil
 local slipSpinConnection: RBXScriptConnection? = nil
 local slipEndThread: thread? = nil
 local smokeFadeThread: thread? = nil
 local smokeOverlayGui: ScreenGui? = nil
 local smokeOverlayFrame: Frame? = nil
 local activeSmokeTween: Tween? = nil
+
+-- Shoe ability runtime state
+local equippedAbility: Types.ShoeAbility = "None"
+local isGrounded = true
+local leftGroundAt = 0
+local airJumpsRemaining = 0
+local airDashUsedInAir = false
+local lastAirDashAt = -10
+
+-- Dash HUD button & pooled ring VFX
+local dashButtonGui: ScreenGui? = nil
+local dashButton: TextButton? = nil
+local dashButtonStroke: UIStroke? = nil
+local ringPoolFolder: Folder? = nil
+local ringPool: { Part } = {}
+local ringCursor = 1
 
 local isDisrupted = false
 local disruptedUntil = 0
@@ -70,6 +103,257 @@ local function getCharacterParts(): (Humanoid?, BasePart?)
 	end
 
 	return humanoid, root
+end
+
+local function hasDoubleJump(): boolean
+	return equippedAbility == "DoubleJump" or equippedAbility == "DoubleJumpAirDash"
+end
+
+local function hasAirDash(): boolean
+	return equippedAbility == "DoubleJumpAirDash"
+end
+
+local function initRingPool()
+	local parent: Instance = workspace.CurrentCamera or workspace
+	local existing = parent:FindFirstChild("ClientMovementRings")
+	if existing then
+		existing:Destroy()
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "ClientMovementRings"
+	folder.Parent = parent
+	ringPoolFolder = folder
+
+	table.clear(ringPool)
+	for index = 1, RING_POOL_SIZE do
+		local ring = Instance.new("Part")
+		ring.Name = "AbilityRing_" .. tostring(index)
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanTouch = false
+		ring.CanQuery = false
+		ring.CastShadow = false
+		ring.Material = Enum.Material.Neon
+		ring.Color = UIConfig.Colors.AccentCyan
+		ring.Size = Vector3.new(0.25, 2.5, 2.5)
+		ring.Transparency = 1
+		ring.CFrame = HIDDEN_CFRAME
+		ring.Parent = folder
+		ringPool[index] = ring
+	end
+	ringCursor = 1
+end
+
+local function playAbilityRing(pos: Vector3, color: Color3)
+	if #ringPool == 0 then
+		return
+	end
+
+	local ring = ringPool[ringCursor]
+	ringCursor = (ringCursor % #ringPool) + 1
+
+	ring.Color = color
+	ring.Size = Vector3.new(0.25, 2.2, 2.2)
+	ring.Transparency = 0.15
+	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+
+	local tween = TweenService:Create(
+		ring,
+		RING_TWEEN_INFO,
+		{ Size = Vector3.new(0.12, 7.2, 7.2), Transparency = 1 }
+	)
+	tween.Completed:Once(function()
+		if ring.Transparency >= 0.99 then
+			ring.CFrame = HIDDEN_CFRAME
+		end
+	end)
+	tween:Play()
+end
+
+local function notifyAbilityListeners(abilityKind: "DoubleJump" | "AirDash")
+	for _, listener in abilityListeners do
+		task.spawn(listener, abilityKind)
+	end
+end
+
+local function updateDashButtonVisual()
+	if not dashButton or not dashButtonStroke then
+		return
+	end
+
+	local show = hasAirDash()
+	dashButton.Visible = show
+	if not show then
+		return
+	end
+
+	local remaining = AIR_DASH_COOLDOWN_SECONDS - (os.clock() - lastAirDashAt)
+	if remaining > 0 then
+		dashButton.Text = string.format("%.1fs", remaining)
+		dashButton.TextColor3 = UIConfig.Colors.TextMuted
+		dashButtonStroke.Color = UIConfig.Colors.PanelStroke
+	else
+		dashButton.Text = if UserInputService.TouchEnabled then "DASH" else "DASH\n[SHIFT]"
+		dashButton.TextColor3 = UIConfig.Colors.AccentCyan
+		dashButtonStroke.Color = UIConfig.Colors.AccentCyan
+	end
+end
+
+local function triggerAirDash(): boolean
+	if not hasAirDash() then
+		return false
+	end
+
+	local now = os.clock()
+	if now - lastAirDashAt < AIR_DASH_COOLDOWN_SECONDS then
+		return false
+	end
+	if not isGrounded and airDashUsedInAir then
+		return false
+	end
+
+	local humanoid, root = getCharacterParts()
+	if not humanoid or not root then
+		return false
+	end
+
+	lastAirDashAt = now
+	if not isGrounded then
+		airDashUsedInAir = true
+	end
+
+	local moveDir = humanoid.MoveDirection
+	local flatDir = Vector3.new(moveDir.X, 0, moveDir.Z)
+	if flatDir.Magnitude < 0.1 then
+		local look = root.CFrame.LookVector
+		flatDir = Vector3.new(look.X, 0, look.Z)
+	end
+	local dashDir = if flatDir.Magnitude > 0.01 then flatDir.Unit else Vector3.new(0, 0, -1)
+
+	root.AssemblyLinearVelocity = dashDir * AIR_DASH_SPEED + Vector3.new(0, AIR_DASH_LIFT, 0)
+	playAbilityRing(root.Position, UIConfig.Colors.AccentGold)
+	notifyAbilityListeners("AirDash")
+	updateDashButtonVisual()
+
+	task.delay(AIR_DASH_COOLDOWN_SECONDS + 0.03, updateDashButtonVisual)
+	return true
+end
+
+local function buildDashButtonUi()
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local existing = playerGui:FindFirstChild("MovementAbilityGui")
+	if existing then
+		existing:Destroy()
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "MovementAbilityGui"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = UIConfig.Layout.HudDisplayOrder + 1
+	gui.Parent = playerGui
+	dashButtonGui = gui
+
+	-- Positioned cleanly to the left of the MobileFireButton, well above Roblox's bottom-right Jump button
+	local btn = Instance.new("TextButton")
+	btn.Name = "AirDashButton"
+	btn.AnchorPoint = Vector2.new(1, 1)
+	btn.Position = UDim2.new(1, -114, 1, -168)
+	btn.Size = UDim2.fromOffset(72, 72)
+	btn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
+	btn.BackgroundTransparency = 0.08
+	btn.AutoButtonColor = true
+	btn.Font = UIConfig.Fonts.Heading
+	btn.Text = "DASH\n[SHIFT]"
+	btn.TextColor3 = UIConfig.Colors.AccentCyan
+	btn.TextSize = 13
+	btn.Visible = false
+	btn.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UIConfig.CornerRadius.Pill
+	corner.Parent = btn
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = UIConfig.Colors.AccentCyan
+	stroke.Thickness = UIConfig.StrokeThickness.Medium
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = btn
+
+	dashButton = btn
+	dashButtonStroke = stroke
+
+	table.insert(
+		connections,
+		btn.Activated:Connect(function()
+			triggerAirDash()
+		end)
+	)
+end
+
+local function onJumpRequest()
+	if not hasDoubleJump() then
+		return
+	end
+	if isGrounded or airJumpsRemaining <= 0 then
+		return
+	end
+	if os.clock() - leftGroundAt < DOUBLE_JUMP_AIR_DELAY then
+		return
+	end
+
+	local humanoid, root = getCharacterParts()
+	if not humanoid or not root then
+		return
+	end
+
+	airJumpsRemaining -= 1
+	local jumpHeight = math.max(5.0, humanoid.JumpHeight)
+	local jumpVelocity = math.sqrt(2 * workspace.Gravity * jumpHeight) * 1.02
+	local curVel = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(curVel.X, jumpVelocity, curVel.Z)
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+
+	playAbilityRing(root.Position - Vector3.new(0, 2.4, 0), UIConfig.Colors.AccentCyan)
+	notifyAbilityListeners("DoubleJump")
+end
+
+local function bindHumanoidGroundTracking(humanoid: Humanoid)
+	if characterStateConn then
+		characterStateConn:Disconnect()
+		characterStateConn = nil
+	end
+
+	isGrounded = true
+	airJumpsRemaining = if hasDoubleJump() then 1 else 0
+	airDashUsedInAir = false
+
+	characterStateConn = humanoid.StateChanged:Connect(function(_oldState, newState)
+		if
+			newState == Enum.HumanoidStateType.Landed
+			or newState == Enum.HumanoidStateType.Running
+			or newState == Enum.HumanoidStateType.RunningNoPhysics
+			or newState == Enum.HumanoidStateType.Climbing
+			or newState == Enum.HumanoidStateType.Swimming
+		then
+			isGrounded = true
+			airJumpsRemaining = if hasDoubleJump() then 1 else 0
+			airDashUsedInAir = false
+		elseif
+			newState == Enum.HumanoidStateType.Jumping
+			or newState == Enum.HumanoidStateType.Freefall
+		then
+			if isGrounded then
+				isGrounded = false
+				leftGroundAt = os.clock()
+				airJumpsRemaining = if hasDoubleJump() then 1 else 0
+			end
+		end
+	end)
 end
 
 local function clampImpulse(impulse: Vector3): Vector3
@@ -231,7 +515,6 @@ local function applyBananaSlip(
 		end
 
 		local alpha = math.clamp((os.clock() - startedAt) / spinDuration, 0, 1)
-		-- Ease-out quadratic spin
 		local eased = 1 - (1 - alpha) * (1 - alpha)
 		local targetAngle = eased * SLIP_TOTAL_RADIANS
 		local deltaAngle = targetAngle - prevAngle
@@ -246,7 +529,6 @@ local function applyBananaSlip(
 		end
 	end)
 
-	-- Failsafe restoration in case RenderStepped is paused or interrupted
 	slipEndThread = task.delay(spinDuration + 0.15, function()
 		slipEndThread = nil
 		stopSlipSpin(true)
@@ -288,7 +570,6 @@ local function applyDisruption(payload: Types.DisruptionPayload)
 	elseif payload.Kind == "Knockback" or payload.Kind == "Shockwave" then
 		applyVelocityImpulse(root, humanoid, payload.Impulse)
 	elseif payload.Kind == "Slow" then
-		-- Gentle horizontal damp to complement server StatService WalkSpeed slow
 		local vel = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(vel.X * 0.6, vel.Y, vel.Z * 0.6)
 	end
@@ -325,10 +606,20 @@ local function onCharacterAdded(character: Model)
 	isDisrupted = false
 	disruptedUntil = 0
 
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.AutoRotate = true
+		bindHumanoidGroundTracking(humanoid)
 	end
+end
+
+local function syncEquippedShoeAbility(profile: Types.PlayerProfile)
+	local def = ShoesData.GetById(profile.EquippedShoe)
+	equippedAbility = if def then def.Ability else "None"
+	if isGrounded then
+		airJumpsRemaining = if hasDoubleJump() then 1 else 0
+	end
+	updateDashButtonVisual()
 end
 
 local MovementController = {
@@ -339,6 +630,14 @@ function MovementController.IsDisrupted(): boolean
 	return isDisrupted and os.clock() < disruptedUntil
 end
 
+function MovementController.GetEquippedShoeAbility(): Types.ShoeAbility
+	return equippedAbility
+end
+
+function MovementController.TriggerAirDash(): boolean
+	return triggerAirDash()
+end
+
 function MovementController.SubscribeDisruption(listener: DisruptionListener): () -> ()
 	nextListenerId += 1
 	local id = nextListenerId
@@ -346,6 +645,16 @@ function MovementController.SubscribeDisruption(listener: DisruptionListener): (
 
 	return function()
 		disruptionListeners[id] = nil
+	end
+end
+
+function MovementController.SubscribeAbilityUsed(listener: AbilityUsedListener): () -> ()
+	nextListenerId += 1
+	local id = nextListenerId
+	abilityListeners[id] = listener
+
+	return function()
+		abilityListeners[id] = nil
 	end
 end
 
@@ -365,7 +674,12 @@ function MovementController.SimulateDisruption(
 end
 
 function MovementController.Init()
+	buildDashButtonUi()
+	initRingPool()
 	table.insert(connections, localPlayer.CharacterAdded:Connect(onCharacterAdded))
+	if localPlayer.Character then
+		onCharacterAdded(localPlayer.Character)
+	end
 end
 
 function MovementController.Start()
@@ -375,11 +689,46 @@ function MovementController.Start()
 	else
 		warn("[MovementController] Timed out waiting for ApplyDisruption remote")
 	end
+
+	unsubscribeState = StateController.Subscribe(function(snapshot: StateController.StateSnapshot)
+		syncEquippedShoeAbility(snapshot.Profile)
+	end)
+	syncEquippedShoeAbility(StateController.GetProfile())
+
+	table.insert(connections, UserInputService.JumpRequest:Connect(onJumpRequest))
+	table.insert(
+		connections,
+		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+			if gameProcessed then
+				return
+			end
+			if
+				input.KeyCode == Enum.KeyCode.LeftShift
+				or input.KeyCode == Enum.KeyCode.RightShift
+			then
+				triggerAirDash()
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+			initRingPool()
+		end)
+	)
 end
 
 function MovementController.Cleanup()
 	stopSlipSpin(true)
 
+	if characterStateConn then
+		characterStateConn:Disconnect()
+		characterStateConn = nil
+	end
+	if unsubscribeState then
+		unsubscribeState()
+		unsubscribeState = nil
+	end
 	if smokeFadeThread then
 		task.cancel(smokeFadeThread)
 		smokeFadeThread = nil
@@ -393,12 +742,24 @@ function MovementController.Cleanup()
 		smokeOverlayGui = nil
 		smokeOverlayFrame = nil
 	end
+	if dashButtonGui then
+		dashButtonGui:Destroy()
+		dashButtonGui = nil
+		dashButton = nil
+		dashButtonStroke = nil
+	end
+	if ringPoolFolder then
+		ringPoolFolder:Destroy()
+		ringPoolFolder = nil
+	end
+	table.clear(ringPool)
 
 	for _, conn in connections do
 		conn:Disconnect()
 	end
 	table.clear(connections)
 	table.clear(disruptionListeners)
+	table.clear(abilityListeners)
 end
 
 return table.freeze(MovementController)
