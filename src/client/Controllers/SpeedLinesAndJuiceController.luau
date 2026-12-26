@@ -1,11 +1,9 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RemotesFolder = Shared:WaitForChild("Remotes")
@@ -24,68 +22,10 @@ type BurstAnchor = {
 }
 
 local BURST_POOL_SIZE = 8
-local SPEED_LINES_START_STUDS = 15
-local SPEED_LINES_FULL_STUDS = 34
+local SPEED_LINES_START_STUDS = 22
+local SPEED_LINES_FULL_STUDS = 48
 local BOUNCE_DEBOUNCE_SECONDS = 0.32
 local DEFAULT_BOUNCE_VELOCITY = 85
-
-type WorldLightingTheme = {
-	ClockTime: number,
-	Brightness: number,
-	Ambient: Color3,
-	OutdoorAmbient: Color3,
-	AtmosphereColor: Color3,
-	AtmosphereDecay: Color3,
-	AtmosphereDensity: number,
-}
-
-local WORLD_THEMES: { [string]: WorldLightingTheme } = {
-	Lobby = {
-		ClockTime = 14.8,
-		Brightness = 2.35,
-		Ambient = Color3.fromRGB(72, 82, 102),
-		OutdoorAmbient = Color3.fromRGB(122, 140, 168),
-		AtmosphereColor = Color3.fromRGB(185, 222, 255),
-		AtmosphereDecay = Color3.fromRGB(108, 148, 205),
-		AtmosphereDensity = 0.22,
-	},
-	World1 = {
-		ClockTime = 15.6,
-		Brightness = 2.5,
-		Ambient = Color3.fromRGB(76, 92, 84),
-		OutdoorAmbient = Color3.fromRGB(130, 152, 138),
-		AtmosphereColor = Color3.fromRGB(198, 232, 215),
-		AtmosphereDecay = Color3.fromRGB(115, 165, 145),
-		AtmosphereDensity = 0.2,
-	},
-	World2 = {
-		ClockTime = 20.6,
-		Brightness = 1.65,
-		Ambient = Color3.fromRGB(48, 42, 88),
-		OutdoorAmbient = Color3.fromRGB(78, 66, 132),
-		AtmosphereColor = Color3.fromRGB(95, 70, 175),
-		AtmosphereDecay = Color3.fromRGB(36, 22, 74),
-		AtmosphereDensity = 0.3,
-	},
-	World3 = {
-		ClockTime = 18.1,
-		Brightness = 2.0,
-		Ambient = Color3.fromRGB(92, 52, 46),
-		OutdoorAmbient = Color3.fromRGB(132, 72, 58),
-		AtmosphereColor = Color3.fromRGB(255, 132, 78),
-		AtmosphereDecay = Color3.fromRGB(110, 32, 24),
-		AtmosphereDensity = 0.28,
-	},
-	World4 = {
-		ClockTime = 21.8,
-		Brightness = 1.85,
-		Ambient = Color3.fromRGB(42, 86, 68),
-		OutdoorAmbient = Color3.fromRGB(72, 130, 108),
-		AtmosphereColor = Color3.fromRGB(95, 255, 175),
-		AtmosphereDecay = Color3.fromRGB(58, 18, 92),
-		AtmosphereDensity = 0.26,
-	},
-}
 
 local RARITY_TRAIL_COLORS: { [string]: ColorSequence } = {
 	Common = ColorSequence.new(Color3.fromRGB(220, 240, 255), Color3.fromRGB(160, 210, 255)),
@@ -177,27 +117,6 @@ end
 
 local function addCameraShake(amount: number)
 	shakeStrength = math.min(1.2, math.max(shakeStrength, amount))
-end
-
-local function applyWorldLightingTheme(worldId: string)
-	local theme = WORLD_THEMES[worldId] or WORLD_THEMES.Lobby
-	local tweenInfo = TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-
-	TweenService:Create(Lighting, tweenInfo, {
-		ClockTime = theme.ClockTime,
-		Brightness = theme.Brightness,
-		Ambient = theme.Ambient,
-		OutdoorAmbient = theme.OutdoorAmbient,
-	}):Play()
-
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		TweenService:Create(atmosphere, tweenInfo, {
-			Color = theme.AtmosphereColor,
-			Decay = theme.AtmosphereDecay,
-			Density = theme.AtmosphereDensity,
-		}):Play()
-	end
 end
 
 local function applyBouncePadLaunch(bounceVel: number, padPos: Vector3?)
@@ -415,20 +334,8 @@ function SpeedLinesAndJuiceController.Start()
 		localPlayer:GetAttributeChangedSignal("EquippedShoe"):Connect(refreshShoeTrailColor)
 	)
 
-	-- Per-world smooth atmospheric lighting theme
-	local initWorld = localPlayer:GetAttribute("CurrentWorldId")
-	applyWorldLightingTheme(if typeof(initWorld) == "string" then initWorld else "Lobby")
-	table.insert(
-		connections,
-		localPlayer:GetAttributeChangedSignal("CurrentWorldId"):Connect(function()
-			local wid = localPlayer:GetAttribute("CurrentWorldId")
-			if typeof(wid) == "string" then
-				applyWorldLightingTheme(wid)
-			end
-		end)
-	)
-
 	-- Client-authoritative BouncePad physics response (0 ms latency + server remote backup)
+	-- Note: Per-biome Lighting & Atmosphere transitions are owned exclusively by BiomeLightingController.
 	for _, inst in CollectionService:GetTagged(Registry.CollectionTags.BouncePad) do
 		bindClientBouncePad(inst)
 	end

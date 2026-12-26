@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
 local ConfigFolder = Shared:WaitForChild("Config")
+local BiomeConfig = require(ConfigFolder:WaitForChild("BiomeConfig") :: ModuleScript)
 local UIConfig = require(ConfigFolder:WaitForChild("UIConfig") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
@@ -224,8 +225,12 @@ local function getLocationText(gameState: StateController.ClientGameState): stri
 		return prefix .. "LOBBY"
 	end
 
+	local biomeDef = BiomeConfig.GetById(gameState.WorldId)
 	local worldDef = WorldsData.GetById(gameState.WorldId)
-	local worldTag = if worldDef then string.upper(worldDef.Id) else string.upper(gameState.WorldId)
+	local worldTag = if biomeDef
+		then string.upper(biomeDef.DisplayName)
+		elseif worldDef then string.upper(worldDef.Id)
+		else string.upper(gameState.WorldId)
 	return string.format("%s%s • %s", prefix, worldTag, stateLabel)
 end
 
@@ -588,7 +593,7 @@ local function buildHud()
 
 	local stateBadge = Instance.new("Frame")
 	stateBadge.Name = "StateBadge"
-	stateBadge.Size = UDim2.fromOffset(204, 28)
+	stateBadge.Size = UDim2.fromOffset(268, 28)
 	stateBadge.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	stateBadge.BackgroundTransparency = 0.15
 	stateBadge.BorderSizePixel = 0
