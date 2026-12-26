@@ -21,7 +21,7 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
 
 local TAG_CRAFT_STAND = "CraftRebirthStand"
-local BASE_REBIRTH_COST = 1500
+local BASE_REBIRTH_COST = 1000
 
 local localPlayer = Players.LocalPlayer
 
@@ -42,11 +42,13 @@ local craftState: CraftRebirthView.CraftRebirthState = {
 	CoinBonusPerRebirth = 0.15,
 	SpeedBonusPerRebirth = 1.5,
 	UnlockedTrails = {},
-	EquippedTrail = "",
+	EquippedTrail = "None",
 	PetTiers = {},
-	ShinyCost = 350,
-	GoldenCost = 900,
-	PetsNeededForFusion = 3,
+	ShinyCost = 250,
+	ShinyUpgradeCost = 600,
+	GoldenCost = 750,
+	GoldenUpgradeCost = 1500,
+	PetsNeededForFusion = 2,
 }
 
 local standConnections: { [Instance]: RBXScriptConnection } = {}
@@ -72,9 +74,9 @@ local function applyCosmeticTrailToCharacter(character: Model?)
 	end
 
 	local trailId = craftState.EquippedTrail
-	if trailId == "" then
+	if trailId == "" or trailId == "None" then
 		local attrTrail = localPlayer:GetAttribute("EquippedTrail")
-		if typeof(attrTrail) == "string" then
+		if typeof(attrTrail) == "string" and attrTrail ~= "None" then
 			trailId = attrTrail
 		end
 	end
@@ -138,8 +140,7 @@ local function hydrateFromAttributes()
 	local rawRebirths = localPlayer:GetAttribute("RebirthCount")
 	if typeof(rawRebirths) == "number" and rawRebirths >= 0 then
 		craftState.RebirthCount = math.floor(rawRebirths)
-		craftState.RebirthCost =
-			math.floor(BASE_REBIRTH_COST * math.pow(1.65, craftState.RebirthCount))
+		craftState.RebirthCost = BASE_REBIRTH_COST * (craftState.RebirthCount + 1)
 	end
 
 	local rawTrail = localPlayer:GetAttribute("EquippedTrail")
@@ -159,11 +160,12 @@ local function applySyncPayload(raw: unknown)
 	if typeof(data.RebirthCount) == "number" then
 		craftState.RebirthCount = math.max(0, math.floor(data.RebirthCount :: number))
 	end
-	if typeof(data.RebirthCost) == "number" then
+	if typeof(data.NextRebirthCost) == "number" then
+		craftState.RebirthCost = math.max(0, math.floor(data.NextRebirthCost :: number))
+	elseif typeof(data.RebirthCost) == "number" then
 		craftState.RebirthCost = math.max(0, math.floor(data.RebirthCost :: number))
 	else
-		craftState.RebirthCost =
-			math.floor(BASE_REBIRTH_COST * math.pow(1.65, craftState.RebirthCount))
+		craftState.RebirthCost = BASE_REBIRTH_COST * (craftState.RebirthCount + 1)
 	end
 	if typeof(data.MaxRebirths) == "number" then
 		craftState.MaxRebirths = math.max(1, math.floor(data.MaxRebirths :: number))
@@ -173,6 +175,21 @@ local function applySyncPayload(raw: unknown)
 	end
 	if typeof(data.SpeedBonusPerRebirth) == "number" then
 		craftState.SpeedBonusPerRebirth = data.SpeedBonusPerRebirth :: number
+	end
+	if typeof(data.Costs) == "table" then
+		local costs = data.Costs :: { [string]: unknown }
+		if typeof(costs.ShinyFuse) == "number" then
+			craftState.ShinyCost = math.max(0, math.floor(costs.ShinyFuse :: number))
+		end
+		if typeof(costs.ShinyUpgrade) == "number" then
+			craftState.ShinyUpgradeCost = math.max(0, math.floor(costs.ShinyUpgrade :: number))
+		end
+		if typeof(costs.GoldenFuse) == "number" then
+			craftState.GoldenCost = math.max(0, math.floor(costs.GoldenFuse :: number))
+		end
+		if typeof(costs.GoldenUpgrade) == "number" then
+			craftState.GoldenUpgradeCost = math.max(0, math.floor(costs.GoldenUpgrade :: number))
+		end
 	end
 	if typeof(data.ShinyCost) == "number" then
 		craftState.ShinyCost = math.max(0, math.floor(data.ShinyCost :: number))
@@ -444,6 +461,11 @@ function CraftRebirthController.Start()
 		local syncRemote = Registry.WaitForEvent("CraftRebirthSync", 10)
 		if syncRemote then
 			table.insert(connections, syncRemote.OnClientEvent:Connect(applySyncPayload))
+		end
+
+		local reqStateRemote = Registry.WaitForEvent("RequestCraftRebirthState", 10)
+		if reqStateRemote then
+			reqStateRemote:FireServer({})
 		end
 	end)
 end

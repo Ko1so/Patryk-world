@@ -19,15 +19,20 @@ local VfxPool = require(UIFolder:WaitForChild("VfxPool") :: ModuleScript)
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript)
 local MovementController = require(script.Parent:WaitForChild("MovementController") :: ModuleScript)
+local PhonkAudioController =
+	require(script.Parent:WaitForChild("PhonkAudioController") :: ModuleScript)
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
 
 local localPlayer = Players.LocalPlayer
 local rng = Random.new()
 
 local BASE_FOV = 70
+local MAX_SPEED_FOV = 82
 local TURBO_FOV = 84
-local SPEEDPAD_WALK_SPEED_THRESHOLD = 24
-local FOV_LERP_SPEED = 7.5
+local BASS_PULSE_MAX_FOV = 2.0
+local SPEED_FOV_START_STUDS = 16
+local SPEED_FOV_FULL_STUDS = 38
+local FOV_LERP_SPEED = 8.0
 local SFX_POOL_SIZE = 8
 local RENDER_STEP_NAME = "FeedbackControllerFov"
 
@@ -40,7 +45,6 @@ local currentTargetFov = BASE_FOV
 local activeUiScale = UIConfig.Layout.DesktopScale
 local fovPulseUntil = 0
 
-local cachedHumanoid: Humanoid? = nil
 local cachedRoot: BasePart? = nil
 
 -- Track previous profile metrics to fire Purchase / Victory / Coin feedback cleanly
@@ -98,14 +102,9 @@ local function getPlayerWorldPosition(): Vector3
 end
 
 local function bindCharacter(character: Model)
-	cachedHumanoid = nil
 	cachedRoot = nil
 
-	local hum = character:WaitForChild("Humanoid", 5)
 	local root = character:WaitForChild("HumanoidRootPart", 5)
-	if hum and hum:IsA("Humanoid") then
-		cachedHumanoid = hum
-	end
 	if root and root:IsA("BasePart") then
 		cachedRoot = root
 	end
@@ -210,33 +209,40 @@ local function bindCameraViewport()
 	end
 end
 
+-- Unified Camera.FieldOfView target: blends Sprint speed, FlowMomentum, Turbo/AirDash & subtle Phonk Bass pulse
 local function computeTargetFov(): number
 	local now = os.clock()
 	local isTurbo = localPlayer:GetAttribute("TurboActive") == true
 	local isPulse = now < fovPulseUntil
 
-	local walkSpeedBoost = false
-	local hum = cachedHumanoid
-	if hum and hum.Parent and hum.WalkSpeed >= SPEEDPAD_WALK_SPEED_THRESHOLD then
-		-- Detect SpeedPad or temporary velocity buff above normal sprint
-		if cachedRoot and cachedRoot.Parent then
-			local vel = cachedRoot.AssemblyLinearVelocity
-			local horizSpeed = math.sqrt(vel.X * vel.X + vel.Z * vel.Z)
-			if horizSpeed >= SPEEDPAD_WALK_SPEED_THRESHOLD - 2 then
-				walkSpeedBoost = true
-			end
-		end
+	local rawFlow = localPlayer:GetAttribute("FlowMomentum")
+	local flow = if typeof(rawFlow) == "number" then math.clamp(rawFlow, 0, 1) else 0
+
+	local horizSpeed = 0
+	if cachedRoot and cachedRoot.Parent then
+		local vel = cachedRoot.AssemblyLinearVelocity
+		horizSpeed = math.sqrt(vel.X * vel.X + vel.Z * vel.Z)
 	end
 
+	local speedRatio = math.clamp(
+		(horizSpeed - SPEED_FOV_START_STUDS) / (SPEED_FOV_FULL_STUDS - SPEED_FOV_START_STUDS),
+		0,
+		1
+	)
+
+	local target = BASE_FOV + math.max(speedRatio, flow * 0.75) * (MAX_SPEED_FOV - BASE_FOV)
 	if isTurbo or isPulse then
-		return TURBO_FOV
-	end
-	if walkSpeedBoost then
-		local ratio = math.clamp(((hum :: Humanoid).WalkSpeed - 20) / 14, 0, 1)
-		return BASE_FOV + (TURBO_FOV - BASE_FOV) * ratio
+		target = math.max(target, TURBO_FOV)
 	end
 
-	return BASE_FOV
+	-- Subtle beat-synced phonk bass FOV thump when actively sprinting in Flow / Turbo
+	if (isTurbo or flow > 0.25) and horizSpeed > 14 and not PhonkAudioController.IsMusicMuted() then
+		local bassPulse = PhonkAudioController.GetBassPulse()
+		local strength = if isTurbo then BASS_PULSE_MAX_FOV else BASS_PULSE_MAX_FOV * flow
+		target += bassPulse * strength
+	end
+
+	return math.clamp(target, BASE_FOV, TURBO_FOV + BASS_PULSE_MAX_FOV)
 end
 
 local function onRenderStepFov(dt: number)
@@ -248,11 +254,8 @@ local function onRenderStepFov(dt: number)
 	local target = computeTargetFov()
 	currentTargetFov = target
 
-	-- Only override camera FOV when a turbo / SpeedPad / dash boost is active or returning from one
-	if target > BASE_FOV + 0.25 or camera.FieldOfView > BASE_FOV + 0.5 then
-		local alpha = math.clamp(dt * FOV_LERP_SPEED, 0, 1)
-		camera.FieldOfView += (target - camera.FieldOfView) * alpha
-	end
+	local alpha = math.clamp(dt * FOV_LERP_SPEED, 0, 1)
+	camera.FieldOfView += (target - camera.FieldOfView) * alpha
 end
 
 local function onStateSnapshot(snapshot: StateController.StateSnapshot)

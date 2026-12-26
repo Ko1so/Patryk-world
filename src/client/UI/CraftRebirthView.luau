@@ -31,7 +31,9 @@ export type CraftRebirthState = {
 	EquippedTrail: string,
 	PetTiers: { [string]: string }, -- InstanceId or PetId -> "Normal" | "Shiny" | "Golden"
 	ShinyCost: number,
+	ShinyUpgradeCost: number,
 	GoldenCost: number,
+	GoldenUpgradeCost: number,
 	PetsNeededForFusion: number,
 }
 
@@ -205,11 +207,8 @@ local function renderFusionTab(
 	profile: Types.PlayerProfile,
 	state: CraftRebirthState
 )
-	local needed = math.max(2, state.PetsNeededForFusion)
-	internal._summaryLabel.Text = string.format(
-		"Fuse %d matching pets into SHINY (1.5x stats) or GOLDEN (2.25x stats)!",
-		needed
-	)
+	internal._summaryLabel.Text =
+		"Fuse 2 matching pets (discount) or upgrade 1 pet into SHINY (1.5x) & GOLDEN (2.25x)!"
 
 	-- Count Normal / Shiny / Golden per PetId
 	local counts: { [string]: { Normal: number, Shiny: number, Golden: number } } = {}
@@ -301,7 +300,8 @@ local function renderFusionTab(
 		bonusLine.ZIndex = 44
 		bonusLine.Parent = card
 
-		local canShiny = bucket.Normal >= needed and profile.Coins >= state.ShinyCost
+		local shinyPrice = if bucket.Normal >= 2 then state.ShinyCost else state.ShinyUpgradeCost
+		local canShiny = bucket.Normal >= 1 and profile.Coins >= shinyPrice
 		local shinyBtn = Instance.new("TextButton")
 		shinyBtn.Name = "FuseShinyButton"
 		shinyBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -313,7 +313,7 @@ local function renderFusionTab(
 		shinyBtn.AutoButtonColor = canShiny
 		shinyBtn.Active = canShiny
 		shinyBtn.Font = UIConfig.Fonts.Heading
-		shinyBtn.Text = string.format("SHINY (1.5x)\n%s C", formatNumber(state.ShinyCost))
+		shinyBtn.Text = string.format("SHINY (1.5x)\n%s C", formatNumber(shinyPrice))
 		shinyBtn.TextColor3 = if canShiny
 			then UIConfig.Colors.AccentCyan
 			else UIConfig.Colors.TextMuted
@@ -337,7 +337,8 @@ local function renderFusionTab(
 			)
 		end
 
-		local canGolden = bucket.Shiny >= needed and profile.Coins >= state.GoldenCost
+		local goldPrice = if bucket.Shiny >= 2 then state.GoldenCost else state.GoldenUpgradeCost
+		local canGolden = bucket.Shiny >= 1 and profile.Coins >= goldPrice
 		local goldBtn = Instance.new("TextButton")
 		goldBtn.Name = "FuseGoldenButton"
 		goldBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -349,7 +350,7 @@ local function renderFusionTab(
 		goldBtn.AutoButtonColor = canGolden
 		goldBtn.Active = canGolden
 		goldBtn.Font = UIConfig.Fonts.Heading
-		goldBtn.Text = string.format("GOLDEN (2.25x)\n%s C", formatNumber(state.GoldenCost))
+		goldBtn.Text = string.format("GOLDEN (2.25x)\n%s C", formatNumber(goldPrice))
 		goldBtn.TextColor3 = if canGolden
 			then UIConfig.Colors.AccentGold
 			else UIConfig.Colors.TextMuted
@@ -606,7 +607,7 @@ local function renderTrailsTab(internal: ViewInternal, state: CraftRebirthState)
 			table.insert(
 				internal._cardConnections,
 				btn.Activated:Connect(function()
-					internal._callbacks.OnEquipTrail("")
+					internal._callbacks.OnEquipTrail("None")
 				end)
 			)
 		elseif unlocked then

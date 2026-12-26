@@ -54,6 +54,7 @@ local deltaPill: Frame? = nil
 local deltaLabel: TextLabel? = nil
 local deltaStroke: UIStroke? = nil
 
+local requestGhostRemote: RemoteEvent? = nil
 local connections: { RBXScriptConnection } = {}
 local unsubscribeState: (() -> ())? = nil
 
@@ -429,6 +430,9 @@ local function onStateSnapshot(snapshot: StateController.StateSnapshot)
 			table.clear(recordingSamples)
 			recordingWorldId = activeRunWorldId
 			lastRecordAt = 0
+			if requestGhostRemote and #activeRunWorldId > 0 then
+				requestGhostRemote:FireServer({ WorldId = activeRunWorldId })
+			end
 		end
 	else
 		hideGhost()
@@ -544,6 +548,7 @@ function SpeedrunGhostController.Start()
 	table.insert(connections, RunService.RenderStepped:Connect(onRenderStepped))
 
 	task.spawn(function()
+		requestGhostRemote = Registry.WaitForEvent("RequestSpeedrunGhost", 10)
 		local syncRemote = Registry.WaitForEvent("SpeedrunGhostSync", 10)
 		if syncRemote then
 			table.insert(
@@ -555,6 +560,9 @@ function SpeedrunGhostController.Start()
 					end
 				end)
 			)
+		end
+		if requestGhostRemote and isParkourActive and #activeRunWorldId > 0 then
+			requestGhostRemote:FireServer({ WorldId = activeRunWorldId })
 		end
 	end)
 end

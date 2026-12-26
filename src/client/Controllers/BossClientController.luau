@@ -67,6 +67,7 @@ type ActiveFireball = {
 	Velocity: Vector3,
 	Radius: number,
 	ExpiresAt: number,
+	SpinSpeed: number,
 }
 
 type ActiveVerticalBeam = {
@@ -117,6 +118,16 @@ local METEOR_COLOR = Color3.fromRGB(255, 76, 32)
 local GRAPPLE_ROPE_COLOR = Color3.fromRGB(56, 232, 255)
 local SWAP_FLASH_COLOR = Color3.fromRGB(204, 88, 255)
 local SWAP_RING_COLOR = Color3.fromRGB(255, 214, 62)
+local MIRROR_CABBAGE_COLOR = Color3.fromRGB(82, 240, 118)
+local MIRROR_GOLD_CABBAGE_COLOR = Color3.fromRGB(255, 216, 68)
+local MIRROR_BASS_CYAN = Color3.fromRGB(56, 235, 255)
+local MIRROR_BASS_MAGENTA = Color3.fromRGB(245, 68, 255)
+local MIRROR_EQ_COLORS = {
+	Color3.fromRGB(64, 245, 132),
+	Color3.fromRGB(56, 235, 255),
+	Color3.fromRGB(245, 68, 255),
+	Color3.fromRGB(255, 214, 62),
+}
 
 type SpecialVfxSlot = {
 	BeamPart: Part,
@@ -505,6 +516,178 @@ local function buildProceduralMechaBoss(parent: Instance, isTitan: boolean): Mod
 	return model
 end
 
+local function buildProceduralMirrorPatrikBoss(parent: Instance): Model
+	local model = Instance.new("Model")
+	model.Name = "LocalBossModel"
+	model.Parent = parent
+
+	table.clear(bossFlashParts)
+	local furSilver = Color3.fromRGB(218, 224, 236)
+	local furAccent = Color3.fromRGB(168, 178, 198)
+	local earTipDark = Color3.fromRGB(36, 40, 54)
+	local shadesFrame = Color3.fromRGB(16, 18, 28)
+
+	-- Rigid upright standing hare torso (~15 studs total silhouette)
+	local core = createBossPart({
+		Name = "BossCore",
+		Size = Vector3.new(5.2, 7.6, 3.6),
+		Color = furSilver,
+		Material = Enum.Material.SmoothPlastic,
+		Parent = model,
+	})
+	model.PrimaryPart = core
+	bossCorePart = core
+	table.insert(bossFlashParts, { Part = core, BaseColor = furSilver })
+
+	-- Chest crest (pulses on beat / attack telegraph)
+	local crest = createBossPart({
+		Name = "MirrorChestCrest",
+		Size = Vector3.new(2.8, 2.8, 0.8),
+		Color = MIRROR_CABBAGE_COLOR,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Ball,
+		Parent = model,
+	})
+	crest:SetAttribute("LocalOffset", Vector3.new(0, 0.4, -1.9))
+	bossJawPart = crest
+
+	-- Stiff unbothered arms pinned straight at sides
+	local armL = createBossPart({
+		Name = "MirrorArmL",
+		Size = Vector3.new(1.3, 5.4, 1.3),
+		Color = furAccent,
+		Parent = model,
+	})
+	armL:SetAttribute("LocalOffset", Vector3.new(-3.3, -0.4, 0))
+	table.insert(bossFlashParts, { Part = armL, BaseColor = furAccent })
+
+	local armR = createBossPart({
+		Name = "MirrorArmR",
+		Size = Vector3.new(1.3, 5.4, 1.3),
+		Color = furAccent,
+		Parent = model,
+	})
+	armR:SetAttribute("LocalOffset", Vector3.new(3.3, -0.4, 0))
+	table.insert(bossFlashParts, { Part = armR, BaseColor = furAccent })
+
+	-- Standing legs
+	local legL = createBossPart({
+		Name = "MirrorLegL",
+		Size = Vector3.new(1.8, 3.6, 2.2),
+		Color = furAccent,
+		Parent = model,
+	})
+	legL:SetAttribute("LocalOffset", Vector3.new(-1.4, -5.4, 0))
+	table.insert(bossFlashParts, { Part = legL, BaseColor = furAccent })
+
+	local legR = createBossPart({
+		Name = "MirrorLegR",
+		Size = Vector3.new(1.8, 3.6, 2.2),
+		Color = furAccent,
+		Parent = model,
+	})
+	legR:SetAttribute("LocalOffset", Vector3.new(1.4, -5.4, 0))
+	table.insert(bossFlashParts, { Part = legR, BaseColor = furAccent })
+
+	-- Lean upright wild-hare head
+	local head = createBossPart({
+		Name = "MirrorHead",
+		Size = Vector3.new(4.2, 4.0, 4.4),
+		Color = furSilver,
+		Parent = model,
+	})
+	head:SetAttribute("LocalOffset", Vector3.new(0, 5.6, -0.3))
+	table.insert(bossFlashParts, { Part = head, BaseColor = furSilver })
+
+	-- Neon Sigma Sunglasses (deadpan stare centerpiece)
+	local shadesBar = createBossPart({
+		Name = "NeonShadesBar",
+		Size = Vector3.new(4.6, 1.25, 0.7),
+		Color = shadesFrame,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	shadesBar:SetAttribute("LocalOffset", Vector3.new(0, 6.0, -2.55))
+
+	local lensL = createBossPart({
+		Name = "NeonLensL",
+		Size = Vector3.new(1.75, 0.9, 0.2),
+		Color = MIRROR_BASS_MAGENTA,
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	lensL:SetAttribute("LocalOffset", Vector3.new(-1.15, 6.0, -2.92))
+
+	local lensR = createBossPart({
+		Name = "NeonLensR",
+		Size = Vector3.new(1.75, 0.9, 0.2),
+		Color = MIRROR_BASS_CYAN,
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	lensR:SetAttribute("LocalOffset", Vector3.new(1.15, 6.0, -2.92))
+
+	-- Extra-tall upright hare ears with dark tips
+	local earL = createBossPart({
+		Name = "MirrorEarL",
+		Size = Vector3.new(1.0, 5.2, 0.8),
+		Color = furSilver,
+		Parent = model,
+	})
+	earL:SetAttribute("LocalOffset", Vector3.new(-1.2, 10.0, 0.2))
+	table.insert(bossFlashParts, { Part = earL, BaseColor = furSilver })
+
+	local earTipL = createBossPart({
+		Name = "MirrorEarTipL",
+		Size = Vector3.new(1.05, 1.2, 0.85),
+		Color = earTipDark,
+		Parent = model,
+	})
+	earTipL:SetAttribute("LocalOffset", Vector3.new(-1.2, 12.6, 0.2))
+
+	local earR = createBossPart({
+		Name = "MirrorEarR",
+		Size = Vector3.new(1.0, 5.2, 0.8),
+		Color = furSilver,
+		Parent = model,
+	})
+	earR:SetAttribute("LocalOffset", Vector3.new(1.2, 10.0, 0.2))
+	table.insert(bossFlashParts, { Part = earR, BaseColor = furSilver })
+
+	local earTipR = createBossPart({
+		Name = "MirrorEarTipR",
+		Size = Vector3.new(1.05, 1.2, 0.85),
+		Color = earTipDark,
+		Parent = model,
+	})
+	earTipR:SetAttribute("LocalOffset", Vector3.new(1.2, 12.6, 0.2))
+
+	-- Twin orbiting bass subwoofer neon rings (repurposing wing slots for smooth animation)
+	local ringOuter = createBossPart({
+		Name = "MirrorBassRingOuter",
+		Size = Vector3.new(0.55, 14.0, 14.0),
+		Color = MIRROR_BASS_CYAN,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		Transparency = 0.28,
+		Parent = model,
+	})
+	bossLeftWing = ringOuter
+
+	local ringInner = createBossPart({
+		Name = "MirrorBassRingInner",
+		Size = Vector3.new(0.55, 10.2, 10.2),
+		Color = MIRROR_BASS_MAGENTA,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		Transparency = 0.22,
+		Parent = model,
+	})
+	bossRightWing = ringInner
+
+	return model
+end
+
 local function rebuildBossVisualForId(bossId: string)
 	if not localBossFolder then
 		return
@@ -522,7 +705,9 @@ local function rebuildBossVisualForId(bossId: string)
 	bossRightWing = nil
 	bossJawPart = nil
 
-	if bossId == "World2Mecha" then
+	if bossId == "World4PatrikMirror" then
+		bossModel = buildProceduralMirrorPatrikBoss(localBossFolder)
+	elseif bossId == "World2Mecha" then
 		bossModel = buildProceduralMechaBoss(localBossFolder, false)
 	elseif bossId == "World3Titan" then
 		bossModel = buildProceduralMechaBoss(localBossFolder, true)
@@ -571,6 +756,7 @@ local function ensureLocalBossAssets(bossId: string)
 			Velocity = Vector3.zero,
 			Radius = 1.7,
 			ExpiresAt = 0,
+			SpinSpeed = 0,
 		}
 	end
 
@@ -685,8 +871,24 @@ local function updateBossPose(baseCFrame: CFrame, now: number)
 		end
 	end
 
+	local isMirrorPatrik = builtBossVisualId == "World4PatrikMirror"
 	local isMecha = builtBossVisualId == "World2Mecha" or builtBossVisualId == "World3Titan"
-	if isMecha then
+	if isMirrorPatrik then
+		-- Ultra-nonchalant rigid standing hare while neon bass subwoofer rings orbit behind him
+		local bassPulse = 1 + 0.14 * math.abs(math.sin(now * 7.2))
+		if bossLeftWing then
+			bossLeftWing.Size = Vector3.new(0.55, 13.6 * bassPulse, 13.6 * bassPulse)
+			bossLeftWing.CFrame = baseCFrame
+				* CFrame.new(0, 1.2, 4.2)
+				* CFrame.Angles(0, math.rad(90), now * 1.4)
+		end
+		if bossRightWing then
+			bossRightWing.Size = Vector3.new(0.55, 9.8 * bassPulse, 9.8 * bassPulse)
+			bossRightWing.CFrame = baseCFrame
+				* CFrame.new(0, 1.2, 3.2)
+				* CFrame.Angles(math.sin(now * 2.2) * 0.25, math.rad(90), -now * 2.1)
+		end
+	elseif isMecha then
 		-- Hovering twin shoulder cannons recoil/bob rhythmically
 		local podBob = math.sin(now * 4.5) * 0.65
 		if bossLeftWing then
@@ -718,7 +920,9 @@ local function updateBossPose(baseCFrame: CFrame, now: number)
 	end
 	if bossJawPart then
 		local charging = activeLaser.Active or (nextAttackAt > 0 and now >= nextAttackAt - 0.38)
-		if isMecha then
+		if isMirrorPatrik then
+			bossJawPart.Color = if charging then MIRROR_GOLD_CABBAGE_COLOR else MIRROR_CABBAGE_COLOR
+		elseif isMecha then
 			bossJawPart.Color = if charging
 				then Color3.fromRGB(255, 255, 255)
 				else Color3.fromRGB(214, 68, 255)
@@ -744,6 +948,7 @@ local function spawnFireball(
 			entry.Velocity = velocity
 			entry.Radius = radius
 			entry.ExpiresAt = os.clock() + lifetime
+			entry.SpinSpeed = if activeBossId == "World4PatrikMirror" then 6.5 else 0
 			entry.Part.Color = color or DEFAULT_FIREBALL_COLOR
 			entry.Part.Size = Vector3.new(radius * 2, radius * 2, radius * 2)
 			entry.Part.CFrame = CFrame.new(position)
@@ -953,6 +1158,95 @@ local function runWorld3TitanAttack(ctx: BossAttackContext): number
 	end
 end
 
+local function spawnMirrorSpinningCabbages(
+	ctx: BossAttackContext,
+	laneCount: number,
+	speed: number,
+	goldenVariant: boolean
+)
+	local laneStep = (ctx.TrackWidth - 6) / math.max(1, laneCount - 1)
+	local startX = -((laneCount - 1) * laneStep * 0.5)
+	local safeLane = ctx.Rng:NextInteger(1, laneCount)
+	local spawnCenter = Vector3.new(
+		ctx.TrackCenterX,
+		ctx.TrackFloorY + 3.2,
+		ctx.PlayerRoot.Position.Z
+	) + ctx.TrackForward * 34
+	local velocity = -ctx.TrackForward * speed
+	local color = if goldenVariant then MIRROR_GOLD_CABBAGE_COLOR else MIRROR_CABBAGE_COLOR
+
+	for lane = 1, laneCount do
+		if lane ~= safeLane then
+			local laneX = startX + (lane - 1) * laneStep
+			local pos = spawnCenter + ctx.TrackRight * laneX
+			ctx.SpawnFireball(pos, velocity, 2.2, 2.4, color)
+		end
+	end
+end
+
+local function spawnMirrorEqualizerBars(
+	ctx: BossAttackContext,
+	barCount: number,
+	telegraphDur: number
+)
+	local laneSpread = (ctx.TrackWidth - 6) * 0.5
+	for idx = 1, barCount do
+		local zAhead = 16 + (idx - 1) * 9.5
+		local lateral = ctx.Rng:NextNumber(-laneSpread, laneSpread)
+		local barColor = MIRROR_EQ_COLORS[((idx - 1) % #MIRROR_EQ_COLORS) + 1]
+		local strikePos = Vector3.new(ctx.TrackCenterX, ctx.TrackFloorY, ctx.PlayerRoot.Position.Z)
+			+ ctx.TrackForward * zAhead
+			+ ctx.TrackRight * lateral
+		ctx.SpawnVerticalBeam(
+			strikePos,
+			telegraphDur,
+			0.58,
+			5.2,
+			true,
+			MIRROR_BASS_MAGENTA,
+			barColor
+		)
+	end
+end
+
+local function runWorld4PatrikMirrorAttack(ctx: BossAttackContext): number
+	local phase = ctx.Phase
+	if phase >= 3 then
+		-- Phase 3 "Ultra-Nonchalant Bass Cataclysm":
+		-- Deadpan stare pause -> RGB Equalizer Pillars + Spinning Golden Kapustochkas + Bass Ring Sweep!
+		local roll = ctx.Rng:NextNumber()
+		if roll < 0.5 then
+			spawnMirrorEqualizerBars(ctx, 4, 0.72)
+			spawnMirrorSpinningCabbages(ctx, 5, 68, true)
+			return 1.55
+		else
+			spawnMirrorSpinningCabbages(ctx, 5, 64, false)
+			ctx.StartHorizontalLaser(0.85, 0.9, 68, 2.0)
+			return 1.95
+		end
+	end
+
+	local isPhase2 = phase >= 2
+	local roll = ctx.Rng:NextNumber()
+	if roll < 0.36 then
+		-- Attack 1: Spinning Giant Kapustochka Barrage
+		spawnMirrorSpinningCabbages(ctx, 5, if isPhase2 then 64 else 52, isPhase2)
+		return if isPhase2 then 1.45 else 1.95
+	elseif roll < 0.70 then
+		-- Attack 2: RGB Equalizer Obstacle Pillars synced to bass beat
+		local count = if isPhase2 then 5 else 3
+		local telegraphDur = if isPhase2 then 0.76 else 1.0
+		spawnMirrorEqualizerBars(ctx, count, telegraphDur)
+		return telegraphDur + 0.58 + (if isPhase2 then 0.45 else 0.75)
+	else
+		-- Attack 3: Deadpan Stare Bass Shockwave Sweep (jumpable neon shockwave across the track)
+		local telegraphDur = if isPhase2 then 0.85 else 1.1
+		local sweepSpeed = if isPhase2 then 66 else 52
+		ctx.StartHorizontalLaser(telegraphDur, 0.95, sweepSpeed, 2.0)
+		return telegraphDur + 0.95 + (if isPhase2 then 0.65 else 0.95)
+	end
+end
+
 local function reportPlayerHit(attackKind: string, knockDir: Vector3)
 	local now = os.clock()
 	if now - lastPlayerHitSentAt < Config.BossHitInvulnSeconds then
@@ -1035,7 +1329,12 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 		end
 
 		entry.Position += entry.Velocity * dt
-		entry.Part.CFrame = CFrame.new(entry.Position)
+		if entry.SpinSpeed > 0 then
+			entry.Part.CFrame = CFrame.new(entry.Position)
+				* CFrame.Angles(now * entry.SpinSpeed, now * entry.SpinSpeed * 1.3, 0)
+		else
+			entry.Part.CFrame = CFrame.new(entry.Position)
+		end
 
 		local dist = (entry.Position - playerPos).Magnitude
 		if dist <= entry.Radius + 2.1 then
@@ -1100,6 +1399,9 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 			+ activeLaser.Forward * 14
 		if laserTelegraphPart then
 			local pulse = 0.25 + 0.35 * math.abs(math.sin(elapsed * 18))
+			laserTelegraphPart.Color = if activeBossId == "World4PatrikMirror"
+				then MIRROR_BASS_MAGENTA
+				else Color3.fromRGB(255, 42, 64)
 			laserTelegraphPart.Size = Vector3.new(activeLaser.TrackWidth, 0.55, 2.2)
 			laserTelegraphPart.Transparency = pulse
 			laserTelegraphPart.CFrame = CFrame.lookAt(warnPos, warnPos + activeLaser.Forward)
@@ -1118,6 +1420,9 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 		activeLaser.CurrentZ += activeLaser.SweepSpeed * dt
 		local beamPos = activeLaser.OriginPos - activeLaser.Forward * activeLaser.CurrentZ
 		if laserBeamPart then
+			laserBeamPart.Color = if activeBossId == "World4PatrikMirror"
+				then MIRROR_BASS_CYAN
+				else Color3.fromRGB(255, 168, 48)
 			laserBeamPart.Size = Vector3.new(activeLaser.TrackWidth, 2.0, 2.2)
 			laserBeamPart.CFrame = CFrame.lookAt(beamPos, beamPos + activeLaser.Forward)
 		end
@@ -1148,6 +1453,9 @@ local function selectAttackHandler(bossId: string): BossAttackPatternHandler
 	local custom = customAttackHandlers[bossId]
 	if custom then
 		return custom
+	end
+	if bossId == "World4PatrikMirror" then
+		return runWorld4PatrikMirrorAttack
 	end
 	if bossId == "World3Titan" then
 		return runWorld3TitanAttack
