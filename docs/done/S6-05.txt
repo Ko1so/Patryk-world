@@ -1,0 +1,12 @@
+task_id: S6-05
+title: Live Event Banner, Titles/Achievements Modal & Promo Codes Redemption UI
+milestone: M6
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:52:40Z
+git: haara=feat/S6-05-liveops-codes-titles-ui, muutoksia=3
+note: LiveEventBannerView, CodesAndTitlesView (Promo Codes + 6 Titles cards) & LiveOpsController; check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/client/UI/LiveEventBannerView.luau
+  - src/client/UI/CodesAndTitlesView.luau
+  - src/client/Controllers/LiveOpsController.luau
