@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "Parkour, PvP & Boss Rush (MVP)",
-  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP + Sprintti 4 -tehtäväpuu (Vaihe 0 + Sprintit 1–4, 10 aaltoa, 28 tehtävää).",
+  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP + Sprintti 4–5 -tehtäväpuu (Vaihe 0 + Sprintit 1–5, 11 aaltoa, 29 tehtävää).",
   "lanes": {
     "Shared": "Vaihe 0 — Yhteinen sopimuslukitus & auto-loaderit (vain S0-01)",
     "A": "Server & Systems (Core, Parkour, PvP/Gadgets, BossService, Boss Rush, Shop, Daily, Leaderboards, W3)",
@@ -12,7 +12,8 @@
     "M1": "Vaihe 0 + Sprintti 1 — Pelattava Parkour & PvP-häirintä Vertical Slice",
     "M2": "Sprintti 2 — Juokseva Boss Fight, Saumaton World 2 & 3 Kehityspilaria (Kengät/Aseet/Petit)",
     "M3": "Sprintti 3 — World 2, Boss Rush Mode, Polish & MVP QA",
-    "M4": "Sprintti 4 — Daily Quests & Wheel, Leaderboards, Koukku/Swap, World 3 & Speed-Line Juice"
+    "M4": "Sprintti 4 — Daily Quests & Wheel, Leaderboards, Koukku/Swap, World 3 & Speed-Line Juice",
+    "M5": "Sprintti 5 — Speed Run 4 Flow & Non-Stop Momentum Parkour"
   },
   "tasks": [
     {
@@ -561,6 +562,25 @@
       ],
       "spec": "Tuota ja validoi World 3:n legendaariset drop-mallit Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world3_titan_weapon.glb`: SolarNova-suurtykki hehkuvalla ytimellä (~3.0 stud, ≤ 2 200 kolmiota).\n2) `world3_lava_shoes.glb`: TitanStriders-laavasuihkukengät (~1.8 stud/pari, ≤ 2 000 kolmiota).\nValidoi molemmat `validate_glb.py`:llä.\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` molemmille malleille.",
       "acceptance": "validate_glb.py PASS malleille world3_titan_weapon.glb (<= 2 200 tris) ja world3_lava_shoes.glb (<= 2 000 tris)."
+    },
+    {
+      "id": "S5-01",
+      "title": "Speed Run 4 Flow & Non-Stop Momentum Parkour",
+      "milestone": "M5",
+      "wave": 11,
+      "lane": "A",
+      "priority": 48,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S4-07"
+      ],
+      "files": [
+        "src/shared/Config.luau",
+        "src/server/Services/FlowMomentumService.luau",
+        "src/client/Controllers/FlowParkourController.luau"
+      ],
+      "spec": "Tee parkouraamisesta Speed Run 4 -henkisen nopeatempoista, dynaamista ja jatkuvaliikkeistä ilman pysähtelyä (--!strict, nolla tiedostopäällekkäisyyttä Kaista B/C -tehtävien kanssa):\n1) `src/shared/Config.luau`: nosta perusvauhti dynaamiseksi (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) sekä lisää `FlowMaxMultiplier = 1.28`, `CoyoteTimeSeconds = 0.14`, `JumpBufferSeconds = 0.16`.\n2) `src/server/Services/FlowMomentumService.luau` (`Order = 32`): seuraa `Parkour`-tilassa olevien pelaajien jatkuvaa liikettä kevyellä 4 Hz -silmukalla: kun pelaaja pysyy liikkeessä (`>= 18 stud/s`), `FlowMomentum` (`0..1`) nousee pehmeästi ja soveltaa `StatService.ApplyTempBuff(player, \"FlowMomentum\", 1.0..1.28, 1.0..1.08, 0.8)`. Checkpointin, kolikon tai BouncePadin/SpeedPadin ketjutus antaa välittömän `+0.25` momentum-piikin. Päivittää `FlowMomentum`- ja `FlowMultiplier`-attribuutit pelaajalle.\n3) `src/client/Controllers/FlowParkourController.luau` (`Order = 68`): toteuttaa Speed Run 4 -tuntuman:\n   - **Auto-Jump / Bunny-Hop Hold:** hyppynapin (`Space` / mobiilin hyppy) pitäminen pohjassa ketjuttaa hypyn heti laskeutumisframella.\n   - **Coyote Time (`0.14 s`):** hyppy onnistuu vielä hetken reunan ylityksen jälkeen.\n   - **Jump Buffering (`0.16 s`):** juuri ennen laskeutumista painettu hyppy laukeaa automaattisesti heti kun jalat osuvat tasoon.\n   - **Ledge Step-Up Assist:** jos pelaaja hipaisee täydessä vauhdissa tasanteen yläreunaa (≤ 1.6 stud ylätasosta), pieni pehmeä nosto auttaa yli tökkäämättä.\n   - Kevyt `PatrykFlowMeter`-indikaattori alareunassa/oikealla (`FLOW x1.24`, näkyy vain `Parkour`-tilassa kun momentum > 0.1).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä `WalkSpeed >= 26`, `JumpHeight >= 9.2`, Flow Momentum kasvaa juostessa ja Bunny-Hop/Coyote/Buffer toimivat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa BaseWalkSpeed=26, JumpHeight=9.2, FlowMomentum-rampin ja Auto-Jump/Coyote/JumpBuffer-tuntuman 0 virheellä."
     }
   ]
 }

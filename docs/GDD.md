@@ -117,6 +117,9 @@ flowchart LR
 - **Particle- & UI-efektit (Juice):**
   - Näytön reunojen **juoksu-vauhtiviivat (anime speed lines)**, jotka voimistuvat nopeuden noustessa ja turbossa / `SpeedPad`:eilla.
   - Kenkien **jalkapöly- ja vauhtitrail-partikkelit**, kolikkosäkenet, osumapartikkelit, bossin **floating damage-numerot** ja hienovarainen **camera shake** osumissa/räjähdyksissä.
+- **Speed Run 4 -tyylinen Non-Stop Flow Parkour (Sprintti 5):**
+  - Korkea perusvauhti (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) + server-auktoritatiivinen **Flow Momentum** (`1.0x → 1.28x` jatkuvasta liikkeestä & ketjuista).
+  - **Auto-Jump / Bunny-Hop Hold**, **Coyote Time (`0.14 s`)**, **Jump Buffering (`0.16 s`)** ja **Ledge Step-Up Assist**, jotta pelaajan ei tarvitse koskaan pysähtyä ajoittamaan hyppyjä.
 
 ## 7. Myöhemmät Post-MVP -ideat (Ei vielä jonossa)
 - Speedrun Ghost omaa PB-aikaa vastaan
