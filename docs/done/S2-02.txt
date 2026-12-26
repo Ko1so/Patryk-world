@@ -1,0 +1,11 @@
+task_id: S2-02
+title: BossClientController & BossHudView (World 1 Lohikäärmebossi)
+milestone: M2
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:04:21Z
+git: haara=feat/S2-02-boss-client-hud, muutoksia=2
+note: check.ps1=0, Rojo OK, Studio Playtest verified local Dragon Boss (36 studs ahead), fireballs + horizontal laser telegraph, BossHudView HP/Phase/Hearts, Auto-Aim lock-on and seamless BossLoopEnd->BossLoopStart loop
+files:
+  - src/client/Controllers/BossClientController.luau
+  - src/client/UI/BossHudView.luau
