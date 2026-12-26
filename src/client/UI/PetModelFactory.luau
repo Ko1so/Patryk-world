@@ -243,6 +243,118 @@ function PetModelFactory.Create(petId: string, parent: Instance): PetVisualModel
 			Material = Enum.Material.Neon,
 			Offset = CFrame.new(0, 1.05, 0),
 		})
+	elseif petId == "CosmicPhoenix" then
+		shotColor = Color3.fromRGB(255, 136, 42)
+		root = makePart({
+			Name = "PetRoot",
+			Size = Vector3.new(1.5, 1.35, 2.0),
+			Color = Color3.fromRGB(235, 76, 36),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = model,
+		})
+		addSubPart(model, subParts, {
+			Name = "SolarCore",
+			Size = Vector3.new(0.85, 0.85, 0.6),
+			Color = Color3.fromRGB(255, 224, 72),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			Offset = CFrame.new(0, 0.05, -0.82),
+		})
+		addSubPart(model, subParts, {
+			Name = "FlameWingL",
+			Size = Vector3.new(1.9, 0.2, 1.15),
+			Color = Color3.fromRGB(255, 148, 46),
+			Material = Enum.Material.Neon,
+			Offset = CFrame.new(-1.55, 0.4, 0.1) * CFrame.Angles(0, 0, math.rad(22)),
+		})
+		addSubPart(model, subParts, {
+			Name = "FlameWingR",
+			Size = Vector3.new(1.9, 0.2, 1.15),
+			Color = Color3.fromRGB(255, 148, 46),
+			Material = Enum.Material.Neon,
+			Offset = CFrame.new(1.55, 0.4, 0.1) * CFrame.Angles(0, 0, math.rad(-22)),
+		})
+		addSubPart(model, subParts, {
+			Name = "CosmicTail",
+			Size = Vector3.new(0.9, 0.32, 1.4),
+			Color = Color3.fromRGB(196, 78, 255),
+			Material = Enum.Material.Neon,
+			Offset = CFrame.new(0, -0.1, 1.45) * CFrame.Angles(math.rad(-14), 0, 0),
+		})
+		addSubPart(model, subParts, {
+			Name = "PhoenixCrest",
+			Size = Vector3.new(0.35, 0.72, 0.75),
+			Color = Color3.fromRGB(255, 232, 82),
+			Material = Enum.Material.Neon,
+			Offset = CFrame.new(0, 0.92, -0.35),
+		})
+	elseif petId == "KingPatrikPet" then
+		-- Miniature rigidly standing crowned Patrik wild hare with hovering Kapustochka!
+		shotColor = Color3.fromRGB(76, 255, 138)
+		root = makePart({
+			Name = "PetRoot",
+			Size = Vector3.new(1.15, 1.65, 0.95),
+			Color = Color3.fromRGB(194, 174, 152),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = model,
+		})
+		addSubPart(model, subParts, {
+			Name = "PatrikHead",
+			Size = Vector3.new(0.95, 0.9, 0.95),
+			Color = Color3.fromRGB(194, 174, 152),
+			Offset = CFrame.new(0, 1.2, -0.05),
+		})
+		addSubPart(model, subParts, {
+			Name = "EyeL",
+			Size = Vector3.new(0.18, 0.22, 0.12),
+			Color = Color3.fromRGB(14, 14, 18),
+			Offset = CFrame.new(-0.24, 1.28, -0.5),
+		})
+		addSubPart(model, subParts, {
+			Name = "EyeR",
+			Size = Vector3.new(0.18, 0.22, 0.12),
+			Color = Color3.fromRGB(14, 14, 18),
+			Offset = CFrame.new(0.24, 1.28, -0.5),
+		})
+		addSubPart(model, subParts, {
+			Name = "EarL",
+			Size = Vector3.new(0.22, 0.95, 0.18),
+			Color = Color3.fromRGB(194, 174, 152),
+			Offset = CFrame.new(-0.26, 2.05, 0.04),
+		})
+		addSubPart(model, subParts, {
+			Name = "EarTipL",
+			Size = Vector3.new(0.23, 0.22, 0.19),
+			Color = Color3.fromRGB(40, 34, 30),
+			Offset = CFrame.new(-0.26, 2.52, 0.04),
+		})
+		addSubPart(model, subParts, {
+			Name = "EarR",
+			Size = Vector3.new(0.22, 0.95, 0.18),
+			Color = Color3.fromRGB(194, 174, 152),
+			Offset = CFrame.new(0.26, 2.05, 0.04),
+		})
+		addSubPart(model, subParts, {
+			Name = "EarTipR",
+			Size = Vector3.new(0.23, 0.22, 0.19),
+			Color = Color3.fromRGB(40, 34, 30),
+			Offset = CFrame.new(0.26, 2.52, 0.04),
+		})
+		addSubPart(model, subParts, {
+			Name = "KingCrown",
+			Size = Vector3.new(0.68, 0.26, 0.68),
+			Color = Color3.fromRGB(255, 214, 62),
+			Material = Enum.Material.Neon,
+			Offset = CFrame.new(0, 1.75, -0.05),
+		})
+		addSubPart(model, subParts, {
+			Name = "MiniKapustochka",
+			Size = Vector3.new(0.58, 0.54, 0.58),
+			Color = shotColor,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			Offset = CFrame.new(0, 0.1, -0.82),
+		})
 	else
 		root = makePart({
 			Name = "PetRoot",

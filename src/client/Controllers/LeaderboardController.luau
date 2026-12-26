@@ -55,7 +55,7 @@ local function parseEntryList(rawList: unknown): { LeaderboardView.LeaderboardEn
 				else "Player"
 			local value = if typeof(row.Value) == "number" then row.Value else 0
 			local formatted = if typeof(row.Formatted) == "string"
-				then row.Formatted
+				then (string.gsub(row.Formatted :: string, "^Aalto ", "Wave "))
 				else tostring(value)
 
 			table.insert(out, {

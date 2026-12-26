@@ -130,7 +130,7 @@ local function attachHudGearButton()
 
 	local btn = Instance.new("TextButton")
 	btn.Name = "GearShopButton"
-	btn.Size = UDim2.fromOffset(96, 42)
+	btn.Size = UDim2.fromOffset(84, 42)
 	btn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	btn.BackgroundTransparency = 0.08
 	btn.AutoButtonColor = true
