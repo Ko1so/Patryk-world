@@ -23,6 +23,10 @@ local EventNames = table.freeze({
 
 	-- Jump / Sky Heist / Steal PvP (Lane B)
 	RequestBounceLaunch = "Pupu_RequestBounceLaunch",
+	RequestTrainPower = "Pupu_RequestTrainPower",
+	PowerTrained = "Pupu_PowerTrained",
+	SkyLaunchApproved = "Pupu_SkyLaunchApproved",
+	RequestClaimApexEgg = "Pupu_RequestClaimApexEgg",
 	RequestEmptyReturn = "Pupu_RequestEmptyReturn",
 	RequestInterceptLaunch = "Pupu_RequestInterceptLaunch",
 	RequestPickupEgg = "Pupu_RequestPickupEgg",
@@ -50,6 +54,7 @@ local FunctionNames = table.freeze({
 local CollectionTags = table.freeze({
 	OneWayWall = "OneWayWall",
 	BouncePad = "BouncePad",
+	LegTrainingPad = "LegTrainingPad",
 	EmptyReturnPad = "EmptyReturnPad",
 	ChaserInterceptPad = "ChaserInterceptPad",
 	WallRun = "WallRun",
