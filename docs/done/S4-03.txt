@@ -1,0 +1,10 @@
+task_id: S4-03
+title: World3Builder (Cosmic Lava Citadel) & Lobby Wheel/Leaderboard -paikat
+milestone: M4
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:09:57Z
+git: haara=feat/S4-03-world3-citadel-lobby-s4, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest OK: World3 Cosmic Lava Citadel (16+ tasoa, 6 MovingPlatformia, 4 CP, BossTrigger World3Titan, BossTrack) + Lobby World3Portal, DailyWheelStand & LeaderboardBoard SurfaceGui
+files:
+  - src/server/Worlds/World3Builder.luau
