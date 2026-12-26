@@ -14,6 +14,7 @@ local EventNames = table.freeze({
 	RequestCollectCash = "Pupu_RequestCollectCash",
 	RequestPlaceEggInIncubator = "Pupu_RequestPlaceEggInIncubator",
 	RequestClaimIncubator = "Pupu_RequestClaimIncubator",
+	EggHatched = "Pupu_EggHatched",
 	RequestBuyLegUpgrade = "Pupu_RequestBuyLegUpgrade",
 	RequestEquipLegUpgrade = "Pupu_RequestEquipLegUpgrade",
 	RequestBuyGear = "Pupu_RequestBuyGear",

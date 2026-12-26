@@ -56,6 +56,7 @@ local rng = Random.new()
 
 local profileSyncRemote: RemoteEvent? = nil
 local plotsSyncRemote: RemoteEvent? = nil
+local eggHatchedRemote: RemoteEvent? = nil
 
 local function createDefaultProfile(): PupupomppuProfile
 	local now = os.time()
@@ -101,6 +102,7 @@ local function createDefaultProfile(): PupupomppuProfile
 			Legendary = false,
 			Mythic = false,
 		},
+		DiscoveredPetNames = {},
 		Incubators = incubators,
 		Pets = {},
 		EquippedPetUids = {},
@@ -178,6 +180,13 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 			end
 		end
 	end
+	if typeof(data.DiscoveredPetNames) == "table" then
+		for petName, discovered in data.DiscoveredPetNames do
+			if discovered == true and typeof(petName) == "string" and #petName <= 64 then
+				base.DiscoveredPetNames[petName] = true
+			end
+		end
+	end
 	if typeof(data.Incubators) == "table" then
 		for slot = 1, GameConfig.MaxIncubatorsPerPlot do
 			local savedSlot = data.Incubators[slot]
@@ -232,6 +241,7 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	local ownedByUid: { [string]: boolean } = {}
 	for _, pet in base.Pets do
 		ownedByUid[pet.Uid] = true
+		base.DiscoveredPetNames[pet.Name] = true
 	end
 	if typeof(data.EquippedPetUids) == "table" then
 		local seen: { [string]: boolean } = {}
@@ -832,27 +842,36 @@ function PlotAndEconomyService.InteractIncubator(
 		if now < inc.FinishesAt then
 			return false
 		end
-		local eggDef = EggConfig.GetByRarity(inc.Rarity)
+		local hatchedRarity = inc.Rarity
+		local eggDef = EggConfig.GetByRarity(hatchedRarity)
 		if not eggDef then
 			inc.Rarity = nil
 			return false
 		end
 
+		local petName = EggConfig.PickPetName(hatchedRarity, rng)
+		local isNewPet = profile.DiscoveredPetNames[petName] ~= true
+		profile.DiscoveredPetNames[petName] = true
+
+		local autoEquipped = false
+		local soldForOverflow = false
 		if #profile.Pets < GameConfig.MaxPetInventory then
 			local petRec: HatchedPetRecord = {
 				Uid = string.format("%d_%d_%d", player.UserId, now, rng:NextInteger(1000, 9999)),
-				Name = EggConfig.PickPetName(inc.Rarity, rng),
-				Rarity = inc.Rarity,
+				Name = petName,
+				Rarity = hatchedRarity,
 				CashPerSec = eggDef.BaseCashPerSec,
 			}
 			table.insert(profile.Pets, petRec)
 			-- Auto-equip freshly hatched pet if an open equip slot is available!
 			if #profile.EquippedPetUids < getEffectiveMaxPetSlots(player, profile) then
 				table.insert(profile.EquippedPetUids, petRec.Uid)
+				autoEquipped = true
 			end
 		else
 			-- Full inventory gracefully awards full egg sell value instead of losing the egg
 			profile.Cash += eggDef.SellValueEstimate
+			soldForOverflow = true
 		end
 
 		inc.Rarity = nil
@@ -862,6 +881,18 @@ function PlotAndEconomyService.InteractIncubator(
 		syncPlayerProfile(player)
 		updatePlotWorldVisuals(myPlot)
 		broadcastPlots()
+
+		if eggHatchedRemote and player.Parent == Players then
+			eggHatchedRemote:FireClient(player, {
+				PetName = petName,
+				Rarity = hatchedRarity,
+				CashPerSec = eggDef.BaseCashPerSec,
+				IsNew = isNewPet,
+				AutoEquipped = autoEquipped,
+				SoldForOverflow = soldForOverflow,
+				SellValue = if soldForOverflow then eggDef.SellValueEstimate else 0,
+			})
+		end
 		return true
 	end
 
@@ -1081,6 +1112,7 @@ function PlotAndEconomyService.Init()
 
 	profileSyncRemote = Remotes.GetEvent(Remotes.EventNames.ProfileSync)
 	plotsSyncRemote = Remotes.GetEvent(Remotes.EventNames.PlotsSync)
+	eggHatchedRemote = Remotes.GetEvent(Remotes.EventNames.EggHatched)
 
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestCollectCash).OnServerEvent

@@ -1,0 +1,16 @@
+task_id: M10-16
+title: 3D Egg Hatching Cinematic & New Pet Black-Silhouette Spin Reveal (Incubator Hatch)
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:57:28Z
+git: haara=feat/M10-16-egg-hatch-silhouette-cinematic, muutoksia=7
+note: Implemented 3D Egg Hatching Cinematic & New Pet Black-Silhouette 360 Spin Reveal (EggHatchOverlayController + DiscoveredPetNames tracking in PlotAndEconomyService). Verified via check.ps1 (0 errors) + 8-frame live Studio Playtest contact sheet (0 console errors).
+files:
+  - src/shared/PupupomppuTypes.luau
+  - src/shared/Net/Remotes.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/client/UI/EggHatchOverlayController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
