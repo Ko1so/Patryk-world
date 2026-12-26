@@ -1,0 +1,36 @@
+# TitanStriders Lava Jet-Boots (World 3 Legendary Drop — S4-09)
+# Pair of armored cosmic-volcanic jet-boots (~1.8 stud wide pair, toes face +Y / -Z in Roblox).
+# Coordinates: Z-up in Sculta -> Y-up in glTF; z0 = 0, centered X/Y = 0.
+
+s = 0.28
+dx = 0.48 * s
+y_shift = 0.0325
+
+# --- VOLCANIC OBSIDIAN ARMORED BOOT SOLES, UPPERS & SHIN CUFFS ---
+def boot_obsidian(x_off) = (box(0.74 * s, 1.48 * s, 0.26 * s, z0=0) | bevel(vertical, 0.14 * s, segs=1)) | add(box(0.68 * s, 1.08 * s, 0.48 * s) | bevel(all, 0.08 * s, segs=1) | move(0, -0.06 * s, 0.46 * s)) | add(box(0.64 * s, 0.56 * s, 0.32 * s) | bevel(all, 0.07 * s, segs=1) | move(0, 0.42 * s, 0.38 * s)) | add(box(0.62 * s, 0.52 * s, 0.46 * s) | bevel(vertical, 0.10 * s, segs=1) | move(0, -0.32 * s, 0.88 * s)) | move(x_off, 0, 0)
+
+obsidian_boot = union([boot_obsidian(-dx), boot_obsidian(dx)])
+  | move(0, y_shift, 0)
+  | mat("obsidian_boot", color=(0.14, 0.11, 0.18), metallic=0.58, roughness=0.38)
+
+# --- GLOWING LAVA HEEL JET-THRUSTERS, SOLE GROOVES & INSTEP VENTS ---
+def boot_lava(x_off) = (cone(0.20 * s, 0.12 * s, 0.34 * s, segs=10) | rot(65, 0, 0) | move(0, -0.78 * s, 0.42 * s)) | add(box(0.78 * s, 1.24 * s, 0.08 * s) | move(0, 0.02 * s, 0.16 * s)) | add(box(0.42 * s, 0.36 * s, 0.10 * s) | rot(-18, 0, 0) | move(0, 0.24 * s, 0.64 * s)) | move(x_off, 0, 0)
+
+lava_glow = union([boot_lava(-dx), boot_lava(dx)])
+  | move(0, y_shift, 0)
+  | mat("lava_glow", color=(1.0, 0.42, 0.06), metallic=0.08, roughness=0.15, emissive=(1.0, 0.38, 0.04))
+
+# --- GOLDEN ARMORED ANKLE WINGS & TOE CLASPS ---
+def boot_gold(x_off, sx) = (box(0.68 * s, 0.56 * s, 0.14 * s) | move(0, -0.32 * s, 1.12 * s)) | add(box(0.58 * s, 0.18 * s, 0.14 * s) | move(0, 0.66 * s, 0.34 * s)) | add(box(0.10 * s, 0.52 * s, 0.30 * s) | rot(18, 0, 0) | move(sx * 0.36 * s, -0.34 * s, 0.94 * s)) | move(x_off, 0, 0)
+
+gold_trim = union([boot_gold(-dx, -1), boot_gold(dx, 1)])
+  | move(0, y_shift, 0)
+  | mat("gold_trim", color=(0.98, 0.78, 0.20), metallic=0.84, roughness=0.25)
+
+# --- COSMIC VIOLET OUTER TURBO STRIPS ---
+_strip_l = box(0.07 * s, 0.76 * s, 0.13 * s) | rot(8, 0, 0) | move(-dx - 0.34 * s, 0.04 * s, 0.46 * s)
+_strip_r = box(0.07 * s, 0.76 * s, 0.13 * s) | rot(8, 0, 0) | move( dx + 0.34 * s, 0.04 * s, 0.46 * s)
+
+cosmic_violet = union([_strip_l, _strip_r])
+  | move(0, y_shift, 0)
+  | mat("cosmic_violet", color=(0.72, 0.22, 1.0), metallic=0.18, roughness=0.18, emissive=(0.62, 0.16, 0.98))
