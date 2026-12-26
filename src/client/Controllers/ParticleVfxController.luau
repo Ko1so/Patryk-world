@@ -554,14 +554,18 @@ local function stepVfx(dt: number)
 		end
 
 		if grounded and horizSpeed >= RUN_MIN_SPEED then
-			local interval = math.clamp(0.11 - (horizSpeed - RUN_MIN_SPEED) * 0.0022, 0.032, 0.095)
+			local parkourState = localPlayer:GetAttribute("ParkourMoveState")
+			local isSliding = parkourState == "Slide"
+			local interval = if isSliding
+				then 0.028
+				else math.clamp(0.11 - (horizSpeed - RUN_MIN_SPEED) * 0.0022, 0.032, 0.095)
 			runChunkAccum += clampedDt
 			if runChunkAccum >= interval then
 				runChunkAccum = 0
 				local col, mat, groundPos = sampleGroundUnder(root)
 				local backDir = -horizVel.Unit
 				local rightDir = root.CFrame.RightVector
-				local chunkCount = if horizSpeed >= 38 then 2 else 1
+				local chunkCount = if isSliding or horizSpeed >= 38 then 2 else 1
 				for _ = 1, chunkCount do
 					local sideOff = rightDir * rng:NextNumber(-1.1, 1.1)
 					local launchVel = backDir * rng:NextNumber(6, 14)
@@ -570,12 +574,33 @@ local function stepVfx(dt: number)
 					spawnDebrisChunk(
 						groundPos + sideOff + Vector3.new(0, 0.25, 0),
 						launchVel,
-						col,
-						mat,
+						if isSliding then Color3.fromRGB(0, 232, 255) else col,
+						if isSliding then Enum.Material.Neon else mat,
 						rng:NextNumber(0.28, 0.48),
 						rng:NextNumber(0.36, 0.56)
 					)
 				end
+			end
+		elseif not grounded then
+			local parkourState = localPlayer:GetAttribute("ParkourMoveState")
+			if parkourState == "WallRunL" or parkourState == "WallRunR" then
+				runChunkAccum += clampedDt
+				if runChunkAccum >= 0.045 then
+					runChunkAccum = 0
+					local wallSide = if parkourState == "WallRunL" then -1 else 1
+					local sparkPos = root.Position + root.CFrame.RightVector * (wallSide * 1.6)
+					spawnDebrisChunk(
+						sparkPos,
+						-root.CFrame.LookVector * rng:NextNumber(8, 16)
+							+ Vector3.new(0, rng:NextNumber(4, 11), 0),
+						Color3.fromRGB(0, 236, 255),
+						Enum.Material.Neon,
+						0.3,
+						0.36
+					)
+				end
+			else
+				runChunkAccum = 0
 			end
 		else
 			runChunkAccum = 0
