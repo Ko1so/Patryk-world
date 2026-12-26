@@ -1,0 +1,56 @@
+# Daily Wheel Stand (Sprintti 4 — S4-06)
+# Festive Lobby Prize Wheel Stand (~9 stud / 2.52 m tall) with stepped pedestal,
+# dual support frame, 8-sector alternating wheel disc, gold rim pegs, and top pointer.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+cx = 0.0
+cz = 5.4 * s   # center of wheel disc (~5.4 studs high; wheel radius 3.0 studs -> top ~8.4 studs + pointer ~9.1 studs)
+r_wheel = 2.95 * s
+
+# --- STEPPED STAND BASE & SUPPORT FRAME (resting cleanly on z = 0) ---
+_base_bot = box(6.6 * s, 3.6 * s, 0.75 * s, z0=0) | bevel(vertical, 0.35 * s, segs=1)
+_base_top = box(5.4 * s, 2.8 * s, 0.65 * s, z0=0.75 * s) | bevel(vertical, 0.28 * s, segs=1)
+_post_l = box(0.65 * s, 0.85 * s, 4.8 * s) | move(-3.25 * s, -0.35 * s, 3.6 * s)
+_post_r = box(0.65 * s, 0.85 * s, 4.8 * s) | move( 3.25 * s, -0.35 * s, 3.6 * s)
+_cross_bar = box(7.0 * s, 0.70 * s, 0.65 * s) | move(0, -0.35 * s, 5.4 * s)
+_top_arch_l = box(0.55 * s, 0.65 * s, 3.2 * s) | rot(0, 28, 0) | move(-2.5 * s, -0.35 * s, 7.2 * s)
+_top_arch_r = box(0.55 * s, 0.65 * s, 3.2 * s) | rot(0, -28, 0) | move( 2.5 * s, -0.35 * s, 7.2 * s)
+_top_cap = box(3.6 * s, 0.90 * s, 0.75 * s) | bevel(all, 0.12 * s, segs=1) | move(0, -0.25 * s, 8.7 * s)
+
+stand_frame = union([_base_bot, _base_top, _post_l, _post_r, _cross_bar, _top_arch_l, _top_arch_r, _top_cap])
+  | mat("stand_frame", color=(0.18, 0.14, 0.30), metallic=0.45, roughness=0.38)
+
+# --- WHEEL BACKING DISC & 8 ALTERNATING COLORED SECTORS ---
+_disc_back = cyl(r_wheel, 0.42 * s, segs=24, axis=y) | move(0, 0.05 * s, cz)
+
+# 8 radial sector wedges on the front face (alternating warm gold/coral & cool cyan/violet)
+def sector_bar(ang_deg) = box(0.95 * s, 0.16 * s, 2.35 * s) | move(0, 0.28 * s, 1.35 * s) | rot(0, ang_deg, 0) | move(0, 0, cz)
+
+sectors_warm = union([sector_bar(0), sector_bar(90), sector_bar(180), sector_bar(270)])
+  | mat("sector_warm", color=(1.0, 0.62, 0.16), metallic=0.12, roughness=0.30, emissive=(0.30, 0.12, 0.02))
+
+sectors_cool = union([sector_bar(45), sector_bar(135), sector_bar(225), sector_bar(315)])
+  | mat("sector_cool", color=(0.12, 0.82, 1.0), metallic=0.12, roughness=0.30, emissive=(0.04, 0.25, 0.38))
+
+# --- GOLDEN WHEEL RIM, HUB CAP, 8 SPOKE DIVIDERS & 8 RIM PEGS ---
+def spoke(ang_deg) = box(0.14 * s, 0.24 * s, r_wheel * 1.96) | rot(0, ang_deg, 0) | move(0, 0.26 * s, cz)
+def rim_peg(ang_deg) = cyl(0.11 * s, 0.34 * s, segs=8, axis=y) | move(0, 0.34 * s, r_wheel * 0.92) | rot(0, ang_deg, 0) | move(0, 0, cz)
+
+_outer_ring = torus(r_wheel, 0.22 * s, segs=24, rings=8) | rot(90, 0, 0) | move(0, 0.12 * s, cz)
+_hub_cap = cyl(0.68 * s, 0.56 * s, segs=16, axis=y) | move(0, 0.22 * s, cz)
+
+wheel_gold = union([
+  _disc_back, _outer_ring, _hub_cap,
+  spoke(22.5), spoke(67.5), spoke(112.5), spoke(157.5),
+  rim_peg(22.5), rim_peg(67.5), rim_peg(112.5), rim_peg(157.5),
+  rim_peg(202.5), rim_peg(247.5), rim_peg(292.5), rim_peg(337.5)
+])
+  | mat("wheel_gold", color=(0.98, 0.78, 0.20), metallic=0.82, roughness=0.25)
+
+# --- TOP RED NEON WINNER POINTER ARROW ---
+_arrow_tip = cone(0.46 * s, 0.05 * s, 0.95 * s, segs=4) | rot(180, 0, 45) | move(0, 0.36 * s, 8.35 * s)
+_arrow_base = box(0.65 * s, 0.45 * s, 0.55 * s) | move(0, 0.32 * s, 8.95 * s)
+
+pointer = union([_arrow_tip, _arrow_base])
+  | mat("pointer_red", color=(1.0, 0.18, 0.22), metallic=0.15, roughness=0.22, emissive=(0.85, 0.10, 0.12))
