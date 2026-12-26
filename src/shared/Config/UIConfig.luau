@@ -144,10 +144,11 @@ local Sfx: { [string]: SfxDef } = table.freeze({
 	ToastUnlock = table.freeze({ SoundId = "", Volume = 0.65, PlaybackSpeed = 1.0 }),
 	ToastError = table.freeze({ SoundId = "", Volume = 0.5, PlaybackSpeed = 0.9 }),
 
-	-- Official licensed Roblox Creator Store soundtrack (APMOfficial & DistrokidOfficial, M10-24)
+	-- Official licensed Roblox Creator Store soundtrack (DistrokidOfficial, M10-24/M10-25)
+	-- Other verified Lobby alts: 89037791598382 (Jump Up Yeah), 1845763905 (Maracaibo), 1836405813 (Happy Snaps)
 	MusicLobby = table.freeze({
-		SoundId = "rbxassetid://1839128813", -- Sunny Journey (APMOfficial)
-		Volume = 0.28,
+		SoundId = "rbxassetid://75440058984712", -- LOFI Melodies in my head (DistrokidOfficial)
+		Volume = 0.30,
 		PlaybackSpeed = 1.0,
 	}),
 	MusicParkour = table.freeze({

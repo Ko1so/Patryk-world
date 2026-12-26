@@ -1868,6 +1868,28 @@
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa kaikkien 8 biisin latautumisen (`IsLoaded = true`), dynaamisen Lobby/Run/Carry/Dance-vaihtumisen & Music-kytkimen 0 konsolivirheellä."
     },
     {
+      "id": "M10-25",
+      "title": "Fix WallRun Chasm Glass-Bridge Overlap + 50/50 Run Music Mix & New Lo-Fi Lobby Track",
+      "milestone": "M10",
+      "wave": 44,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M10-24"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "src/shared/Config/UIConfig.luau",
+        "src/client/Controllers/PhonkAudioController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korjaa 3 tarkkaa pelattavuus- ja ääniparannusta:\n1) **Keskiradan WallRun-kuilujen puhdistus (`tools/Builders/EscapeTrackWorldBuilder.luau`):** poista Variant 2:n (`B02`, `B06`, `B10`) keskiradan (`getSpineXY`) päältä ja WallRun-seinän/kuilun läpi leikannut kaareva lasisilta (`B%02d_Skybridge`) ja siirrä korkea lasisilta (`+13.5` stud kaari) puhtaasti itäkaistalle (`+50` stud, `B%02d_EastGlassBridge`). Siirrä myös Variant 4:n (`B04`, `B08`) diagonaalisilta (`B%02d_DiagCross`) kauemmaksi WallRun-lähtökiihdytyksestä (`zRunA - 65`), jotta jokaisen 10 biomin WallRun-kuilu on 100 % vapaa ja esteetön.\n2) **50/50 satunnaistettu Jump/Run-musiikki (`PhonkAudioController.luau`):** kun pelaaja astuu Jump Pad / Escape Highway -alueelle (`InRunZone` `false -> true`), arvotaan 50/50 joko *ENTRY SPEED — Drift Phonk Beat* (`96084114844964`) tai *VANNILA | BRAZILIAN FUNK BEAT* (`77813667358217`) koko juoksukerran ajaksi.\n3) **Uusi rento Lobby-musiikki (`UIConfig.luau`):** vaihda `MusicLobby` raikkaaseen lo-fi-biisiin *LOFI Melodies in my head* (`rbxassetid://75440058984712`, `DistrokidOfficial`, esitarkistettu `IsLoaded = true`).",
+      "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; uusi EscapeTrack rakennettu livenä Studioon, kuvakaappaus vahvistaa esteettömän WallRun-kuilun ilman läpi leikkaavaa siltaa, Playtest PASS 0 virheellä ja Team Create tallennettu."
+    },
+    {
       "id": "M10-26",
       "title": "Mega Content Expansion: 9 3D Eggs, 64 Themed Pets (Brainrot, YouTuber/Streamer, Christmas & Cosmic) & 18 Live Trails",
       "milestone": "M10",

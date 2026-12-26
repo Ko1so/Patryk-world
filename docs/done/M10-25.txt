@@ -1,0 +1,15 @@
+task_id: M10-25
+title: Fix WallRun Chasm Glass-Bridge Overlap + 50/50 Run Music Mix & New Lo-Fi Lobby Track
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T22:09:06Z
+git: haara=feat/m10-25-wallrun-clear-and-music-mix, muutoksia=0
+note: Fixed overlapping glass Skybridges cutting across center WallRun chasms in Variant 2 biomes (B02/B06/B10: moved elevated Glass Skybridge cleanly to +50 East lane; moved Variant 4 DiagCross away from WallRun launch) and updated live in Studio (removed 90 overlapping parts, verified via Nuclear Wasteland WallRun screenshot). Added 50/50 randomized Jump/Run music mix (ENTRY SPEED Drift Phonk / VANNILA Brazilian Funk) on InRunZone entry and swapped Lobby BGM to LOFI Melodies in my head (75440058984712). Verified via check.ps1, selene/stylua tools/, Studio Playtest (9/7 50/50 split, IsLoaded=true, 0 errors) & Team Create save v106.
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - src/shared/Config/UIConfig.luau
+  - src/client/Controllers/PhonkAudioController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
