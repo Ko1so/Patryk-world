@@ -232,6 +232,23 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 16** | Sprintti 6 | **`S6-04`** Live Events (*Kapustochka Rain* / *2x Phonk Fever*) + `PromoCodeService` | **`S6-05`** Live Event Banner + Codes & Titles Modal (`LiveOpsController`) | **`S6-06`** Boss Arena Polish + Speed Run 4 Collectible/Boss Anchors |
 | **Aalto 17** | Sprintti 7 | **`S7-01`** Random Pet Egg Spawns + Dynamic Harder Obstacles (`PetEggSpawnService`, `RandomObstacleService`) | **`S7-02`** `PetEggHatchView` + Wide Boss Arena Attack Scaling | **`S7-03`** Spacious Lobby (~1.7×), Giant Wide Boss Arenas (60–72 stud) & Harder Stages |
 
+---
+
+## PUPUPOMPPU MVP v2 — Pelityylin Pivot (Steal an Egg -kilpailija, `M8`, Aallot 18–22)
+
+**Uusi selkeä 3 kaistan jako (nolla tiedostokonfliktia, katso koko speksi [docs/PUPUPOMPPU_SPEC.md](PUPUPOMPPU_SPEC.md)):**
+- **Kaista A — LOBBY (`Safe Home & Extraction`):** 8 turvallista tonttia (`Plot_1..8`), munahautomot, petti-aitaus, `CashCollector` (8 min katto + 2x Heat), kaupat (`Shop_Legs`, `Shop_Gear`, `Board_EggIndex`, Global Mythic Timer), `ExtractionZone` + `NoCampZone`, `UpdateAsync`-persistenssi, Lobby UI & Client LOD.
+- **Kaista B — HYPPY (`Sky Heist & Steal an Egg PvP`):** Yksisuuntainen rajaviiva (`Z = 0`), R15-suojattu `CollisionService`, 8 `BouncePad`, 2 `EmptyReturnPad`, 3 `ChaserInterceptPad`, 4 `SkyRings`-tasoa (`Y = 150 / 420 / 900 / 1650`), `BounceAndEggService`, `CombatAndStealService` (`CarrotBat`, `StickyCabbage`, kilvet, `FloorY + 3` pudotus, Combat Log / Void Fall) & `HeistJuiceController`.
+- **Kaista C — JUOKSU (`Tachyon Flow & CFrame-AI`):** 850 studin hevosenkenkäsilmukkarata (Drop-In, 110° 32-segmentin kovera kaariseinä, `4.2` stud `SlideGate`, `2.8` stud `VaultBlock`, `FallbackFloor`, 3-haarainen loppusuora) + 45 synkattua `TrackWaypoints`-solmua, `ParkourEngine` (`MovementController`, `SurfaceScanner`, `CameraEngine`, `SpeedVFX`), fysiikkavapaa CFrame-AI (`ThreatDirectorService` + `AIGuardRenderer`) & `AntiCheatService`.
+
+| Aalto | Vaihe | Kaista A — LOBBY | Kaista B — HYPPY & STEAL PvP | Kaista C — JUOKSU & CFRAME-AI |
+|---|---|---|---|---|
+| **Aalto 18** | Vaihe 0 | **`P0-01` (Shared):** `default.project.json` Workspace-suojaus, `Janitor`, `GameConfig`, `EggConfig`, `LegUpgradeConfig`, `ToolConfig`, `Remotes`, `PupupomppuTypes` & `tools/BuildWorld.luau` *(avaa heti kaikki 3 kaistaa)* | *(odottaa `P0-01`)* | *(odottaa `P0-01`)* |
+| **Aalto 19** | Maailma 3D | **`P1-01`** `LobbyWorldBuilder` (8 tonttia, kaupat, Mythic-taulu, 3 Extraction-portaalia + NoCampZonet) | **`P1-02`** `JumpAndSkyWorldBuilder` (Z=0 OneWayWall, Bounce/EmptyReturn/Intercept, 4 SkyRings) + `CollisionService` | **`P1-03`** `EscapeTrackWorldBuilder` (850-stud Tachyon Flow -silmukka, 110° kaariseinä & 45 `TrackWaypoints`) |
+| **Aalto 20** | Server | **`P2-01`** `PlotAndEconomyService` (`UpdateAsync`, 100 % tonttisuoja, 8 min katto + 2x Heat) & `ExtractionService` (`NoCampZone`) | **`P2-02`** `BounceAndEggService` & `CombatAndStealService` (`CarrotBat`, `StickyCabbage`, `FloorY+3` drop, Edge-Caset) | **`P2-03`** `ThreatDirectorService` (fysiikkavapaa CFrame-AI 1–2 / 3–6 / 7+) & `AntiCheatService` |
+| **Aalto 21** | Client & Juice | **`P3-01`** `LobbyShopAndPlotUI` & `ZoneVisibilityController` (60 FPS Client LOD) | **`P3-02`** `HeistJuiceController` (vinjetti, kantaja-Billboard, serverikuulutus) & `HeistHudView` | **`P3-03`** `ParkourEngine` (WallRun/Slide/Vault/Flow, Bezier Sky-Drop), `CameraEngine`, `SpeedVFX`, 60 FPS `AIGuardRenderer` & `FlowParkourHudView` |
+| **Aalto 22** | QA & Kovennus | **`P4-01`** Safe Home -tietoturva, `UpdateAsync` & `NoCampZone` multi-client QA | **`P4-02`** Edge-Case-stressitesti (Combat Log, Void Fall, Race Conditions, R15) | **`P4-03`** 110° Kaariseinä, AntiCheat, AI-skaalaus & 60 FPS Mobiili/PC-QA |
+
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
 python .agents/skills/team-sync/scripts/team_sync.py tasks

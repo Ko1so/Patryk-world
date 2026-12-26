@@ -2,6 +2,10 @@
   "name": "uus",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Shared": {

@@ -1,19 +1,22 @@
 {
   "schema_version": 1,
-  "project": "Parkour, PvP & Boss Rush (MVP)",
-  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP + Sprintti 4–5 -tehtäväpuu (Vaihe 0 + Sprintit 1–5, 11 aaltoa, 29 tehtävää).",
+  "project": "PUPUPOMPPU — Safe Home, Sky Heist & Tachyon Flow (MVP v2)",
+  "description": "3 kehittäjän konfliktivapaa tehtäväpuu: Kaista A = Safe Home Lobby & Extraction, Kaista B = Hyppy, Sky Heist & Steal PvP, Kaista C = Tachyon Flow 850-stud Juoksurata & CFrame-AI (M1–M7 valmiit + M8 Pupupomppu MVP v2, aallot 18–22).",
   "lanes": {
-    "Shared": "Vaihe 0 — Yhteinen sopimuslukitus & auto-loaderit (vain S0-01)",
-    "A": "Server & Systems (Core, Parkour, PvP/Gadgets, BossService, Boss Rush, Shop, Daily, Leaderboards, W3)",
-    "B": "Client, UI & Feel (State, HUD, Auto/Free Aim, Movement, BossClient, Shop/Pet UI, VFX, SpeedLines, Daily/LB UI)",
-    "C": "World & 3D Assets (Lobby, World 1–3, Boss-radat, Sculta + Blender .glb -mallit)"
+    "Shared": "Vaihe 0 — Yhteiset sopimukset, konfiguraatio, Janitor, Remotes & BuildWorld-orkestraattori (P0-01)",
+    "A": "LOBBY & SAFE HOME — 8 pelaajatonttia, haudonta, talous/UpdateAsync, kaupat, ExtractionZone & NoCampZone, Lobby UI & Client LOD",
+    "B": "HYPPY, SKY HEIST & STEAL PvP — Rajaviiva & OneWayWall, R15 CollisionService, Bounce/EmptyReturn/InterceptPadit, 4 SkyRings, Muna-spawn, CarrotBat/StickyCabbage, Combat/Edge-Cases & Heist Juice",
+    "C": "JUOKSU, TACHYON FLOW & CFRAME-AI — 850-stud EscapeTrack + 45 TrackWaypoints, 110° kaariseinä, ParkourEngine/WallRun/Slide/Vault/Flow, Camera/SpeedVFX, fysiikkavapaa CFrame-AI & AntiCheat"
   },
   "milestones": {
     "M1": "Vaihe 0 + Sprintti 1 — Pelattava Parkour & PvP-häirintä Vertical Slice",
     "M2": "Sprintti 2 — Juokseva Boss Fight, Saumaton World 2 & 3 Kehityspilaria (Kengät/Aseet/Petit)",
     "M3": "Sprintti 3 — World 2, Boss Rush Mode, Polish & MVP QA",
     "M4": "Sprintti 4 — Daily Quests & Wheel, Leaderboards, Koukku/Swap, World 3 & Speed-Line Juice",
-    "M5": "Sprintti 5 — Speed Run 4 Flow & Non-Stop Momentum Parkour"
+    "M5": "Sprintti 5 — Speed Run 4 Flow & Non-Stop Momentum Parkour",
+    "M6": "Sprintti 6 — LiveOps, Flawless Titles, Promo Codes & High-Detail Boss Rigs",
+    "M7": "Sprintti 7 — Random Pet Egg Spawns, Dynamic Obstacles & Giant Arenas",
+    "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)"
   },
   "tasks": [
     {
@@ -963,6 +966,257 @@
       ],
       "spec": "Lue `docs/SPEEDRUN_WORLD_DESIGN.md`! Toteuta pelitestipalautteen 3 suurta karttapäivitystä (--!strict, 100 % English signs):\n1) **Paljon tilavampi Lobby (`LobbyBuilder.luau`):** laajenna Lobby-saaren halkaisija selvästi suuremmaksi (~1.7x, avara keskusaukio, leveät kulkuväylät, enemmän hengitystilaa 4 portaalin, Patrikin monumentin, Daily Wheelin, Craft Standin ja Codes/Titles -kioskin välillä).\n2) **Paljon tilavammat Boss-areenat (`World1BossTrackBuilder`, `World2Builder`, `World3Builder`, `World4Builder`):** kasvata KAIKKIEN 4 bossin taisteluradat ja `BossRushArena` nykyisestä ahtaasta (~28–32 stud) reilusti **60–72 studin levyisiksi** ja pidemmiksi väistöareenoiksi, jotta pelaajalla on kunnolla tilaa juosta, hypätä ja väistää hyökkäyksiä! Aseta areenapartteihin `TrackWidth`-attribuutti (`64`), jotta `BossClientController` skaalaa automaattisesti.\n3) **Vaikeammat Speed Run 4 -tasot (`SpeedRunMapBuilder.luau`):** lisää World 2–4 -radoille selvästi kovempaa haastetta (tiukemmat hyppyvälit pysyen reilun maksimihypyn rajoissa, enemmän kapeita korkean riskin palkkeja, vaativampia slalom-esteitä, korotettuja porrastuksia ja split-reittejä).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa avaran Lobbyn, 60+ stud leveät Boss-areenat ja haastavammat World 2–4 -tasot 0 konsolivirheellä.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa tilavamman Lobbyn, 60–72 studin levyiset Boss-areenat (W1–W4 + Boss Rush) sekä vaikeammat Speed Run 4 -tasot."
+    },
+    {
+      "id": "P0-01",
+      "title": "Pupupomppu Vaihe 0: Shared Configs, Janitor, Remotes & BuildWorld-orkestraattori",
+      "milestone": "M8",
+      "wave": 18,
+      "lane": "Shared",
+      "priority": 100,
+      "estimated_minutes": 40,
+      "depends_on": [],
+      "files": [
+        "default.project.json",
+        "src/shared/Utils/Janitor.luau",
+        "src/shared/Types/PupupomppuTypes.luau",
+        "src/shared/Config/GameConfig.luau",
+        "src/shared/Config/EggConfig.luau",
+        "src/shared/Config/LegUpgradeConfig.luau",
+        "src/shared/Config/ToolConfig.luau",
+        "src/shared/Net/Remotes.luau",
+        "tools/BuildWorld.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PUPUPOMPPU_SPEC.md`! Lukitse Pupupomppu MVP v2:n yhteiset `--!strict`-sopimukset, Brownfield-suojaus ja modulaarinen maailmaorkestraattori, jotta Kaistat A (Lobby), B (Hyppy) ja C (Juoksu) voivat työskennellä 100 % rinnakkain ilman konflikteja:\n1) Varmista `default.project.json`:ssa `\"Workspace\": { \"$className\": \"Workspace\", \"$ignoreUnknownInstances\": true }`.\n2) `src/shared/Utils/Janitor.luau`: täysin tyypitetty `--!strict`-siivousluokka (`Add`, `Remove`, `Cleanup`, `Destroy`, tuki `RBXScriptConnection`, `Instance`, `function`, `thread`) — nolla muistivuotoa respawnissa tai `PlayerRemoving`:ssä.\n3) `src/shared/Types/PupupomppuTypes.luau`: exportoi kaikki yhteiset tyypit (`ParkourState`, `WaypointAction`, `WaypointNode`, `EggRarity`, `EggDef`, `CarriedEggState`, `PlotState`, `IncubatorSlot`, `LegUpgradeDef`, `ToolDef`, `AIGuardSnapshot`, `HeistEventPayload`, `AntiCheatWindow`).\n4) `src/shared/Config/GameConfig.luau`: jäädytetyt tasapainovakiot (`ChaserBaseSpeed=52`, `ChaserMaxFlowSpeed=72`, `CarrierBaseSpeed=46`, `CarrierMaxFlowSpeed=70`, `FlowDecayTime=2.6`, `DropInSpeed=58`, `DropInInvuln=1.5`, `WallRunGravityScale=0.14`, `WallStickForce=35`, `WallKickCooldown=0.25`, `SlideBoost=15`, `SlideClearanceHeight=3.2`, `CarrierShieldsDefault=1`, `CarrierShieldsMythic=2`, `HitIFrames=0.65`, `EggDropPickupDelay=0.45`, `StumbleDuration=0.55`, `NoCampMaxSeconds=3.0`, `ThreatThresholds={SoloMaxPlayers=2, MidMaxPlayers=6}`).\n5) `src/shared/Config/EggConfig.luau`: `Common`, `Rare`, `Epic`, `Legendary`, `Mythic` (`MinY`, `BeaconColor`, `HatchSeconds`, `BaseCashPerSec`, `SellValueEstimate`, `SoloGuardCount` 1..3, `ShieldCount` 1..2, `IsSharedWorldEgg`).\n6) `src/shared/Config/LegUpgradeConfig.luau`: jänisjalkatasot kasvattavat VAIN `BounceImpulse`, `AirControl`, `LuckMultiplier` (NOLLA pakoradan juoksunopeusetua!).\n7) `src/shared/Config/ToolConfig.luau`: `CarrotBat` (kantama `11` stud, cooldown `1.0 s`, sivuttainen knockback + `-1` kilpi) ja `StickyCabbage` (`35 %` hidastus `2.5 s`, max `3` aktiivista / pelaaja, `25 s` elinaika).\n8) `src/shared/Net/Remotes.luau`: keskitetty tyypitetty rekisteri (`RemoteEvent`, `UnreliableRemoteEvent` AI-snapshoteille, `RemoteFunction`) luoden instanssit automaattisesti `ReplicatedStorage/Remotes`-kansioon.\n9) `tools/BuildWorld.luau`: kertaluonteinen MCP-rakennusorkestraattori, joka arkistoi tielle osuvat legacy-osat kansioon `ServerStorage/LegacyBackup`, asettaa *Aurinkoinen Pilvikanjoni* `Lighting` + `Atmosphere` -asetukset (`Technology=Future`, `Brightness=3.0`, `ClockTime=10.5`, `GlobalShadows=true`, `OutdoorAmbient=(115,138,185)`, `Atmosphere Density=0.20, Offset=0.25, Color=(200,220,245)`), luo `Workspace/World`-rakenteen ja kutsuu siististi `tools/Builders/LobbyWorldBuilder`, `JumpAndSkyWorldBuilder` ja `EscapeTrackWorldBuilder` (jos olemassa).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä, `rojo build` OK, kaikki 3 kaistaa avautuvat heti.",
+      "acceptance": "check.ps1 = 0 virhettä; default.project.json suojaa Workspacen; Janitor, Config-tiedostot, Remotes ja BuildWorld-orkestraattori valmiit."
+    },
+    {
+      "id": "P1-01",
+      "title": "LOBBY 3D: 8 Turvatonttia, Promenadi, Kaupat & ExtractionZone",
+      "milestone": "M8",
+      "wave": 19,
+      "lane": "A",
+      "priority": 95,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "P0-01"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista A (LOBBY): Rakenna deterministinen proseduraalinen builder `tools/Builders/LobbyWorldBuilder.luau` (--!strict), joka generoi `Workspace/World/Lobby` ja `Workspace/World/ExtractionZone` kirkkaaseen *Aurinkoinen Pilvikanjoni* -tyyliin:\n1) **Safe Zone Lobby (`X = -220..+220`, `Z = 0..+110`, `Y = 0`):** kirkas nurmi, vaaleat puuaitaukset, pastellinväriset katokset, esteetön näköyhteys promenadilta sekä `SkyRings`-renkaisiin että edessä kaartavaan pakorataan.\n2) **8 rinnakkaista, identtistä pelaajatonttia (`Plot_1` .. `Plot_8`):** kukin `46 × 46` stud, väli `8` stud, linjassa `Z = 52..98`. Jokaisessa tontissa: `SpawnPad`, `EggIncubator_1..3` (visuaalinen ajastin-`BillboardGui`), `PetEnclosure` (aidattu petti-alue), `CashCollector` (rahakirstu + `BillboardGui` varastosaldolle ja 2x Heat -indikaattorille) ja `OwnerSign` (`SurfaceGui`).\n3) **Promenadin keskusta (`Z = 18..36`):** `Shop_Legs` (Jänisjalat), `Shop_Gear` (Työkalut & Trails), `Board_EggIndex` sekä massiivinen **Global Mythic Timer** -taulu, joka näkyy koko lobbyyn.\n4) **`Workspace/World/ExtractionZone`:** 3 kultavalkoisesti (`RGB 255, 215, 100`) hohtavaa Extraction-portaalia Safe Zonen etureunalla (`ExtractionPortal_High`, `ExtractionPortal_Mid`, `ExtractionPortal_Low`, tagi `ExtractionPortal`) ja kunkin eteen tarkalleen `22` studin läpinäkyvä `NoCampZone` (`CanCollide = false`, tagi `NoCampZone`).\nAja `tools/BuildWorld.luau` MCP:llä ja tarkista 0 Z-fightingia & 0 rakoa.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio MCP:ssä kaikki 8 tonttia, kaupat, Mythic-taulu ja 3 Extraction-portaalia generoituvat puhtaasti.",
+      "acceptance": "check.ps1 = 0 virhettä; Workspace/World/Lobby (Plot_1..8, Shops, GlobalMythicTimer) ja ExtractionZone (3 portaalia + NoCampZonet) generoituvat puhtaasti."
+    },
+    {
+      "id": "P1-02",
+      "title": "HYPPY 3D + CollisionService: Rajaviiva, Hyppyalue, 4 SkyRings & R15-suojaus",
+      "milestone": "M8",
+      "wave": 19,
+      "lane": "B",
+      "priority": 95,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "P0-01"
+      ],
+      "files": [
+        "tools/Builders/JumpAndSkyWorldBuilder.luau",
+        "src/server/Services/CollisionService.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista B (HYPPY): Toteuta hyppyalueen & taivasrenkaiden proseduraalinen 3D-builder sekä R15-turvallinen `CollisionService` (--!strict):\n1) `tools/Builders/JumpAndSkyWorldBuilder.luau`: generoi `Workspace/World/BorderAndJumpZone` (`Z = -85..0`, `Y = 0`) ja `Workspace/World/SkyRings` (keskipiste `X = 0, Z = -45`):\n   - Linjalla `Z = 0` (`X = -180..+180`) hohtava keltapunainen rajaviiva (`SAFE HOME` | `HEIST & RUN ZONE`) ja sen päällä `45` stud korkea läpinäkyvä `OneWayReturnWall` (tagi `OneWayWall`, `CollisionGroup = \"OneWayReturnWall\"`).\n   - Hyppyalueella (`Z = -75..-12`, `X = -105..+105`): **8 kultaista `BouncePad`ia** (tagi `BouncePad`), **2 sinistä `EmptyReturnPad`ia** (`X = ±95, Z = -20`, tagi `EmptyReturnPad`) ja **3 oranssia `ChaserInterceptPad`ia** (`RGB 255, 130, 30`, tagi `ChaserInterceptPad`, attribuutti `TargetSector` = 1 tai 3).\n   - `SkyRings`: 4 värikoodattua rengastasoa `EggSpawnAnchor`-ankkureilla: `Tier1_Common` (`Y=150`, syaani, 6 ankkuria), `Tier2_Rare` (`Y=420`, vihreä, 3 ankkuria), `Tier3_Legendary` (`Y=900`, kulta, 2 ankkuria), `Tier4_Mythic` (`Y=1650`, violetti-sateenkaari, 1 ankkuri + taivaspilari).\n2) `src/server/Services/CollisionService.luau` (`Order = 12`): konfiguroi `PhysicsService`-ryhmät (`SafeZone`, `InRun`, `OneWayReturnWall`, `AIGuard`, `DroppedEgg`), estää body-blockin (`InRun↔InRun=false`, `SafeZone↔SafeZone=false`), asettaa `SafeZone↔OneWayReturnWall=false` ja `InRun↔OneWayReturnWall=true`. Kytkee `Character.DescendantAdded`-kuuntelijan (R15 Accessory -suojaus) `Janitor`:lla, pakottaa selkään hitsatulle munalle `CanCollide = false` ja valvoo `Z < -2` ylitystä atomisesti.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; pelaaja pääsee vapaasti yli `Z = 0` -> vaihtuu `InRun`-ryhmään -> ei pääse juoksemaan takaisin viivan yli, ei body-blockia.",
+      "acceptance": "check.ps1 = 0 virhettä; BorderAndJumpZone, 4 SkyRings ja R15-suojattu CollisionService (OneWayReturnWall + zero body-block) varmistettu."
+    },
+    {
+      "id": "P1-03",
+      "title": "JUOKSU 3D: 850-stud Tachyon Flow -silmukkarata & 45 synkattua TrackWaypointsia",
+      "milestone": "M8",
+      "wave": 19,
+      "lane": "C",
+      "priority": 95,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "P0-01"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista C (JUOKSU): Kirjoita täysin matemaattinen, deterministinen proseduraalinen ratageneraattori `tools/Builders/EscapeTrackWorldBuilder.luau` (--!strict), joka generoi SEKÄ `Workspace/World/EscapeTrack` ETTÄ `Workspace/World/TrackWaypoints` (`Node_1..Node_45`) **samasta CFrame-reittidatasta** (0 mm saumat, 0 Z-fighting, 100 % synkatut AI-solmut):\n1) **Visuaalinen tyyli:** Vaalea lämmin hiekkakivi / valkoinen pilvikivi (`SmoothPlastic`) + korkeakontrastiset Tachyon Flow -neonreunaraidat: `WallRun` = Syaani `(0,225,255)` + nuoliraidat, `SlideGate` = Keltamusta `(255,210,0)`, `BoostRamp` = Lime `(80,255,90)`.\n2) **Kompakti 850 studin hevosenkenkäsilmukka** (kiertää hyppyalueen eteläpuolelta ja näkyy näyttävästi lobbyn promenadille):\n   - **Drop-In-ramppi (`120` stud):** alkaa `(0, 95, -125)` ja laskee kulmassa `BoostRamp`in kautta Sektoriin 1.\n   - **Sektori 1 – Kiihdytyskanjoni & Tuplaramppi (`210` stud):** aaltoilevat hyppyramppien ketjut + molemmilla sivuilla `26` stud korkeat `WallRun`-seinät (leveys `22` stud) + Intercept #1 -laskeutumismerkki.\n   - **Sektori 2 – Alitus & Porrasrytmi (`180` stud):** 2 peräkkäistä `SlideGate`-palkkia (alareuna TÄSMÄLLEEN `4.2` stud lattiasta!) + `18` stud niiden jälkeen `2.8` stud korkeat `VaultBlock`-esteet.\n   - **Sektori 3 – 110° Kovera Kaariseinä (`200` stud):** matemaattisesti generoitu sisäänpäin kaartuva sylinteriseinä (`R = 52` stud, `N = 32` täysin saumatonta segmenttiä, korkeus `28` stud, tagi `WallRun`) + alla leveä `FallbackFloor` (~3 s aikamenetys, ei instant-kuolemaa) + Intercept #2 -liittymä.\n   - **Sektori 4 – 3-haarainen Loppusuora (`140` stud):** haarautuu suoraan `ExtractionPortal_High` (seinäpotku), `ExtractionPortal_Mid` (alitusliuku) ja `ExtractionPortal_Low` (alaramppi) -pisteisiin Safe Zonen etureunalle.\n3) **`TrackWaypoints` (`Node_1..Node_45`):** `18–25` stud välein keskilinjalla (`Transparency=1`, `CanCollide=false`, `Anchored=true`), attribuutit `Order`, `Action` (`Run|Jump|Slide|WallRunLeft|WallRunRight`), `SpeedMult` (`0.9..1.25`), `FloorY`.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; 110° kaariseinässä 0 rakoa/Z-fightingia, `SlideGate` tasan `4.2` stud ja kaikki 45 `TrackWaypoints`-solmua valideja.",
+      "acceptance": "check.ps1 = 0 virhettä; 850-stud EscapeTrack (ml. 32-segmentin 110° kaariseinä ja 4.2 stud SlideGatet) + 45 synkattua TrackWaypoints-solmua generoituvat."
+    },
+    {
+      "id": "P2-01",
+      "title": "LOBBY Server: PlotAndEconomyService (UpdateAsync, 2x Heat) & ExtractionService (NoCampZone)",
+      "milestone": "M8",
+      "wave": 20,
+      "lane": "A",
+      "priority": 90,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "P1-01"
+      ],
+      "files": [
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/ExtractionService.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista A (LOBBY): Toteuta 100 % turvallisen kodin talous-, tontti- ja maaliinjuoksupalvelut (--!strict, Zero-Trust, `Janitor`):\n1) `src/server/Services/PlotAndEconomyService.luau` (`Order = 15`):\n   - Allokoi vapaan tontin (`Plot_1..8`) atomisella lukolla `PlayerAdded`:ssa ja vapauttaa `PlayerRemoving`:ssa. Päivittää `OwnerSign`:n. **100 % suojaus:** kukaan muu pelaaja ei voi koskaan olla vuorovaikutuksessa toisen tontin munien, hautomoiden, pettien tai `CashCollector`in kanssa!\n   - Turvallinen `DataStoreService:UpdateAsync` + eksponentiaalinen retry-backoff + Studio-muistifallback + `game:BindToClose` (ei koskaan sokeaa `SetAsync`ia!). Tallentaa rahat, jänisjalat, työkalut, munainventaarion, hautomot ja petit.\n   - Munahautomot (`EggIncubator_1..3`): serveriajastin kuoriutumiselle (`EggConfig.HatchSeconds`) -> siirtää kuoriutuneen petin `PetEnclosure`en.\n   - Passiivinen pettitulo kertyy `CashCollector`-kirstuun **8 minuutin varastokatolla** + **2x Heat Multiplier** `5` minuutiksi jokaisesta radalla käynnistä / Extractionista.\n   - Validoi `Shop_Legs` (kasvattaa VAIN `BounceImpulse`/`AirControl`/`LuckMultiplier`) ja `Shop_Gear` (`CarrotBat`, `StickyCabbage`, Trails) ostot serverillä.\n2) `src/server/Services/ExtractionService.luau` (`Order = 32`):\n   - Valvoo kaikkia 3 `ExtractionPortal`-portaalia. Käyttää atomista lukkoa (estää tuplatalletuksen saman framen aikana) + tarkistaa `AntiCheatService`:n minimiajan.\n   - Hyväksytty Extraction: lukitsee munan pelaajan omaan turvalliseen inventaarioon/hautomoon, aktivoi `2x Heat Multiplier`in, siivoaa AI-vartijat (`ThreatDirectorService`), palauttaa `SafeZone`-törmäysryhmän (`CollisionService`), teleporttaa pelaajan oman tontin `SpawnPad`ille ja lähettää juhla-VFX-tapahtuman.\n   - **`NoCampZone` (`0.5 s` sykli):** jos pelaaja ILMAN munaa oleskelee `> 3.0 s` minkään portaalin `22` studin vyöhykkeellä, siirretään sujuvasti Sektorin 3 alkuun.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; 100 % tonttisuojaus, 8 min katto + 2x Heat, atominen Extraction ja NoCampZone toimivat.",
+      "acceptance": "check.ps1 = 0 virhettä; PlotAndEconomyService (UpdateAsync, 100% owner-lock, 8 min cap, 2x Heat) ja ExtractionService (atominen talletus + NoCampZone) toimivat."
+    },
+    {
+      "id": "P2-02",
+      "title": "HYPPY Server: BounceAndEggService & CombatAndStealService (+ Edge-Case-suojat)",
+      "milestone": "M8",
+      "wave": 20,
+      "lane": "B",
+      "priority": 90,
+      "estimated_minutes": 55,
+      "depends_on": [
+        "P1-02"
+      ],
+      "files": [
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/CombatAndStealService.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista B (HYPPY): Toteuta hyppy-, taivasmuna- ja Steal an Egg -ryöstöpalvelut kaikkine pakollisine edge-case-suojauksineen (--!strict, Zero-Trust, `Janitor`):\n1) `src/server/Services/BounceAndEggService.luau` (`Order = 26`):\n   - Validoi `BouncePad` (server laskee impulssin omistettujen jänisjalkojen + ajoituksen mukaan), `EmptyReturnPad` (hyväksyy VAIN jos pelaajalla EI ole munaa -> palauttaa Safe Zoneen) ja `ChaserInterceptPad` (VAIN jos ei munaa + `4 s` cooldown -> kirjaa aikaleimatun `InterceptLaunch`-ikkunan AntiCheatiin).\n   - Hallinnoi `SkyRings`-munien spawnausta (`Tier1..Tier4`) ja päivittää lobbyn **Global Mythic Timer** -taulua reaaliajassa.\n   - **Atominen munan poiminta:** tarkistaa `AntiCheatService`:n `MinY`-rajan, lukitsee munan atomisesti pelaajalle (0 duplikaattia!), hitsaa munan selkään (`CanCollide = false`), sytyttää taivasvalokeilan, antaa `EggConfig.ShieldCount` (`1` tai `2` Mythicille) kilpeä + `1.5 s` `DropInInvuln`, kirjaa aikaleimatun `InSkyDrop`-ikkunan ja hälyttää koko serverin + `ThreatDirectorService`:n.\n2) `src/server/Services/CombatAndStealService.luau` (`Order = 30`):\n   - Validoi `CarrotBat` (etäisyys `<= 11` stud, suuntavektorin pistetulo `> 0.35`, cooldown `1.0 s`) ja `StickyCabbage` (max `3` aktiivista / pelaaja, `35 %` hidastus `2.5 s`, tuhoutuu osumasta tai `25 s` jälkeen).\n   - Osuma kantajaan (kun `HitIFrames` `0.65 s` & `DropInInvuln` eivät päällä): `-1` kilpi, `0.65 s` `i-frames`, sivuttainen knockback + `0.55 s` horjahdus.\n   - **0 kilpeä — Pelaajaisku:** irrottaa munan välittömästi, hakee alaspäin `Raycast`illa tai lähimmän `TrackWaypoints`-solmun `FloorY + 3` korkeuden (**muna EI KOSKAAN lennä rotkoon!**), luo `DroppedEgg`in `0.45 s` poimintaviiveellä. Poimija saa tuoreet kilvet, valokeilan ja serverikuulutuksen (*\"🔥 [Pelaaja] RYÖSTI MUNAN KESKEN PAKORADAN!\"*).\n   - **0 kilpeä — AI-isku:** takavarikoi munan, ilmoittaa pelaajalle ja palauttaa Safe Zoneen omalle tontille.\n   - **Pakolliset Edge-Caset:** `Players.PlayerRemoving` (Combat Log -> pudottaa munan lähimmälle waypointille `15 s` noutoajaksi), `Humanoid.Died` (sama + puhdas SafeZone-respawn), `Void Fall (Y < -80)` (muna waypointille tai takavarikko solo-tilassa + pelaaja tontille).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; kaikki ryöstöt, kilvet, Combat Log ja Void Fall toimivat ilman duplikaatteja tai muistivuotoja.",
+      "acceptance": "check.ps1 = 0 virhettä; BounceAndEggService ja CombatAndStealService (kilvet, FloorY+3 drop, ryöstö, Combat Log, Died, Void Fall) toimivat atomisesti."
+    },
+    {
+      "id": "P2-03",
+      "title": "JUOKSU Server: Fysiikkavapaa CFrame-AI (ThreatDirectorService) & AntiCheatService",
+      "milestone": "M8",
+      "wave": 20,
+      "lane": "C",
+      "priority": 90,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "P1-03"
+      ],
+      "files": [
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/server/Services/AntiCheatService.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista C (JUOKSU): Toteuta fysiikkavapaa CFrame-AI-vartijajärjestelmä ja Zero-Trust `AntiCheatService` (--!strict, `Janitor`):\n1) `src/server/Services/ThreatDirectorService.luau` (`Order = 34`):\n   - **EHDOTON KIELTO:** EI `PathfindingService`ä, EI `Humanoid`-fysiikkaliikettä!\n   - **Pelaajamääräskaalaus munan nappaamishetkellä:** `1–2` pelaajaa → spawnaa `EggConfig.SoloGuardCount` (`1–3`) vartijaa `DropInRamp`in alkuun `1.4 s` kantajan perään; `3–6` pelaajaa → `1` vartija vain `Epic+`-munille; `7+` pelaajaa → `0` vartijaa (0 % AI-CPU-kuorma).\n   - **CFrame-Spline + Direct Intercept:** pitää vartijat kevyinä tietueina (`Id`, `Position`, `LookDir`, `CurrentNodeOrder`, `Action`, `AttackCooldown`, `TargetUserId`) ja ajaa niitä `TrackWaypoints` (`Node_1..45`) pitkin tasaisella aika-askeleella. Kun etäisyys kantajaan `<= 24` stud ja `Raycast` esteetön → `DirectChase` + `CarrotBat`-isku `<= 10` studin sisällä (kutsuu `CombatAndStealService.ApplyAIGuardHit`).\n   - Nopeus: `93 %` `ChaserBaseSpeed` + pehmeä rubber-banding (`max +12 %`, jos etäisyys `> 70` stud).\n   - Lähettää kevyet `15–20 Hz` snapshotit `UnreliableRemoteEvent`illä `AIGuardRenderer`ille ja siivoaa vartijat välittömästi `Janitor`illa, kun muna saadaan maaliin tai takavarikoidaan.\n2) `src/server/Services/AntiCheatService.luau` (`Order = 14`):\n   - `ValidateEggPickupHeight(player, eggMinY)`: hylkää, jos `eggMinY` ylittää omistettujen jänisjalkojen fysiikkalaskennallisen maksimikorkeuden (`+15 %` toleranssi).\n   - `ValidateExtractionTime(player, startedAt, trackDistance)`: hylkää, jos aika alittaa fyysisen maksiminopeuden minimiajan (`0.82` toleranssikertoimella).\n   - Teleporttiseuranta (`DeltaPos / dt`): kunnioittaa serverin aikaleimattuja `GrantExemptionWindow(player, \"InSkyDrop\" | \"InterceptLaunch\", duration, expectedLandingPos)` -ikkunoita ja validoi laskeutumiskoordinaatit.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; AI skaalautuu 1–2 / 3–6 / 7+ pelaajalla ilman Humanoideja ja AntiCheat läpäisee legitiimit Sky-Drop/Intercept-kaaret.",
+      "acceptance": "check.ps1 = 0 virhettä; ThreatDirectorService (0 Humanoid/Pathfinding, 15-20 Hz snapshotit, pelaajamääräskaalaus) ja AntiCheatService toimivat."
+    },
+    {
+      "id": "P3-01",
+      "title": "LOBBY Client: Kauppa/Tontti/EggIndex-UI & ZoneVisibilityController (60 FPS LOD)",
+      "milestone": "M8",
+      "wave": 21,
+      "lane": "A",
+      "priority": 85,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "P2-01"
+      ],
+      "files": [
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/Performance/ZoneVisibilityController.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista A (LOBBY): Toteuta Safe Home -käyttöliittymä ja Client-puolen suorituskyky-LOD (--!strict, `Janitor`, mobiiliturvallinen `CoreUISafeInsets`):\n1) `src/client/UI/LobbyShopAndPlotUI.luau` (`Order = 54`): interaktiiviset ikkunat `Shop_Legs` (näyttää selkeästi Bounce/AirControl/Luck — ei P2W-juoksunopeutta), `Shop_Gear` (`CarrotBat`, `StickyCabbage`, Trails), `Board_EggIndex` (kaikki harvinaisuudet, arvot & löydetyt) sekä oman tontin `EggIncubator`-tilan & `CashCollector`-saldon (ml. 2x Heat -laskuri ja 8 min varastopalkki) selkeä näyttö.\n2) `src/client/Performance/ZoneVisibilityController.luau` (`Order = 56`): seuraa paikallisen pelaajan tilaa (`InRun` / `Z < -2`). Heti kun pelaaja ylittää rajaviivan pakoradalle tai hyppyalueelle, sammuttaa paikallisesti kaikkien lobbyn tonttien petti-`ParticleEmitter`it ja `Beam`-säteet (lukittu 60 FPS mobiililla & PC:llä) ja kytkee ne heti takaisin päälle Safe Zoneen palatessa. Siivoaa yhteydet `Janitor`illa.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; kaupat/EggIndex/tontti-UI toimivat ja ZoneVisibilityController sammuttaa/palauttaa lobbyn partikkelit puhtaasti.",
+      "acceptance": "check.ps1 = 0 virhettä; LobbyShopAndPlotUI ja ZoneVisibilityController (Client LOD) toimivat ilman vuotoja PC:llä ja mobiililla."
+    },
+    {
+      "id": "P3-02",
+      "title": "HYPPY Client: HeistJuiceController & HeistHudView (Steal an Egg -fiilis & Taistelu-HUD)",
+      "milestone": "M8",
+      "wave": 21,
+      "lane": "B",
+      "priority": 85,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "P2-02"
+      ],
+      "files": [
+        "src/client/Controllers/HeistJuiceController.luau",
+        "src/client/UI/HeistHudView.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista B (HYPPY): Toteuta koko *Steal an Egg* -adrenaliini, kantajan visuaalit ja taistelun HUD (--!strict, `Janitor`, mobiiliturvallinen):\n1) `src/client/Controllers/HeistJuiceController.luau` (`Order = 60`):\n   - Sykkivä jännitysvinjetti ruudun reunoille ja dynaaminen takaa-ajotempo (audio-pitch / stinger) munan kantajalle.\n   - Kantajan pään ja munan päälle kauas lobbyyn näkyvä `BillboardGui`: munan harvinaisuus + rahallinen arvo/sekunti + jäljellä olevat kilpi-ikonit.\n   - Koko serverin visuaalinen ja äänellinen kuittaus `Epic+`-munan poiminnasta sekä kesken pakoradan tapahtuvasta ryöstöstä!\n   - `CarrotBat`-lyöntikaari/osumakipinä, `StickyCabbage`-kaalilätäkkö-VFX ja kilven rikkoutumisefekti.\n2) `src/client/UI/HeistHudView.luau` (`Order = 61`):\n   - Hypyn ajoitus-/latausmittari `BouncePad`illa, aktiiviset kilpi-ikonit, live-yläbanneri (*\"🔥 [Pelaaja] PAKENEE MYTHIC-MUNAN KANSSA!\"*), sekä ergonomiset PC+mobiilinapit (`PORKKANAMAILA`, `KAALIANSA`) ilman päällekkäisyyttä hyppynapin kanssa.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Steal an Egg -vinjetti, Billboardit, serveribannerit ja taistelunapit toimivat sulavasti.",
+      "acceptance": "check.ps1 = 0 virhettä; HeistJuiceController ja HeistHudView (vinjetti, kantaja-Billboard, live-banneri, latausmittari, taistelunapit) toimivat."
+    },
+    {
+      "id": "P3-03",
+      "title": "JUOKSU Client: Tachyon ParkourEngine, CameraEngine, SpeedVFX, 60 FPS AIGuardRenderer & Flow HUD",
+      "milestone": "M8",
+      "wave": 21,
+      "lane": "C",
+      "priority": 85,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "P2-03"
+      ],
+      "files": [
+        "src/client/ParkourEngine/SurfaceScanner.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/ParkourEngine/CameraEngine.luau",
+        "src/client/ParkourEngine/SpeedVFX.luau",
+        "src/client/AI/AIGuardRenderer.luau",
+        "src/client/UI/FlowParkourHudView.luau"
+      ],
+      "spec": "Lue `docs/PUPUPOMPPU_SPEC.md`! Kaista C (JUOKSU): Rakenna tuotantotasoinen 60 FPS *Tachyon Flow* -parkourmoottori, kamera, speed-VFX ja fysiikkavapaan CFrame-AI:n client-renderöijä (--!strict, `Janitor`):\n1) `SurfaceScanner.luau`: kevyet `Workspace:Spherecast`-skannaukset suodatettuna vain `CollectionService`-tagattuihin pintoihin (`WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`).\n2) `MovementController.luau` (`Order = 50`): täysi tilakone (`Lobby`, `BounceCharging`, `AirBounce`, `SkyDrop`, `InterceptLaunch`, `AutoSprint`, `Airborne`, `WallRun`, `Slide`, `Vault`, `Stumbled`).\n   - Auto-Sprint + 2 napin kontrolli (Hyppy + Liuku, PC + Mobiili), kantajan painorangaistus (`46→70`) vs. jahtaaja (`52→72`).\n   - Kuutiollinen Bezier Sky-Drop (`0.85 s`) suoraan `DropInRamp`ille `DropInSpeed` (`58`) -vauhdilla + sama turvallinen kaari `ChaserInterceptPad`ille.\n   - Kaareva seinäjuoksu (`RunService.PreSimulation`): `tangent = normal:Cross(Vector3.yAxis)` + `stickForce = -normal * GameConfig.WallStickForce` 110° kaariseinälle; `WallKick` + `0.25 s` lukitus samalle seinälle.\n   - Flow-kombo (`1x→2x→3x`): nousee puhtaasta seinäjuoksusta, liu'usta, vaultista ja boost-rampista; nollaantuu törmäyksestä tai `FallbackFloor`ille pudotessa.\n3) `CameraEngine.luau` (`RenderStepped`): jousivaimennettu kamera — dynaaminen FOV (`72→104`), Dutch Tilt (`±14°`) seinäjuoksussa, `-2.2` stud liukupudotus, Sky-Drop-veto ja `CarrotBat`-iskutärähdys.\n4) `SpeedVFX.luau`: tuuliviivat (`> 48` stud/s), liukukipinät ja 3x Flow -aura (esivarattu pooli, 0 hot-path allokaatiota).\n5) `AIGuardRenderer.luau`: lukee `ThreatDirectorService`:n `15–20 Hz` `UnreliableRemoteEvent`-snapshotit ja interpoloi pupuvartijoiden 3D-mallit 60 FPS sulavuudella tilakohtaisine animaatioineen (`Run`, `WallRunLeft`, `WallRunRight`, `Slide`, `Swing`) — nolla `Humanoid`-nykimistä!\n6) `FlowParkourHudView.luau`: Flow-kombonäyttö, etäisyys Extraction-maaliin sekä ergonominen mobiilin `LIUKU`-nappi.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; 110° kaariseinä liukuu saumattomasti, Sky-Drop osuu rampille ja AI-vartijat juoksevat 60 FPS sulavuudella.",
+      "acceptance": "check.ps1 = 0 virhettä; MovementController, SurfaceScanner, CameraEngine, SpeedVFX, AIGuardRenderer ja FlowParkourHudView toimivat lukitulla 60 FPS:llä."
+    },
+    {
+      "id": "P4-01",
+      "title": "LOBBY QA: Safe Home -tietoturva, UpdateAsync-persistenssi & NoCampZone-testi",
+      "milestone": "M8",
+      "wave": 22,
+      "lane": "A",
+      "priority": 80,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "P3-01",
+        "P3-02",
+        "P3-03"
+      ],
+      "files": [
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/ExtractionService.luau",
+        "src/client/Performance/ZoneVisibilityController.luau"
+      ],
+      "spec": "Kaista A (LOBBY) loppu-QA ja kovennus: varmista moninpelitestissä että (1) kukaan ei voi koskea toisen tontin muniin/hautomoon/kirstuun/petteihin, (2) `UpdateAsync` + `BindToClose` säilyttää rahat/jalat/työkalut/munat/petit ilman häviötä, (3) 8 min kirstukatto ja 5 min `2x Heat` toimivat tarkasti, (4) `NoCampZone` siirtää kämppivän jahtaajan 3.0 s jälkeen Sektorin 3 alkuun, (5) `ZoneVisibilityController` kytkee lobby-partikkelit pois `Z < -2` ja takaisin Safe Zonessa. `./scripts/check.ps1` = 0 virhettä, 0 Studio Output -virhettä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest & Output = 0 virhettä Safe Home -suojauksessa, UpdateAsyncissa, 2x Heatissa, NoCampZonessa ja LOD:ssa."
+    },
+    {
+      "id": "P4-02",
+      "title": "HYPPY QA: Edge-Case-stressitesti (Combat Log, Void Fall, Race Conditions, R15)",
+      "milestone": "M8",
+      "wave": 22,
+      "lane": "B",
+      "priority": 80,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "P3-01",
+        "P3-02",
+        "P3-03"
+      ],
+      "files": [
+        "src/server/Services/CollisionService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/CombatAndStealService.luau"
+      ],
+      "spec": "Kaista B (HYPPY) loppu-QA ja Vaiheen 5 Edge-Case-stressitesti: varmista moninpelitestissä (1) Combat Logging pudottaa munan lähimmälle waypointille `15 s` ajaksi ja siivoaa AI:t, (2) Void Fall (`Y < -80`) ja `Humanoid.Died` pelastavat munan `FloorY + 3` -korkeudelle (ei ikinä rotkoon!) ja palauttavat pelaajan SafeZoneen, (3) saman framen tuplapoiminta/ryöstö ei koskaan duplikoi munaa, (4) `EmptyReturnPad` torjuu munan kantajan ja päästää tyhjän pelaajan kotiin, (5) R15-asusteet eivät riko `OneWayReturnWall`ia tai aiheuta body-blockia. `./scripts/check.ps1` = 0 virhettä, 0 Studio Output -virhettä.",
+      "acceptance": "check.ps1 = 0 virhettä; kaikki 5 Vaiheen 5 Edge-Casea ja Steal PvP läpäisevät Studio Playtestin 0 virheellä."
+    },
+    {
+      "id": "P4-03",
+      "title": "JUOKSU QA: 110° Kaariseinä, AntiCheat-toleranssit, AI-skaalaus & 60 FPS Mobiili/PC-QA",
+      "milestone": "M8",
+      "wave": 22,
+      "lane": "C",
+      "priority": 80,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "P3-01",
+        "P3-02",
+        "P3-03"
+      ],
+      "files": [
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/server/Services/AntiCheatService.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/AI/AIGuardRenderer.luau"
+      ],
+      "spec": "Kaista C (JUOKSU) loppu-QA: varmista täydellä 13–18 s juoksulla (1) 0 mm saumat & 0 Z-fighting 850 studin radalla ja 110° 32-segmentin kaariseinässä, (2) `SlideGate` `4.2` stud alittuu sulavasti R15-liu'ulla ja `VaultBlock` `2.8` stud ylittyy rytmissä, (3) 1–2 / 3–6 / 7+ pelaajan CFrame-AI-skaalaus ja `DirectChase` toimivat 60 FPS ilman Humanoideja, (4) `AntiCheatService` estää korkeus- ja teleporttihuijaukset mutta sallii legitiimit Sky-Drop/Intercept-kaaret ja 3x Flow -ajat, (5) PC + mobiilikontrollit (2 nappia + taistelu) pysyvät 60 FPS 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; koko 850-stud Tachyon Flow -silmukka, CFrame-AI-skaalaus, AntiCheat ja 60 FPS mobiili/PC-QA läpäisevät 0 konsolivirheellä."
     }
   ]
 }
