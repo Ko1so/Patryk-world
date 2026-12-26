@@ -160,9 +160,19 @@ flowchart LR
 
 ---
 
+## Sprintti 5 — Speed Run 4 Flow & Jatkuva Liike-energia (Non-Stop Parkour)
+**Tavoite:** Tehdään parkouraamisesta huippunopeaa, sujuvaa ja jatkuvaliikkeistä (*Speed Run 4* -henkistä), jotta pelaaja voi lentää esteiden yli pysähtymättä ajoittamaan hyppyjä — täysin konfliktivapaasti uusina moduuleina.
+
+- [ ] **`S5-01` (Kaista A+Flow):**
+  - Nostetaan perusvauhtia (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) tiedostossa `src/shared/Config.luau`.
+  - `FlowMomentumService.luau` (`Order = 32`): server-auktoritatiivinen **Flow Momentum** (`1.0x → 1.28x` nopeusramppi jatkuvasta liikkeestä + ketjubonus kolikoista, checkpointeista, `SpeedPad`:eista ja `BouncePad`:eista).
+  - `FlowParkourController.luau` (`Order = 68`): **Auto-Jump / Bunny-Hop Hold** (hyppynappia pohjassa pitämällä ketjuhypyt lähtevät heti laskeutuessa), **Coyote Time (`0.14 s`)**, **Jump Buffering (`0.16 s`)** sekä **Ledge Step-Up Assist** (estää varpaiden tökkäämisen reunojen yläosaan täydessä vauhdissa).
+
+---
+
 ## TeamSync-tehtäväjono (`docs/tasks.json`)
 
-Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (10 aaltoa, 28 tehtävää):
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (11 aaltoa, 29 tehtävää):
 
 | Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
 |---|---|---|---|---|
@@ -176,6 +186,7 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 8** | Sprintti 4 | **`S4-01`** `DailyQuestService` + `DailyWheelService` + `DailyRewards` | **`S4-02`** `SpeedLinesAndJuiceController` (vauhtiviivat, partikkelit, damage-numerot) | **`S4-03`** `World3Builder` (Cosmic Lava Citadel + Lobby Wheel/Leaderboard) |
 | **Aalto 9** | Sprintti 4 | **`S4-04`** `LeaderboardService` (`OrderedDataStore`) + `GrappleHook` & `PositionSwap` | **`S4-05`** `DailyHubController` + `DailyWheelView` + `DailyQuestView` | **`S4-06`** Sculta 3D: `world3_titan_boss.glb` + `daily_wheel_stand.glb` |
 | **Aalto 10** | Sprintti 4 | **`S4-07`** World 3 Data & `World3Titan` 3-vaiheinen bossi + harvinaiset dropit | **`S4-08`** `LeaderboardController` UI + W3 Titan -hyökkäykset & Grapple/Swap VFX | **`S4-09`** Sculta 3D: `world3_titan_weapon.glb` + `world3_lava_shoes.glb` |
+| **Aalto 11** | Sprintti 5 | **`S5-01`** Speed Run 4 Flow & Non-Stop Momentum (`FlowMomentumService` + `FlowParkourController` + `Config`) | *(ei tiedostopäällekkäisyyksiä Kaista B:n kanssa)* | *(ei tiedostopäällekkäisyyksiä Kaista C:n kanssa)* |
 
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
