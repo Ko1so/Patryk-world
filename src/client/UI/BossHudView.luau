@@ -17,6 +17,10 @@ export type BossHudViewInstance = {
 
 type BossHudInternal = BossHudViewInstance & {
 	_root: Frame,
+	_rootStroke: UIStroke,
+	_portraitBox: Frame,
+	_portraitStroke: UIStroke,
+	_portraitBossId: string?,
 	_nameLabel: TextLabel,
 	_phaseBadge: TextLabel,
 	_phaseStroke: UIStroke,
@@ -73,12 +77,315 @@ local function createStroke(parent: Instance, color: Color3, thickness: number):
 	return stroke
 end
 
+local function addSpritePiece(
+	parent: Instance,
+	pos: UDim2,
+	size: UDim2,
+	color: Color3,
+	cornerPx: number?,
+	zIndex: number?,
+	rot: number?
+)
+	local p = Instance.new("Frame")
+	p.Position = pos
+	p.Size = size
+	p.BackgroundColor3 = color
+	p.BorderSizePixel = 0
+	p.Rotation = rot or 0
+	p.ZIndex = zIndex or 23
+	p.Parent = parent
+	if cornerPx and cornerPx > 0 then
+		createCorner(p, UDim.new(0, cornerPx))
+	end
+	return p
+end
+
+local function buildBossPortraitSprite(container: Frame, bossId: string): Color3
+	for _, child in container:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	if bossId == "World4PatrikMirror" then
+		-- Detailed upright Mirror Patrik sprite: ears, crown, neon sigma shades & Kapustochka badge
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(18, 4),
+			UDim2.fromOffset(7, 22),
+			Color3.fromRGB(220, 228, 244),
+			3,
+			23,
+			-6
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(39, 4),
+			UDim2.fromOffset(7, 22),
+			Color3.fromRGB(220, 228, 244),
+			3,
+			23,
+			6
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(18, 4),
+			UDim2.fromOffset(7, 6),
+			Color3.fromRGB(26, 28, 40),
+			2,
+			24,
+			-6
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(39, 4),
+			UDim2.fromOffset(7, 6),
+			Color3.fromRGB(26, 28, 40),
+			2,
+			24,
+			6
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(26, 12),
+			UDim2.fromOffset(12, 8),
+			Color3.fromRGB(255, 214, 64),
+			2,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(15, 22),
+			UDim2.fromOffset(34, 32),
+			Color3.fromRGB(214, 222, 238),
+			8,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(12, 30),
+			UDim2.fromOffset(40, 10),
+			Color3.fromRGB(16, 18, 28),
+			3,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(15, 32),
+			UDim2.fromOffset(14, 6),
+			Color3.fromRGB(248, 66, 255),
+			2,
+			26
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(35, 32),
+			UDim2.fromOffset(14, 6),
+			Color3.fromRGB(56, 238, 255),
+			2,
+			26
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(27, 45),
+			UDim2.fromOffset(10, 6),
+			Color3.fromRGB(86, 246, 122),
+			3,
+			26
+		)
+		return Color3.fromRGB(86, 246, 122)
+	elseif bossId == "World2Mecha" then
+		-- Detailed Mecha Overlord sprite: antennae, armored helm, cyan visor, magenta shoulder trim
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(16, 6),
+			UDim2.fromOffset(4, 16),
+			Color3.fromRGB(150, 166, 192),
+			2,
+			23,
+			-12
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(44, 6),
+			UDim2.fromOffset(4, 16),
+			Color3.fromRGB(150, 166, 192),
+			2,
+			23,
+			12
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(12, 18),
+			UDim2.fromOffset(40, 34),
+			Color3.fromRGB(36, 44, 66),
+			6,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(16, 27),
+			UDim2.fromOffset(32, 9),
+			Color3.fromRGB(48, 232, 255),
+			3,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(8, 38),
+			UDim2.fromOffset(10, 14),
+			Color3.fromRGB(255, 58, 208),
+			3,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(46, 38),
+			UDim2.fromOffset(10, 14),
+			Color3.fromRGB(255, 58, 208),
+			3,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(26, 42),
+			UDim2.fromOffset(12, 10),
+			Color3.fromRGB(48, 232, 255),
+			5,
+			26
+		)
+		return Color3.fromRGB(48, 232, 255)
+	elseif bossId == "World3Titan" then
+		-- Detailed Cosmic Lava Titan sprite: golden crown, crystal spikes, molten eyes & magma heart
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(18, 6),
+			UDim2.fromOffset(28, 10),
+			Color3.fromRGB(255, 206, 56),
+			2,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(8, 12),
+			UDim2.fromOffset(10, 22),
+			Color3.fromRGB(178, 64, 255),
+			3,
+			23,
+			-18
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(46, 12),
+			UDim2.fromOffset(10, 22),
+			Color3.fromRGB(178, 64, 255),
+			3,
+			23,
+			18
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(15, 16),
+			UDim2.fromOffset(34, 38),
+			Color3.fromRGB(40, 26, 52),
+			7,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(20, 26),
+			UDim2.fromOffset(9, 6),
+			Color3.fromRGB(255, 112, 28),
+			2,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(35, 26),
+			UDim2.fromOffset(9, 6),
+			Color3.fromRGB(255, 112, 28),
+			2,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(24, 39),
+			UDim2.fromOffset(16, 12),
+			Color3.fromRGB(255, 152, 36),
+			6,
+			25
+		)
+		return Color3.fromRGB(255, 112, 28)
+	else
+		-- Detailed Kapustochka Dragon sprite: ivory horns, crimson head, golden brow, fiery maw
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(12, 6),
+			UDim2.fromOffset(8, 18),
+			Color3.fromRGB(244, 236, 212),
+			3,
+			23,
+			-22
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(44, 6),
+			UDim2.fromOffset(8, 18),
+			Color3.fromRGB(244, 236, 212),
+			3,
+			23,
+			22
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(14, 18),
+			UDim2.fromOffset(36, 36),
+			Color3.fromRGB(204, 38, 52),
+			8,
+			24
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(16, 22),
+			UDim2.fromOffset(32, 6),
+			Color3.fromRGB(248, 192, 52),
+			3,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(19, 30),
+			UDim2.fromOffset(9, 6),
+			Color3.fromRGB(255, 242, 92),
+			2,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(36, 30),
+			UDim2.fromOffset(9, 6),
+			Color3.fromRGB(255, 242, 92),
+			2,
+			25
+		)
+		addSpritePiece(
+			container,
+			UDim2.fromOffset(21, 41),
+			UDim2.fromOffset(22, 9),
+			Color3.fromRGB(255, 118, 28),
+			4,
+			25
+		)
+		return Color3.fromRGB(255, 118, 28)
+	end
+end
+
 function BossHudView.new(parent: Instance): BossHudViewInstance
 	local root = Instance.new("Frame")
 	root.Name = "BossHudPanel"
 	root.AnchorPoint = Vector2.new(0.5, 0)
 	root.Position = UDim2.new(0.5, 0, 0, 14)
-	root.Size = UDim2.fromOffset(356, 90)
+	root.Size = UDim2.fromOffset(426, 94)
 	root.BackgroundColor3 = UIConfig.Colors.PanelBg
 	root.BackgroundTransparency = 0.08
 	root.BorderSizePixel = 0
@@ -86,13 +393,28 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	root.ZIndex = 20
 	root.Parent = parent
 	createCorner(root, UIConfig.CornerRadius.Large)
-	createStroke(root, UIConfig.Colors.AccentRed, UIConfig.StrokeThickness.Medium)
+	local rootStroke =
+		createStroke(root, UIConfig.Colors.AccentRed, UIConfig.StrokeThickness.Medium)
+
+	-- Boss Portrait Sprite Emblem on the left
+	local portraitBox = Instance.new("Frame")
+	portraitBox.Name = "BossPortrait"
+	portraitBox.Position = UDim2.fromOffset(12, 15)
+	portraitBox.Size = UDim2.fromOffset(64, 64)
+	portraitBox.BackgroundColor3 = UIConfig.Colors.PanelBgDark
+	portraitBox.BorderSizePixel = 0
+	portraitBox.ClipsDescendants = true
+	portraitBox.ZIndex = 22
+	portraitBox.Parent = root
+	createCorner(portraitBox, UIConfig.CornerRadius.Medium)
+	local portraitStroke =
+		createStroke(portraitBox, UIConfig.Colors.AccentOrange, UIConfig.StrokeThickness.Medium)
 
 	-- Header row: Boss name + Phase badge + optional Rush wave badge
 	local header = Instance.new("Frame")
 	header.Name = "Header"
-	header.Position = UDim2.fromOffset(14, 8)
-	header.Size = UDim2.new(1, -28, 0, 24)
+	header.Position = UDim2.fromOffset(88, 10)
+	header.Size = UDim2.new(1, -100, 0, 24)
 	header.BackgroundTransparency = 1
 	header.ZIndex = 21
 	header.Parent = root
@@ -144,8 +466,8 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	-- HP Bar track
 	local hpTrack = Instance.new("Frame")
 	hpTrack.Name = "HpTrack"
-	hpTrack.Position = UDim2.fromOffset(14, 38)
-	hpTrack.Size = UDim2.new(1, -28, 0, 22)
+	hpTrack.Position = UDim2.fromOffset(88, 40)
+	hpTrack.Size = UDim2.new(1, -100, 0, 22)
 	hpTrack.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	hpTrack.BorderSizePixel = 0
 	hpTrack.ClipsDescendants = true
@@ -187,8 +509,8 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	-- Bottom row: Player Hearts (3/3)
 	local heartsRow = Instance.new("Frame")
 	heartsRow.Name = "HeartsRow"
-	heartsRow.Position = UDim2.fromOffset(14, 64)
-	heartsRow.Size = UDim2.new(1, -28, 0, 22)
+	heartsRow.Position = UDim2.fromOffset(88, 66)
+	heartsRow.Size = UDim2.new(1, -100, 0, 22)
 	heartsRow.BackgroundTransparency = 1
 	heartsRow.ZIndex = 21
 	heartsRow.Parent = root
@@ -243,6 +565,10 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 
 	local self: BossHudInternal = setmetatable({
 		_root = root,
+		_rootStroke = rootStroke,
+		_portraitBox = portraitBox,
+		_portraitStroke = portraitStroke,
+		_portraitBossId = nil,
 		_nameLabel = nameLabel,
 		_phaseBadge = phaseBadge,
 		_phaseStroke = phaseStroke,
@@ -289,6 +615,14 @@ function BossHudView.Update(
 
 	internal._nameLabel.Text = string.upper(displayName)
 
+	local bossId = payload.BossId or "World1Dragon"
+	if internal._portraitBossId ~= bossId then
+		internal._portraitBossId = bossId
+		local accent = buildBossPortraitSprite(internal._portraitBox, bossId)
+		internal._portraitStroke.Color = accent
+		internal._rootStroke.Color = accent
+	end
+
 	local maxHp = math.max(1, payload.MaxHp)
 	local hp = math.clamp(payload.Hp, 0, maxHp)
 	local ratio = hp / maxHp
@@ -314,10 +648,14 @@ function BossHudView.Update(
 	hpTween:Play()
 	ghostTween:Play()
 
-	-- Phase indicator
+	-- Phase indicator (1 / 2 / 3 Enraged)
 	local phase = math.max(1, math.floor(payload.Phase))
-	internal._phaseBadge.Text = string.format("PHASE %d", phase)
-	if phase >= 2 then
+	internal._phaseBadge.Text = if phase >= 3 then "PHASE 3!" else string.format("PHASE %d", phase)
+	if phase >= 3 then
+		internal._phaseBadge.TextColor3 = Color3.fromRGB(255, 72, 220)
+		internal._phaseStroke.Color = Color3.fromRGB(255, 72, 220)
+		internal._hpFill.BackgroundColor3 = Color3.fromRGB(240, 48, 175)
+	elseif phase == 2 then
 		internal._phaseBadge.TextColor3 = UIConfig.Colors.AccentRed
 		internal._phaseStroke.Color = UIConfig.Colors.AccentRed
 		internal._hpFill.BackgroundColor3 = Color3.fromRGB(255, 56, 78)
