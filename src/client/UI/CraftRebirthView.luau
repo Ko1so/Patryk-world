@@ -659,6 +659,11 @@ function CraftRebirthView.new(
 	parent: Instance,
 	callbacks: CraftRebirthCallbacks
 ): CraftRebirthViewInstance
+	local existing = parent:FindFirstChild("CraftRebirthModal")
+	if existing then
+		existing:Destroy()
+	end
+
 	local backdrop = Instance.new("Frame")
 	backdrop.Name = "CraftRebirthModal"
 	backdrop.Size = UDim2.fromScale(1, 1)

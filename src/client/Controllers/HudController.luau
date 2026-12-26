@@ -42,6 +42,9 @@ local toastView: ToastView.ToastViewInstance? = nil
 -- Cached UI references (zero hot-path FindFirstChild calls)
 local coinValueLabel: TextLabel? = nil
 local coinCardScale: UIScale? = nil
+local kapValueLabel: TextLabel? = nil
+local kapCardScale: UIScale? = nil
+local kapNotifyDot: Frame? = nil
 local stateBadgeLabel: TextLabel? = nil
 local stateBadgeStroke: UIStroke? = nil
 local timerFrame: Frame? = nil
@@ -61,8 +64,10 @@ local gadgetHintLabel: TextLabel? = nil
 local requestTeleportRemote: RemoteEvent? = nil
 local requestUseGadgetRemote: RemoteEvent? = nil
 local audioMuteCallback: (() -> ())? = nil
+local kapustochkaClickCallback: (() -> ())? = nil
 
 local lastDisplayedCoins = -1
+local lastDisplayedKapustochka = -1
 local lastTeleportClickAt = 0
 local lastGadgetClickAt = 0
 local activeRunStartTime: number? = nil
@@ -192,6 +197,19 @@ local function playCoinPop()
 
 	local upTween = TweenService:Create(coinCardScale, COIN_POP_UP, { Scale = 1.09 })
 	local downTween = TweenService:Create(coinCardScale, COIN_POP_DOWN, { Scale = 1.0 })
+	upTween.Completed:Once(function()
+		downTween:Play()
+	end)
+	upTween:Play()
+end
+
+local function playKapustochkaPop()
+	if not kapCardScale then
+		return
+	end
+
+	local upTween = TweenService:Create(kapCardScale, COIN_POP_UP, { Scale = 1.12 })
+	local downTween = TweenService:Create(kapCardScale, COIN_POP_DOWN, { Scale = 1.0 })
 	upTween.Completed:Once(function()
 		downTween:Play()
 	end)
@@ -430,11 +448,11 @@ local function buildHud()
 
 	local pad = UIConfig.Layout.HudEdgePadding
 
-	-- 1) Top-Left: Coins + State badge
+	-- 1) Top-Left: Coins + Kapustochka pill + State badge
 	local topLeft = Instance.new("Frame")
 	topLeft.Name = "TopLeftCluster"
 	topLeft.Position = UDim2.fromOffset(pad, pad)
-	topLeft.Size = UDim2.fromOffset(220, 96)
+	topLeft.Size = UDim2.fromOffset(312, 96)
 	topLeft.BackgroundTransparency = 1
 	topLeft.Parent = rootFrame
 
@@ -445,14 +463,29 @@ local function buildHud()
 	topLeftLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	topLeftLayout.Parent = topLeft
 
+	local currencyRow = Instance.new("Frame")
+	currencyRow.Name = "CurrencyRow"
+	currencyRow.Size = UDim2.fromOffset(308, 46)
+	currencyRow.BackgroundTransparency = 1
+	currencyRow.LayoutOrder = 1
+	currencyRow.Parent = topLeft
+
+	local currencyLayout = Instance.new("UIListLayout")
+	currencyLayout.FillDirection = Enum.FillDirection.Horizontal
+	currencyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	currencyLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	currencyLayout.Padding = UDim.new(0, 8)
+	currencyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	currencyLayout.Parent = currencyRow
+
 	local coinCard = Instance.new("Frame")
 	coinCard.Name = "CoinCard"
-	coinCard.Size = UDim2.fromOffset(180, 46)
+	coinCard.Size = UDim2.fromOffset(176, 46)
 	coinCard.BackgroundColor3 = UIConfig.Colors.PanelBg
 	coinCard.BackgroundTransparency = 0.08
 	coinCard.BorderSizePixel = 0
 	coinCard.LayoutOrder = 1
-	coinCard.Parent = topLeft
+	coinCard.Parent = currencyRow
 	createCorner(coinCard, UIConfig.CornerRadius.Large)
 	createStroke(coinCard, UIConfig.Colors.AccentGold, UIConfig.StrokeThickness.Medium)
 
@@ -478,7 +511,7 @@ local function buildHud()
 	local coinValue = Instance.new("TextLabel")
 	coinValue.Name = "CoinValue"
 	coinValue.Position = UDim2.fromOffset(48, 0)
-	coinValue.Size = UDim2.new(1, -58, 1, 0)
+	coinValue.Size = UDim2.new(1, -56, 1, 0)
 	coinValue.BackgroundTransparency = 1
 	coinValue.Font = UIConfig.Fonts.Title
 	coinValue.Text = "0"
@@ -487,6 +520,71 @@ local function buildHud()
 	coinValue.TextXAlignment = Enum.TextXAlignment.Left
 	coinValue.Parent = coinCard
 	coinValueLabel = coinValue
+
+	local kapCard = Instance.new("TextButton")
+	kapCard.Name = "KapustochkaCard"
+	kapCard.Size = UDim2.fromOffset(96, 46)
+	kapCard.BackgroundColor3 = UIConfig.Colors.PanelBg
+	kapCard.BackgroundTransparency = 0.08
+	kapCard.AutoButtonColor = true
+	kapCard.Text = ""
+	kapCard.BorderSizePixel = 0
+	kapCard.LayoutOrder = 2
+	kapCard.Parent = currencyRow
+	createCorner(kapCard, UIConfig.CornerRadius.Large)
+	createStroke(kapCard, UIConfig.Colors.AccentGreen, UIConfig.StrokeThickness.Medium)
+
+	local kScale = Instance.new("UIScale")
+	kScale.Scale = 1
+	kScale.Parent = kapCard
+	kapCardScale = kScale
+
+	local kapIcon = Instance.new("TextLabel")
+	kapIcon.Name = "KapIcon"
+	kapIcon.AnchorPoint = Vector2.new(0, 0.5)
+	kapIcon.Position = UDim2.new(0, 9, 0.5, 0)
+	kapIcon.Size = UDim2.fromOffset(28, 28)
+	kapIcon.BackgroundColor3 = UIConfig.Colors.AccentGreen
+	kapIcon.Font = UIConfig.Fonts.Title
+	kapIcon.Text = "K"
+	kapIcon.TextColor3 = UIConfig.Colors.TextDark
+	kapIcon.TextSize = 17
+	kapIcon.Parent = kapCard
+	createCorner(kapIcon, UIConfig.CornerRadius.Pill)
+
+	local kapVal = Instance.new("TextLabel")
+	kapVal.Name = "KapValue"
+	kapVal.Position = UDim2.fromOffset(44, 0)
+	kapVal.Size = UDim2.new(1, -50, 1, 0)
+	kapVal.BackgroundTransparency = 1
+	kapVal.Font = UIConfig.Fonts.Title
+	kapVal.Text = "0"
+	kapVal.TextColor3 = UIConfig.Colors.AccentGreen
+	kapVal.TextSize = 22
+	kapVal.TextXAlignment = Enum.TextXAlignment.Left
+	kapVal.Parent = kapCard
+	kapValueLabel = kapVal
+
+	local kDot = Instance.new("Frame")
+	kDot.Name = "KapNotifyDot"
+	kDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	kDot.Position = UDim2.new(1, -4, 0, 4)
+	kDot.Size = UDim2.fromOffset(12, 12)
+	kDot.BackgroundColor3 = UIConfig.Colors.AccentGold
+	kDot.BorderSizePixel = 0
+	kDot.Visible = false
+	kDot.Parent = kapCard
+	createCorner(kDot, UIConfig.CornerRadius.Pill)
+	kapNotifyDot = kDot
+
+	table.insert(
+		connections,
+		kapCard.Activated:Connect(function()
+			if kapustochkaClickCallback then
+				kapustochkaClickCallback()
+			end
+		end)
+	)
 
 	local stateBadge = Instance.new("Frame")
 	stateBadge.Name = "StateBadge"
@@ -559,7 +657,7 @@ local function buildHud()
 
 	local aimBtn = Instance.new("TextButton")
 	aimBtn.Name = "AimModeToggle"
-	aimBtn.Size = UDim2.fromOffset(112, 42)
+	aimBtn.Size = UDim2.fromOffset(102, 42)
 	aimBtn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	aimBtn.BackgroundTransparency = 0.08
 	aimBtn.AutoButtonColor = true
@@ -576,7 +674,7 @@ local function buildHud()
 
 	local lobbyBtn = Instance.new("TextButton")
 	lobbyBtn.Name = "LobbyQuickButton"
-	lobbyBtn.Size = UDim2.fromOffset(96, 42)
+	lobbyBtn.Size = UDim2.fromOffset(88, 42)
 	lobbyBtn.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	lobbyBtn.BackgroundTransparency = 0.08
 	lobbyBtn.AutoButtonColor = true
@@ -593,7 +691,7 @@ local function buildHud()
 
 	local muteBtn = Instance.new("TextButton")
 	muteBtn.Name = "AudioMuteButton"
-	muteBtn.Size = UDim2.fromOffset(76, 42)
+	muteBtn.Size = UDim2.fromOffset(70, 42)
 	muteBtn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	muteBtn.BackgroundTransparency = 0.08
 	muteBtn.AutoButtonColor = true
@@ -728,6 +826,29 @@ function HudController.BindAudioMuteToggle(callback: () -> ()): () -> ()
 		if audioMuteCallback == callback then
 			audioMuteCallback = nil
 		end
+	end
+end
+
+function HudController.BindKapustochkaClick(callback: () -> ()): () -> ()
+	kapustochkaClickCallback = callback
+	return function()
+		if kapustochkaClickCallback == callback then
+			kapustochkaClickCallback = nil
+		end
+	end
+end
+
+function HudController.SetKapustochkaStatus(heldCount: number, showAlertDot: boolean)
+	local rounded = math.max(0, math.floor(heldCount))
+	if kapValueLabel then
+		kapValueLabel.Text = tostring(rounded)
+		if lastDisplayedKapustochka >= 0 and rounded > lastDisplayedKapustochka then
+			playKapustochkaPop()
+		end
+		lastDisplayedKapustochka = rounded
+	end
+	if kapNotifyDot then
+		kapNotifyDot.Visible = showAlertDot
 	end
 end
 

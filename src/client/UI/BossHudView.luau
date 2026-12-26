@@ -78,7 +78,7 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	root.Name = "BossHudPanel"
 	root.AnchorPoint = Vector2.new(0.5, 0)
 	root.Position = UDim2.new(0.5, 0, 0, 14)
-	root.Size = UDim2.fromOffset(448, 92)
+	root.Size = UDim2.fromOffset(356, 90)
 	root.BackgroundColor3 = UIConfig.Colors.PanelBg
 	root.BackgroundTransparency = 0.08
 	root.BorderSizePixel = 0
