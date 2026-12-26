@@ -1,0 +1,55 @@
+# World 4 Mythic Pet: King Patrik Pet (Patrik World)
+# Miniature rigid upright-standing Patrik (~2.2 stud / 0.62 m tall) with royal golden crown
+# and glowing emerald Kapustochka chest emblem. <= 1,800 tris.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+k = 0.34
+y_shift = 0.0
+
+# --- MINIATURE UPRIGHT WILD-HARE BODY ---
+_foot_l = box(0.68 * k * s, 1.32 * k * s, 0.36 * k * s, z0=0) | bevel(vertical, 0.12 * k * s, segs=1) | move(-0.56 * k * s, 0.14 * k * s, 0)
+_foot_r = box(0.68 * k * s, 1.32 * k * s, 0.36 * k * s, z0=0) | bevel(vertical, 0.12 * k * s, segs=1) | move( 0.56 * k * s, 0.14 * k * s, 0)
+_leg_l  = box(0.56 * k * s, 0.68 * k * s, 1.05 * k * s) | move(-0.56 * k * s, -0.04 * k * s, 0.82 * k * s)
+_leg_r  = box(0.56 * k * s, 0.68 * k * s, 1.05 * k * s) | move( 0.56 * k * s, -0.04 * k * s, 0.82 * k * s)
+_torso  = box(1.80 * k * s, 1.48 * k * s, 2.05 * k * s) | bevel(all, 0.24 * k * s, segs=1) | move(0, -0.04 * k * s, 2.25 * k * s)
+_arm_l  = box(0.40 * k * s, 0.46 * k * s, 1.25 * k * s) | move(-1.05 * k * s, 0.04 * k * s, 2.15 * k * s)
+_arm_r  = box(0.40 * k * s, 0.46 * k * s, 1.25 * k * s) | move( 1.05 * k * s, 0.04 * k * s, 2.15 * k * s)
+_head   = box(1.48 * k * s, 1.56 * k * s, 1.32 * k * s) | bevel(all, 0.22 * k * s, segs=1) | move(0, 0.06 * k * s, 3.85 * k * s)
+_snout  = box(0.76 * k * s, 0.52 * k * s, 0.50 * k * s) | move(0, 0.88 * k * s, 3.68 * k * s)
+_ear_l  = box(0.36 * k * s, 0.26 * k * s, 1.80 * k * s) | rot(0, -8, 0) | move(-0.52 * k * s, -0.06 * k * s, 5.22 * k * s)
+_ear_r  = box(0.36 * k * s, 0.26 * k * s, 1.80 * k * s) | rot(0,  8, 0) | move( 0.52 * k * s, -0.06 * k * s, 5.22 * k * s)
+_tail   = sphere(0.34 * k * s, segs=8, rings=5) | move(0, -0.82 * k * s, 1.45 * k * s)
+
+fur_brown = union([_foot_l, _foot_r, _leg_l, _leg_r, _torso, _arm_l, _arm_r, _head, _snout, _ear_l, _ear_r, _tail])
+  | move(0, y_shift, 0)
+  | mat("hare_fur_brown", color=(0.56, 0.44, 0.34), metallic=0.04, roughness=0.72)
+
+# --- DARK EAR TIPS, NOSE & DEADPAN EYES ---
+_tip_l = box(0.38 * k * s, 0.28 * k * s, 0.38 * k * s) | rot(0, -8, 0) | move(-0.64 * k * s, -0.06 * k * s, 5.96 * k * s)
+_tip_r = box(0.38 * k * s, 0.28 * k * s, 0.38 * k * s) | rot(0,  8, 0) | move( 0.64 * k * s, -0.06 * k * s, 5.96 * k * s)
+_eye_l = sphere(0.20 * k * s, segs=8, rings=5) | move(-0.52 * k * s, 0.78 * k * s, 4.02 * k * s)
+_eye_r = sphere(0.20 * k * s, segs=8, rings=5) | move( 0.52 * k * s, 0.78 * k * s, 4.02 * k * s)
+_nose  = box(0.24 * k * s, 0.16 * k * s, 0.16 * k * s) | move(0, 1.14 * k * s, 3.76 * k * s)
+
+dark_accents = union([_tip_l, _tip_r, _eye_l, _eye_r, _nose])
+  | move(0, y_shift, 0)
+  | mat("hare_dark", color=(0.08, 0.08, 0.10), metallic=0.15, roughness=0.25)
+
+# --- ROYAL GOLDEN CROWN BETWEEN THE EARS ---
+_crown_band = cyl(0.56 * k * s, 0.36 * k * s, segs=12) | move(0, 0.04 * k * s, 4.68 * k * s)
+_p1 = box(0.22 * k * s, 0.22 * k * s, 0.42 * k * s) | move(0, 0.44 * k * s, 4.96 * k * s)
+_p2 = box(0.22 * k * s, 0.22 * k * s, 0.42 * k * s) | move(0, -0.36 * k * s, 4.96 * k * s)
+_p3 = box(0.22 * k * s, 0.22 * k * s, 0.42 * k * s) | move(-0.40 * k * s, 0.04 * k * s, 4.96 * k * s)
+_p4 = box(0.22 * k * s, 0.22 * k * s, 0.42 * k * s) | move( 0.40 * k * s, 0.04 * k * s, 4.96 * k * s)
+
+royal_crown = union([_crown_band, _p1, _p2, _p3, _p4])
+  | move(0, y_shift, 0)
+  | mat("royal_gold", color=(1.0, 0.84, 0.18), metallic=0.90, roughness=0.20, emissive=(0.38, 0.28, 0.03))
+
+# --- GLOWING KAPUSTOCHKA CHEST BADGE ---
+_badge = sphere(0.42 * k * s, segs=10, rings=6) | scale(1.0, 0.45, 1.0) | move(0, 0.72 * k * s, 2.38 * k * s)
+
+kapustochka_badge = _badge
+  | move(0, y_shift, 0)
+  | mat("kapustochka_gem", color=(0.35, 1.0, 0.48), metallic=0.10, roughness=0.22, emissive=(0.28, 0.85, 0.35))

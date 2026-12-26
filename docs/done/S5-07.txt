@@ -1,0 +1,11 @@
+task_id: S5-07
+title: World 4: Infinite Kapustochka (Bass Dimension) & Lobby World 4 / Craft Stand
+milestone: M5
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:40:35Z
+git: haara=feat/S5-07-world4-infinite-kapustochka, muutoksia=2
+note: World4Builder (Infinite Kapustochka / Bass Dimension) + Lobby World4Portal & CraftRebirthStand; check.ps1 & rojo build PASS
+files:
+  - src/server/Worlds/World4Builder.luau
+  - src/server/Worlds/LobbyBuilder.luau

@@ -1,0 +1,55 @@
+# World 4 Secret Boss: Ultra-Nonchalant Mirror Patrik (Patrik World)
+# Towering (~15.0 stud / 4.20 m tall) rigid upright-standing chrome mirror hare
+# with glowing neon shades, floating phonk bass rings, and emerald Kapustochka core.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+k = 2.35
+y_shift = -0.0255
+
+# --- TOWERING CHROME-MIRROR UPRIGHT HARE BODY ---
+_foot_l = box(0.70 * k * s, 1.38 * k * s, 0.36 * k * s, z0=0) | bevel(vertical, 0.14 * k * s, segs=1) | move(-0.58 * k * s, 0.14 * k * s, 0)
+_foot_r = box(0.70 * k * s, 1.38 * k * s, 0.36 * k * s, z0=0) | bevel(vertical, 0.14 * k * s, segs=1) | move( 0.58 * k * s, 0.14 * k * s, 0)
+_leg_l  = box(0.60 * k * s, 0.72 * k * s, 1.22 * k * s) | bevel(all, 0.10 * k * s, segs=1) | move(-0.58 * k * s, -0.05 * k * s, 0.90 * k * s)
+_leg_r  = box(0.60 * k * s, 0.72 * k * s, 1.22 * k * s) | bevel(all, 0.10 * k * s, segs=1) | move( 0.58 * k * s, -0.05 * k * s, 0.90 * k * s)
+_torso  = box(1.90 * k * s, 1.52 * k * s, 2.35 * k * s) | bevel(all, 0.28 * k * s, segs=1) | move(0, -0.05 * k * s, 2.50 * k * s)
+_sh_l   = box(0.76 * k * s, 0.95 * k * s, 0.65 * k * s) | bevel(all, 0.12 * k * s, segs=1) | move(-1.18 * k * s, -0.05 * k * s, 3.35 * k * s)
+_sh_r   = box(0.76 * k * s, 0.95 * k * s, 0.65 * k * s) | bevel(all, 0.12 * k * s, segs=1) | move( 1.18 * k * s, -0.05 * k * s, 3.35 * k * s)
+_arm_l  = box(0.44 * k * s, 0.50 * k * s, 1.55 * k * s) | bevel(all, 0.08 * k * s, segs=1) | move(-1.22 * k * s, 0.02 * k * s, 2.35 * k * s)
+_arm_r  = box(0.44 * k * s, 0.50 * k * s, 1.55 * k * s) | bevel(all, 0.08 * k * s, segs=1) | move( 1.22 * k * s, 0.02 * k * s, 2.35 * k * s)
+_head   = box(1.46 * k * s, 1.62 * k * s, 1.32 * k * s) | bevel(all, 0.22 * k * s, segs=1) | move(0, 0.06 * k * s, 4.22 * k * s)
+_snout  = box(0.78 * k * s, 0.58 * k * s, 0.54 * k * s) | bevel(all, 0.10 * k * s, segs=1) | move(0, 0.92 * k * s, 4.02 * k * s)
+_ear_l  = box(0.36 * k * s, 0.26 * k * s, 1.98 * k * s) | bevel(all, 0.06 * k * s, segs=1) | rot(0, -6, 0) | move(-0.48 * k * s, -0.08 * k * s, 5.66 * k * s)
+_ear_r  = box(0.36 * k * s, 0.26 * k * s, 1.98 * k * s) | bevel(all, 0.06 * k * s, segs=1) | rot(0,  6, 0) | move( 0.48 * k * s, -0.08 * k * s, 5.66 * k * s)
+_tail   = sphere(0.36 * k * s, segs=10, rings=6) | move(0, -0.88 * k * s, 1.58 * k * s)
+
+mirror_body = union([_foot_l, _foot_r, _leg_l, _leg_r, _torso, _sh_l, _sh_r, _arm_l, _arm_r, _head, _snout, _ear_l, _ear_r, _tail])
+  | move(0, y_shift, 0)
+  | mat("mirror_chrome", color=(0.76, 0.84, 0.96), metallic=0.95, roughness=0.12)
+
+# --- DARK OBSIDIAN EAR TIPS, NOSE & SIGMA SUNGLASSES FRAME ---
+_tip_l  = box(0.38 * k * s, 0.28 * k * s, 0.44 * k * s) | rot(0, -6, 0) | move(-0.58 * k * s, -0.08 * k * s, 6.46 * k * s)
+_tip_r  = box(0.38 * k * s, 0.28 * k * s, 0.44 * k * s) | rot(0,  6, 0) | move( 0.58 * k * s, -0.08 * k * s, 6.46 * k * s)
+_nose   = box(0.24 * k * s, 0.16 * k * s, 0.16 * k * s) | move(0, 1.22 * k * s, 4.12 * k * s)
+_shades = box(1.62 * k * s, 0.28 * k * s, 0.44 * k * s) | bevel(all, 0.05 * k * s, segs=1) | move(0, 0.90 * k * s, 4.44 * k * s)
+
+obsidian_trim = union([_tip_l, _tip_r, _nose, _shades])
+  | move(0, y_shift, 0)
+  | mat("obsidian_matte", color=(0.07, 0.07, 0.10), metallic=0.35, roughness=0.28)
+
+# --- GLOWING NEON MAGENTA VISOR LENSES & OUTER BASS RING ---
+_lens_l = box(0.62 * k * s, 0.12 * k * s, 0.28 * k * s) | move(-0.38 * k * s, 1.02 * k * s, 4.44 * k * s)
+_lens_r = box(0.62 * k * s, 0.12 * k * s, 0.28 * k * s) | move( 0.38 * k * s, 1.02 * k * s, 4.44 * k * s)
+_ring_outer = torus(2.30 * k * s, 0.14 * k * s, segs=22, rings=6) | rot(90, 0, 0) | move(0, -1.04 * k * s, 3.65 * k * s)
+
+neon_magenta = union([_lens_l, _lens_r, _ring_outer])
+  | move(0, y_shift, 0)
+  | mat("bass_magenta", color=(1.0, 0.20, 0.82), metallic=0.25, roughness=0.22, emissive=(0.85, 0.15, 0.70))
+
+# --- EMERALD KAPUSTOCHKA CHEST CORE & INNER BASS HALO RING ---
+_core = sphere(0.54 * k * s, segs=12, rings=8) | scale(1.0, 0.48, 1.0) | move(0, 0.68 * k * s, 2.70 * k * s)
+_ring_inner = torus(1.55 * k * s, 0.12 * k * s, segs=20, rings=6) | rot(90, 0, 0) | move(0, -0.94 * k * s, 3.65 * k * s)
+
+kapustochka_neon = union([_core, _ring_inner])
+  | move(0, y_shift, 0)
+  | mat("kapustochka_lime", color=(0.38, 1.0, 0.48), metallic=0.15, roughness=0.25, emissive=(0.30, 0.85, 0.35))
