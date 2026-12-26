@@ -1,0 +1,17 @@
+task_id: M10-24
+title: Official Roblox Licensed Soundtrack (Lobby, Escape Highway, Heist Chase, 5 Dance Pad Tracks & Music Toggle)
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T19:31:34Z
+git: haara=feat/m10-24-official-game-music, muutoksia=8
+note: Wired 8 verified official Roblox Creator Store licensed audio tracks (APMOfficial & DistrokidOfficial): Lobby (Sunny Journey), Escape Highway (ENTRY SPEED Drift Phonk), Egg Carry Chase (VANNILA Brazilian Funk) + 5 Dance Pad funk/disco tracks, dynamic crossfade + dance-pad BGM ducking, and a studded Music toggle under the left HUD dock (synced with [M]). Verified via check.ps1 (0 errors), Studio Playtest (all tracks IsLoaded=true, dynamic switching & ducking verified, 0 audio/script errors), live screenshot & Team Create save v103.
+files:
+  - src/shared/Config/UIConfig.luau
+  - src/shared/Config/DanceConfig.luau
+  - src/client/Controllers/PhonkAudioController.luau
+  - src/client/Controllers/SkyBiomeController.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

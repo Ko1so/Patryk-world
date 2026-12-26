@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -159,8 +160,9 @@ local function isSfxMuted(): boolean
 end
 
 local function applyGroupVolumes()
+	local danceDuck = localPlayer:GetAttribute("IsDanceTraining") == true
 	if musicGroup then
-		musicGroup.Volume = if isMusicMuted() then 0 else 1
+		musicGroup.Volume = if isMusicMuted() or danceDuck then 0 else 1
 	end
 	if sfxGroup then
 		sfxGroup.Volume = if isSfxMuted() then 0 else DEFAULT_SFX_VOLUME
@@ -184,6 +186,15 @@ local function cancelTrackTween(key: TrackKey)
 end
 
 local function selectTrackForState(state: Types.PlayerGameState): TrackKey
+	if Workspace:FindFirstChild("World") ~= nil then
+		if localPlayer:GetAttribute("InRunZone") == true then
+			if localPlayer:GetAttribute("CarriedEggRarity") ~= nil then
+				return "Boss"
+			end
+			return "Parkour"
+		end
+		return "Lobby"
+	end
 	if state == "BossFight" or state == "BossRush" then
 		return "Boss"
 	elseif state == "Parkour" then
@@ -661,6 +672,26 @@ function PhonkAudioController.Start()
 				prevKapustochkaCount = nextCount
 			end
 		end)
+	)
+
+	local function syncPupuTrack()
+		local targetTrack = selectTrackForState(prevState)
+		if targetTrack ~= activeTrack then
+			crossfadeToTrack(targetTrack)
+		end
+	end
+
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(syncPupuTrack)
+	)
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("CarriedEggRarity"):Connect(syncPupuTrack)
+	)
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("IsDanceTraining"):Connect(applyGroupVolumes)
 	)
 
 	-- PC shortcut: M cycles audio mute mode cleanly

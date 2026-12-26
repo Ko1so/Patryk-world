@@ -1842,6 +1842,30 @@
       ],
       "spec": "Päivitä kaikki aktiiviset Pupupomppu-käyttöliittymät yhtenäiseen referenssikuvien mukaiseen **Studded Cartoon Simulator** -tyyliin (--!strict, 100 % englanninkieliset tekstit, mobiili + PC safe):\n1) **Tekstuurit & 2D-cartoon-ikonit (`assets/raw/ui/` -> Roblox `rbxassetid://...`):** stud-tiilikuvio (`ScaleType = Tile`), vinoraidallinen kiiltokuvio otsikkopalkkeihin sekä paksureunaiset 2D-cartoon-ikonit (ostoskärry, kirja, sininen juoksukenkä, vihreä setelinippu, tähti, lemmikkitassu, Robux-merkki, talo, nuotti, porkkanamaila).\n2) **Yhteinen `CartoonUiTheme.luau`:** uudelleenkäytettävä tyylikirjasto nuppipintaisille (studded) kiiltonapeille paksuilla tummilla `UIStroke`-reunuksilla + sisäbevelillä + `UIScale`-ponnahduksilla, vinoraidallisille otsikkopalkeille, paksureunaiselle typografialle (`FredokaOne` + musta `UIStroke`), punaiselle `X`-napille sekä toggle-kytkimille.\n3) **Lobby HUD & Hub-modaali (`LobbyShopAndPlotUI.luau`):** vasemman reunan nuppipintaiset `Shop` / `Index` / `Pets` / `Wheel` / `Robux` / `Home` -napit + alavasemman kelluvat isot mustareunaiset mittarit (sininen kenkä + keltainen nuppipintainen `+`-nappi & Jump Power, vihreä setelinippu & neonvihreä `$Cash`), sekä tumma paksureunainen Shop/Hub-ikkuna vinoraidallisella vihreällä otsikkopalkilla, oikean reunan kelluvilla ikoni-välilehdillä ja **Featured Egg Showcase** -bannerilla (live 3D `ViewportFrame`-munakortit kaikille 5 harvinaisuudelle).\n4) **Kaikki muut aktiiviset UI:t:** päivitä `DailyWheelView.luau`, `FlowParkourHudView.luau`, `HeistHudView.luau` ja `EggHatchOverlayController.luau` samaan nuppipintaiseen, paksureunaiseen cartoon-simulaattorityyliin.",
       "acceptance": "check.ps1 = 0 virhettä; Roblox Studio Playtest + kuvakaappaukset (Lobby HUD, Shop-ikkuna, Daily Wheel & Escape HUD) vahvistavat yhtenäisen Studded Cartoon Simulator -tyylin 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-24",
+      "title": "Official Roblox Licensed Soundtrack (Lobby, Escape Highway, Heist Chase, 5 Dance Pad Tracks & Music Toggle)",
+      "milestone": "M10",
+      "wave": 43,
+      "lane": "B",
+      "priority": 97,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M10-23"
+      ],
+      "files": [
+        "src/shared/Config/UIConfig.luau",
+        "src/shared/Config/DanceConfig.luau",
+        "src/client/Controllers/PhonkAudioController.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lisää peliin täysin toimiva, virallisesti lisensoitu ilmainen Roblox Creator Store -musiikkiraita (APMOfficial & DistrokidOfficial, kaikki 8 biisiä esitarkistettu `AssetFetchStatus.Success`):\n1) **Dynaaminen taustamusiikki (`UIConfig.luau` + `PhonkAudioController.luau`):**\n   - Safe Home Lobby (`MusicLobby`): `rbxassetid://1839128813` (*Sunny Journey*, APMOfficial)\n   - Escape Highway Run (`MusicParkour`): `rbxassetid://96084114844964` (*ENTRY SPEED — Drift Phonk Beat*, DistrokidOfficial)\n   - Egg Carry Chase / Boss (`MusicBoss`): `rbxassetid://77813667358217` (*VANNILA | BRAZILIAN FUNK BEAT*, DistrokidOfficial)\n   - Automaattinen pehmeä crossfade Pupupomppu-attribuuttien (`InRunZone`, `CarriedEggRarity`) mukaan sekä automaattinen BGM-vaimennus tanssipadilla (`IsDanceTraining`).\n2) **5 Tanssipad-biisiä (`DanceConfig.luau` + `SkyBiomeController.luau`):** omat viralliset funk/disco-raidat kaikille 5 tanssille (`BunnyBounce`, `GoldenWind`, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`) + `MusicMuted`-kunnioitus.\n3) **Studded `Music`-kytkin (`LobbyShopAndPlotUI.luau`):** vasemman reunan nuppipintainen ON/OFF-kytkin (synkassa `[M]`-pikanäppäimen kanssa).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa kaikkien 8 biisin latautumisen (`IsLoaded = true`), dynaamisen Lobby/Run/Carry/Dance-vaihtumisen & Music-kytkimen 0 konsolivirheellä."
     }
   ]
 }

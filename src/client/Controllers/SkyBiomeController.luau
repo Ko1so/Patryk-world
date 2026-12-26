@@ -260,7 +260,7 @@ local function stopDanceMusic()
 end
 
 local function syncDanceMusic(danceDef: DanceConfig.DanceDef)
-	if not isDanceTraining then
+	if not isDanceTraining or localPlayer:GetAttribute("MusicMuted") == true then
 		stopDanceMusic()
 		return
 	end
@@ -273,7 +273,7 @@ local function syncDanceMusic(danceDef: DanceConfig.DanceDef)
 		local snd = Instance.new("Sound")
 		snd.Name = "PupuDancePadMusic"
 		snd.Looped = true
-		snd.Volume = 0.45
+		snd.Volume = 0.42
 		snd.Parent = SoundService
 		danceMusicSound = snd
 		globalJanitor:Add(snd)
@@ -1397,6 +1397,10 @@ function SkyBiomeController.Start()
 	end
 
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacter))
+	globalJanitor:Add(localPlayer:GetAttributeChangedSignal("MusicMuted"):Connect(function()
+		syncDanceMusic(getEquippedDanceDef())
+	end))
+
 	globalJanitor:Add(localPlayer.CharacterRemoving:Connect(function()
 		charJanitor:Cleanup()
 		restoreDanceMotors()

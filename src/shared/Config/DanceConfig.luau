@@ -33,7 +33,7 @@ local list: { DanceDef } = {
 		AccentColor = Color3.fromRGB(78, 244, 134),
 		RingColorA = Color3.fromRGB(80, 255, 130),
 		RingColorB = Color3.fromRGB(160, 255, 195),
-		MusicAssetId = "",
+		MusicAssetId = "rbxassetid://96843863312925", -- Feel Good Funk Music (DistrokidOfficial)
 		Description = "Classic energetic high-knee bunny workout hops with pumping arms!",
 	}),
 	table.freeze({
@@ -45,7 +45,7 @@ local list: { DanceDef } = {
 		AccentColor = Color3.fromRGB(255, 86, 224),
 		RingColorA = Color3.fromRGB(255, 78, 220),
 		RingColorB = Color3.fromRGB(255, 214, 62),
-		MusicAssetId = "", -- Paste a Roblox Creator Store licensed funk/groove Audio ID here!
+		MusicAssetId = "rbxassetid://134759344282303", -- Cool Funk Celebration (70's vibe) (DistrokidOfficial)
 		Description = "Iconic 4-phase anime Torture Dance: side-step lean, diagonal points, squat shimmy & dramatic pose!",
 	}),
 	table.freeze({
@@ -57,7 +57,7 @@ local list: { DanceDef } = {
 		AccentColor = Color3.fromRGB(64, 232, 168),
 		RingColorA = Color3.fromRGB(62, 238, 152),
 		RingColorB = Color3.fromRGB(72, 214, 255),
-		MusicAssetId = "",
+		MusicAssetId = "rbxassetid://94702932704850", -- Dance Floor Funk Vibes (DistrokidOfficial)
 		Description = "Rapid electro heel-toe shuffle footwork with crisp arm crossovers & deadpan head bobs.",
 	}),
 	table.freeze({
@@ -69,7 +69,7 @@ local list: { DanceDef } = {
 		AccentColor = Color3.fromRGB(68, 206, 255),
 		RingColorA = Color3.fromRGB(64, 206, 255),
 		RingColorB = Color3.fromRGB(178, 102, 255),
-		MusicAssetId = "",
+		MusicAssetId = "rbxassetid://76482040932250", -- Disco Funk Party Energy (DistrokidOfficial)
 		Description = "Street b-boy top-rock kicks dropping into an airborne 360 spin & power freeze!",
 	}),
 	table.freeze({
@@ -81,7 +81,7 @@ local list: { DanceDef } = {
 		AccentColor = Color3.fromRGB(255, 212, 68),
 		RingColorA = Color3.fromRGB(255, 212, 68),
 		RingColorB = Color3.fromRGB(255, 118, 245),
-		MusicAssetId = "",
+		MusicAssetId = "rbxassetid://109246051771581", -- Nonstop Funk Groove (DistrokidOfficial)
 		Description = "Ultra-smooth moonwalk glide, crisp shoulder pops & legendary golden starlight swagger.",
 	}),
 }

@@ -33,6 +33,8 @@ local ClientRoot = script.Parent.Parent
 local ControllersFolder = ClientRoot:WaitForChild("Controllers")
 local DailyHubController =
 	require(ControllersFolder:WaitForChild("DailyHubController") :: ModuleScript)
+local PhonkAudioController =
+	require(ControllersFolder:WaitForChild("PhonkAudioController") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
@@ -1275,12 +1277,12 @@ local function buildGui()
 	gui.Parent = playerGui
 	janitor:Add(gui)
 
-	-- 1. Left Simulator Dock (Reference Image 1: Hero Shop & Index + 2x2 Pets/Wheel/Robux/Home)
+	-- 1. Left Simulator Dock (Reference Image 1: Hero Shop & Index + 2x2 Pets/Wheel/Robux/Home + Music Toggle)
 	local leftDock = Instance.new("Frame")
 	leftDock.Name = "SimulatorLeftDock"
-	leftDock.Size = UDim2.fromOffset(180, 248)
+	leftDock.Size = UDim2.fromOffset(224, 302)
 	leftDock.AnchorPoint = Vector2.new(0, 0.5)
-	leftDock.Position = UDim2.new(0, 14, 0.45, 0)
+	leftDock.Position = UDim2.new(0, 14, 0.46, 0)
 	leftDock.BackgroundTransparency = 1
 	leftDock.ZIndex = 10
 	leftDock.Parent = gui
@@ -1390,6 +1392,21 @@ local function buildGui()
 			setModalOpen(not (isModalOpen and activeTab == "Home"), "Home")
 		end
 	)
+
+	-- Reference Image 1 Studded Music Toggle (synced with [M] hotkey & PhonkAudioController!)
+	local musicToggleWrap, setMusicToggleVisual = Theme.CreateStudToggle(
+		leftDock,
+		"MusicToggle",
+		"Music",
+		not PhonkAudioController.IsMusicMuted(),
+		function(isOn: boolean)
+			PhonkAudioController.SetMuteMode(if isOn then "On" else "MusicOff")
+		end
+	)
+	musicToggleWrap.LayoutOrder = 4
+	janitor:Add(localPlayer:GetAttributeChangedSignal("MusicMuted"):Connect(function()
+		setMusicToggleVisual(localPlayer:GetAttribute("MusicMuted") ~= true)
+	end))
 
 	-- 2. Bottom-Left Floating Cartoon Stat Counters (EXACT Reference Image 2 Style!)
 	local statsStack = Instance.new("Frame")
