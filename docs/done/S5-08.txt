@@ -1,0 +1,17 @@
+task_id: S5-08
+title: World 4 Data, Secret World4PatrikMirror Boss & Full World 1–4 Progression QA
+milestone: M5
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:48:39Z
+git: haara=feat/S5-08-world4-patrik-mirror-boss, muutoksia=8
+note: World 4 Data (Infinite Kapustochka), World4PatrikMirror 7000 HP 3-phase secret boss, mythic drops & World 1-4 progression QA; check.ps1 & Studio Playtest PASS
+files:
+  - src/shared/Data/Worlds.luau
+  - src/shared/Data/Bosses.luau
+  - src/shared/Data/Shoes.luau
+  - src/shared/Data/Weapons.luau
+  - src/shared/Data/Pets.luau
+  - src/server/Services/BossService.luau
+  - src/server/Services/PlayerDataService.luau
+  - src/server/Services/ParkourService.luau

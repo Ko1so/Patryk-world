@@ -69,6 +69,17 @@ local shoeList: { Types.ShoeDef } = {
 		Ability = "DoubleJumpAirDash",
 		ModelKey = "world3_lava_shoes",
 	}),
+	table.freeze({
+		Id = "BassWalkers",
+		DisplayName = "Bass Walkers",
+		Rarity = "Legendary",
+		Cost = 6500,
+		BossDropOnly = false,
+		WalkSpeedBonus = 18,
+		JumpHeightBonus = 5.0,
+		Ability = "DoubleJumpAirDash",
+		ModelKey = "bass_walkers",
+	}),
 }
 
 local byId: { [string]: Types.ShoeDef } = {}
