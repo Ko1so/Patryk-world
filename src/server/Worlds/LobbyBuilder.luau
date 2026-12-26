@@ -10,7 +10,7 @@ local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
 local LOBBY_ORIGIN = Vector3.new(0, 0, 0)
-local ISLAND_SIZE = Vector3.new(96, 3.2, 96)
+local ISLAND_SIZE = Vector3.new(164, 3.6, 164)
 
 local initialized = false
 
@@ -413,7 +413,7 @@ end
 local function ensureCodesAndSkyboard(lobbyFolder: Instance, decorFolder: Instance)
 	if not lobbyFolder:FindFirstChild("CodesTitlesStand") then
 		-- CodesTitlesStand: Promo Codes & Unlockable Deadpan Titles Kiosk (S6-03)
-		local codesPos = LOBBY_ORIGIN + Vector3.new(-16, 0, 2)
+		local codesPos = LOBBY_ORIGIN + Vector3.new(-28, 0, 4)
 		local codesCf = CFrame.new(codesPos) * CFrame.Angles(0, math.rad(35), 0)
 		createPart({
 			Name = "CodesTitles_Base",
@@ -465,10 +465,10 @@ local function ensureCodesAndSkyboard(lobbyFolder: Instance, decorFolder: Instan
 
 	if not decorFolder:FindFirstChild("LiveEventSkyboard") then
 		-- Live Event Skyboard (overhead monument above Lobby Plaza)
-		local liveBoardPos = LOBBY_ORIGIN + Vector3.new(0, 19, -18)
+		local liveBoardPos = LOBBY_ORIGIN + Vector3.new(0, 22, -32)
 		local liveBoard = createPart({
 			Name = "LiveEventSkyboard",
-			Size = Vector3.new(20, 4.5, 1.4),
+			Size = Vector3.new(28, 5.5, 1.6),
 			CFrame = CFrame.new(liveBoardPos),
 			Color = Color3.fromRGB(22, 26, 38),
 			Material = Enum.Material.Metal,
@@ -518,8 +518,8 @@ local function buildLobby()
 	-- Stepped earthen & slate cliff strata plunging deep into the ocean sea
 	createPart({
 		Name = "IslandSoilStratum",
-		Size = Vector3.new(93, 12, 93),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -9.2, 0)),
+		Size = Vector3.new(160, 14, 160),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -10.4, 0)),
 		Color = Color3.fromRGB(124, 86, 54),
 		Material = Enum.Material.Slate,
 		CanCollide = false,
@@ -528,8 +528,8 @@ local function buildLobby()
 	})
 	createPart({
 		Name = "IslandBedrockStratum",
-		Size = Vector3.new(84, 24, 84),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -27, 0)),
+		Size = Vector3.new(148, 26, 148),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -29, 0)),
 		Color = Color3.fromRGB(72, 78, 90),
 		Material = Enum.Material.Slate,
 		CanCollide = false,
@@ -539,7 +539,7 @@ local function buildLobby()
 	-- Sparkling turquoise ocean surrounding the Hub Island
 	local lobbySea = createPart({
 		Name = "LobbyOceanSea",
-		Size = Vector3.new(380, 3, 380),
+		Size = Vector3.new(560, 3, 560),
 		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -24, 0)),
 		Color = Color3.fromRGB(34, 152, 232),
 		Material = Enum.Material.SmoothPlastic,
@@ -550,11 +550,11 @@ local function buildLobby()
 	})
 	lobbySea.CastShadow = false
 
-	-- Circular Cobblestone Center Plaza + Radiating Stone Walkways
+	-- Grand Circular Cobblestone Center Plaza + Wide Radiating Stone Promenades
 	createPart({
 		Name = "CenterPlazaDisk",
-		Size = Vector3.new(0.24, 46, 46),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.12, 2))
+		Size = Vector3.new(0.24, 76, 76),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.12, 4))
 			* CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(196, 202, 210),
 		Material = Enum.Material.Cobblestone,
@@ -563,16 +563,16 @@ local function buildLobby()
 	})
 	createPart({
 		Name = "NorthSouthWalkway",
-		Size = Vector3.new(11, 0.22, 72),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 4)),
+		Size = Vector3.new(16, 0.22, 126),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 5)),
 		Color = Color3.fromRGB(214, 194, 152),
 		Material = Enum.Material.Sandstone,
 		Parent = decorFolder,
 	})
 	createPart({
 		Name = "EastWestWalkway",
-		Size = Vector3.new(62, 0.22, 9),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 2)),
+		Size = Vector3.new(116, 0.22, 14),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 4)),
 		Color = Color3.fromRGB(204, 210, 218),
 		Material = Enum.Material.Cobblestone,
 		Parent = decorFolder,
@@ -613,37 +613,43 @@ local function buildLobby()
 		})
 	end
 
-	-- Stylized Trees & Warm Lantern Posts framing the Lobby island corners
+	-- Stylized Trees & Warm Lantern Posts framing the expansive Lobby island perimeter
 	local treeSpots = {
-		{ Pos = Vector3.new(-40, 0, -40), Scale = 1.25, Col = Color3.fromRGB(52, 162, 62) },
-		{ Pos = Vector3.new(40, 0, -40), Scale = 1.30, Col = Color3.fromRGB(64, 178, 68) },
-		{ Pos = Vector3.new(-41, 0, 39), Scale = 1.15, Col = Color3.fromRGB(58, 172, 65) },
-		{ Pos = Vector3.new(41, 0, 39), Scale = 1.20, Col = Color3.fromRGB(48, 154, 58) },
-		{ Pos = Vector3.new(-38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(70, 184, 72) },
-		{ Pos = Vector3.new(38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(56, 168, 64) },
+		{ Pos = Vector3.new(-68, 0, -68), Scale = 1.45, Col = Color3.fromRGB(52, 162, 62) },
+		{ Pos = Vector3.new(68, 0, -68), Scale = 1.50, Col = Color3.fromRGB(64, 178, 68) },
+		{ Pos = Vector3.new(-68, 0, 68), Scale = 1.35, Col = Color3.fromRGB(58, 172, 65) },
+		{ Pos = Vector3.new(68, 0, 68), Scale = 1.40, Col = Color3.fromRGB(48, 154, 58) },
+		{ Pos = Vector3.new(-68, 0, 0), Scale = 1.15, Col = Color3.fromRGB(70, 184, 72) },
+		{ Pos = Vector3.new(68, 0, 0), Scale = 1.15, Col = Color3.fromRGB(56, 168, 64) },
+		{ Pos = Vector3.new(-58, 0, -44), Scale = 1.05, Col = Color3.fromRGB(62, 176, 66) },
+		{ Pos = Vector3.new(58, 0, -44), Scale = 1.05, Col = Color3.fromRGB(54, 166, 62) },
 	}
 	for _, spot in treeSpots do
 		buildStylizedTree(decorFolder, LOBBY_ORIGIN + spot.Pos, spot.Scale, spot.Col)
 	end
 
 	local lampSpots = {
-		Vector3.new(-12, 0, 15),
-		Vector3.new(12, 0, 15),
-		Vector3.new(-12, 0, -14),
-		Vector3.new(12, 0, -14),
+		Vector3.new(-20, 0, 26),
+		Vector3.new(20, 0, 26),
+		Vector3.new(-20, 0, -24),
+		Vector3.new(20, 0, -24),
+		Vector3.new(-44, 0, -2),
+		Vector3.new(44, 0, -2),
+		Vector3.new(-44, 0, 42),
+		Vector3.new(44, 0, 42),
 	}
 	for _, lp in lampSpots do
 		buildLampPost(decorFolder, LOBBY_ORIGIN + lp)
 	end
 
-	-- Iconic Vintage Sofa Monument behind Standing Patrik (Patrik stands at Z=8, sofa sits at Z=-4)
-	buildPatrikSofaMonument(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, -4))
+	-- Iconic Vintage Sofa Monument behind Standing Patrik (Patrik stands at Z=8, sofa sits at Z=-8)
+	buildPatrikSofaMonument(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, -8))
 
-	-- Main Lobby SpawnLocation
+	-- Main Lobby SpawnLocation (spacious entry deck)
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Name = "SpawnLocation"
-	spawnLocation.Size = Vector3.new(12, 1, 12)
-	spawnLocation.CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.5, 22))
+	spawnLocation.Size = Vector3.new(16, 1, 16)
+	spawnLocation.CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.5, 32))
 	spawnLocation.Anchored = true
 	spawnLocation.Neutral = true
 	spawnLocation.Duration = 0
@@ -665,12 +671,12 @@ local function buildLobby()
 	-- 4 BIOME-MATCHED SPEED RUN 4 WORLD PORTALS
 	-- =========================================================================
 	-- World 1 Portal: Grassy Kapustochka Hills (North-Center)
-	local w1Pos = LOBBY_ORIGIN + Vector3.new(0, 0, -32)
+	local w1Pos = LOBBY_ORIGIN + Vector3.new(0, 0, -56)
 	buildBiomePortalArch(
 		decorFolder,
 		w1Pos,
-		10,
-		12,
+		14,
+		14,
 		Color3.fromRGB(118, 126, 136),
 		Enum.Material.Slate,
 		Color3.fromRGB(85, 235, 110),
@@ -679,8 +685,8 @@ local function buildLobby()
 	)
 	local world1Portal = createPart({
 		Name = "World1Portal",
-		Size = Vector3.new(10, 12, 2.5),
-		CFrame = CFrame.new(w1Pos + Vector3.new(0, 6, 0)),
+		Size = Vector3.new(14, 14, 2.8),
+		CFrame = CFrame.new(w1Pos + Vector3.new(0, 7, 0)),
 		Color = Color3.fromRGB(72, 228, 115),
 		Material = Enum.Material.Neon,
 		Transparency = 0.34,
@@ -708,7 +714,7 @@ local function buildLobby()
 	)
 
 	-- World 2 Portal: Slavic Desert Canyon (North-East)
-	local w2Pos = LOBBY_ORIGIN + Vector3.new(23, 0, -32)
+	local w2Pos = LOBBY_ORIGIN + Vector3.new(38, 0, -54)
 	buildBiomePortalArch(
 		decorFolder,
 		w2Pos,
@@ -751,7 +757,7 @@ local function buildLobby()
 	)
 
 	-- World 3 Portal: Cabbage Acid Factory (North-West)
-	local w3Pos = LOBBY_ORIGIN + Vector3.new(-23, 0, -32)
+	local w3Pos = LOBBY_ORIGIN + Vector3.new(-38, 0, -54)
 	buildBiomePortalArch(
 		decorFolder,
 		w3Pos,
@@ -794,7 +800,7 @@ local function buildLobby()
 	)
 
 	-- World 4 Portal: Patrik Dark Void (South-Center Promenade)
-	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 39)
+	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 66)
 	buildBiomePortalArch(
 		decorFolder,
 		w4PortalPos,
@@ -857,7 +863,7 @@ local function buildLobby()
 		decorFolder,
 		"ShoeShop",
 		Registry.CollectionTags.ShoeShop,
-		LOBBY_ORIGIN + Vector3.new(-30, 0, -10),
+		LOBBY_ORIGIN + Vector3.new(-54, 0, -18),
 		-90,
 		Color3.fromRGB(65, 175, 255),
 		"SHOE SHOP",
@@ -871,7 +877,7 @@ local function buildLobby()
 		decorFolder,
 		"WeaponShop",
 		Registry.CollectionTags.WeaponShop,
-		LOBBY_ORIGIN + Vector3.new(-30, 0, 12),
+		LOBBY_ORIGIN + Vector3.new(-54, 0, 18),
 		-90,
 		Color3.fromRGB(255, 110, 85),
 		"WEAPON SHOP",
@@ -885,7 +891,7 @@ local function buildLobby()
 		decorFolder,
 		"PetShop",
 		Registry.CollectionTags.PetShop,
-		LOBBY_ORIGIN + Vector3.new(30, 0, -10),
+		LOBBY_ORIGIN + Vector3.new(54, 0, -18),
 		90,
 		Color3.fromRGB(255, 200, 65),
 		"PET SHOP",
@@ -894,8 +900,8 @@ local function buildLobby()
 		"Pet Shop"
 	)
 
-	-- Boss Rush Portal (East)
-	local rushPos = LOBBY_ORIGIN + Vector3.new(30, 0, 12)
+	-- Boss Rush Portal (East Promenade)
+	local rushPos = LOBBY_ORIGIN + Vector3.new(54, 0, 18)
 	local rushFrameCf = CFrame.new(rushPos) * CFrame.Angles(0, math.rad(90), 0)
 	createPart({
 		Name = "BossRushArch_Left",
@@ -952,7 +958,7 @@ local function buildLobby()
 	)
 
 	-- CraftRebirthStand: Pet Fusion (Shiny/Golden) + Rebirth & Trails Forge
-	local craftPos = LOBBY_ORIGIN + Vector3.new(16, 0, 2)
+	local craftPos = LOBBY_ORIGIN + Vector3.new(28, 0, 4)
 	local craftCf = CFrame.new(craftPos) * CFrame.Angles(0, math.rad(-35), 0)
 	createPart({
 		Name = "CraftRebirth_Base",
@@ -1083,7 +1089,7 @@ local function buildLobby()
 	-- Safety KillBrick catch plane under the lobby ocean
 	local safetyKill = createPart({
 		Name = "LobbyKillBrick",
-		Size = Vector3.new(360, 2, 360),
+		Size = Vector3.new(540, 2, 540),
 		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -25, 0)),
 		Color = Color3.fromRGB(34, 152, 232),
 		Material = Enum.Material.SmoothPlastic,
