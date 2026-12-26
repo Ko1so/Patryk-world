@@ -24,6 +24,7 @@ local RemoteNames = table.freeze({
 	BossStateSync = "BossStateSync",
 	EquippedGearSync = "EquippedGearSync",
 	ToastNotification = "ToastNotification",
+	CollectibleCollected = "CollectibleCollected",
 })
 
 local CollectionTags = table.freeze({

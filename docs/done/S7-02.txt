@@ -1,0 +1,11 @@
+task_id: S7-02
+title: Wide Boss Arena Attack Scaling & Pet Egg Hatch Celebration UI
+milestone: M7
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:55:12Z
+git: haara=feat/S7-02-wide-boss-arena-pet-egg-ui, muutoksia=2
+note: PetEggHatchView celebratory popup & 64-stud wide boss arena scaling in BossClientController; check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/client/UI/PetEggHatchView.luau
+  - src/client/Controllers/BossClientController.luau

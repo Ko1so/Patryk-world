@@ -42,7 +42,11 @@ type SegmentSpec = {
 		| "TriplePeninsula"
 		| "WideToNarrowGauntlet"
 		| "SteppedTerraceCascade"
-		| "MovingBridge",
+		| "MovingBridge"
+		| "SonicLaunchRamp"
+		| "WallRunCanyon"
+		| "SlideAndVaultGauntlet"
+		| "SwingBarChasm",
 	Length: number?,
 	Width: number?,
 	DeltaY: number?,
@@ -264,59 +268,204 @@ end
 local function spawnCoin(cursor: CourseCursor, pos: Vector3, value: number)
 	cursor.CoinCount += 1
 	local nodeId = string.format("%s_Coin_%02d", cursor.Biome.WorldId, cursor.CoinCount)
+	local cf = CFrame.new(pos)
+
+	-- Invisible generous touch hitbox root (preserves exact Touched & CollectionService contracts)
 	local coin = createPart({
 		Name = nodeId,
-		Size = Vector3.new(0.65, 2.5, 2.5),
-		CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0),
+		Size = Vector3.new(3.2, 3.2, 3.2),
+		CFrame = cf,
 		Color = Color3.fromRGB(255, 215, 45),
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
-		Shape = Enum.PartType.Cylinder,
 		Parent = cursor.CollectiblesFolder,
 	})
 	coin.CastShadow = false
 	coin:SetAttribute("WorldId", cursor.Biome.WorldId)
 	coin:SetAttribute("NodeId", nodeId)
 	coin:SetAttribute("Value", value)
+	coin:SetAttribute("CollectibleKind", "Coin")
 	CollectionService:AddTag(coin, Registry.CollectionTags.Coin)
+
+	-- Detailed minted gold coin geometry (beveled metallic rim + satin face + embossed glowing star crest)
+	local rim = createPart({
+		Name = "CoinOuterRim",
+		Size = Vector3.new(0.55, 2.85, 2.85),
+		CFrame = cf * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(228, 166, 26),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = coin,
+	})
+	rim.CastShadow = false
+
+	local innerFace = createPart({
+		Name = "CoinInnerFace",
+		Size = Vector3.new(0.64, 2.22, 2.22),
+		CFrame = cf * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(255, 214, 56),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = coin,
+	})
+	innerFace.CastShadow = false
+
+	local emblemDiamond = createPart({
+		Name = "CoinEmblemDiamond",
+		Size = Vector3.new(1.05, 1.05, 0.74),
+		CFrame = cf * CFrame.Angles(0, 0, math.rad(45)),
+		Color = Color3.fromRGB(255, 244, 150),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = coin,
+	})
+	emblemDiamond.CastShadow = false
+
+	local emblemBar = createPart({
+		Name = "CoinEmblemBar",
+		Size = Vector3.new(0.36, 1.55, 0.78),
+		CFrame = cf,
+		Color = Color3.fromRGB(245, 186, 38),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = coin,
+	})
+	emblemBar.CastShadow = false
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 218, 78)
+	light.Brightness = 0.75
+	light.Range = 10
+	light.Shadows = false
+	light.Parent = emblemDiamond
 end
 
 local function spawnItemBox(cursor: CourseCursor, pos: Vector3)
 	cursor.BoxCount += 1
 	local boxId = string.format("%s_Box_%02d", cursor.Biome.WorldId, cursor.BoxCount)
+	local cf = CFrame.new(pos)
+
+	-- Invisible generous pickup hitbox root
 	local box = createPart({
 		Name = boxId,
-		Size = Vector3.new(3.0, 3.0, 3.0),
-		CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(45), 0),
-		Color = Color3.fromRGB(255, 145, 30),
-		Material = Enum.Material.Neon,
-		Transparency = 0.08,
+		Size = Vector3.new(4.2, 4.2, 4.2),
+		CFrame = cf,
+		Color = Color3.fromRGB(255, 155, 35),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
 		Parent = cursor.CollectiblesFolder,
 	})
 	box.CastShadow = false
 	box:SetAttribute("WorldId", cursor.Biome.WorldId)
 	box:SetAttribute("BoxId", boxId)
+	box:SetAttribute("CollectibleKind", "ItemBox")
 	CollectionService:AddTag(box, Registry.CollectionTags.ItemBox)
+
+	-- Inner glowing diamond energy core
+	local core = createPart({
+		Name = "PowerupEnergyCore",
+		Size = Vector3.new(1.95, 1.95, 1.95),
+		CFrame = cf * CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Color = Color3.fromRGB(255, 152, 28),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = box,
+	})
+	core.CastShadow = false
+
+	-- Translucent golden energy containment shell
+	local shell = createPart({
+		Name = "PowerupGlassShell",
+		Size = Vector3.new(3.15, 3.15, 3.15),
+		CFrame = cf,
+		Color = Color3.fromRGB(255, 198, 68),
+		Material = Enum.Material.Glass,
+		Transparency = 0.42,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = box,
+	})
+	shell.CastShadow = false
+
+	-- 8 armored dark-steel corner brackets framing the mystery powerup crate
+	local bracketCol = Color3.fromRGB(46, 52, 66)
+	for _, sx in { -1.32, 1.32 } do
+		for _, sy in { -1.32, 1.32 } do
+			for _, sz in { -1.32, 1.32 } do
+				local cornerCap = createPart({
+					Name = "PowerupCornerBracket",
+					Size = Vector3.new(0.88, 0.88, 0.88),
+					CFrame = cf * CFrame.new(sx, sy, sz),
+					Color = bracketCol,
+					Material = Enum.Material.Metal,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = box,
+				})
+				cornerCap.CastShadow = false
+			end
+		end
+	end
+
+	-- Glowing "?" emblem floating inside the crate
+	local qGui = Instance.new("BillboardGui")
+	qGui.Name = "PowerupQuestionGui"
+	qGui.Size = UDim2.fromScale(2.7, 2.7)
+	qGui.AlwaysOnTop = false
+	qGui.MaxDistance = 120
+	qGui.Parent = box
+
+	local qText = Instance.new("TextLabel")
+	qText.Size = UDim2.fromScale(1, 1)
+	qText.BackgroundTransparency = 1
+	qText.Font = Enum.Font.FredokaOne
+	qText.Text = "?"
+	qText.TextColor3 = Color3.fromRGB(255, 248, 196)
+	qText.TextStrokeColor3 = Color3.fromRGB(165, 68, 12)
+	qText.TextStrokeTransparency = 0.15
+	qText.TextScaled = true
+	qText.Parent = qGui
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 178, 52)
+	light.Brightness = 1.15
+	light.Range = 14
+	light.Shadows = false
+	light.Parent = core
 end
 
 local function spawnKapustochka(cursor: CourseCursor, pos: Vector3, isGolden: boolean)
 	cursor.KapustochkaCount += 1
 	local nodeId =
 		string.format("%s_Kapustochka_%02d", cursor.Biome.WorldId, cursor.KapustochkaCount)
-	local coreColor = if isGolden
-		then Color3.fromRGB(255, 218, 55)
-		else Color3.fromRGB(92, 240, 102)
-	local leafColor = if isGolden then Color3.fromRGB(255, 172, 28) else Color3.fromRGB(48, 188, 68)
+	local cf = CFrame.new(pos)
+	local scale = if isGolden then 1.25 else 1.0
 
+	local coreColor = if isGolden
+		then Color3.fromRGB(255, 224, 64)
+		else Color3.fromRGB(122, 248, 128)
+	local leafDark = if isGolden then Color3.fromRGB(218, 152, 24) else Color3.fromRGB(42, 162, 58)
+	local leafLight = if isGolden then Color3.fromRGB(255, 212, 72) else Color3.fromRGB(92, 218, 96)
+	local leafMat = if isGolden then Enum.Material.Metal else Enum.Material.LeafyGrass
+
+	-- Invisible generous touch hitbox root
 	local cabbage = createPart({
 		Name = nodeId,
-		Size = if isGolden then Vector3.new(2.5, 2.3, 2.5) else Vector3.new(2.0, 1.85, 2.0),
-		CFrame = CFrame.new(pos),
+		Size = Vector3.new(3.4 * scale, 3.4 * scale, 3.4 * scale),
+		CFrame = cf,
 		Color = coreColor,
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
-		Shape = Enum.PartType.Ball,
 		Parent = cursor.CollectiblesFolder,
 	})
 	cabbage.CastShadow = false
@@ -324,20 +473,82 @@ local function spawnKapustochka(cursor: CourseCursor, pos: Vector3, isGolden: bo
 	cabbage:SetAttribute("NodeId", nodeId)
 	cabbage:SetAttribute("IsGolden", isGolden)
 	cabbage:SetAttribute("Value", if isGolden then 3 else 1)
+	cabbage:SetAttribute("CollectibleKind", if isGolden then "GoldenKapustochka" else "Kapustochka")
 	CollectionService:AddTag(cabbage, TAG_KAPUSTOCHKA)
 
-	local leafRing = createPart({
-		Name = nodeId .. "_Leaves",
-		Size = if isGolden then Vector3.new(0.4, 3.2, 3.2) else Vector3.new(0.32, 2.6, 2.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, -0.22, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = leafColor,
+	-- Inner glowing crisp cabbage heart
+	local heart = createPart({
+		Name = "CabbageHeart",
+		Size = Vector3.new(1.75 * scale, 1.7 * scale, 1.75 * scale),
+		CFrame = cf,
+		Color = coreColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Ball,
+		Parent = cabbage,
+	})
+	heart.CastShadow = false
+
+	-- 6 sculpted overlapping outer cabbage leaves cupped around the heart
+	for leafIdx = 0, 5 do
+		local yaw = math.rad(leafIdx * 60)
+		local col = if (leafIdx % 2) == 0 then leafDark else leafLight
+		local leafCf = cf
+			* CFrame.Angles(0, yaw, 0)
+			* CFrame.new(0, -0.08 * scale, 0.72 * scale)
+			* CFrame.Angles(math.rad(-20), 0, 0)
+		local leaf = createPart({
+			Name = "CabbageLeaf_" .. tostring(leafIdx + 1),
+			Size = Vector3.new(1.38 * scale, 1.68 * scale, 0.62 * scale),
+			CFrame = leafCf,
+			Color = col,
+			Material = leafMat,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Ball,
+			Parent = cabbage,
+		})
+		leaf.CastShadow = false
+	end
+
+	-- Crisp pale stem stalk at bottom of the cabbage
+	local stem = createPart({
+		Name = "CabbageStem",
+		Size = Vector3.new(0.42 * scale, 0.85 * scale, 0.85 * scale),
+		CFrame = cf * CFrame.new(0, -0.98 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = if isGolden then Color3.fromRGB(255, 240, 168) else Color3.fromRGB(214, 242, 182),
 		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
 		CanQuery = false,
 		Shape = Enum.PartType.Cylinder,
 		Parent = cabbage,
 	})
-	leafRing.CastShadow = false
+	stem.CastShadow = false
+
+	-- Radiant crown crest for Golden Kapustochka
+	if isGolden then
+		local halo = createPart({
+			Name = "GoldenCabbageHalo",
+			Size = Vector3.new(0.24, 3.6, 3.6),
+			CFrame = cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(255, 236, 98),
+			Material = Enum.Material.Neon,
+			Transparency = 0.28,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = cabbage,
+		})
+		halo.CastShadow = false
+
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 224, 72)
+		light.Brightness = 1.2
+		light.Range = 16
+		light.Shadows = false
+		light.Parent = heart
+	end
 end
 
 local function spawnKapustochkaArc(
@@ -395,87 +606,161 @@ local function spawnSlalomObstacle(cursor: CourseCursor, basePos: Vector3, idx: 
 	local pal = biome.Palette
 
 	if biome.Id == "GrassyKapustochkaHills" then
-		-- Classic Speed Run 4 blocky green tree standing on the wide grass meadow!
-		local trunkH = 9.5 + (idx % 2) * 2.5
+		-- Handcrafted multi-tier stylized conifer pine with flared wooden roots & layered foliage
+		local trunkH = 10.5 + (idx % 2) * 2.5
+		local darkLeaf = pal.PropSecondaryColor:Lerp(Color3.fromRGB(18, 48, 28), 0.32)
+		local brightLeaf = pal.TopColor:Lerp(Color3.fromRGB(165, 232, 138), 0.25)
+
 		createPart({
 			Name = "MeadowTreeTrunk_" .. tostring(idx),
-			Size = Vector3.new(2.4, trunkH, 2.4),
+			Size = Vector3.new(2.5, trunkH, 2.5),
 			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH * 0.5, 0)),
 			Color = pal.PropPrimaryColor,
 			Material = Enum.Material.Wood,
 			Parent = cursor.PropsFolder,
 		})
 		createPart({
-			Name = "MeadowTreeCanopyA_" .. tostring(idx),
-			Size = Vector3.new(10.5, 5.2, 10.5),
-			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH + 1.8, 0)),
-			Color = pal.PropSecondaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Name = "MeadowTreeBaseRoot_" .. tostring(idx),
+			Size = Vector3.new(4.2, 1.8, 4.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 0.9, 0))
+				* CFrame.Angles(0, math.rad(35 + idx * 17), 0),
+			Color = pal.PropPrimaryColor:Lerp(Color3.fromRGB(58, 38, 22), 0.2),
+			Material = Enum.Material.Wood,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cursor.PropsFolder,
 		})
-		createPart({
-			Name = "MeadowTreeCanopyB_" .. tostring(idx),
-			Size = Vector3.new(6.8, 4.4, 6.8),
-			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH + 6.0, 0)),
-			Color = pal.TopColor,
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = cursor.PropsFolder,
-		})
+		local tiers = {
+			{ Y = trunkH * 0.65, W = 12.2, H = 4.0, Yaw = 12 + idx * 11, Col = darkLeaf },
+			{
+				Y = trunkH * 0.96,
+				W = 9.4,
+				H = 3.8,
+				Yaw = 46 + idx * 11,
+				Col = pal.PropSecondaryColor,
+			},
+			{ Y = trunkH * 1.24, W = 6.6, H = 3.4, Yaw = 20 + idx * 11, Col = pal.TopColor },
+			{ Y = trunkH * 1.48, W = 3.6, H = 3.0, Yaw = 52 + idx * 11, Col = brightLeaf },
+		}
+		for tIdx, tier in tiers do
+			createPart({
+				Name = string.format("MeadowTreeTier_%d_%d", idx, tIdx),
+				Size = Vector3.new(tier.W, tier.H, tier.W),
+				CFrame = CFrame.new(basePos + Vector3.new(0, tier.Y, 0))
+					* CFrame.Angles(0, math.rad(tier.Yaw), 0),
+				Color = tier.Col,
+				Material = Enum.Material.LeafyGrass,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+		end
 	elseif biome.Id == "SlavicDesertCanyon" then
-		-- Iconic Speed Run 4 Level 2 Western Desert Cactus right on the wide sand runway!
+		-- Sculpted multi-arm desert saguaro cactus with warm desert flower cap & sandstone boulders
 		local armSide = if (idx % 2) == 0 then 1 else -1
+		createPart({
+			Name = "CactusRockBase_" .. tostring(idx),
+			Size = Vector3.new(4.6, 1.5, 4.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0.4, 0.75, 0))
+				* CFrame.Angles(0, math.rad(22 * idx), 0),
+			Color = pal.CliffColor,
+			Material = Enum.Material.Sandstone,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.PropsFolder,
+		})
 		local cactus = createPart({
 			Name = "DesertCactus_" .. tostring(idx),
-			Size = Vector3.new(2.2, 9.5, 2.2),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 4.75, 0)),
+			Size = Vector3.new(2.4, 10.2, 2.4),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 5.1, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			Parent = cursor.CourseFolder,
 		})
 		createPart({
 			Name = "CactusArmH",
-			Size = Vector3.new(3.6, 1.5, 1.5),
-			CFrame = CFrame.new(basePos + Vector3.new(armSide * 2.2, 5.2, 0)),
+			Size = Vector3.new(3.8, 1.6, 1.6),
+			CFrame = CFrame.new(basePos + Vector3.new(armSide * 2.3, 5.4, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cactus,
 		})
 		createPart({
 			Name = "CactusArmV",
-			Size = Vector3.new(1.5, 3.8, 1.5),
-			CFrame = CFrame.new(basePos + Vector3.new(armSide * 3.4, 6.8, 0)),
+			Size = Vector3.new(1.6, 4.2, 1.6),
+			CFrame = CFrame.new(basePos + Vector3.new(armSide * 3.5, 7.2, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cactus,
 		})
+		createPart({
+			Name = "CactusArm2H",
+			Size = Vector3.new(3.2, 1.4, 1.4),
+			CFrame = CFrame.new(basePos + Vector3.new(-armSide * 2.0, 3.8, 0.2)),
+			Color = pal.PropPrimaryColor,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		createPart({
+			Name = "CactusArm2V",
+			Size = Vector3.new(1.4, 3.0, 1.4),
+			CFrame = CFrame.new(basePos + Vector3.new(-armSide * 3.1, 5.1, 0.2)),
+			Color = pal.PropPrimaryColor,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		-- Warm golden desert bloom bud on top
+		local bloomBud = createPart({
+			Name = "CactusFlower",
+			Size = Vector3.new(1.2, 0.9, 1.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 10.55, 0)),
+			Color = Color3.fromRGB(255, 198, 72),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		bloomBud.CastShadow = false
 	elseif biome.Id == "CabbageAcidFactory" then
-		-- Industrial concrete machinery block & glowing acid vat on the factory floor
+		-- Riveted industrial steel machinery crate with hazard collar & glowing acid core
 		createPart({
 			Name = "FactoryCrate_" .. tostring(idx),
-			Size = Vector3.new(6.5, 7.5, 6.5),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 3.75, 0)),
-			Color = Color3.fromRGB(72, 78, 86),
-			Material = Enum.Material.Concrete,
+			Size = Vector3.new(6.8, 7.8, 6.8),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 3.9, 0)),
+			Color = Color3.fromRGB(68, 74, 84),
+			Material = Enum.Material.DiamondPlate,
 			Parent = cursor.CourseFolder,
 		})
 		createPart({
+			Name = "FactoryHazardTrim_" .. tostring(idx),
+			Size = Vector3.new(7.2, 0.85, 7.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 1.2, 0)),
+			Color = Color3.fromRGB(224, 172, 42),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.PropsFolder,
+		})
+		local acidCore = createPart({
 			Name = "FactoryAcidCore_" .. tostring(idx),
-			Size = Vector3.new(4.2, 1.2, 4.2),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 8.1, 0)),
+			Size = Vector3.new(4.4, 1.6, 4.4),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 8.5, 0)),
 			Color = pal.AccentColor,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cursor.PropsFolder,
 		})
+		acidCore.CastShadow = false
 	elseif biome.Id == "PatrikDarkVoid" then
 		-- Sleek pitch-black wireframe monolith pillar with bright white/cyan outline
 		local pillar = createPart({
@@ -552,6 +837,50 @@ local function buildStartPlaza(cursor: CourseCursor)
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7.2, 0)
 	)
+
+	-- Warm handcrafted lantern posts framing the Start Line gate (high readability & cozy atmosphere)
+	if not cursor.Biome.Palette.UseOutlineSelectionBox then
+		for _, side in { -1, 1 } do
+			local postPos = Vector3.new(O.X + side * (startW * 0.5 - 3.5), O.Y, O.Z + startL - 4.0)
+			createPart({
+				Name = "StartLanternPlinth",
+				Size = Vector3.new(2.8, 1.5, 2.8),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 0.75, 0)),
+				Color = cursor.Biome.Palette.ArchColor,
+				Material = Enum.Material.Cobblestone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			createPart({
+				Name = "StartLanternPost",
+				Size = Vector3.new(1.1, 11.5, 1.1),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 6.6, 0)),
+				Color = Color3.fromRGB(82, 54, 34),
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			local lantern = createPart({
+				Name = "StartLanternGlow",
+				Size = Vector3.new(1.7, 2.1, 1.7),
+				CFrame = CFrame.new(postPos + Vector3.new(-side * 1.6, 11.2, 0)),
+				Color = Color3.fromRGB(255, 208, 115),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			lantern.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 208, 122)
+			pl.Brightness = 1.9
+			pl.Range = 36
+			pl.Shadows = false
+			pl.Parent = lantern
+		end
+	end
 
 	-- Standing Patrik Anchor on the right side of the Start Plaza overlooking the entire valley!
 	local patrikAnchor = createPart({
@@ -680,6 +1009,494 @@ local function buildMegaRamp(cursor: CourseCursor, spec: SegmentSpec)
 	recordAnchor(cursor, crestCenter)
 	cursor.Pos = Vector3.new(rampExit.X, rampExit.Y, rampExit.Z + crestLen)
 	cursor.CourseLength += rampLen + crestLen
+end
+
+-- 2b) SonicLaunchRamp: High-velocity Sonic-style boost ramp catapulting players across a huge scenic gap!
+local function buildSonicLaunchRamp(cursor: CourseCursor, spec: SegmentSpec)
+	local startPos = cursor.Pos
+	local deckW = spec.Width or 46
+	local entryLen = 22
+	local rampLen = 22
+	local rampH = 8.0
+	local deltaY = spec.DeltaY or 8
+	local chasmGap = 54
+	local landLen = 62
+	local accent = cursor.Biome.Palette.AccentColor
+
+	-- Approach launch deck
+	local entryCenter = Vector3.new(startPos.X, startPos.Y, startPos.Z + entryLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"SonicApproach_" .. tostring(math.floor(cursor.CourseLength)),
+		entryCenter,
+		deckW,
+		entryLen
+	)
+
+	-- Sleek angled Sonic Launch Ramp wedge rising flush from the approach deck (-Z low -> +Z high!)
+	local rampStartZ = startPos.Z + entryLen
+	local rampCenterZ = rampStartZ + rampLen * 0.5
+	local rampW = 24
+	local rampWedge = createWedge({
+		Name = "SonicRampBody_" .. tostring(math.floor(cursor.CourseLength)),
+		Size = Vector3.new(rampW, rampH, rampLen),
+		CFrame = CFrame.new(startPos.X, startPos.Y + rampH * 0.5, rampCenterZ),
+		Color = Color3.fromRGB(36, 44, 62),
+		Material = Enum.Material.Metal,
+		Parent = cursor.CourseFolder,
+	})
+	addOutlineIfVoid(rampWedge, cursor.Biome, Color3.fromRGB(0, 240, 255))
+
+	-- Twin glowing Sonic turbo side rails + ascending glowing chevron boost strips
+	local slopeAng = math.atan2(rampH, rampLen)
+	local slopeLen = math.sqrt(rampLen * rampLen + rampH * rampH)
+	for _, side in { -1, 1 } do
+		local rail = createPart({
+			Name = "SonicRampRail",
+			Size = Vector3.new(1.1, 1.2, slopeLen),
+			CFrame = CFrame.new(
+				startPos.X + side * (rampW * 0.5 + 0.5),
+				startPos.Y + rampH * 0.5 + 0.5,
+				rampCenterZ
+			) * CFrame.Angles(-slopeAng, 0, 0),
+			Color = Color3.fromRGB(0, 228, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.CourseFolder,
+		})
+		rail.CastShadow = false
+	end
+	for cIdx = 1, 3 do
+		local frac = cIdx / 4
+		local chev = createPart({
+			Name = "SonicRampChevron_" .. tostring(cIdx),
+			Size = Vector3.new(rampW - 4.5, 0.35, 2.2),
+			CFrame = CFrame.new(
+				startPos.X,
+				startPos.Y + rampH * frac + 0.22,
+				rampStartZ + rampLen * frac
+			) * CFrame.Angles(-slopeAng, 0, 0),
+			Color = if (cIdx % 2) == 1 then Color3.fromRGB(255, 212, 48) else accent,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.CourseFolder,
+		})
+		chev.CastShadow = false
+	end
+
+	-- Invisible Sonic Launch Trigger spanning the ramp surface
+	local launchFwd = 108 + (if deltaY > 10 then 8 else 0)
+	local launchUp = 68 + math.max(0, deltaY * 0.75)
+	local trigger = createPart({
+		Name = "SonicLaunchTrigger_" .. tostring(math.floor(cursor.CourseLength)),
+		Size = Vector3.new(rampW + 2, 5.5, slopeLen),
+		CFrame = CFrame.new(startPos.X, startPos.Y + rampH * 0.5 + 2.2, rampCenterZ)
+			* CFrame.Angles(-slopeAng, 0, 0),
+		Color = Color3.fromRGB(0, 228, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 1,
+		CanCollide = false,
+		Parent = cursor.CourseFolder,
+	})
+	trigger.CastShadow = false
+	trigger:SetAttribute("LaunchForward", launchFwd)
+	trigger:SetAttribute("LaunchUp", launchUp)
+	trigger:SetAttribute("LaunchDir", Vector3.new(0, 0, 1))
+	CollectionService:AddTag(trigger, "SonicLaunchRamp")
+
+	-- Towering parabolic Kapustochka / Golden Kapustochka arc suspended along the mid-air Sonic trajectory!
+	local lipPos = Vector3.new(startPos.X, startPos.Y + rampH, rampStartZ + rampLen)
+	local landStartZ = rampStartZ + rampLen + chasmGap
+	local landEdge = Vector3.new(startPos.X, startPos.Y + deltaY, landStartZ)
+	spawnKapustochkaArc(
+		cursor,
+		lipPos,
+		landEdge + Vector3.new(0, 2.0, 18),
+		14.5,
+		5,
+		spec.IsGoldenArc == true
+	)
+
+	-- Huge forgiving landing plateau catching the Sonic launch cleanly
+	local landCenter = Vector3.new(startPos.X, startPos.Y + deltaY, landStartZ + landLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"SonicLanding_" .. tostring(math.floor(cursor.CourseLength)),
+		landCenter,
+		deckW + 8,
+		landLen
+	)
+
+	if spec.HasItemBox then
+		spawnItemBox(cursor, landCenter + Vector3.new(0, 3.2, 8))
+	end
+	if spec.SpeedPad then
+		spawnSpeedPad(cursor, landCenter + Vector3.new(0, 0, 14), deckW)
+	end
+
+	recordAnchor(cursor, landCenter)
+	cursor.Pos = Vector3.new(startPos.X, startPos.Y + deltaY, landStartZ + landLen)
+	cursor.CourseLength += entryLen + rampLen + chasmGap + landLen
+end
+
+-- 2c) WallRunCanyon: Alternating Tachyon Flow Wall-Run Panels + high-reward Golden Kapustochka lines + safe backup beam!
+local function buildWallRunCanyon(cursor: CourseCursor, spec: SegmentSpec)
+	local startPos = cursor.Pos
+	local deckW = spec.Width or 46
+	local entryLen = 24
+	local canyonLen = 84
+	local landLen = 30
+	local exitY = startPos.Y + (spec.DeltaY or 4)
+	local pal = cursor.Biome.Palette
+
+	local entryCenter = Vector3.new(startPos.X, startPos.Y, startPos.Z + entryLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"WallRunEntry_" .. tostring(math.floor(cursor.CourseLength)),
+		entryCenter,
+		deckW,
+		entryLen
+	)
+	spawnSpeedPad(cursor, entryCenter, deckW)
+
+	local canyonStartZ = startPos.Z + entryLen
+	-- Safe lower narrow center bridge so players learning Wall-Run can still recover cleanly
+	local safeBeamCenter = Vector3.new(startPos.X, startPos.Y - 3.0, canyonStartZ + canyonLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"WallRunSafeBeam_" .. tostring(math.floor(cursor.CourseLength)),
+		safeBeamCenter,
+		11,
+		canyonLen,
+		pal.BeamColor,
+		pal.BeamMaterial
+	)
+
+	-- Two alternating giant Wall-Run panels (Left wall first, then Right wall!)
+	local wallSpecs = {
+		{ Side = -1, Z0 = 6, Len = 36, YOff = 7.5 },
+		{ Side = 1, Z0 = 42, Len = 38, YOff = 9.5 },
+	}
+	for wIdx, ws in wallSpecs do
+		local wallX = startPos.X + ws.Side * 13.5
+		local wallZ = canyonStartZ + ws.Z0 + ws.Len * 0.5
+		local wallY = startPos.Y + ws.YOff
+		local wallPanel = createPart({
+			Name = string.format("WallRunPanel_%d_%d", math.floor(cursor.CourseLength), wIdx),
+			Size = Vector3.new(2.4, 15.0, ws.Len),
+			CFrame = CFrame.new(wallX, wallY, wallZ),
+			Color = Color3.fromRGB(36, 44, 62),
+			Material = Enum.Material.Metal,
+			Parent = cursor.CourseFolder,
+		})
+		CollectionService:AddTag(wallPanel, "ParkourWallRun")
+		addOutlineIfVoid(wallPanel, cursor.Biome, Color3.fromRGB(0, 240, 255))
+
+		-- Bright cyan Wall-Run directional runner stripes on the inner face!
+		local innerX = wallX - ws.Side * 1.28
+		for _, yStripe in { -2.2, 2.2 } do
+			local stripe = createPart({
+				Name = "WallRunStripe",
+				Size = Vector3.new(0.24, 0.65, ws.Len - 2.0),
+				CFrame = CFrame.new(innerX, wallY + yStripe, wallZ),
+				Color = Color3.fromRGB(0, 236, 255),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = wallPanel,
+			})
+			stripe.CastShadow = false
+		end
+
+		if wIdx == 1 then
+			addSign(
+				wallPanel,
+				"WALL RUN -> WALL JUMP!",
+				"Jump alongside glowing cyan walls & press Space to chain!",
+				Color3.fromRGB(0, 240, 255),
+				Vector3.new(0, 10.5, 0)
+			)
+		end
+
+		-- High-reward Golden Kapustochka line hugging the Wall-Run face
+		for kIdx = 1, 3 do
+			local frac = kIdx / 4
+			spawnKapustochka(
+				cursor,
+				Vector3.new(
+					wallX - ws.Side * 3.2,
+					wallY - 0.5,
+					canyonStartZ + ws.Z0 + ws.Len * frac
+				),
+				spec.IsGoldenArc == true or wIdx == 2
+			)
+		end
+	end
+
+	-- Wide elevated exit landing deck
+	local landStartZ = canyonStartZ + canyonLen
+	local landCenter = Vector3.new(startPos.X, exitY, landStartZ + landLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"WallRunLanding_" .. tostring(math.floor(cursor.CourseLength)),
+		landCenter,
+		deckW + 4,
+		landLen
+	)
+	if spec.HasItemBox then
+		spawnItemBox(cursor, landCenter + Vector3.new(0, 3.2, 0))
+	end
+
+	recordAnchor(cursor, landCenter)
+	cursor.Pos = Vector3.new(startPos.X, exitY, landStartZ + landLen)
+	cursor.CourseLength += entryLen + canyonLen + landLen
+end
+
+-- 2d) SlideAndVaultGauntlet: High-speed Mirror's Edge / Tachyon Flow Vault Rails & Low Slide Gates!
+local function buildSlideAndVaultGauntlet(cursor: CourseCursor, spec: SegmentSpec)
+	local startPos = cursor.Pos
+	local width = spec.Width or 44
+	local length = spec.Length or 98
+	local center = Vector3.new(startPos.X, startPos.Y, startPos.Z + length * 0.5)
+
+	local deck = buildGroundedSlab(
+		cursor,
+		"SlideVaultDeck_" .. tostring(math.floor(cursor.CourseLength)),
+		center,
+		width,
+		length
+	)
+	-- Protect gauntlet deck from random sawblade spawns inside slide gates
+	CollectionService:AddTag(deck, "ParkourSlideGate")
+	spawnSpeedPad(cursor, Vector3.new(startPos.X, startPos.Y, startPos.Z + 11), width)
+
+	local function buildVaultRail(zOff: number, idx: number)
+		local zPos = startPos.Z + zOff
+		local rail = createPart({
+			Name = string.format("VaultRail_%d_%d", math.floor(cursor.CourseLength), idx),
+			Size = Vector3.new(width - 4, 3.1, 1.8),
+			CFrame = CFrame.new(startPos.X, startPos.Y + 1.55, zPos),
+			Color = Color3.fromRGB(48, 56, 70),
+			Material = Enum.Material.Metal,
+			Parent = cursor.CourseFolder,
+		})
+		CollectionService:AddTag(rail, "ParkourVault")
+
+		local topGlow = createPart({
+			Name = "VaultTopGlow",
+			Size = Vector3.new(width - 3.6, 0.45, 2.0),
+			CFrame = CFrame.new(startPos.X, startPos.Y + 3.18, zPos),
+			Color = Color3.fromRGB(95, 255, 138),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = rail,
+		})
+		topGlow.CastShadow = false
+
+		if idx == 1 then
+			addSign(
+				rail,
+				"SPEED VAULT [SPACE]",
+				"Sprint or jump into emerald rails to vault at full speed!",
+				Color3.fromRGB(95, 255, 145),
+				Vector3.new(0, 6.2, 0)
+			)
+		end
+	end
+
+	local function buildSlideGate(zOff: number, idx: number)
+		local zPos = startPos.Z + zOff
+		local clearanceY = 4.2 -- Standing head (~5.2) blocked; Sliding head (~3.4) glides cleanly under!
+		local beamH = 7.5
+		local gateBeam = createPart({
+			Name = string.format("SlideGate_%d_%d", math.floor(cursor.CourseLength), idx),
+			Size = Vector3.new(width + 2, beamH, 3.2),
+			CFrame = CFrame.new(startPos.X, startPos.Y + clearanceY + beamH * 0.5, zPos),
+			Color = Color3.fromRGB(36, 42, 56),
+			Material = Enum.Material.DiamondPlate,
+			Parent = cursor.CourseFolder,
+		})
+		CollectionService:AddTag(gateBeam, "ParkourSlideGate")
+
+		-- Side support columns outside the runway edges
+		for _, side in { -1, 1 } do
+			createPart({
+				Name = "SlideGateColumn",
+				Size = Vector3.new(3.2, clearanceY + beamH, 3.8),
+				CFrame = CFrame.new(
+					startPos.X + side * (width * 0.5 + 1.4),
+					startPos.Y + (clearanceY + beamH) * 0.5,
+					zPos
+				),
+				Color = Color3.fromRGB(52, 58, 72),
+				Material = Enum.Material.Slate,
+				Parent = cursor.CourseFolder,
+			})
+		end
+
+		-- Bright cyan bottom warning lip marking the slide clearance
+		local lip = createPart({
+			Name = "SlideGateLip",
+			Size = Vector3.new(width, 0.55, 3.45),
+			CFrame = CFrame.new(startPos.X, startPos.Y + clearanceY + 0.25, zPos),
+			Color = Color3.fromRGB(0, 232, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = gateBeam,
+		})
+		lip.CastShadow = false
+
+		-- Coins tucked right underneath the slide gate to reward sliding!
+		for _, xOff in { -8, 0, 8 } do
+			spawnCoin(
+				cursor,
+				Vector3.new(startPos.X + xOff, startPos.Y + 1.8, zPos),
+				20 * cursor.Biome.Order
+			)
+		end
+
+		if idx == 1 then
+			addSign(
+				gateBeam,
+				"SLIDE UNDER [C / CTRL]",
+				"Press C / Ctrl to slide under & press Space to Slide-Jump!",
+				Color3.fromRGB(0, 240, 255),
+				Vector3.new(0, 6.2, 0)
+			)
+		end
+	end
+
+	-- Rhythm sequence: Vault -> Slide -> Vault -> Slide!
+	buildVaultRail(24, 1)
+	buildSlideGate(48, 1)
+	buildVaultRail(68, 2)
+	buildSlideGate(86, 2)
+
+	if spec.HasItemBox then
+		spawnItemBox(cursor, Vector3.new(startPos.X, startPos.Y + 3.2, startPos.Z + 58))
+	end
+
+	recordAnchor(cursor, center)
+	cursor.Pos = Vector3.new(startPos.X, startPos.Y, startPos.Z + length)
+	cursor.CourseLength += length
+end
+
+-- 2e) SwingBarChasm: Twin Glowing Overhead Tachyon Flow Swing Bars chaining across a sky chasm!
+local function buildSwingBarChasm(cursor: CourseCursor, spec: SegmentSpec)
+	local startPos = cursor.Pos
+	local deckW = spec.Width or 46
+	local entryLen = 22
+	local chasmLen = 68
+	local landLen = 48
+	local exitY = startPos.Y + 12
+	local pal = cursor.Biome.Palette
+
+	-- Launch approach deck with SpeedPad
+	local entryCenter = Vector3.new(startPos.X, startPos.Y, startPos.Z + entryLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"SwingEntry_" .. tostring(math.floor(cursor.CourseLength)),
+		entryCenter,
+		deckW,
+		entryLen
+	)
+	spawnSpeedPad(cursor, entryCenter, deckW)
+
+	local chasmStartZ = startPos.Z + entryLen
+	local barSpecs = {
+		{ Z = 20, Y = 13.5 },
+		{ Z = 52, Y = 19.5 },
+	}
+	local barWidth = 28
+	for bIdx, bs in barSpecs do
+		local barPos = Vector3.new(startPos.X, startPos.Y + bs.Y, chasmStartZ + bs.Z)
+
+		-- Glowing golden-amber overhead Swing Bar (horizontal cylinder along X!)
+		local bar = createPart({
+			Name = string.format("SwingBar_%d_%d", math.floor(cursor.CourseLength), bIdx),
+			Size = Vector3.new(barWidth, 1.35, 1.35),
+			CFrame = CFrame.new(barPos),
+			Color = Color3.fromRGB(255, 198, 52),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = cursor.CourseFolder,
+		})
+		bar.CastShadow = false
+		bar:SetAttribute("LaunchDir", Vector3.new(0, 0, 1))
+		CollectionService:AddTag(bar, "ParkourSwingBar")
+
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 204, 72)
+		light.Brightness = 1.6
+		light.Range = 28
+		light.Shadows = false
+		light.Parent = bar
+
+		-- Wide architectural support towers flanking outside the flight path
+		for _, side in { -1, 1 } do
+			local pylonX = startPos.X + side * (barWidth * 0.5 + 1.8)
+			local pylonH = (barPos.Y - cursor.BottomY) + 4
+			createPart({
+				Name = "SwingPylon",
+				Size = Vector3.new(3.4, pylonH, 3.8),
+				CFrame = CFrame.new(pylonX, cursor.BottomY + pylonH * 0.5, barPos.Z),
+				Color = pal.ArchColor,
+				Material = pal.ArchMaterial,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			createPart({
+				Name = "SwingEndCap",
+				Size = Vector3.new(1.8, 2.4, 2.4),
+				CFrame = CFrame.new(startPos.X + side * (barWidth * 0.5), barPos.Y, barPos.Z),
+				Color = Color3.fromRGB(48, 54, 68),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+		end
+
+		if bIdx == 1 then
+			addSign(
+				bar,
+				"SWING BAR LAUNCH!",
+				"Jump into glowing gold bars to catapult across the sky!",
+				Color3.fromRGB(255, 212, 68),
+				Vector3.new(0, 6.2, 0)
+			)
+		end
+
+		-- Golden Kapustochka right along the bar launch apex!
+		spawnKapustochka(cursor, barPos + Vector3.new(0, 4.5, 14), true)
+	end
+
+	-- Generous elevated landing plateau catching Swing Bar 2's parabolic flight cleanly
+	local landStartZ = chasmStartZ + chasmLen
+	local landCenter = Vector3.new(startPos.X, exitY, landStartZ + landLen * 0.5)
+	buildGroundedSlab(
+		cursor,
+		"SwingLanding_" .. tostring(math.floor(cursor.CourseLength)),
+		landCenter,
+		deckW + 8,
+		landLen
+	)
+	if spec.HasItemBox then
+		spawnItemBox(cursor, landCenter + Vector3.new(0, 3.2, 4))
+	end
+	if spec.SpeedPad then
+		spawnSpeedPad(cursor, landCenter + Vector3.new(0, 0, 12), deckW)
+	end
+
+	recordAnchor(cursor, landCenter)
+	cursor.Pos = Vector3.new(startPos.X, exitY, landStartZ + landLen)
+	cursor.CourseLength += entryLen + chasmLen + landLen
 end
 
 -- 3) SlalomPlateau: Massive 54 x 76 open biome meadow/dune with scattered slalom obstacles ON it!
@@ -1124,6 +1941,39 @@ local function buildFinishPlateau(cursor: CourseCursor)
 	addOutlineIfVoid(archR, cursor.Biome, Color3.fromRGB(255, 255, 255))
 	addOutlineIfVoid(archTop, cursor.Biome, Color3.fromRGB(0, 240, 255))
 
+	-- Stepped stone plinths & warm glowing lantern sconces on the Finish Archway
+	if not pal.UseOutlineSelectionBox then
+		for _, side in { -1, 1 } do
+			createPart({
+				Name = "FinishArch_Plinth",
+				Size = Vector3.new(7.4, 3.2, 7.6),
+				CFrame = CFrame.new(archPos + Vector3.new(side * 13, 1.6, 0)),
+				Color = pal.ArchColor:Lerp(Color3.fromRGB(48, 52, 62), 0.2),
+				Material = Enum.Material.Cobblestone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			local finishLantern = createPart({
+				Name = "FinishArch_Lantern",
+				Size = Vector3.new(2.0, 2.6, 2.0),
+				CFrame = CFrame.new(archPos + Vector3.new(side * 10.2, 16.5, -2.2)),
+				Color = Color3.fromRGB(255, 212, 118),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			finishLantern.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 208, 120)
+			pl.Brightness = 2.0
+			pl.Range = 42
+			pl.Shadows = false
+			pl.Parent = finishLantern
+		end
+	end
+
 	local finishPortal = createPart({
 		Name = "BossTrigger",
 		Size = Vector3.new(21, 21, 4.5),
@@ -1205,10 +2055,23 @@ local function buildBiomeValleyEnclosure(cursor: CourseCursor)
 					CanQuery = false,
 					Parent = props,
 				})
-				-- Stylized trees perched high along the valley cliff ridges
+				-- Stylized trees perched high along the valley cliff ridges + distant alpine spires
 				if (i % 2) == 0 then
 					local treeTop = Vector3.new(xPos - side * 12, cursor.BottomY + h + 3.0, zMid)
 					spawnSlalomObstacle(cursor, treeTop, 900 + i * 2 + (if side > 0 then 1 else 0))
+				end
+				if (i % 3) == 1 then
+					local peakH = 115 + (i % 3) * 28
+					local peakX = xPos + side * 66
+					createWedge({
+						Name = "AlpineSpire_" .. tostring(i),
+						Size = Vector3.new(46, peakH, 58),
+						CFrame = CFrame.new(peakX, cursor.BottomY + peakH * 0.5, zMid)
+							* CFrame.Angles(0, if side > 0 then math.rad(90) else math.rad(-90), 0),
+						Color = Color3.fromRGB(98, 114, 148),
+						Material = Enum.Material.Slate,
+						Parent = props,
+					})
 				end
 			end
 		elseif biome.Id == "SlavicDesertCanyon" then
@@ -1349,7 +2212,7 @@ local function buildBiomeValleyEnclosure(cursor: CourseCursor)
 end
 
 -- =============================================================================
--- BIOME-THEMED GROUNDED LOOPING BOSS TRACK (Worlds 2–4; World 1 uses World1BossTrackBuilder)
+-- BIOME-THEMED OPEN-SKY LONG BOSS TRACK (Worlds 2–4; 3x longer 960-stud runway, ZERO pillars/roof!)
 -- =============================================================================
 local function buildBiomeBossTrack(cursor: CourseCursor)
 	if cursor.Biome.WorldId == "World1" then
@@ -1362,8 +2225,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local O = cursor.Pos
 	local pal = cursor.Biome.Palette
-	local width = 36
-	local totalLen = 252
+	local width = 64
+	local totalLen = 960
 
 	local runway = createPart({
 		Name = "BossRunwayFloor",
@@ -1391,58 +2254,45 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 		})
 	end
 
-	local halfW = width * 0.5 + 1.8
-	for zOff = 12, 228, 36 do
-		local aL = createPart({
-			Name = string.format("BossArch_%d_L", zOff),
-			Size = Vector3.new(3.0, 18, 3.4),
-			CFrame = CFrame.new(O + Vector3.new(-halfW, 9, zOff)),
-			Color = pal.ArchColor,
-			Material = pal.ArchMaterial,
-			Parent = bossFolder,
-		})
-		local aR = createPart({
-			Name = string.format("BossArch_%d_R", zOff),
-			Size = Vector3.new(3.0, 18, 3.4),
-			CFrame = CFrame.new(O + Vector3.new(halfW, 9, zOff)),
-			Color = pal.ArchColor,
-			Material = pal.ArchMaterial,
-			Parent = bossFolder,
-		})
-		createPart({
-			Name = string.format("BossArch_%d_Top", zOff),
-			Size = Vector3.new(width + 6.6, 2.4, 3.6),
-			CFrame = CFrame.new(O + Vector3.new(0, 18.8, zOff)),
-			Color = pal.AccentColor,
-			Material = Enum.Material.Neon,
-			Parent = bossFolder,
-		})
+	-- Low open-sky runway edge beacons every 60 studs (ZERO tall pillars or overhead ceiling beams!)
+	local halfW = width * 0.5 + 1.4
+	for zOff = 12, 900, 60 do
 		for _, side in { -1, 1 } do
+			local bollard = createPart({
+				Name = string.format("BossBollard_%d_%s", zOff, if side < 0 then "L" else "R"),
+				Size = Vector3.new(2.2, 2.6, 2.2),
+				CFrame = CFrame.new(O + Vector3.new(side * halfW, 1.3, zOff)),
+				Color = pal.ArchColor,
+				Material = pal.ArchMaterial,
+				Parent = bossFolder,
+			})
+			addOutlineIfVoid(bollard, cursor.Biome)
+
 			local beacon = createPart({
 				Name = string.format("BossBeacon_%d_%s", zOff, if side < 0 then "L" else "R"),
-				Size = Vector3.new(1.5, 2.4, 1.5),
-				CFrame = CFrame.new(O + Vector3.new(side * (halfW - 1.8), 14.0, zOff)),
+				Size = Vector3.new(1.5, 1.2, 1.5),
+				CFrame = CFrame.new(O + Vector3.new(side * halfW, 3.1, zOff)),
 				Color = pal.AccentColor,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 				Parent = bossFolder,
 			})
 			beacon.CastShadow = false
-			local pl = Instance.new("PointLight")
-			pl.Color = pal.AccentColor
-			pl.Brightness = 1.25
-			pl.Range = 36
-			pl.Shadows = false
-			pl.Parent = beacon
+			if (zOff % 120) == 12 then
+				local pl = Instance.new("PointLight")
+				pl.Color = pal.AccentColor
+				pl.Brightness = 1.25
+				pl.Range = 42
+				pl.Shadows = false
+				pl.Parent = beacon
+			end
 		end
-		addOutlineIfVoid(aL, cursor.Biome)
-		addOutlineIfVoid(aR, cursor.Biome)
 	end
 
 	local loopStart = createPart({
 		Name = "BossLoopStart",
-		Size = Vector3.new(width, 16, 4),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 12)),
+		Size = Vector3.new(width, 18, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 12)),
 		Color = pal.AccentColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -1456,8 +2306,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local loopEnd = createPart({
 		Name = "BossLoopEnd",
-		Size = Vector3.new(width, 16, 4),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 228)),
+		Size = Vector3.new(width, 18, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 900)),
 		Color = pal.AccentColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -1469,28 +2319,25 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 	loopEnd:SetAttribute("TrackWidth", width)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
-	createPart({
-		Name = "BossHurdle_01",
-		Size = Vector3.new(width - 6, 2.8, 2.6),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 54)),
-		Color = pal.BeamColor,
-		Material = pal.BeamMaterial,
-		Parent = bossFolder,
-	})
-	spawnSpeedPad(cursor, O + Vector3.new(0, 0, 126), width)
-	createPart({
-		Name = "BossHurdle_02",
-		Size = Vector3.new(width - 6, 2.8, 2.6),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 188)),
-		Color = pal.BeamColor,
-		Material = pal.BeamMaterial,
-		Parent = bossFolder,
-	})
+	-- Evenly spaced jump hurdles & SpeedPads along the epic 900-stud open boss straightaway
+	for idx, zHurdle in { 96, 260, 440, 620, 790 } do
+		createPart({
+			Name = string.format("BossHurdle_%02d", idx),
+			Size = Vector3.new(width - 12, 2.8, 2.6),
+			CFrame = CFrame.new(O + Vector3.new(0, 1.4, zHurdle)),
+			Color = pal.BeamColor,
+			Material = pal.BeamMaterial,
+			Parent = bossFolder,
+		})
+	end
+	for _, zSpeed in { 180, 520, 720 } do
+		spawnSpeedPad(cursor, O + Vector3.new(0, 0, zSpeed), width)
+	end
 
 	local victoryPortal = createPart({
 		Name = "VictoryLobbyPortal",
-		Size = Vector3.new(16, 16, 3.5),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 246)),
+		Size = Vector3.new(18, 18, 3.8),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 936)),
 		Color = Color3.fromRGB(255, 215, 65),
 		Material = Enum.Material.Neon,
 		Transparency = 0.3,
@@ -1537,64 +2384,85 @@ local function buildHazardFloor(cursor: CourseCursor)
 end
 
 -- =============================================================================
--- 4 EXPANSIVE, ZERO-CHECKPOINT SPEED RUN 4 STAGE BLUEPRINTS (~950–1,100 STUDS EACH!)
+-- 4 EXPANSIVE, LONG & VERTICAL SPEED RUN 4 + SONIC LAUNCH STAGE BLUEPRINTS (~1,750–2,050 STUDS!)
 -- =============================================================================
 local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	GrassyKapustochkaHills = {
 		{
 			Kind = "MegaRamp",
-			Width = 52,
-			Length = 52,
-			DeltaY = 12,
+			Width = 50,
+			Length = 54,
+			DeltaY = 18,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
+		{ Kind = "SlideAndVaultGauntlet", Width = 46, Length = 98, HasItemBox = true },
 		{
 			Kind = "SlalomPlateau",
-			Width = 58,
-			Length = 78,
-			GapMultiplier = 1.15,
+			Width = 54,
+			Length = 82,
+			GapMultiplier = 1.18,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = 64, SpeedPad = true, HasItemBox = true },
-		{ Kind = "TriplePeninsula", Length = 88 },
-		{ Kind = "MegaRamp", Width = 48, Length = 50, DeltaY = -10, SpeedPad = true },
+		{ Kind = "SonicLaunchRamp", Width = 48, DeltaY = 10, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 46, DeltaY = 4, HasItemBox = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 48, ShiftX = 64, SpeedPad = true, HasItemBox = true },
+		{
+			Kind = "SteppedTerraceCascade",
+			Steps = 4,
+			Width = 46,
+			DeltaY = 9,
+			HasKapustochkaArc = true,
+			IsGoldenArc = true,
+		},
+		{ Kind = "SwingBarChasm", Width = 46, SpeedPad = true, HasItemBox = true },
+		{ Kind = "TriplePeninsula", Length = 96 },
+		{ Kind = "MegaRamp", Width = 48, Length = 58, DeltaY = -22, SpeedPad = true },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{
+			Kind = "SonicLaunchRamp",
+			Width = 46,
+			DeltaY = 12,
+			SpeedPad = true,
+			IsGoldenArc = true,
+		},
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 62,
+			Length = 74,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
 			Kind = "WideSwitchback",
-			Width = 50,
+			Width = 48,
 			ShiftX = -64,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{
-			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 48,
-			DeltaY = 7,
-			HasKapustochkaArc = true,
-			IsGoldenArc = true,
-		},
+		{ Kind = "WallRunCanyon", Width = 46, DeltaY = 6, IsGoldenArc = true },
 		{
 			Kind = "SlalomPlateau",
-			Width = 56,
-			Length = 74,
-			GapMultiplier = 1.15,
+			Width = 52,
+			Length = 80,
+			DeltaY = -12,
+			GapMultiplier = 1.22,
 			SpeedPad = true,
 			HasItemBox = true,
 		},
 		{
+			Kind = "SonicLaunchRamp",
+			Width = 48,
+			DeltaY = 6,
+			SpeedPad = true,
+			IsGoldenArc = true,
+		},
+		{
 			Kind = "MegaRamp",
-			Width = 50,
-			Length = 48,
-			DeltaY = 10,
+			Width = 48,
+			Length = 52,
+			DeltaY = 14,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
@@ -1602,90 +2470,116 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	SlavicDesertCanyon = {
 		{
 			Kind = "MegaRamp",
-			Width = 50,
-			Length = 52,
-			DeltaY = 14,
+			Width = 48,
+			Length = 56,
+			DeltaY = 20,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
+		{ Kind = "SlideAndVaultGauntlet", Width = 46, Length = 98, HasItemBox = true },
 		{
 			Kind = "SlalomPlateau",
-			Width = 58,
-			Length = 80,
-			GapMultiplier = 1.2,
+			Width = 52,
+			Length = 84,
+			GapMultiplier = 1.25,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = -68, SpeedPad = true, HasItemBox = true },
+		{ Kind = "SonicLaunchRamp", Width = 46, DeltaY = 12, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 46, DeltaY = 6, HasItemBox = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 46, ShiftX = -70, SpeedPad = true, HasItemBox = true },
 		{
 			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 48,
-			DeltaY = -6,
+			Steps = 4,
+			Width = 44,
+			DeltaY = -9,
 			HasKapustochkaArc = true,
 		},
+		{ Kind = "SwingBarChasm", Width = 46, SpeedPad = true, HasItemBox = true },
 		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 90 },
+		{ Kind = "TriplePeninsula", Length = 98 },
+		{
+			Kind = "SonicLaunchRamp",
+			Width = 46,
+			DeltaY = 14,
+			SpeedPad = true,
+			IsGoldenArc = true,
+		},
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 68,
+			Length = 80,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = 68, HasItemBox = true },
+		{ Kind = "MegaRamp", Width = 46, Length = 56, DeltaY = -20, SpeedPad = true },
+		{ Kind = "WideSwitchback", Width = 46, ShiftX = 70, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 46, DeltaY = 6, IsGoldenArc = true },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
 		{
-			Kind = "SlalomPlateau",
-			Width = 56,
-			Length = 76,
-			DeltaY = 12,
-			BouncePad = true,
-			HasKapustochkaArc = true,
+			Kind = "SonicLaunchRamp",
+			Width = 46,
+			DeltaY = 8,
+			SpeedPad = true,
+			HasItemBox = true,
 			IsGoldenArc = true,
 		},
-		{ Kind = "MegaRamp", Width = 48, Length = 50, DeltaY = 10, SpeedPad = true },
+		{ Kind = "MegaRamp", Width = 46, Length = 54, DeltaY = 16, SpeedPad = true },
 	},
 	CabbageAcidFactory = {
 		{
 			Kind = "MegaRamp",
-			Width = 46,
-			Length = 50,
-			DeltaY = 12,
+			Width = 44,
+			Length = 56,
+			DeltaY = 20,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
+		{ Kind = "SlideAndVaultGauntlet", Width = 44, Length = 98, HasItemBox = true },
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 68,
+			Length = 80,
 			SpeedPad = true,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = 66, HasItemBox = true },
+		{ Kind = "SonicLaunchRamp", Width = 44, DeltaY = 12, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 44, DeltaY = 6, HasItemBox = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = 68, HasItemBox = true },
 		{
 			Kind = "SlalomPlateau",
-			Width = 54,
-			Length = 76,
-			GapMultiplier = 1.25,
+			Width = 48,
+			Length = 84,
+			GapMultiplier = 1.32,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
+		{ Kind = "SwingBarChasm", Width = 44, SpeedPad = true, HasItemBox = true },
 		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 92 },
-		{ Kind = "MegaRamp", Width = 46, Length = 52, DeltaY = -12, SpeedPad = true },
+		{ Kind = "TriplePeninsula", Length = 100 },
+		{ Kind = "MegaRamp", Width = 44, Length = 58, DeltaY = -22, SpeedPad = true },
 		{
-			Kind = "WideToNarrowGauntlet",
-			Length = 72,
+			Kind = "SonicLaunchRamp",
+			Width = 44,
+			DeltaY = 14,
 			SpeedPad = true,
-			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = -66, SpeedPad = true, HasItemBox = true },
+		{ Kind = "SlideAndVaultGauntlet", Width = 44, Length = 98 },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = -68, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 44, DeltaY = 8, IsGoldenArc = true },
+		{
+			Kind = "SonicLaunchRamp",
+			Width = 44,
+			DeltaY = 10,
+			SpeedPad = true,
+			IsGoldenArc = true,
+		},
 		{
 			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 46,
-			DeltaY = 11,
+			Steps = 4,
+			Width = 42,
+			DeltaY = 12,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
@@ -1693,50 +2587,51 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	PatrikDarkVoid = {
 		{
 			Kind = "MegaRamp",
-			Width = 46,
-			Length = 54,
-			DeltaY = 16,
+			Width = 44,
+			Length = 58,
+			DeltaY = 22,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
-		{
-			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 44,
-			DeltaY = -7,
-			HasKapustochkaArc = true,
-		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = -70, SpeedPad = true, HasItemBox = true },
+		{ Kind = "SlideAndVaultGauntlet", Width = 44, Length = 98, HasItemBox = true },
+		{ Kind = "SonicLaunchRamp", Width = 44, DeltaY = 14, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WallRunCanyon", Width = 44, DeltaY = 6, HasItemBox = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = -72, SpeedPad = true, HasItemBox = true },
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 74,
+			Length = 86,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
+		{ Kind = "SwingBarChasm", Width = 44, SpeedPad = true, HasItemBox = true },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
 		{
-			Kind = "SlalomPlateau",
-			Width = 54,
-			Length = 80,
-			GapMultiplier = 1.3,
+			Kind = "SonicLaunchRamp",
+			Width = 44,
+			DeltaY = 14,
+			SpeedPad = true,
+			IsGoldenArc = true,
+		},
+		{ Kind = "TriplePeninsula", Length = 102 },
+		{ Kind = "MegaRamp", Width = 44, Length = 58, DeltaY = -24, SpeedPad = true },
+		{ Kind = "WallRunCanyon", Width = 44, DeltaY = 8, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = 72, SpeedPad = true, HasItemBox = true },
+		{ Kind = "SlideAndVaultGauntlet", Width = 44, Length = 98, HasItemBox = true },
+		{ Kind = "SwingBarChasm", Width = 46, SpeedPad = true, HasItemBox = true },
+		{
+			Kind = "SonicLaunchRamp",
+			Width = 46,
+			DeltaY = 12,
 			SpeedPad = true,
 			HasItemBox = true,
-		},
-		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 94 },
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = 70, SpeedPad = true, HasItemBox = true },
-		{
-			Kind = "WideToNarrowGauntlet",
-			Length = 76,
-			SpeedPad = true,
-			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
 			Kind = "MegaRamp",
-			Width = 48,
-			Length = 52,
-			DeltaY = 14,
+			Width = 46,
+			Length = 56,
+			DeltaY = 18,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
@@ -1843,6 +2738,14 @@ local function buildBiomeStage(biome: BiomeDef, worldsFolder: Folder)
 			buildSteppedTerraceCascade(cursor, spec)
 		elseif spec.Kind == "MovingBridge" then
 			buildMovingBridge(cursor, spec)
+		elseif spec.Kind == "SonicLaunchRamp" then
+			buildSonicLaunchRamp(cursor, spec)
+		elseif spec.Kind == "WallRunCanyon" then
+			buildWallRunCanyon(cursor, spec)
+		elseif spec.Kind == "SlideAndVaultGauntlet" then
+			buildSlideAndVaultGauntlet(cursor, spec)
+		elseif spec.Kind == "SwingBarChasm" then
+			buildSwingBarChasm(cursor, spec)
 		end
 	end
 

@@ -1,0 +1,15 @@
+task_id: S7-03
+title: Much More Spacious Lobby Island, Giant Wide Boss Arenas & Harder Stage Courses
+milestone: M7
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:44:58Z
+git: haara=feat/S7-03-spacious-lobby-wide-arenas-harder-stages, muutoksia=6
+note: Spacious 164x164 Lobby Island (~1.7x), Giant 64-stud wide x 312-stud long Boss Arenas across W1-W4 + BossRushArena & harder Speed Run 4 stages (W1-W4); check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/server/Worlds/LobbyBuilder.luau
+  - src/server/Worlds/World1BossTrackBuilder.luau
+  - src/server/Worlds/World2Builder.luau
+  - src/server/Worlds/World3Builder.luau
+  - src/server/Worlds/World4Builder.luau
+  - src/server/Services/SpeedRunMapBuilder.luau

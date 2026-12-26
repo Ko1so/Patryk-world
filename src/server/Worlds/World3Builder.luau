@@ -12,7 +12,7 @@ local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local WORLD3_ID = "World3"
 local WORLD3_BOSS_ID = "World3Titan"
 local WORLD3_ORIGIN = Vector3.new(0, 36, 1400)
-local TRACK_WIDTH = 30
+local TRACK_WIDTH = 64
 
 local TAG_DAILY_WHEEL = "DailyWheelStand"
 local TAG_LEADERBOARD = "LeaderboardBoard"
@@ -822,6 +822,7 @@ local function buildWorld3()
 	})
 	loopStart:SetAttribute("WorldId", WORLD3_ID)
 	loopStart:SetAttribute("BossId", WORLD3_BOSS_ID)
+	loopStart:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
 
 	local loopEnd = createPart({
@@ -836,6 +837,7 @@ local function buildWorld3()
 	})
 	loopEnd:SetAttribute("WorldId", WORLD3_ID)
 	loopEnd:SetAttribute("BossId", WORLD3_BOSS_ID)
+	loopEnd:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
 	-- Boss track obstacles & SpeedPad
@@ -997,9 +999,9 @@ local function upgradeLobbyForSprint4()
 		)
 	end
 
-	-- 2) DailyWheelStand at (-16, 0, 28) near Spawn
+	-- 2) DailyWheelStand in spacious South-West Lobby Plaza (-28, 0, 44)
 	if not lobby:FindFirstChild("DailyWheelStand") then
-		local wheelPos = Vector3.new(-16, 0, 28)
+		local wheelPos = Vector3.new(-28, 0, 44)
 		local wheelCf = CFrame.new(wheelPos) * CFrame.Angles(0, math.rad(25), 0)
 
 		-- Base plinth (tagged DailyWheelStand + ProximityPrompt)
@@ -1072,9 +1074,9 @@ local function upgradeLobbyForSprint4()
 		)
 	end
 
-	-- 3) LeaderboardBoard at (16, 0, 28) near Spawn with ready SurfaceGui
+	-- 3) LeaderboardBoard in spacious South-East Lobby Plaza (28, 0, 44)
 	if not lobby:FindFirstChild("LeaderboardBoard") then
-		local lbPos = Vector3.new(16, 0, 28)
+		local lbPos = Vector3.new(28, 0, 44)
 		local lbCf = CFrame.new(lbPos) * CFrame.Angles(0, math.rad(-25), 0)
 
 		createPart({

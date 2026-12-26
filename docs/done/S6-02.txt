@@ -1,0 +1,12 @@
+task_id: S6-02
+title: High-Detail Boss Sprites & Procedural Rig Overhaul (BossModelFactory + BossHudView)
+milestone: M6
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:50:21Z
+git: haara=feat/S6-02-high-detail-boss-sprites-rigs, muutoksia=3
+note: BossModelFactory (32/37/27/31-part layered rigs with BulkMoveTo phase animations), BossClientController integration & BossHudView boss portrait sprites; check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/client/UI/BossModelFactory.luau
+  - src/client/Controllers/BossClientController.luau
+  - src/client/UI/BossHudView.luau

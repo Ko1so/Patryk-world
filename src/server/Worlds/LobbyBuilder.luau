@@ -10,7 +10,7 @@ local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
 local LOBBY_ORIGIN = Vector3.new(0, 0, 0)
-local ISLAND_SIZE = Vector3.new(96, 3.2, 96)
+local ISLAND_SIZE = Vector3.new(164, 3.6, 164)
 
 local initialized = false
 
@@ -43,6 +43,31 @@ local function createPart(props: {
 	end
 	part.Parent = props.Parent
 	return part
+end
+
+local function createWedge(props: {
+	Name: string,
+	Size: Vector3,
+	CFrame: CFrame,
+	Color: Color3,
+	Material: Enum.Material?,
+	CanCollide: boolean?,
+	CanQuery: boolean?,
+	Parent: Instance,
+}): WedgePart
+	local wedge = Instance.new("WedgePart")
+	wedge.Name = props.Name
+	wedge.Size = props.Size
+	wedge.CFrame = props.CFrame
+	wedge.Color = props.Color
+	wedge.Material = props.Material or Enum.Material.SmoothPlastic
+	wedge.Anchored = true
+	wedge.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
+	wedge.CanQuery = if props.CanQuery ~= nil then props.CanQuery else true
+	wedge.TopSurface = Enum.SurfaceType.Smooth
+	wedge.BottomSurface = Enum.SurfaceType.Smooth
+	wedge.Parent = props.Parent
+	return wedge
 end
 
 local function addSelectionOutline(part: BasePart, color: Color3)
@@ -111,56 +136,163 @@ local function addBillboardSign(
 end
 
 local function buildStylizedTree(parent: Instance, pos: Vector3, scale: number, leafColor: Color3)
-	local trunkH = 7.5 * scale
+	local trunkH = 10.5 * scale
+	local woodCol = Color3.fromRGB(68, 44, 28)
+	local darkPine = leafColor:Lerp(Color3.fromRGB(14, 34, 26), 0.55)
+	local midPine = leafColor:Lerp(Color3.fromRGB(22, 54, 38), 0.35)
+	local frostTip = midPine:Lerp(Color3.fromRGB(162, 194, 212), 0.24)
+
+	-- Flared wooden root buttresses gripping the terrain
+	for i = 0, 3 do
+		local ang = math.rad(i * 90 + 20)
+		createWedge({
+			Name = "LobbyTreeRoot",
+			Size = Vector3.new(1.3 * scale, 2.8 * scale, 2.8 * scale),
+			CFrame = CFrame.new(pos + Vector3.new(0, 1.3 * scale, 0))
+				* CFrame.Angles(0, ang, 0)
+				* CFrame.new(0, 0, -1.6 * scale),
+			Color = woodCol:Lerp(Color3.fromRGB(44, 28, 18), 0.25),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+
+	-- Tapered dark-bark trunk
 	createPart({
-		Name = "LobbyTreeTrunk",
-		Size = Vector3.new(1.7 * scale, trunkH, 1.7 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, trunkH * 0.5, 0)),
-		Color = Color3.fromRGB(112, 74, 44),
+		Name = "LobbyTreeTrunkLower",
+		Size = Vector3.new(2.3 * scale, trunkH * 0.65, 2.3 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH * 0.325, 0)),
+		Color = woodCol,
 		Material = Enum.Material.Wood,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
 	createPart({
-		Name = "LobbyTreeLeaf1",
-		Size = Vector3.new(7.4 * scale, 3.8 * scale, 7.4 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 1.0 * scale, 0)),
-		Color = leafColor,
-		Material = Enum.Material.SmoothPlastic,
+		Name = "LobbyTreeTrunkUpper",
+		Size = Vector3.new(1.5 * scale, trunkH * 0.65, 1.5 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH * 0.72, 0)),
+		Color = woodCol,
+		Material = Enum.Material.Wood,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
-	createPart({
-		Name = "LobbyTreeLeaf2",
-		Size = Vector3.new(5.2 * scale, 3.4 * scale, 5.2 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 4.1 * scale, 0))
-			* CFrame.Angles(0, math.rad(25), 0),
-		Color = leafColor:Lerp(Color3.fromRGB(110, 220, 95), 0.3),
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
+
+	-- Multi-tiered sloped stylized conifer pine boughs (4-sided pitched wedge skirts!)
+	local tierSpecs = {
+		{ Y = trunkH * 0.56, R = 6.4, H = 5.4, Yaw = 12, Col = darkPine },
+		{ Y = trunkH * 0.88, R = 5.2, H = 5.0, Yaw = 56, Col = midPine },
+		{ Y = trunkH * 1.18, R = 3.9, H = 4.6, Yaw = 24, Col = midPine:Lerp(frostTip, 0.25) },
+		{ Y = trunkH * 1.46, R = 2.5, H = 4.2, Yaw = 68, Col = frostTip },
+	}
+	for idx, tier in tierSpecs do
+		local tierBase = pos + Vector3.new(0, tier.Y, 0)
+		for side = 0, 3 do
+			local ang = math.rad(tier.Yaw + side * 90)
+			createWedge({
+				Name = string.format("LobbyPineSkirt_%d_%d", idx, side),
+				Size = Vector3.new(tier.R * 1.45 * scale, tier.H * scale, tier.R * scale),
+				CFrame = CFrame.new(tierBase + Vector3.new(0, tier.H * 0.5 * scale, 0))
+					* CFrame.Angles(0, ang, 0)
+					* CFrame.new(0, 0, -tier.R * 0.5 * scale),
+				Color = tier.Col,
+				Material = Enum.Material.Slate,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
 end
 
-local function buildLampPost(parent: Instance, pos: Vector3)
+local function buildLampPost(parent: Instance, pos: Vector3, yawDeg: number?): Vector3
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+	local timber = Color3.fromRGB(78, 50, 32)
+	local iron = Color3.fromRGB(40, 44, 54)
+
+	-- Stepped stone plinth base
 	createPart({
-		Name = "LampBase",
-		Size = Vector3.new(1.6, 1.0, 1.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)),
-		Color = Color3.fromRGB(72, 78, 90),
-		Material = Enum.Material.Slate,
+		Name = "LampStoneBase",
+		Size = Vector3.new(2.4, 1.2, 2.4),
+		CFrame = cf * CFrame.new(0, 0.6, 0),
+		Color = Color3.fromRGB(76, 82, 96),
+		Material = Enum.Material.Cobblestone,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Heavy rustic timber beam
+	createPart({
+		Name = "LampTimberPole",
+		Size = Vector3.new(0.95, 11.2, 0.95),
+		CFrame = cf * CFrame.new(0, 6.2, 0),
+		Color = timber,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Overhanging wooden crossarm & diagonal knee brace
+	createPart({
+		Name = "LampCrossarm",
+		Size = Vector3.new(0.7, 0.75, 4.4),
+		CFrame = cf * CFrame.new(0, 11.1, 1.4),
+		Color = timber,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createWedge({
+		Name = "LampBrace",
+		Size = Vector3.new(0.55, 2.1, 2.1),
+		CFrame = cf * CFrame.new(0, 9.75, 1.25) * CFrame.Angles(math.rad(180), 0, 0),
+		Color = timber:Lerp(Color3.fromRGB(48, 30, 18), 0.2),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Decorative festive Slavic crimson & gold pennants hanging beside the lantern
+	createPart({
+		Name = "LampPennantA",
+		Size = Vector3.new(0.18, 2.6, 1.05),
+		CFrame = cf * CFrame.new(0.42, 9.45, 0.85) * CFrame.Angles(0, 0, math.rad(4)),
+		Color = Color3.fromRGB(178, 36, 44),
+		Material = Enum.Material.Fabric,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
 	createPart({
-		Name = "LampPole",
-		Size = Vector3.new(0.55, 8.5, 0.55),
-		CFrame = CFrame.new(pos + Vector3.new(0, 5.2, 0)),
-		Color = Color3.fromRGB(48, 54, 66),
+		Name = "LampPennantB",
+		Size = Vector3.new(0.18, 2.2, 0.95),
+		CFrame = cf * CFrame.new(-0.42, 9.65, 1.75) * CFrame.Angles(0, 0, math.rad(-4)),
+		Color = Color3.fromRGB(224, 174, 58),
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Hanging wrought-iron lantern cage + glowing amber glass core
+	createPart({
+		Name = "LampChain",
+		Size = Vector3.new(0.22, 1.1, 0.22),
+		CFrame = cf * CFrame.new(0, 10.35, 3.1),
+		Color = iron,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createPart({
+		Name = "LampCap",
+		Size = Vector3.new(1.75, 0.45, 1.75),
+		CFrame = cf * CFrame.new(0, 9.75, 3.1),
+		Color = iron,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
 		CanQuery = false,
@@ -168,20 +300,474 @@ local function buildLampPost(parent: Instance, pos: Vector3)
 	})
 	local lantern = createPart({
 		Name = "LampGlow",
-		Size = Vector3.new(1.5, 1.8, 1.5),
-		CFrame = CFrame.new(pos + Vector3.new(0, 9.8, 0)),
-		Color = Color3.fromRGB(255, 232, 155),
+		Size = Vector3.new(1.3, 1.7, 1.3),
+		CFrame = cf * CFrame.new(0, 8.8, 3.1),
+		Color = Color3.fromRGB(255, 206, 112),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
+	lantern.CastShadow = false
+	createPart({
+		Name = "LampBottomCap",
+		Size = Vector3.new(1.5, 0.32, 1.5),
+		CFrame = cf * CFrame.new(0, 7.85, 3.1),
+		Color = iron,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 234, 175)
-	light.Brightness = 1.4
-	light.Range = 28
+	light.Color = Color3.fromRGB(255, 196, 108)
+	light.Brightness = 1.05
+	light.Range = 22
 	light.Shadows = false
 	light.Parent = lantern
+
+	return (cf * CFrame.new(0, 11.4, 0)).Position
+end
+
+-- Catenary festoon string lights draped overhead between posts, stalls & giant trees
+local function buildStringLights(
+	parent: Instance,
+	pointA: Vector3,
+	pointB: Vector3,
+	sag: number,
+	bulbCount: number
+)
+	local bulbPalette = {
+		Color3.fromRGB(255, 196, 78), -- warm lantern gold
+		Color3.fromRGB(245, 118, 56), -- cozy hearth amber
+		Color3.fromRGB(92, 224, 118), -- kapustochka emerald glow
+		Color3.fromRGB(255, 222, 134), -- warm candlelight
+		Color3.fromRGB(238, 82, 74), -- warm berry crimson
+	}
+
+	local segments = bulbCount + 1
+	local prevPos = pointA
+	for i = 1, segments do
+		local t = i / segments
+		local nextPos = pointA:Lerp(pointB, t) - Vector3.new(0, 4 * t * (1 - t) * sag, 0)
+		local segVec = nextPos - prevPos
+		local segLen = segVec.Magnitude
+		if segLen > 0.1 then
+			local mid = (prevPos + nextPos) * 0.5
+			local wire = createPart({
+				Name = "FestoonWire",
+				Size = Vector3.new(0.12, 0.12, segLen + 0.08),
+				CFrame = CFrame.lookAt(mid, nextPos),
+				Color = Color3.fromRGB(28, 30, 36),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			wire.CastShadow = false
+		end
+
+		if i <= bulbCount then
+			local col = bulbPalette[((i - 1) % #bulbPalette) + 1]
+			local bulb = createPart({
+				Name = "FestoonBulb",
+				Size = Vector3.new(0.48, 0.48, 0.48),
+				CFrame = CFrame.new(nextPos - Vector3.new(0, 0.34, 0)),
+				Color = col,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			bulb.CastShadow = false
+			-- Subtle warm ambient pool at the center of the catenary arc (zero floor blowout)
+			if i == math.ceil(bulbCount * 0.5) then
+				local glow = Instance.new("PointLight")
+				glow.Color = Color3.fromRGB(255, 198, 118)
+				glow.Brightness = 0.42
+				glow.Range = 16
+				glow.Shadows = false
+				glow.Parent = bulb
+			end
+		end
+		prevPos = nextPos
+	end
+end
+
+-- Handcrafted wooden barrels & Kapustochka market crates for environmental storytelling
+local function buildBarrelAndCrateCluster(parent: Instance, centerPos: Vector3, yawDeg: number)
+	local cf = CFrame.new(centerPos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local barrelWood = Color3.fromRGB(98, 62, 38)
+	local crateWood = Color3.fromRGB(132, 88, 52)
+	local iron = Color3.fromRGB(46, 50, 58)
+
+	local barrelOffsets = {
+		Vector3.new(-1.8, 0, 0.5),
+		Vector3.new(-0.3, 0, -1.2),
+	}
+	for _, off in barrelOffsets do
+		createPart({
+			Name = "WoodenBarrel",
+			Size = Vector3.new(3.1, 2.3, 2.3),
+			CFrame = cf
+				* CFrame.new(off + Vector3.new(0, 1.55, 0))
+				* CFrame.Angles(0, 0, math.rad(90)),
+			Color = barrelWood,
+			Material = Enum.Material.Wood,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		for _, bandY in { 0.85, 2.25 } do
+			createPart({
+				Name = "BarrelIronBand",
+				Size = Vector3.new(0.24, 2.42, 2.42),
+				CFrame = cf
+					* CFrame.new(off + Vector3.new(0, bandY, 0))
+					* CFrame.Angles(0, 0, math.rad(90)),
+				Color = iron,
+				Material = Enum.Material.Metal,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
+
+	-- Wooden crate brimming with fresh green Kapustochka cabbages
+	createPart({
+		Name = "MarketCrate",
+		Size = Vector3.new(3.2, 2.4, 3.2),
+		CFrame = cf * CFrame.new(2.0, 1.2, 0.3) * CFrame.Angles(0, math.rad(14), 0),
+		Color = crateWood,
+		Material = Enum.Material.WoodPlanks,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	for idx, cOff in
+		{
+			Vector3.new(1.5, 2.65, 0.1),
+			Vector3.new(2.5, 2.6, 0.55),
+			Vector3.new(2.05, 2.95, -0.3),
+		}
+	do
+		createPart({
+			Name = "CrateKapustochka_" .. tostring(idx),
+			Size = Vector3.new(1.25, 1.15, 1.25),
+			CFrame = cf * CFrame.new(cOff),
+			Color = if idx == 3 then Color3.fromRGB(98, 224, 96) else Color3.fromRGB(72, 192, 78),
+			Material = Enum.Material.LeafyGrass,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+end
+
+-- Layered stepped rocky cliff outcrops framing the Lobby island corners & vista bluffs
+local function buildSteppedRockOutcrop(
+	parent: Instance,
+	centerPos: Vector3,
+	baseSize: Vector3,
+	tiers: number,
+	yawDeg: number
+)
+	local rockCol = Color3.fromRGB(76, 84, 102)
+	local mossCol = Color3.fromRGB(64, 148, 68)
+	local curY = 0
+	for t = 1, tiers do
+		local ratio = 1 - (t - 1) * 0.24
+		local tierH = baseSize.Y * (0.48 - (t - 1) * 0.06)
+		local tierW = baseSize.X * ratio
+		local tierD = baseSize.Z * ratio
+		local cf = CFrame.new(
+			centerPos + Vector3.new((t - 1) * 1.4, curY + tierH * 0.5, -(t - 1) * 1.1)
+		) * CFrame.Angles(0, math.rad(yawDeg + (t - 1) * 18), 0)
+		createPart({
+			Name = "SteppedRockTier_" .. tostring(t),
+			Size = Vector3.new(tierW, tierH, tierD),
+			CFrame = cf,
+			Color = rockCol:Lerp(Color3.fromRGB(112, 122, 142), (t - 1) * 0.14),
+			Material = Enum.Material.Rock,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		createPart({
+			Name = "SteppedRockCap_" .. tostring(t),
+			Size = Vector3.new(tierW + 0.5, 0.75, tierD + 0.5),
+			CFrame = cf * CFrame.new(0, tierH * 0.5 + 0.35, 0),
+			Color = mossCol:Lerp(Color3.fromRGB(88, 174, 84), (t - 1) * 0.2),
+			Material = Enum.Material.LeafyGrass,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		curY += tierH
+	end
+end
+
+-- Weathered wooden timber boardwalk / pier with heavy crossbeams, pilings & dock ladder
+local function buildTimberBoardwalk(
+	parent: Instance,
+	centerPos: Vector3,
+	width: number,
+	length: number,
+	withPilings: boolean
+)
+	local deckWood = Color3.fromRGB(112, 74, 46)
+	local beamWood = Color3.fromRGB(72, 46, 28)
+
+	-- Main timber plank deck
+	createPart({
+		Name = "TimberBoardwalkDeck",
+		Size = Vector3.new(width, 0.65, length),
+		CFrame = CFrame.new(centerPos + Vector3.new(0, 0.14, 0)),
+		Color = deckWood,
+		Material = Enum.Material.WoodPlanks,
+		Parent = parent,
+	})
+	-- Chunky dark-timber side stringer beams
+	for _, side in { -1, 1 } do
+		createPart({
+			Name = "TimberEdgeBeam",
+			Size = Vector3.new(1.15, 0.95, length + 0.4),
+			CFrame = CFrame.new(centerPos + Vector3.new(side * (width * 0.5 - 0.55), 0.28, 0)),
+			Color = beamWood,
+			Material = Enum.Material.Wood,
+			Parent = parent,
+		})
+	end
+	-- Recessed crossbeam ribs & mooring posts along the length
+	local stepZ = 10
+	local halfL = length * 0.5
+	local zOff = -halfL + 4
+	while zOff <= halfL - 3 do
+		createPart({
+			Name = "TimberCrossBeam",
+			Size = Vector3.new(width + 0.8, 0.72, 0.95),
+			CFrame = CFrame.new(centerPos + Vector3.new(0, -0.05, zOff)),
+			Color = beamWood,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		if withPilings then
+			for _, side in { -1, 1 } do
+				createPart({
+					Name = "DockPiling",
+					Size = Vector3.new(1.5, 28, 1.5),
+					CFrame = CFrame.new(
+						centerPos + Vector3.new(side * (width * 0.5 + 0.35), -11.8, zOff)
+					),
+					Color = beamWood:Lerp(Color3.fromRGB(46, 32, 22), 0.25),
+					Material = Enum.Material.Wood,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = parent,
+				})
+			end
+		end
+		zOff += stepZ
+	end
+end
+
+-- Cozy background silhouette lodge (Patrik's Grand Kapustochka Timber Lodge) overlooking the North ridge
+local function buildPatrikLodgeLandmark(parent: Instance, centerPos: Vector3, yawDeg: number)
+	local cf = CFrame.new(centerPos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local brickCol = Color3.fromRGB(132, 68, 54)
+	local timberCol = Color3.fromRGB(68, 44, 28)
+	local roofCol = Color3.fromRGB(44, 52, 68)
+	local warmGlow = Color3.fromRGB(255, 212, 122)
+
+	-- Stepped stone foundation bluff plunging to ocean
+	createPart({
+		Name = "LodgeStoneBluff",
+		Size = Vector3.new(44, 34, 30),
+		CFrame = cf * CFrame.new(0, -17, 0),
+		Color = Color3.fromRGB(70, 78, 94),
+		Material = Enum.Material.Rock,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Main brick & half-timbered lodge body
+	createPart({
+		Name = "LodgeLowerBrick",
+		Size = Vector3.new(36, 10, 22),
+		CFrame = cf * CFrame.new(0, 5, 0),
+		Color = brickCol,
+		Material = Enum.Material.Brick,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createPart({
+		Name = "LodgeUpperTimber",
+		Size = Vector3.new(38, 8.5, 23.5),
+		CFrame = cf * CFrame.new(0, 14.2, 0),
+		Color = Color3.fromRGB(118, 82, 54),
+		Material = Enum.Material.WoodPlanks,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Heavy dark-timber structural crossbeams & corner posts
+	for _, xOff in { -18.8, -6.5, 6.5, 18.8 } do
+		createPart({
+			Name = "LodgeTimberPost",
+			Size = Vector3.new(1.4, 19, 1.4),
+			CFrame = cf * CFrame.new(xOff, 9.5, 11.4),
+			Color = timberCol,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+	createPart({
+		Name = "LodgeMidBeam",
+		Size = Vector3.new(39.4, 1.4, 24.4),
+		CFrame = cf * CFrame.new(0, 10.0, 0),
+		Color = timberCol,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Pitched overhanging gabled roof (two WedgePart slopes)
+	createWedge({
+		Name = "LodgeRoofFront",
+		Size = Vector3.new(42, 10.5, 14.5),
+		CFrame = cf * CFrame.new(0, 23.6, 7.25) * CFrame.Angles(0, math.pi, 0),
+		Color = roofCol,
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createWedge({
+		Name = "LodgeRoofBack",
+		Size = Vector3.new(42, 10.5, 14.5),
+		CFrame = cf * CFrame.new(0, 23.6, -7.25),
+		Color = roofCol,
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Glowing warm mullioned windows along upper & lower stories
+	for _, xWin in { -12.5, 0, 12.5 } do
+		for _, yWin in { 5.4, 14.2 } do
+			local win = createPart({
+				Name = "LodgeWarmWindow",
+				Size = Vector3.new(5.2, 3.6, 0.5),
+				CFrame = cf * CFrame.new(xWin, yWin, 11.75),
+				Color = warmGlow,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			win.CastShadow = false
+			-- Window cross mullions
+			createPart({
+				Name = "WindowMullionV",
+				Size = Vector3.new(0.32, 3.8, 0.72),
+				CFrame = cf * CFrame.new(xWin, yWin, 11.82),
+				Color = timberCol,
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			createPart({
+				Name = "WindowMullionH",
+				Size = Vector3.new(5.4, 0.32, 0.72),
+				CFrame = cf * CFrame.new(xWin, yWin, 11.82),
+				Color = timberCol,
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
+	-- Stone chimney with cozy drifting twilight smoke
+	local chimney = createPart({
+		Name = "LodgeChimney",
+		Size = Vector3.new(4.2, 13.5, 4.2),
+		CFrame = cf * CFrame.new(13.5, 28.5, -2.5),
+		Color = Color3.fromRGB(84, 88, 98),
+		Material = Enum.Material.Cobblestone,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "ChimneySmoke"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(205, 214, 232))
+	smoke.Rate = 4
+	smoke.Speed = NumberRange.new(3.5, 5.5)
+	smoke.Lifetime = NumberRange.new(4.5, 6.5)
+	smoke.EmissionDirection = Enum.NormalId.Top
+	smoke.SpreadAngle = Vector2.new(14, 14)
+	smoke.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.4),
+		NumberSequenceKeypoint.new(1, 5.5),
+	})
+	smoke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	smoke.Parent = chimney
+end
+
+-- Dramatic distant twilight mountain spires & rocky islets framing the horizon fog
+local function buildDistantHorizonSpires(parent: Instance)
+	local spireSpecs = {
+		{ Pos = Vector3.new(-155, -24, -145), W = 32, H = 128, Yaw = 15 },
+		{ Pos = Vector3.new(-112, -24, -172), W = 24, H = 96, Yaw = 40 },
+		{ Pos = Vector3.new(118, -24, -168), W = 28, H = 118, Yaw = -22 },
+		{ Pos = Vector3.new(162, -24, -134), W = 34, H = 136, Yaw = 12 },
+		{ Pos = Vector3.new(-188, -24, -12), W = 30, H = 104, Yaw = 52 },
+		{ Pos = Vector3.new(186, -24, 14), W = 32, H = 112, Yaw = -35 },
+		{ Pos = Vector3.new(-152, -24, 142), W = 28, H = 94, Yaw = 28 },
+		{ Pos = Vector3.new(148, -24, 152), W = 26, H = 88, Yaw = -18 },
+		{ Pos = Vector3.new(0, -24, -196), W = 38, H = 148, Yaw = 6 },
+	}
+	for idx, sp in spireSpecs do
+		local spireCol =
+			Color3.fromRGB(64 + (idx % 3) * 10, 82 + (idx % 3) * 12, 128 + (idx % 3) * 14)
+		local cf = CFrame.new(LOBBY_ORIGIN + sp.Pos + Vector3.new(0, sp.H * 0.5, 0))
+			* CFrame.Angles(0, math.rad(sp.Yaw), 0)
+		createWedge({
+			Name = "HorizonSpireA_" .. tostring(idx),
+			Size = Vector3.new(sp.W, sp.H, sp.W * 0.72),
+			CFrame = cf * CFrame.new(0, 0, -sp.W * 0.36),
+			Color = spireCol,
+			Material = Enum.Material.Slate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		createWedge({
+			Name = "HorizonSpireB_" .. tostring(idx),
+			Size = Vector3.new(sp.W, sp.H, sp.W * 0.72),
+			CFrame = cf * CFrame.new(0, 0, sp.W * 0.36) * CFrame.Angles(0, math.pi, 0),
+			Color = spireCol:Lerp(Color3.fromRGB(40, 52, 86), 0.25),
+			Material = Enum.Material.Slate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
 end
 
 -- Iconic Vintage Slavic Sofa Monument placed behind Standing Patrik as a fun lore landmark!
@@ -322,45 +908,157 @@ local function buildShopKiosk(
 	promptObject: string
 ): Part
 	local baseCf = CFrame.new(position) * CFrame.Angles(0, math.rad(facingAngleY), 0)
+	local darkTimber = Color3.fromRGB(76, 48, 30)
+	local plankCol = Color3.fromRGB(122, 82, 50)
+	local roofDark = Color3.fromRGB(44, 50, 64)
 
+	-- Stepped cobblestone foundation + timber floor deck
 	createPart({
 		Name = name .. "_Base",
-		Size = Vector3.new(12, 1, 10),
-		CFrame = baseCf * CFrame.new(0, 0.5, 0),
-		Color = Color3.fromRGB(82, 88, 100),
+		Size = Vector3.new(14.4, 1.1, 11.8),
+		CFrame = baseCf * CFrame.new(0, 0.55, 0),
+		Color = Color3.fromRGB(82, 88, 102),
 		Material = Enum.Material.Cobblestone,
 		Parent = decorFolder,
 	})
 	createPart({
-		Name = name .. "_PillarL",
-		Size = Vector3.new(1.2, 8, 1.2),
-		CFrame = baseCf * CFrame.new(-4.8, 5, -3.5),
-		Color = Color3.fromRGB(112, 76, 48),
-		Material = Enum.Material.Wood,
-		Parent = decorFolder,
-	})
-	createPart({
-		Name = name .. "_PillarR",
-		Size = Vector3.new(1.2, 8, 1.2),
-		CFrame = baseCf * CFrame.new(4.8, 5, -3.5),
-		Color = Color3.fromRGB(112, 76, 48),
-		Material = Enum.Material.Wood,
-		Parent = decorFolder,
-	})
-	createPart({
-		Name = name .. "_Roof",
-		Size = Vector3.new(12.6, 1.4, 9.6),
-		CFrame = baseCf * CFrame.new(0, 9.5, -0.5),
-		Color = accentColor,
-		Material = Enum.Material.SmoothPlastic,
+		Name = name .. "_FloorDeck",
+		Size = Vector3.new(13.2, 0.35, 10.6),
+		CFrame = baseCf * CFrame.new(0, 1.15, 0),
+		Color = plankCol,
+		Material = Enum.Material.WoodPlanks,
 		Parent = decorFolder,
 	})
 
+	-- 4 heavy dark-timber corner posts + diagonal knee braces
+	for _, xOff in { -5.8, 5.8 } do
+		for _, zOff in { -4.4, 3.8 } do
+			createPart({
+				Name = name .. "_Post",
+				Size = Vector3.new(1.15, 8.8, 1.15),
+				CFrame = baseCf * CFrame.new(xOff, 5.5, zOff),
+				Color = darkTimber,
+				Material = Enum.Material.Wood,
+				Parent = decorFolder,
+			})
+		end
+	end
+	-- Top header beam + front awning valence
+	createPart({
+		Name = name .. "_HeaderBeam",
+		Size = Vector3.new(13.2, 0.95, 1.25),
+		CFrame = baseCf * CFrame.new(0, 9.6, 3.8),
+		Color = darkTimber,
+		Material = Enum.Material.Wood,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_AccentBanner",
+		Size = Vector3.new(11.2, 0.6, 0.45),
+		CFrame = baseCf * CFrame.new(0, 9.6, 4.45),
+		Color = accentColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+
+	-- Cozy rustic brick/wood back wall with warm glowing mullioned cabin window!
+	createPart({
+		Name = name .. "_BackWall",
+		Size = Vector3.new(12.2, 8.4, 1.0),
+		CFrame = baseCf * CFrame.new(0, 5.3, -4.4),
+		Color = Color3.fromRGB(118, 66, 52),
+		Material = Enum.Material.Brick,
+		Parent = decorFolder,
+	})
+	local windowGlow = createPart({
+		Name = name .. "_WarmWindow",
+		Size = Vector3.new(5.6, 3.2, 0.35),
+		CFrame = baseCf * CFrame.new(0, 6.2, -3.85),
+		Color = Color3.fromRGB(255, 212, 126),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	windowGlow.CastShadow = false
+	createPart({
+		Name = name .. "_WinMullionV",
+		Size = Vector3.new(0.28, 3.3, 0.55),
+		CFrame = baseCf * CFrame.new(0, 6.2, -3.78),
+		Color = darkTimber,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_WinMullionH",
+		Size = Vector3.new(5.7, 0.28, 0.55),
+		CFrame = baseCf * CFrame.new(0, 6.2, -3.78),
+		Color = darkTimber,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+
+	-- Pitched gabled roof (2 overhanging angled WedgePart slopes + ridge timber beam)
+	createWedge({
+		Name = name .. "_RoofFront",
+		Size = Vector3.new(15.2, 4.2, 6.6),
+		CFrame = baseCf * CFrame.new(0, 12.1, 3.0) * CFrame.Angles(0, math.pi, 0),
+		Color = roofDark:Lerp(accentColor, 0.22),
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	createWedge({
+		Name = name .. "_RoofBack",
+		Size = Vector3.new(15.2, 4.2, 6.6),
+		CFrame = baseCf * CFrame.new(0, 12.1, -3.6),
+		Color = roofDark:Lerp(accentColor, 0.16),
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = name .. "_RoofRidge",
+		Size = Vector3.new(15.8, 0.85, 0.95),
+		CFrame = baseCf * CFrame.new(0, 14.3, -0.3),
+		Color = darkTimber,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+
+	-- Hanging warm porch lantern illuminating the shop counter
+	local porchLantern = createPart({
+		Name = name .. "_PorchLantern",
+		Size = Vector3.new(1.05, 1.35, 1.05),
+		CFrame = baseCf * CFrame.new(0, 8.3, 4.15),
+		Color = Color3.fromRGB(255, 212, 118),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	porchLantern.CastShadow = false
+	local porchLight = Instance.new("PointLight")
+	porchLight.Color = Color3.fromRGB(255, 198, 112)
+	porchLight.Brightness = 1.15
+	porchLight.Range = 22
+	porchLight.Shadows = false
+	porchLight.Parent = porchLantern
+
+	-- Stacked barrels & fresh Kapustochka crates flanking the stall
+	buildBarrelAndCrateCluster(
+		decorFolder,
+		(baseCf * CFrame.new(-8.6, 0, 1.2)).Position,
+		facingAngleY + 18
+	)
+
 	local counter = createPart({
 		Name = name,
-		Size = Vector3.new(9.5, 3.6, 3.2),
-		CFrame = baseCf * CFrame.new(0, 2.8, -1.2),
-		Color = Color3.fromRGB(128, 88, 56),
+		Size = Vector3.new(10.4, 3.4, 3.2),
+		CFrame = baseCf * CFrame.new(0, 2.85, 0.9),
+		Color = plankCol,
 		Material = Enum.Material.WoodPlanks,
 		Parent = lobbyFolder,
 	})
@@ -375,7 +1073,7 @@ local function buildShopKiosk(
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = counter
 
-	addBillboardSign(counter, title, subtitle, accentColor, Vector3.new(0, 9.4, 0))
+	addBillboardSign(counter, title, subtitle, accentColor, Vector3.new(0, 11.4, 0))
 	return counter
 end
 
@@ -413,7 +1111,7 @@ end
 local function ensureCodesAndSkyboard(lobbyFolder: Instance, decorFolder: Instance)
 	if not lobbyFolder:FindFirstChild("CodesTitlesStand") then
 		-- CodesTitlesStand: Promo Codes & Unlockable Deadpan Titles Kiosk (S6-03)
-		local codesPos = LOBBY_ORIGIN + Vector3.new(-16, 0, 2)
+		local codesPos = LOBBY_ORIGIN + Vector3.new(-28, 0, 4)
 		local codesCf = CFrame.new(codesPos) * CFrame.Angles(0, math.rad(35), 0)
 		createPart({
 			Name = "CodesTitles_Base",
@@ -465,10 +1163,10 @@ local function ensureCodesAndSkyboard(lobbyFolder: Instance, decorFolder: Instan
 
 	if not decorFolder:FindFirstChild("LiveEventSkyboard") then
 		-- Live Event Skyboard (overhead monument above Lobby Plaza)
-		local liveBoardPos = LOBBY_ORIGIN + Vector3.new(0, 19, -18)
+		local liveBoardPos = LOBBY_ORIGIN + Vector3.new(0, 22, -32)
 		local liveBoard = createPart({
 			Name = "LiveEventSkyboard",
-			Size = Vector3.new(20, 4.5, 1.4),
+			Size = Vector3.new(28, 5.5, 1.6),
 			CFrame = CFrame.new(liveBoardPos),
 			Color = Color3.fromRGB(22, 26, 38),
 			Material = Enum.Material.Metal,
@@ -511,95 +1209,140 @@ local function buildLobby()
 		Name = "PlazaFloor",
 		Size = ISLAND_SIZE,
 		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -ISLAND_SIZE.Y * 0.5, 0)),
-		Color = Color3.fromRGB(76, 174, 68),
-		Material = Enum.Material.Grass,
+		Color = Color3.fromRGB(46, 94, 54),
+		Material = Enum.Material.LeafyGrass,
 		Parent = decorFolder,
 	})
 	-- Stepped earthen & slate cliff strata plunging deep into the ocean sea
 	createPart({
 		Name = "IslandSoilStratum",
-		Size = Vector3.new(93, 12, 93),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -9.2, 0)),
-		Color = Color3.fromRGB(124, 86, 54),
-		Material = Enum.Material.Slate,
+		Size = Vector3.new(160, 14, 160),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -10.4, 0)),
+		Color = Color3.fromRGB(106, 76, 52),
+		Material = Enum.Material.Rock,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = decorFolder,
 	})
 	createPart({
 		Name = "IslandBedrockStratum",
-		Size = Vector3.new(84, 24, 84),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -27, 0)),
-		Color = Color3.fromRGB(72, 78, 90),
+		Size = Vector3.new(148, 26, 148),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -29, 0)),
+		Color = Color3.fromRGB(58, 66, 84),
 		Material = Enum.Material.Slate,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = decorFolder,
 	})
-	-- Sparkling turquoise ocean surrounding the Hub Island
+	-- Deep twilight sapphire ocean surrounding the Hub Island
 	local lobbySea = createPart({
 		Name = "LobbyOceanSea",
-		Size = Vector3.new(380, 3, 380),
+		Size = Vector3.new(680, 3, 680),
 		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -24, 0)),
-		Color = Color3.fromRGB(34, 152, 232),
-		Material = Enum.Material.SmoothPlastic,
-		Transparency = 0.16,
+		Color = Color3.fromRGB(24, 72, 134),
+		Material = Enum.Material.Glass,
+		Transparency = 0.22,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = decorFolder,
 	})
 	lobbySea.CastShadow = false
 
-	-- Circular Cobblestone Center Plaza + Radiating Stone Walkways
+	-- Grand Circular Cobblestone Center Plaza + Weathered Timber Boardwalk Promenades
 	createPart({
-		Name = "CenterPlazaDisk",
-		Size = Vector3.new(0.24, 46, 46),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.12, 2))
+		Name = "CenterPlazaOuterRim",
+		Size = Vector3.new(0.20, 80, 80),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.10, 4))
 			* CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(196, 202, 210),
-		Material = Enum.Material.Cobblestone,
+		Color = Color3.fromRGB(56, 62, 78),
+		Material = Enum.Material.Rock,
 		Shape = Enum.PartType.Cylinder,
 		Parent = decorFolder,
 	})
 	createPart({
-		Name = "NorthSouthWalkway",
-		Size = Vector3.new(11, 0.22, 72),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 4)),
-		Color = Color3.fromRGB(214, 194, 152),
-		Material = Enum.Material.Sandstone,
+		Name = "CenterPlazaDisk",
+		Size = Vector3.new(0.28, 75, 75),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.14, 4))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(84, 92, 110),
+		Material = Enum.Material.Cobblestone,
+		Shape = Enum.PartType.Cylinder,
 		Parent = decorFolder,
 	})
+	-- Weathered wooden timber boardwalk walkways & overhanging South Viewing Pier!
+	buildTimberBoardwalk(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, 5), 16, 126, false)
+	buildTimberBoardwalk(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, 92), 20, 22, true)
 	createPart({
 		Name = "EastWestWalkway",
-		Size = Vector3.new(62, 0.22, 9),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 2)),
-		Color = Color3.fromRGB(204, 210, 218),
+		Size = Vector3.new(116, 0.24, 14),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.12, 4)),
+		Color = Color3.fromRGB(78, 86, 102),
 		Material = Enum.Material.Cobblestone,
 		Parent = decorFolder,
 	})
 
-	-- Wooden perimeter fence posts & low stone curbs framing the cliff edge
+	-- Stepped organic rocky cliff mesas framing all 4 Lobby corners & northern vista
+	buildSteppedRockOutcrop(
+		decorFolder,
+		LOBBY_ORIGIN + Vector3.new(-74, 0, -72),
+		Vector3.new(24, 16, 22),
+		3,
+		18
+	)
+	buildSteppedRockOutcrop(
+		decorFolder,
+		LOBBY_ORIGIN + Vector3.new(74, 0, -72),
+		Vector3.new(26, 18, 22),
+		3,
+		-24
+	)
+	buildSteppedRockOutcrop(
+		decorFolder,
+		LOBBY_ORIGIN + Vector3.new(-74, 0, 70),
+		Vector3.new(22, 13, 20),
+		3,
+		32
+	)
+	buildSteppedRockOutcrop(
+		decorFolder,
+		LOBBY_ORIGIN + Vector3.new(74, 0, 70),
+		Vector3.new(22, 14, 20),
+		3,
+		-15
+	)
+
+	-- Cozy Background Silhouette Landmark (Patrik's Grand Timber Lodge) + Twilight Horizon Spires
+	buildPatrikLodgeLandmark(decorFolder, LOBBY_ORIGIN + Vector3.new(-42, 4, -108), 16)
+	buildPatrikLodgeLandmark(decorFolder, LOBBY_ORIGIN + Vector3.new(54, 2, -104), -18)
+	buildDistantHorizonSpires(decorFolder)
+
+	-- Rustic barrel & Kapustochka market crate accents near South Pier & Patrik's Sofa
+	buildBarrelAndCrateCluster(decorFolder, LOBBY_ORIGIN + Vector3.new(-14, 0, 48), 22)
+	buildBarrelAndCrateCluster(decorFolder, LOBBY_ORIGIN + Vector3.new(15, 0, 46), -30)
+	buildBarrelAndCrateCluster(decorFolder, LOBBY_ORIGIN + Vector3.new(-11, 0, -10), 12)
+
+	-- Wooden perimeter timber railing & corner posts framing the cliff edge
 	local edgeDist = ISLAND_SIZE.X * 0.5 - 1.5
 	local curbSpecs = {
 		{
 			Name = "NorthCurb",
-			Size = Vector3.new(ISLAND_SIZE.X, 1.4, 2.2),
-			Pos = Vector3.new(0, 0.7, -edgeDist),
+			Size = Vector3.new(ISLAND_SIZE.X, 1.5, 2.2),
+			Pos = Vector3.new(0, 0.75, -edgeDist),
 		},
 		{
 			Name = "SouthCurb",
-			Size = Vector3.new(ISLAND_SIZE.X, 1.4, 2.2),
-			Pos = Vector3.new(0, 0.7, edgeDist),
+			Size = Vector3.new(ISLAND_SIZE.X, 1.5, 2.2),
+			Pos = Vector3.new(0, 0.75, edgeDist),
 		},
 		{
 			Name = "WestCurb",
-			Size = Vector3.new(2.2, 1.4, ISLAND_SIZE.Z),
-			Pos = Vector3.new(-edgeDist, 0.7, 0),
+			Size = Vector3.new(2.2, 1.5, ISLAND_SIZE.Z),
+			Pos = Vector3.new(-edgeDist, 0.75, 0),
 		},
 		{
 			Name = "EastCurb",
-			Size = Vector3.new(2.2, 1.4, ISLAND_SIZE.Z),
-			Pos = Vector3.new(edgeDist, 0.7, 0),
+			Size = Vector3.new(2.2, 1.5, ISLAND_SIZE.Z),
+			Pos = Vector3.new(edgeDist, 0.75, 0),
 		},
 	}
 	for _, spec in curbSpecs do
@@ -607,48 +1350,80 @@ local function buildLobby()
 			Name = spec.Name,
 			Size = spec.Size,
 			CFrame = CFrame.new(LOBBY_ORIGIN + spec.Pos),
-			Color = Color3.fromRGB(108, 76, 48),
+			Color = Color3.fromRGB(82, 54, 34),
 			Material = Enum.Material.WoodPlanks,
 			Parent = decorFolder,
 		})
 	end
 
-	-- Stylized Trees & Warm Lantern Posts framing the Lobby island corners
+	-- Multi-Tiered Stylized Conifer & Oak Trees framing the expansive Lobby island perimeter
 	local treeSpots = {
-		{ Pos = Vector3.new(-40, 0, -40), Scale = 1.25, Col = Color3.fromRGB(52, 162, 62) },
-		{ Pos = Vector3.new(40, 0, -40), Scale = 1.30, Col = Color3.fromRGB(64, 178, 68) },
-		{ Pos = Vector3.new(-41, 0, 39), Scale = 1.15, Col = Color3.fromRGB(58, 172, 65) },
-		{ Pos = Vector3.new(41, 0, 39), Scale = 1.20, Col = Color3.fromRGB(48, 154, 58) },
-		{ Pos = Vector3.new(-38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(70, 184, 72) },
-		{ Pos = Vector3.new(38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(56, 168, 64) },
+		{ Pos = Vector3.new(-64, 0, -64), Scale = 1.65, Col = Color3.fromRGB(46, 132, 62) },
+		{ Pos = Vector3.new(64, 0, -64), Scale = 1.72, Col = Color3.fromRGB(54, 144, 68) },
+		{ Pos = Vector3.new(-66, 0, 62), Scale = 1.50, Col = Color3.fromRGB(50, 138, 66) },
+		{ Pos = Vector3.new(66, 0, 62), Scale = 1.55, Col = Color3.fromRGB(42, 126, 58) },
+		{ Pos = Vector3.new(-68, 0, 0), Scale = 1.32, Col = Color3.fromRGB(58, 150, 72) },
+		{ Pos = Vector3.new(68, 0, 0), Scale = 1.30, Col = Color3.fromRGB(48, 138, 64) },
+		{ Pos = Vector3.new(-56, 0, -44), Scale = 1.18, Col = Color3.fromRGB(52, 142, 66) },
+		{ Pos = Vector3.new(56, 0, -44), Scale = 1.22, Col = Color3.fromRGB(46, 134, 62) },
+		{ Pos = Vector3.new(-58, 0, 44), Scale = 1.15, Col = Color3.fromRGB(56, 146, 70) },
+		{ Pos = Vector3.new(58, 0, 44), Scale = 1.15, Col = Color3.fromRGB(44, 132, 60) },
 	}
 	for _, spot in treeSpots do
 		buildStylizedTree(decorFolder, LOBBY_ORIGIN + spot.Pos, spot.Scale, spot.Col)
 	end
 
-	local lampSpots = {
-		Vector3.new(-12, 0, 15),
-		Vector3.new(12, 0, 15),
-		Vector3.new(-12, 0, -14),
-		Vector3.new(12, 0, -14),
+	-- Rustic Hanging Lantern Posts with Pennants + Overhead Catenary String-Light Festoons!
+	local lampSpecs = {
+		{ Pos = Vector3.new(-18, 0, 28), Yaw = 90 }, -- 1: South-West Spawn
+		{ Pos = Vector3.new(18, 0, 28), Yaw = -90 }, -- 2: South-East Spawn
+		{ Pos = Vector3.new(-22, 0, -24), Yaw = 90 }, -- 3: North-West Plaza
+		{ Pos = Vector3.new(22, 0, -24), Yaw = -90 }, -- 4: North-East Plaza
+		{ Pos = Vector3.new(-42, 0, -2), Yaw = 90 }, -- 5: West Shops
+		{ Pos = Vector3.new(42, 0, -2), Yaw = -90 }, -- 6: East Shops
+		{ Pos = Vector3.new(-42, 0, 42), Yaw = 45 }, -- 7: South-West Yard
+		{ Pos = Vector3.new(42, 0, 42), Yaw = -45 }, -- 8: South-East Yard
+		{ Pos = Vector3.new(-18, 0, 56), Yaw = 90 }, -- 9: South Boardwalk L
+		{ Pos = Vector3.new(18, 0, 56), Yaw = -90 }, -- 10: South Boardwalk R
 	}
-	for _, lp in lampSpots do
-		buildLampPost(decorFolder, LOBBY_ORIGIN + lp)
+	local lampTops: { Vector3 } = {}
+	for _, ls in lampSpecs do
+		table.insert(lampTops, buildLampPost(decorFolder, LOBBY_ORIGIN + ls.Pos, ls.Yaw))
 	end
 
-	-- Iconic Vintage Sofa Monument behind Standing Patrik (Patrik stands at Z=8, sofa sits at Z=-4)
-	buildPatrikSofaMonument(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, -4))
+	-- Overhead draped catenary string lights connecting the plaza courtyard like a cozy twilight festival!
+	local festoonPairs = {
+		{ 1, 2, 2.8, 9 },
+		{ 3, 4, 3.2, 11 },
+		{ 1, 3, 3.4, 12 },
+		{ 2, 4, 3.4, 12 },
+		{ 3, 5, 2.4, 8 },
+		{ 4, 6, 2.4, 8 },
+		{ 1, 7, 2.4, 8 },
+		{ 2, 8, 2.4, 8 },
+		{ 5, 7, 2.8, 10 },
+		{ 6, 8, 2.8, 10 },
+		{ 1, 9, 2.2, 7 },
+		{ 2, 10, 2.2, 7 },
+		{ 9, 10, 2.6, 9 },
+	}
+	for _, pair in festoonPairs do
+		buildStringLights(decorFolder, lampTops[pair[1]], lampTops[pair[2]], pair[3], pair[4])
+	end
 
-	-- Main Lobby SpawnLocation
+	-- Iconic Vintage Sofa Monument behind Standing Patrik (Patrik stands at Z=8, sofa sits at Z=-8)
+	buildPatrikSofaMonument(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, -8))
+
+	-- Main Lobby SpawnLocation (stone & timber lantern welcome hearth)
 	local spawnLocation = Instance.new("SpawnLocation")
 	spawnLocation.Name = "SpawnLocation"
-	spawnLocation.Size = Vector3.new(12, 1, 12)
-	spawnLocation.CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.5, 22))
+	spawnLocation.Size = Vector3.new(16, 0.7, 16)
+	spawnLocation.CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.42, 32))
 	spawnLocation.Anchored = true
 	spawnLocation.Neutral = true
 	spawnLocation.Duration = 0
-	spawnLocation.Color = Color3.fromRGB(64, 180, 255)
-	spawnLocation.Material = Enum.Material.SmoothPlastic
+	spawnLocation.Color = Color3.fromRGB(84, 92, 110)
+	spawnLocation.Material = Enum.Material.Cobblestone
 	spawnLocation.TopSurface = Enum.SurfaceType.Smooth
 	spawnLocation.BottomSurface = Enum.SurfaceType.Smooth
 	spawnLocation.Parent = lobbyFolder
@@ -665,12 +1440,12 @@ local function buildLobby()
 	-- 4 BIOME-MATCHED SPEED RUN 4 WORLD PORTALS
 	-- =========================================================================
 	-- World 1 Portal: Grassy Kapustochka Hills (North-Center)
-	local w1Pos = LOBBY_ORIGIN + Vector3.new(0, 0, -32)
+	local w1Pos = LOBBY_ORIGIN + Vector3.new(0, 0, -56)
 	buildBiomePortalArch(
 		decorFolder,
 		w1Pos,
-		10,
-		12,
+		14,
+		14,
 		Color3.fromRGB(118, 126, 136),
 		Enum.Material.Slate,
 		Color3.fromRGB(85, 235, 110),
@@ -679,8 +1454,8 @@ local function buildLobby()
 	)
 	local world1Portal = createPart({
 		Name = "World1Portal",
-		Size = Vector3.new(10, 12, 2.5),
-		CFrame = CFrame.new(w1Pos + Vector3.new(0, 6, 0)),
+		Size = Vector3.new(14, 14, 2.8),
+		CFrame = CFrame.new(w1Pos + Vector3.new(0, 7, 0)),
 		Color = Color3.fromRGB(72, 228, 115),
 		Material = Enum.Material.Neon,
 		Transparency = 0.34,
@@ -708,7 +1483,7 @@ local function buildLobby()
 	)
 
 	-- World 2 Portal: Slavic Desert Canyon (North-East)
-	local w2Pos = LOBBY_ORIGIN + Vector3.new(23, 0, -32)
+	local w2Pos = LOBBY_ORIGIN + Vector3.new(38, 0, -54)
 	buildBiomePortalArch(
 		decorFolder,
 		w2Pos,
@@ -751,7 +1526,7 @@ local function buildLobby()
 	)
 
 	-- World 3 Portal: Cabbage Acid Factory (North-West)
-	local w3Pos = LOBBY_ORIGIN + Vector3.new(-23, 0, -32)
+	local w3Pos = LOBBY_ORIGIN + Vector3.new(-38, 0, -54)
 	buildBiomePortalArch(
 		decorFolder,
 		w3Pos,
@@ -794,7 +1569,7 @@ local function buildLobby()
 	)
 
 	-- World 4 Portal: Patrik Dark Void (South-Center Promenade)
-	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 39)
+	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 66)
 	buildBiomePortalArch(
 		decorFolder,
 		w4PortalPos,
@@ -857,8 +1632,8 @@ local function buildLobby()
 		decorFolder,
 		"ShoeShop",
 		Registry.CollectionTags.ShoeShop,
-		LOBBY_ORIGIN + Vector3.new(-30, 0, -10),
-		-90,
+		LOBBY_ORIGIN + Vector3.new(-54, 0, -18),
+		90,
 		Color3.fromRGB(65, 175, 255),
 		"SHOE SHOP",
 		"Buy & equip shoes (Speed · Jump · Double Jump)",
@@ -871,8 +1646,8 @@ local function buildLobby()
 		decorFolder,
 		"WeaponShop",
 		Registry.CollectionTags.WeaponShop,
-		LOBBY_ORIGIN + Vector3.new(-30, 0, 12),
-		-90,
+		LOBBY_ORIGIN + Vector3.new(-54, 0, 18),
+		90,
 		Color3.fromRGB(255, 110, 85),
 		"WEAPON SHOP",
 		"Blasters, Boss DPS & PvP knockback gear",
@@ -885,8 +1660,8 @@ local function buildLobby()
 		decorFolder,
 		"PetShop",
 		Registry.CollectionTags.PetShop,
-		LOBBY_ORIGIN + Vector3.new(30, 0, -10),
-		90,
+		LOBBY_ORIGIN + Vector3.new(54, 0, -18),
+		-90,
 		Color3.fromRGB(255, 200, 65),
 		"PET SHOP",
 		"Collect & equip up to 3 pets (Coins + Boss DPS)",
@@ -894,8 +1669,8 @@ local function buildLobby()
 		"Pet Shop"
 	)
 
-	-- Boss Rush Portal (East)
-	local rushPos = LOBBY_ORIGIN + Vector3.new(30, 0, 12)
+	-- Boss Rush Portal (East Promenade)
+	local rushPos = LOBBY_ORIGIN + Vector3.new(54, 0, 18)
 	local rushFrameCf = CFrame.new(rushPos) * CFrame.Angles(0, math.rad(90), 0)
 	createPart({
 		Name = "BossRushArch_Left",
@@ -952,7 +1727,7 @@ local function buildLobby()
 	)
 
 	-- CraftRebirthStand: Pet Fusion (Shiny/Golden) + Rebirth & Trails Forge
-	local craftPos = LOBBY_ORIGIN + Vector3.new(16, 0, 2)
+	local craftPos = LOBBY_ORIGIN + Vector3.new(28, 0, 4)
 	local craftCf = CFrame.new(craftPos) * CFrame.Angles(0, math.rad(-35), 0)
 	createPart({
 		Name = "CraftRebirth_Base",
@@ -1083,7 +1858,7 @@ local function buildLobby()
 	-- Safety KillBrick catch plane under the lobby ocean
 	local safetyKill = createPart({
 		Name = "LobbyKillBrick",
-		Size = Vector3.new(360, 2, 360),
+		Size = Vector3.new(540, 2, 540),
 		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -25, 0)),
 		Color = Color3.fromRGB(34, 152, 232),
 		Material = Enum.Material.SmoothPlastic,

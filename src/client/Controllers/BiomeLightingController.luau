@@ -66,8 +66,11 @@ local function applyBiomeLighting(worldOrBiomeId: string, instant: boolean)
 	local sky = getOrCreateByClass(Lighting, "Sky", "PatrykSky") :: Sky
 
 	bloom.Enabled = true
+	bloom.Threshold = 1.95
+	bloom.Size = 20
 	colorCorrection.Enabled = true
 	sky.CelestialBodiesShown = preset.CelestialBodiesShown
+	sky.MoonAngularSize = 22
 	sky.StarCount = preset.StarCount
 
 	local terrain = Workspace:FindFirstChildOfClass("Terrain")
