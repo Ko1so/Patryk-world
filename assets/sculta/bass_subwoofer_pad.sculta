@@ -1,0 +1,30 @@
+# World 4 Parkour Prop: Neon Phonk Subwoofer BouncePad (Patrik World)
+# Stylized bass-speaker bounce pad (~5.0 stud / 1.40 m wide, <= 1,800 tris)
+# Coordinates: Z-up in Sculta -> Y-up in glTF; z0 = 0, centered X/Y.
+
+s = 0.28
+
+# --- BEVELED ARMORED SPEAKER CABINET ---
+_outer_cab = box(5.0 * s, 5.0 * s, 0.92 * s, z0=0) | bevel(vertical, 0.65 * s, segs=2)
+_recess = cyl(1.95 * s, 0.40 * s, segs=20) | move(0, 0, 0.82 * s)
+speaker_cabinet = _outer_cab | cut(_recess)
+  | mat("sub_cabinet", color=(0.11, 0.11, 0.17), metallic=0.65, roughness=0.35)
+
+# --- GLOWING MAGENTA SUBWOOFER SURROUND RING ---
+_surround = torus(1.88 * s, 0.24 * s, segs=22, rings=8) | move(0, 0, 0.84 * s)
+surround_neon = _surround
+  | mat("bass_magenta", color=(1.0, 0.20, 0.82), metallic=0.20, roughness=0.22, emissive=(0.85, 0.15, 0.70))
+
+# --- LIME-CYAN PULSING SPEAKER CONE & DUST CAP ---
+_cone = cone(1.68 * s, 0.68 * s, 0.34 * s, segs=20) | move(0, 0, 0.72 * s)
+_cap  = sphere(0.68 * s, segs=14, rings=8) | scale(1.0, 1.0, 0.45) | move(0, 0, 0.86 * s)
+speaker_cone = union([_cone, _cap])
+  | mat("bass_lime", color=(0.38, 1.0, 0.50), metallic=0.25, roughness=0.24, emissive=(0.30, 0.85, 0.38))
+
+# --- 4 CORNER CYAN LED FASTENER BOLTS ---
+_b1 = cyl(0.24 * s, 0.22 * s, segs=8) | move(-1.82 * s, -1.82 * s, 0.96 * s)
+_b2 = cyl(0.24 * s, 0.22 * s, segs=8) | move( 1.82 * s, -1.82 * s, 0.96 * s)
+_b3 = cyl(0.24 * s, 0.22 * s, segs=8) | move(-1.82 * s,  1.82 * s, 0.96 * s)
+_b4 = cyl(0.24 * s, 0.22 * s, segs=8) | move( 1.82 * s,  1.82 * s, 0.96 * s)
+corner_bolts = union([_b1, _b2, _b3, _b4])
+  | mat("bass_cyan", color=(0.0, 0.92, 1.0), metallic=0.35, roughness=0.22, emissive=(0.0, 0.78, 0.92))
