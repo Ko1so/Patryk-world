@@ -1,0 +1,45 @@
+# World 4 Mythic Weapon: Kapustochka Core Phonk Blaster (Patrik World)
+# Stylized cabbage-core sci-fi cannon (~3.0 stud / 0.84 m long, <= 2,200 tris)
+# Coordinates: Z-up in Sculta -> Y-up in glTF; barrel points along +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+y_shift = -0.0224
+
+# --- ARMORED PHONK BLASTER CHASSIS & ERGONOMIC GRIP ---
+_grip   = box(0.36 * s, 0.48 * s, 0.82 * s, z0=0) | bevel(vertical, 0.08 * s, segs=1) | move(0, -0.68 * s, 0)
+_guard  = box(0.28 * s, 0.55 * s, 0.14 * s) | move(0, -0.30 * s, 0.48 * s)
+_body   = box(0.68 * s, 2.15 * s, 0.72 * s) | bevel(all, 0.10 * s, segs=1) | move(0, 0.02 * s, 1.02 * s)
+_stock  = box(0.46 * s, 0.62 * s, 0.56 * s) | bevel(all, 0.08 * s, segs=1) | move(0, -1.12 * s, 0.96 * s)
+_rail_l = box(0.14 * s, 1.70 * s, 0.20 * s) | bevel(all, 0.03 * s, segs=1) | move(-0.38 * s, 0.28 * s, 1.02 * s)
+_rail_r = box(0.14 * s, 1.70 * s, 0.20 * s) | bevel(all, 0.03 * s, segs=1) | move( 0.38 * s, 0.28 * s, 1.02 * s)
+_muzzle = cyl(0.30 * s, 0.58 * s, segs=14) | rot(90, 0, 0) | move(0, 1.24 * s, 1.04 * s)
+
+chassis = union([_grip, _guard, _body, _stock, _rail_l, _rail_r, _muzzle])
+  | move(0, y_shift, 0)
+  | mat("blaster_slate", color=(0.14, 0.13, 0.24), metallic=0.72, roughness=0.32)
+
+# --- GLOWING EMERALD KAPUSTOCHKA ENERGY CORE CHAMBER ---
+_cabbage_core = sphere(0.38 * s, segs=12, rings=8) | move(0, 0.12 * s, 1.48 * s)
+_leaf_a = box(0.56 * s, 0.56 * s, 0.16 * s) | rot(0, 0, 45) | move(0, 0.12 * s, 1.38 * s)
+_barrel_glow = cyl(0.20 * s, 0.18 * s, segs=12) | rot(90, 0, 0) | move(0, 1.50 * s, 1.04 * s)
+
+kapustochka_core = union([_cabbage_core, _leaf_a, _barrel_glow])
+  | move(0, y_shift, 0)
+  | mat("kapustochka_glow", color=(0.35, 1.0, 0.45), metallic=0.10, roughness=0.24, emissive=(0.28, 0.85, 0.34))
+
+# --- NEON PHONK MAGENTA MUZZLE RING & SIDE EQUALIZER STRIPS ---
+_m_ring = torus(0.32 * s, 0.07 * s, segs=16, rings=6) | rot(90, 0, 0) | move(0, 1.42 * s, 1.04 * s)
+_eq_l = box(0.06 * s, 1.15 * s, 0.12 * s) | move(-0.46 * s, 0.22 * s, 1.02 * s)
+_eq_r = box(0.06 * s, 1.15 * s, 0.12 * s) | move( 0.46 * s, 0.22 * s, 1.02 * s)
+
+phonk_accent = union([_m_ring, _eq_l, _eq_r])
+  | move(0, y_shift, 0)
+  | mat("phonk_magenta", color=(1.0, 0.22, 0.82), metallic=0.25, roughness=0.22, emissive=(0.80, 0.15, 0.65))
+
+# --- GOLDEN TRIM SIGHT & CHAMBER COLLAR ---
+_collar = torus(0.40 * s, 0.06 * s, segs=16, rings=6) | move(0, 0.12 * s, 1.36 * s)
+_sight = box(0.18 * s, 0.34 * s, 0.14 * s) | move(0, -0.68 * s, 1.44 * s)
+
+gold_trim = union([_collar, _sight])
+  | move(0, y_shift, 0)
+  | mat("gold_trim", color=(1.0, 0.82, 0.20), metallic=0.88, roughness=0.24)

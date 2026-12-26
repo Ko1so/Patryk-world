@@ -1,0 +1,17 @@
+task_id: S5-10
+title: Sculta 3D Paketti 6: World 4 Mirror Boss, Kapustochka Blaster, Subwoofer & King Patrik Pet
+milestone: M5
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:42:22Z
+git: haara=feat/S5-10-sculta-pack6-world4, muutoksia=8
+note: Sculta 3D Pack 6: world4_mirror_boss (1508t), kapustochka_blaster (1020t), king_patrik_pet (758t), bass_subwoofer_pad (778t) — all 4 validate_glb PASS (0 warnings)
+files:
+  - assets/sculta/world4_mirror_boss.sculta
+  - assets/models/world4_mirror_boss.glb
+  - assets/sculta/kapustochka_blaster.sculta
+  - assets/models/kapustochka_blaster.glb
+  - assets/sculta/king_patrik_pet.sculta
+  - assets/models/king_patrik_pet.glb
+  - assets/sculta/bass_subwoofer_pad.sculta
+  - assets/models/bass_subwoofer_pad.glb
