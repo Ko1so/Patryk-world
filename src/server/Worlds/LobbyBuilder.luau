@@ -563,6 +563,120 @@ local function buildLobby()
 		Vector3.new(0, 10.8, 0)
 	)
 
+	-- World 4 Portal: Infinite Kapustochka / Bass Dimension (south promenade facing Spawn)
+	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 37)
+	buildPortalArch(
+		decorFolder,
+		w4PortalPos,
+		11,
+		13,
+		Color3.fromRGB(24, 18, 44),
+		Color3.fromRGB(105, 255, 115),
+		"World4Arch"
+	)
+	-- Giant hovering neon Kapustochka emblem crowning the World 4 arch
+	local w4Emblem = createPart({
+		Name = "World4Arch_KapustochkaCrown",
+		Size = Vector3.new(3.2, 3.0, 3.2),
+		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 16.4, 0)),
+		Color = Color3.fromRGB(95, 255, 110),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = decorFolder,
+	})
+	w4Emblem.CastShadow = false
+
+	local world4Portal = createPart({
+		Name = "World4Portal",
+		Size = Vector3.new(11, 13, 2.5),
+		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 6.5, 0)),
+		Color = Color3.fromRGB(255, 55, 205),
+		Material = Enum.Material.Neon,
+		Transparency = 0.34,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	world4Portal:SetAttribute("TargetWorldId", "World4")
+	CollectionService:AddTag(world4Portal, Registry.CollectionTags.WorldPortal)
+
+	local world4Prompt = Instance.new("ProximityPrompt")
+	world4Prompt.Name = "EnterWorld4Prompt"
+	world4Prompt.ActionText = "Enter"
+	world4Prompt.ObjectText = "World 4: Infinite Kapustochka"
+	world4Prompt.HoldDuration = 0
+	world4Prompt.MaxActivationDistance = 14
+	world4Prompt.RequiresLineOfSight = false
+	world4Prompt.Parent = world4Portal
+
+	addBillboardSign(
+		world4Portal,
+		"WORLD 4: INFINITE KAPUSTOCHKA",
+		"Bass Dimension — Unlocks after defeating World 3 Titan!",
+		Color3.fromRGB(110, 255, 130),
+		Vector3.new(0, 11.8, 0)
+	)
+
+	-- CraftRebirthStand: Pet Fusion (Shiny/Golden) + Rebirth & Trails Kiosk
+	local craftPos = LOBBY_ORIGIN + Vector3.new(15, 0, 1)
+	local craftCf = CFrame.new(craftPos) * CFrame.Angles(0, math.rad(-35), 0)
+	createPart({
+		Name = "CraftRebirth_Base",
+		Size = Vector3.new(1.2, 8.8, 8.8),
+		CFrame = craftCf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(36, 26, 58),
+		Shape = Enum.PartType.Cylinder,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "CraftRebirth_Rim",
+		Size = Vector3.new(0.35, 9.4, 9.4),
+		CFrame = craftCf * CFrame.new(0, 1.25, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 195, 55),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = decorFolder,
+	})
+
+	local craftStand = createPart({
+		Name = "CraftRebirthStand",
+		Size = Vector3.new(4.2, 3.6, 4.2),
+		CFrame = craftCf * CFrame.new(0, 3.0, 0),
+		Color = Color3.fromRGB(165, 70, 255),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = lobbyFolder,
+	})
+	CollectionService:AddTag(craftStand, "CraftRebirthStand")
+
+	local craftCrystal = createPart({
+		Name = "CraftRebirth_Crystal",
+		Size = Vector3.new(2.2, 2.2, 2.2),
+		CFrame = craftCf * CFrame.new(0, 6.4, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Color = Color3.fromRGB(255, 220, 70),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = decorFolder,
+	})
+	craftCrystal.CastShadow = false
+
+	local craftPrompt = Instance.new("ProximityPrompt")
+	craftPrompt.Name = "OpenCraftRebirthPrompt"
+	craftPrompt.ActionText = "Pet Fusion & Rebirth"
+	craftPrompt.ObjectText = "Fusion Forge & Trails"
+	craftPrompt.HoldDuration = 0
+	craftPrompt.MaxActivationDistance = 14
+	craftPrompt.RequiresLineOfSight = false
+	craftPrompt.Parent = craftStand
+
+	addBillboardSign(
+		craftStand,
+		"PET FUSION & REBIRTH",
+		"Craft Shiny/Golden Pets · Rebirth Multipliers · Trails",
+		Color3.fromRGB(255, 210, 75),
+		Vector3.new(0, 8.2, 0)
+	)
+
 	-- Safety KillBrick catch plane under the lobby in case a player jumps off the edge
 	local safetyKill = createPart({
 		Name = "LobbyKillBrick",
