@@ -185,6 +185,15 @@ function PlayerStateManager.TeleportPlayerTo(player: Player, destination: string
 		return true
 	end
 
+	if destination == "TestLab" then
+		local spawnCFrame = findSpawnCFrame("TestLab")
+		if spawnCFrame then
+			PlayerStateManager.TeleportToCFrame(player, spawnCFrame)
+		end
+		PlayerStateManager.SetState(player, "Lobby", "TestLab", nil)
+		return true
+	end
+
 	local worldDef = WorldsData.GetById(destination)
 	if not worldDef then
 		return false
@@ -223,7 +232,7 @@ local function onRequestTeleport(player: Player, payload: unknown)
 		return
 	end
 
-	if dest ~= "Lobby" and not WorldsData.GetById(dest) then
+	if dest ~= "Lobby" and dest ~= "TestLab" and not WorldsData.GetById(dest) then
 		return
 	end
 
