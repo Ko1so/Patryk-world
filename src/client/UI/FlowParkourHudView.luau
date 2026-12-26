@@ -73,6 +73,33 @@ local function refreshPortalCache()
 	end
 end
 
+local function getCurrentRandomizedBiome(posZ: number): (string?, Color3?)
+	local world = workspace:FindFirstChild("World")
+	local track = if world then world:FindFirstChild("EscapeTrack") else nil
+	if not track then
+		return nil, nil
+	end
+	for i = 1, 10 do
+		local raw = track:GetAttribute("BiomeSlot_" .. tostring(i))
+		if typeof(raw) == "string" then
+			local parts = string.split(raw, "|")
+			if #parts >= 4 then
+				local name = parts[1]
+				local zStart = tonumber(parts[2])
+				local zEnd = tonumber(parts[3])
+				local rgb = string.split(parts[4], ",")
+				if zStart and zEnd and posZ <= zStart + 10 and posZ >= zEnd - 10 then
+					local r = tonumber(rgb[1]) or 255
+					local g = tonumber(rgb[2]) or 215
+					local b = tonumber(rgb[3]) or 100
+					return name, Color3.fromRGB(r, g, b)
+				end
+			end
+		end
+	end
+	return nil, nil
+end
+
 local function getNextAheadPortalInfo(pos: Vector3): (number, string, string, number, Color3)
 	local bestAheadDist = math.huge
 	local bestLabel = "MYTHIC END GATE"
@@ -441,17 +468,20 @@ local function updateHud()
 	local char = localPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
 	if root and root:IsA("BasePart") then
-		local dist, nextLabel, biomeName, nextMult, nextColor =
+		local dist, nextLabel, fallbackBiome, nextMult, nextColor =
 			getNextAheadPortalInfo(root.Position)
+		local liveBiome, liveBiomeColor = getCurrentRandomizedBiome(root.Position.Z)
+		local biomeName = liveBiome or fallbackBiome
+		local biomeColor = liveBiomeColor or nextColor
 		local totalLen = GameConfig.WorldCoordinates.TrackTotalLengthStuds
 		local ranStuds =
 			math.clamp(GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z, 0, totalLen)
 		if distBiomeLabel then
 			distBiomeLabel.Text = "ZONE: " .. string.upper(biomeName)
-			distBiomeLabel.TextColor3 = nextColor
+			distBiomeLabel.TextColor3 = biomeColor
 		end
 		if distCardStroke then
-			distCardStroke.Color = nextColor
+			distCardStroke.Color = biomeColor
 		end
 		if distLabel then
 			local shortName = string.gsub(nextLabel, " %b()", "")

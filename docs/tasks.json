@@ -1769,6 +1769,28 @@
       ],
       "spec": "Poista ilmassa `Y = +8` tasolla leijuvat vesilaatat (`Z1A_CastleMoat_1..8` ja `Z3A_OasisCanal_1..8`), jotka leikkasivat hyppykivien pilareiden läpi sen jälkeen kun yhtenäinen maadoitettu `Y = -36` maailmanlattia & jokiuomat lisättiin (`M10-19`). Pidennetään samalla `Z1A_MoatHops` (`underDepth = 66`) ja `Z3A_OasisMesas` (`underDepth = 68`) -pilareita niin, että ne uppoavat täydellisesti maadoitettuun `Y = -36` laakso-/keidasjokeen.",
       "acceptance": "selene tools/ & check.ps1 = 0 virhettä; EscapeTrack rakennettu livenä Studioon, kuvakaappaus vahvistaa nolla ilmassa leijuvaa vesilaattaa ja Playtest PASS 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-21",
+      "title": "10 Randomized Theme Biomes + Reference Corridor & Terraced Overhang Details (Lobby + Escape Highway)",
+      "milestone": "M10",
+      "wave": 40,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-20"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lisää referenssikuvien (1–4) mukaiset yksityiskohdat sekä Lobbyn rinteisiin että juoksuradalle ja rakenna kaikki 10 listan teemabiomia satunnaisessa järjestyksessä 6 400 studin pakoradalle:\n1) **Lobby (`tools/Builders/LobbyWorldBuilder.luau`):** päivitä `buildTerracedValleyHills` nuppipintaisilla (Studs) kaksitasoisilla kanjoniseinillä, vuorottelevilla roikkuvilla blokkinurmiylityksillä (`TurfOverhang`) ja ala- sekä ylätasanteen blokkipuilla (säilyttäen Seisovan Patrikin & tonttien Dance Padit koskemattomina).\n2) **10 Satunnaistettua Teemabiomia (`tools/Builders/EscapeTrackWorldBuilder.luau`):** sijoita kaikki 10 teemabiomia (`Winter`, `Prehistoric Forest`, `Deep Waters`, `Hell`, `Ancient Ruins`, `Mythical Paradise`, `Shadow Realm`, `Harvest Fields`, `Phantom Harbor`, `Nuclear Wasteland`) Fisher-Yates-sekoitetussa satunnaisjärjestyksessä 10 × 640 studin osuuksille (2 biomia per 1 280 m Extraction-portaalitaso), kullakin omalla rikkaalla käytävämaisemallaan (`TerracedCanyon`, `PalaceCorridor`, `NuclearCity`, `HarborDocks`, `UnderwaterTrench`, `RuinsColumns`), säilyttäen S-kaaret, leveän `±50` kaistaerottelun, pakolliset WallRun-kuilut, maadoitetun `Y = -36` maailmanlattian (0 leijuvaa vesilaattaa), 5 Extraction-portaalia ja 256 tangenttisuunnattua `TrackWaypoints`-solmua. Julkaise `BiomeSlot_1..10`-attribuutit `EscapeTrack`-kansioon.\n3) **Live HUD (`src/client/UI/FlowParkourHudView.luau`):** lue `EscapeTrack:GetAttribute(\"BiomeSlot_1..10\")` dynaamisesti, jotta oikean yläkulman `ZONE: <BIOME NAME>` -kortti näyttää aina oikean satunnaistetun biomin ja sen teemavärin.",
+      "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; Lobby ValleyHills (134 TurfOverhang) & 10-biomin satunnaistettu EscapeTrack (2 152 osaa, 5 portaalia, 256 waypointia) rakennettu Studioon ja Playtest PASS 0 konsolivirheellä."
     }
   ]
 }
