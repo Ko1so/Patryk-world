@@ -1,0 +1,13 @@
+task_id: S4-06
+title: Sculta 3D Paketti 4: World 3 Titan Boss & Daily Wheel Stand
+milestone: M4
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:11:21Z
+git: haara=feat/S4-06-sculta-pack-4, muutoksia=6
+note: validate_glb.py PASS 2/2 (world3_titan_boss 1408t, daily_wheel_stand 1464t, origo 0.0000m, 0 varoitusta, quad PNG tarkistettu)
+files:
+  - assets/sculta/world3_titan_boss.sculta
+  - assets/models/world3_titan_boss.glb
+  - assets/sculta/daily_wheel_stand.sculta
+  - assets/models/daily_wheel_stand.glb
