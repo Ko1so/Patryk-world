@@ -1,0 +1,391 @@
+--!strict
+-- Lane C (JUOKSU Client): FlowParkourHudView (Order = 58)
+-- Mobile-safe (CoreUISafeInsets) Tachyon Flow HUD shown cleanly during InRun:
+--   - Bottom-Left Flow Combo Card (FLOW 1x/2x/3x, 2.6s decay bar, live STUDS/S & parkour state)
+--   - Top-Right Extraction Distance Tracker (distance in studs to nearest ExtractionPortal)
+--   - Bottom-Right Ergonomic SLIDE [C] button positioned clear of Jump & HeistCombatButtons!
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local NetFolder = Shared:WaitForChild("Net")
+local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
+local UtilsFolder = Shared:WaitForChild("Utils")
+local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+
+local MovementController = require(
+	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("MovementController") :: ModuleScript
+)
+
+local FLOW_COLORS = {
+	[1] = Color3.fromRGB(165, 225, 255),
+	[2] = Color3.fromRGB(80, 255, 130),
+	[3] = Color3.fromRGB(255, 215, 75),
+}
+
+local STATE_LABELS: { [string]: string } = {
+	AutoSprint = "SPRINT",
+	Airborne = "AIRBORNE",
+	AirBounce = "SKY LAUNCH",
+	SkyDrop = "SKY DROP!",
+	InterceptLaunch = "INTERCEPT!",
+	WallRun = "WALL RUN",
+	Slide = "SLIDE",
+	Vault = "VAULT",
+	Stumbled = "STUMBLED!",
+}
+
+local localPlayer = Players.LocalPlayer
+local globalJanitor = Janitor.new()
+
+local screenGui: ScreenGui? = nil
+local flowCard: Frame? = nil
+local flowTitleLabel: TextLabel? = nil
+local flowSpeedLabel: TextLabel? = nil
+local flowStateLabel: TextLabel? = nil
+local flowBarFill: Frame? = nil
+local flowCardStroke: UIStroke? = nil
+
+local distCard: Frame? = nil
+local distLabel: TextLabel? = nil
+local distFill: Frame? = nil
+
+local slideButton: TextButton? = nil
+
+local cachedPortals: { BasePart } = {}
+local initialized = false
+
+local function refreshPortalCache()
+	table.clear(cachedPortals)
+	for _, inst in CollectionService:GetTagged(Remotes.Tags.ExtractionPortal) do
+		if inst:IsA("BasePart") then
+			table.insert(cachedPortals, inst)
+		end
+	end
+end
+
+local function getNearestExtractionDistance(pos: Vector3): number
+	if #cachedPortals == 0 then
+		return (pos - Vector3.new(0, 6, 2)).Magnitude
+	end
+	local best = math.huge
+	for _, portal in cachedPortals do
+		if portal.Parent then
+			local d = (pos - portal.Position).Magnitude
+			if d < best then
+				best = d
+			end
+		end
+	end
+	return if best < math.huge then best else (pos - Vector3.new(0, 6, 2)).Magnitude
+end
+
+local function buildHud()
+	if screenGui then
+		return
+	end
+	local pg = localPlayer:WaitForChild("PlayerGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "PupuFlowHud"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 13
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.Parent = pg
+	screenGui = gui
+	globalJanitor:Add(gui)
+
+	-- 1. Bottom-Left Flow Combo & Speed Card
+	local fCard = Instance.new("Frame")
+	fCard.Name = "FlowComboCard"
+	fCard.AnchorPoint = Vector2.new(0, 1)
+	fCard.Position = UDim2.new(0, 18, 1, -108)
+	fCard.Size = UDim2.fromOffset(224, 76)
+	fCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
+	fCard.BackgroundTransparency = 0.14
+	fCard.BorderSizePixel = 0
+	fCard.Visible = false
+	fCard.Parent = gui
+	flowCard = fCard
+
+	local fCorner = Instance.new("UICorner")
+	fCorner.CornerRadius = UDim.new(0, 12)
+	fCorner.Parent = fCard
+
+	local fStroke = Instance.new("UIStroke")
+	fStroke.Color = FLOW_COLORS[1]
+	fStroke.Thickness = 2.4
+	fStroke.Parent = fCard
+	flowCardStroke = fStroke
+
+	local fTitle = Instance.new("TextLabel")
+	fTitle.Name = "FlowTitle"
+	fTitle.Position = UDim2.fromOffset(12, 6)
+	fTitle.Size = UDim2.new(0.55, 0, 0, 28)
+	fTitle.BackgroundTransparency = 1
+	fTitle.Font = Enum.Font.FredokaOne
+	fTitle.Text = "FLOW 1x"
+	fTitle.TextColor3 = FLOW_COLORS[1]
+	fTitle.TextSize = 24
+	fTitle.TextXAlignment = Enum.TextXAlignment.Left
+	fTitle.Parent = fCard
+	flowTitleLabel = fTitle
+
+	local fState = Instance.new("TextLabel")
+	fState.Name = "StateTag"
+	fState.Position = UDim2.new(0.55, 0, 0, 8)
+	fState.Size = UDim2.new(0.45, -10, 0, 22)
+	fState.BackgroundTransparency = 1
+	fState.Font = Enum.Font.GothamBlack
+	fState.Text = "SPRINT"
+	fState.TextColor3 = Color3.fromRGB(0, 225, 255)
+	fState.TextSize = 13
+	fState.TextXAlignment = Enum.TextXAlignment.Right
+	fState.Parent = fCard
+	flowStateLabel = fState
+
+	local fSpeed = Instance.new("TextLabel")
+	fSpeed.Name = "SpeedLabel"
+	fSpeed.Position = UDim2.fromOffset(12, 34)
+	fSpeed.Size = UDim2.new(1, -24, 0, 18)
+	fSpeed.BackgroundTransparency = 1
+	fSpeed.Font = Enum.Font.GothamBold
+	fSpeed.Text = "52 STUDS/S"
+	fSpeed.TextColor3 = Color3.fromRGB(228, 238, 255)
+	fSpeed.TextSize = 13
+	fSpeed.TextXAlignment = Enum.TextXAlignment.Left
+	fSpeed.Parent = fCard
+	flowSpeedLabel = fSpeed
+
+	local barTrack = Instance.new("Frame")
+	barTrack.Name = "DecayTrack"
+	barTrack.Position = UDim2.fromOffset(12, 57)
+	barTrack.Size = UDim2.new(1, -24, 0, 8)
+	barTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
+	barTrack.BorderSizePixel = 0
+	barTrack.Parent = fCard
+
+	local btCorner = Instance.new("UICorner")
+	btCorner.CornerRadius = UDim.new(0, 4)
+	btCorner.Parent = barTrack
+
+	local bFill = Instance.new("Frame")
+	bFill.Name = "DecayFill"
+	bFill.Size = UDim2.fromScale(0, 1)
+	bFill.BackgroundColor3 = FLOW_COLORS[1]
+	bFill.BorderSizePixel = 0
+	bFill.Parent = barTrack
+	flowBarFill = bFill
+
+	local bfCorner = Instance.new("UICorner")
+	bfCorner.CornerRadius = UDim.new(0, 4)
+	bfCorner.Parent = bFill
+
+	-- 2. Top-Right Extraction Distance Tracker
+	local dCard = Instance.new("Frame")
+	dCard.Name = "ExtractionDistanceCard"
+	dCard.AnchorPoint = Vector2.new(1, 0)
+	dCard.Position = UDim2.new(1, -18, 0, 18)
+	dCard.Size = UDim2.fromOffset(220, 48)
+	dCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
+	dCard.BackgroundTransparency = 0.14
+	dCard.BorderSizePixel = 0
+	dCard.Visible = false
+	dCard.Parent = gui
+	distCard = dCard
+
+	local dCorner = Instance.new("UICorner")
+	dCorner.CornerRadius = UDim.new(0, 12)
+	dCorner.Parent = dCard
+
+	local dStroke = Instance.new("UIStroke")
+	dStroke.Color = GameConfig.Colors.ExtractionPortal
+	dStroke.Thickness = 2.0
+	dStroke.Parent = dCard
+
+	local dLbl = Instance.new("TextLabel")
+	dLbl.Name = "DistanceLabel"
+	dLbl.Position = UDim2.fromOffset(12, 5)
+	dLbl.Size = UDim2.new(1, -24, 0, 22)
+	dLbl.BackgroundTransparency = 1
+	dLbl.Font = Enum.Font.FredokaOne
+	dLbl.Text = "EXTRACTION: 400 STUDS"
+	dLbl.TextColor3 = Color3.fromRGB(255, 228, 125)
+	dLbl.TextSize = 15
+	dLbl.TextXAlignment = Enum.TextXAlignment.Left
+	dLbl.Parent = dCard
+	distLabel = dLbl
+
+	local dTrack = Instance.new("Frame")
+	dTrack.Position = UDim2.fromOffset(12, 32)
+	dTrack.Size = UDim2.new(1, -24, 0, 7)
+	dTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
+	dTrack.BorderSizePixel = 0
+	dTrack.Parent = dCard
+
+	local dtCorner = Instance.new("UICorner")
+	dtCorner.CornerRadius = UDim.new(0, 4)
+	dtCorner.Parent = dTrack
+
+	local dFill = Instance.new("Frame")
+	dFill.Size = UDim2.fromScale(0.2, 1)
+	dFill.BackgroundColor3 = GameConfig.Colors.ExtractionPortal
+	dFill.BorderSizePixel = 0
+	dFill.Parent = dTrack
+	distFill = dFill
+
+	local dfCorner = Instance.new("UICorner")
+	dfCorner.CornerRadius = UDim.new(0, 4)
+	dfCorner.Parent = dFill
+
+	-- 3. Ergonomic Mobile + PC SLIDE Button (clear of Jump button & HeistCombatButtons!)
+	local sBtn = Instance.new("TextButton")
+	sBtn.Name = "SlideActionButton"
+	sBtn.AnchorPoint = Vector2.new(1, 1)
+	sBtn.Position = UDim2.new(1, -18, 1, -104)
+	sBtn.Size = UDim2.fromOffset(96, 64)
+	sBtn.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
+	sBtn.BackgroundTransparency = 0.12
+	sBtn.Text = ""
+	sBtn.AutoButtonColor = true
+	sBtn.Visible = false
+	sBtn.Parent = gui
+	slideButton = sBtn
+
+	local sbCorner = Instance.new("UICorner")
+	sbCorner.CornerRadius = UDim.new(0, 14)
+	sbCorner.Parent = sBtn
+
+	local sbStroke = Instance.new("UIStroke")
+	sbStroke.Color = GameConfig.Colors.SlideGate
+	sbStroke.Thickness = 2.6
+	sbStroke.Parent = sBtn
+
+	local sbTitle = Instance.new("TextLabel")
+	sbTitle.Position = UDim2.fromOffset(0, 10)
+	sbTitle.Size = UDim2.new(1, 0, 0, 26)
+	sbTitle.BackgroundTransparency = 1
+	sbTitle.Font = Enum.Font.FredokaOne
+	sbTitle.Text = "SLIDE"
+	sbTitle.TextColor3 = GameConfig.Colors.SlideGate
+	sbTitle.TextSize = 22
+	sbTitle.Parent = sBtn
+
+	local sbSub = Instance.new("TextLabel")
+	sbSub.Position = UDim2.fromOffset(0, 38)
+	sbSub.Size = UDim2.new(1, 0, 0, 18)
+	sbSub.BackgroundTransparency = 1
+	sbSub.Font = Enum.Font.GothamBold
+	sbSub.Text = "[C / TAP]"
+	sbSub.TextColor3 = Color3.fromRGB(225, 236, 255)
+	sbSub.TextSize = 11
+	sbSub.Parent = sBtn
+
+	globalJanitor:Add(sBtn.Activated:Connect(function()
+		MovementController.RequestSlide()
+	end))
+end
+
+local function updateHud()
+	local tel = MovementController.GetTelemetry()
+	local show = tel.InPupuMode and tel.InRunZone
+
+	if flowCard then
+		flowCard.Visible = show
+	end
+	if distCard then
+		distCard.Visible = show
+	end
+	if slideButton then
+		slideButton.Visible = show
+	end
+
+	if not show then
+		return
+	end
+
+	local tier = math.clamp(tel.FlowTier, 1, 3)
+	local accent = FLOW_COLORS[tier] or FLOW_COLORS[1]
+
+	if flowTitleLabel then
+		flowTitleLabel.Text = string.format("FLOW %dx", tier)
+		flowTitleLabel.TextColor3 = accent
+	end
+	if flowCardStroke then
+		flowCardStroke.Color = accent
+	end
+	if flowStateLabel then
+		flowStateLabel.Text = STATE_LABELS[tel.State] or "RUN"
+		flowStateLabel.TextColor3 = if tel.State == "Stumbled"
+			then Color3.fromRGB(255, 85, 85)
+			else GameConfig.Colors.WallRun
+	end
+	if flowSpeedLabel then
+		local role = if tel.IsCarrier then "CARRIER" else "CHASER"
+		flowSpeedLabel.Text =
+			string.format("%d STUDS/S · %s", math.floor(tel.SpeedStudsPerSec + 0.5), role)
+	end
+	if flowBarFill then
+		flowBarFill.Size = UDim2.fromScale(if tier > 1 then tel.FlowDecayAlpha else 0.08, 1)
+		flowBarFill.BackgroundColor3 = accent
+	end
+
+	local char = localPlayer.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if root and root:IsA("BasePart") then
+		local dist = getNearestExtractionDistance(root.Position)
+		if distLabel then
+			distLabel.Text = string.format("EXTRACTION: %d STUDS", math.floor(dist + 0.5))
+		end
+		if distFill then
+			local progress = math.clamp(1 - (dist / 420), 0.04, 1)
+			distFill.Size = UDim2.fromScale(progress, 1)
+		end
+	end
+end
+
+local FlowParkourHudView = {
+	Order = 58,
+}
+
+function FlowParkourHudView.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+	refreshPortalCache()
+	buildHud()
+end
+
+function FlowParkourHudView.Start()
+	globalJanitor:Add(
+		CollectionService:GetInstanceAddedSignal(Remotes.Tags.ExtractionPortal)
+			:Connect(refreshPortalCache)
+	)
+	globalJanitor:Add(
+		CollectionService:GetInstanceRemovedSignal(Remotes.Tags.ExtractionPortal)
+			:Connect(refreshPortalCache)
+	)
+
+	-- Lightweight 20 Hz UI refresh (zero per-frame text formatting churn!)
+	local accum = 0
+	globalJanitor:Add(RunService.RenderStepped:Connect(function(dt: number)
+		accum += dt
+		if accum < 0.05 then
+			return
+		end
+		accum = 0
+		updateHud()
+	end))
+end
+
+function FlowParkourHudView.Cleanup()
+	globalJanitor:Cleanup()
+	table.clear(cachedPortals)
+end
+
+return table.freeze(FlowParkourHudView)

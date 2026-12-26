@@ -1,0 +1,15 @@
+task_id: P3-03
+title: JUOKSU Client: Tachyon ParkourEngine, CameraEngine, SpeedVFX, 60 FPS AIGuardRenderer & Flow HUD
+milestone: M8
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:32:28Z
+git: haara=feat/P3-03-tachyon-client-and-ai-renderer, muutoksia=3
+note: Tachyon Flow ParkourEngine (SurfaceScanner Spherecast, 11-state MovementController w/ Bezier SkyDrop/Intercept + 110deg curved WallRun + R15 Slide/Vault, spring CameraEngine 72-104 FOV & +-14deg tilt, pooled SpeedVFX, 60 FPS AIGuardRenderer & FlowParkourHudView); check.ps1 & Studio Playtest PASS (41 server / 39 client, 0 errors)
+files:
+  - src/client/ParkourEngine/SurfaceScanner.luau
+  - src/client/ParkourEngine/MovementController.luau
+  - src/client/ParkourEngine/CameraEngine.luau
+  - src/client/ParkourEngine/SpeedVFX.luau
+  - src/client/AI/AIGuardRenderer.luau
+  - src/client/UI/FlowParkourHudView.luau
