@@ -99,6 +99,8 @@ export type PupupomppuProfile = {
 	DiscoveredRarities: { [EggRarity]: boolean },
 	Incubators: { IncubatorSlot },
 	Pets: { HatchedPetRecord },
+	EquippedPetUids: { string },
+	MaxEquippedPets: number,
 	StoredCollectorCash: number,
 	LastCollectorTickAt: number,
 	HeatExpiresAt: number,
@@ -130,6 +132,7 @@ export type PlotSummary = {
 	HeatRemaining: number,
 	CashPerSecTotal: number,
 	PetCount: number,
+	EquippedPets: { HatchedPetRecord },
 	Incubators: { IncubatorSlot },
 }
 

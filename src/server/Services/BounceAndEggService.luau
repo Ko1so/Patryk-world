@@ -678,7 +678,7 @@ end
 local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
 	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
-	local petCount = if profile then #profile.Pets else 0
+	local petCount = if profile then #profile.EquippedPetUids else 0
 	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
 	local gain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)

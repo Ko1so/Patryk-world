@@ -1,0 +1,19 @@
+task_id: M10-06
+title: LOBBY Pets System: Pet-valikko (Equip 4 -> 12 päivitettävää slottia) & 3D-pettejä harhailemassa omassa aitauksessa
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T16:55:20Z
+git: haara=feat/M10-06-pet-menu-equip-slots-and-roaming-pets, muutoksia=10
+note: Pet Menu UI (PetsBtn + PETS tab, EQUIP/EQUIPPED toggle, EQUIP BEST, upgradeable 4->12 equip slots + 48 bag cap), server-authoritative auto-equip on hatch & PlotsSync EquippedPets replication, and 60 FPS PlotPetMeadowController spawning multi-part 3D Bunny/Patrik pet models hopping & roaming inside each player's circular PetEnclosure. check.ps1 & Studio Playtest PASS (41 server / 41 client, 0 errors, Failed=0)
+files:
+  - src/shared/Config/GameConfig.luau
+  - src/shared/PupupomppuTypes.luau
+  - src/shared/Net/Remotes.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau
+  - src/client/Controllers/PlotPetMeadowController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

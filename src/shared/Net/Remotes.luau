@@ -18,6 +18,9 @@ local EventNames = table.freeze({
 	RequestEquipLegUpgrade = "Pupu_RequestEquipLegUpgrade",
 	RequestBuyGear = "Pupu_RequestBuyGear",
 	RequestEquipTrail = "Pupu_RequestEquipTrail",
+	RequestToggleEquipPet = "Pupu_RequestToggleEquipPet",
+	RequestEquipBestPets = "Pupu_RequestEquipBestPets",
+	RequestUpgradePetSlots = "Pupu_RequestUpgradePetSlots",
 	ExtractionCelebration = "Pupu_ExtractionCelebration",
 	NoCampRelocate = "Pupu_NoCampRelocate",
 
