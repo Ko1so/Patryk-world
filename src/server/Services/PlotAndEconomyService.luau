@@ -629,8 +629,11 @@ function PlotAndEconomyService.CollectPlotCash(player: Player, plotIndexArg: num
 		return false
 	end
 	local myPlot = plotIndexByPlayer[player]
-	-- 100% Safe Home owner enforcement: never allow collecting another player's chest!
-	if not myPlot or (plotIndexArg ~= nil and plotIndexArg ~= myPlot) then
+	-- 100% Safe Home owner enforcement: never allow collecting another player's chest or while InRun!
+	if not myPlot or player:GetAttribute("InRunZone") == true then
+		return false
+	end
+	if plotIndexArg ~= nil and plotIndexArg ~= myPlot then
 		return false
 	end
 	local profile = profiles[player]
@@ -657,8 +660,11 @@ function PlotAndEconomyService.InteractIncubator(
 		return false
 	end
 	local myPlot = plotIndexByPlayer[player]
-	-- 100% owner-locked: zero cross-plot interaction!
-	if not myPlot or plotIndexArg ~= myPlot then
+	-- 100% owner-locked: zero cross-plot interaction & never while InRun!
+	if not myPlot or plotIndexArg ~= myPlot or player:GetAttribute("InRunZone") == true then
+		return false
+	end
+	if slotIndex ~= slotIndex or math.abs(slotIndex) == math.huge then
 		return false
 	end
 	if slotIndex < 1 or slotIndex > GameConfig.MaxIncubatorsPerPlot then
