@@ -670,6 +670,63 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		"8m Storage Cap · 1x Rate",
 		PALETTE.GoldGlow
 	)
+
+	-- Iconic Plot-Front Leg Dance-Training Pad directly outside the ranch gate (M10-04)!
+	local padCf = originCf * CFrame.new(0, 0.2, -(half + 10.5))
+	local danceModel = Instance.new("Model")
+	danceModel.Name = "PlotTrainingPad"
+	danceModel:SetAttribute("PlotIndex", plotIndex)
+	danceModel.Parent = plotModel
+
+	makePart({
+		Name = "DanceBaseRing",
+		Size = Vector3.new(0.65, 11.8, 11.8),
+		CFrame = padCf * CFrame.new(0, 0.32, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(36, 46, 58),
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = danceModel,
+	})
+	local danceDisc = makePart({
+		Name = "DancePadTrigger",
+		Size = Vector3.new(0.45, 9.8, 9.8),
+		CFrame = padCf * CFrame.new(0, 0.72, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(80, 255, 130),
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CastShadow = false,
+		Parent = danceModel,
+	})
+	danceDisc:SetAttribute("PlotIndex", plotIndex)
+	-- Store world-facing CFrame where the dancing player stands facing out into the valley
+	danceDisc:SetAttribute("StandPosition", (padCf * CFrame.new(0, 3.6, 0)).Position)
+	danceDisc:SetAttribute("StandForward", padCf.LookVector)
+	CollectionService:AddTag(danceDisc, "PlotTrainingPad")
+	CollectionService:AddTag(danceDisc, "LegTrainingPad")
+	danceModel.PrimaryPart = danceDisc
+
+	makePart({
+		Name = "DanceInnerRing",
+		Size = Vector3.new(0.18, 6.2, 6.2),
+		CFrame = padCf * CFrame.new(0, 0.96, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = danceModel,
+	})
+
+	createBillboardCard(
+		danceDisc,
+		"DancePadSign",
+		Vector2.new(11.5, 3.2),
+		Vector3.new(0, 6.2, 0),
+		"LEG DANCE PAD",
+		"Step On to Dance & Train Jump Power!",
+		Color3.fromRGB(80, 255, 130)
+	)
 end
 
 -- Charming Steal-an-Egg wooden market booth with striped pitched awning roof & floating 3D title! (L1-04)

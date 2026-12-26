@@ -364,7 +364,8 @@ local function onPreSimulation(dt: number)
 			wallSide = 0
 			resetFlowCombo()
 		end
-		hum.WalkSpeed = LOBBY_WALK_SPEED
+		local isDancing = localPlayer:GetAttribute("IsDanceTraining") == true
+		hum.WalkSpeed = if isDancing then 0 else LOBBY_WALK_SPEED
 		currentSpeed =
 			Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
 		CameraEngine.SetTelemetry(true, "Lobby", currentSpeed, 1, 0)
