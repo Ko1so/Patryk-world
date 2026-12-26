@@ -181,15 +181,14 @@ local function respawnAtActiveStage(player: Player, worldId: string)
 	end
 	state.LastHazardRespawnAt = now
 
-	local checkpointCf = ParkourService.GetCheckpointCFrame(player)
-	if checkpointCf then
-		PlayerStateManager.TeleportToCFrame(player, checkpointCf)
-		return
-	end
+	-- Classic Speed Run 4 rule: zero mid-stage checkpoints — falling restarts cleanly at Start Line
+	ParkourService.ResetCheckpoints(player)
+	state.StageStartedAt = now
 
 	local spawnCf = findWorldSpawnCFrame(worldId)
 	if spawnCf then
 		PlayerStateManager.TeleportToCFrame(player, spawnCf)
+		PlayerStateManager.SetState(player, "Parkour", worldId, now)
 	else
 		PlayerStateManager.TeleportPlayerTo(player, "Lobby")
 	end

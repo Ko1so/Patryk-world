@@ -2,56 +2,48 @@
 
 > **Source of Truth for All Worlds, Courses, Biomes & Map Builders**  
 > **Studio:** Rewol Studio — *Patrik World* (Roblox)  
-> **MANDATORY RULE:** Never build generic floating-micro-pad "AI obby slop" (thin floating squares in a straight line, yellow neon borders on nature terrain, flat grey voids, or copy-pasted tiny voxel islands). Every stage in *Patrik World* MUST follow the **Speed Run 4 Macro-World Standard** below.
+> **Canonical Visual Reference:** Studied directly from *ROBLOX Speed Run 4 All Levels 0–45* (`youtube.com/watch?v=CENgZw-JQzM`, Levels 1 Grassy Hills, 2 Western Desert, 8 Poison Factory, 13 Forest Kingdom, 14 Black Void, 22 Cyber Overdrive).  
+> **MANDATORY RULE:** Never build generic floating-micro-pad obbies, narrow 18-stud curved ribbons with sawtooth notches, mid-stage checkpoints, or neon borders on nature terrain. Every stage in *Patrik World* MUST follow the **Expansive Speed Run 4 Macro-World Standard** below.
 
 ---
 
-## 1. Root-Cause Audit of the Old Map Generation (Why We Pivoted)
-Inspecting the legacy world pipeline revealed four specific causes of the blocky "AI obby" look:
-1. **`WorldVisualPolishService.luau` (`polishPlatformDecks`)**: Automatically wrapped every horizontal platform across Worlds 1–3 with glowing neon-yellow/green `TrimL`/`TrimR` edge bars, forced `Cobblestone` material onto decks, and spawned 16+ copy-pasted 4-box floating voxel islands around Lobby and World 1.
-2. **Thin Floating Micro-Pads in a Straight Line**: Legacy parkour builders placed `2.5`-stud-thick `10×10` platforms straight along `+Z` with zero terrain depth, zero `WedgePart` slopes, and zero sweeping turns.
-3. **Flat Translucent Hazard Sheets**: `WorldVisualPolishService` converted `KillBrick` planes into `0.82`-transparency `ForceField` rectangles instead of rich biome-themed Water, Acid, Lava, or Abyssal Void floors.
-4. **Single Static Lighting Preset**: `LightingPresetService` applied one daylight preset globally instead of per-biome `Lighting` + `Atmosphere` + `ColorCorrection` transitions.
+## 1. Visual Study Findings from Reference Video (`CENgZw-JQzM`)
+Analyzing 54+ frames across Levels 0–45 revealed **five decisive traits** that separate real *Speed Run 4* maps from narrow obby tracks:
+1. **Huge, Expansive Platform Scale (38–68+ Studs Wide):** Platforms are massive meadows, wide mesas, sweeping plazas, and giant concrete slabs — 8× to 14× wider than the Roblox character. Even "narrow" tension beams are crisp `10–12`-stud contrast bridges sandwiched between `48–56`-stud wide landings.
+2. **Enclosed Monumental World Bowls (Never Floating in Empty Space):** Every biome is framed on BOTH sides by towering environmental walls and layered cliffs — terraced green hills & alpine peaks (Grassy Hills), towering sandstone canyon cliffs & pyramids (Western Desert), colossal grey concrete factory walls with glowing green acid waterfalls pouring from above (Poison Factory), and towering pitch-black wireframe city monoliths with glowing floating diamonds (Black Void).
+3. **Zero Mid-Stage Checkpoints (Pure Start-to-Finish Flow):** Stages run non-stop from a huge wide **Start Plaza** (solid yellow Start Strip) straight to the classic **Finish Archway** (~25–35 seconds, ~850–1,050 studs). Falling into the hazard floor immediately zips you cleanly back to the Start Line — keeping runs thrilling, fast, and uncluttered.
+4. **Zero Sawtooth Curve Seams:** Real Speed Run 4 avoids jagged rotated-rectangle ribbons. Directional changes use **massive wide corner plazas (`52×52`)**, **flush stepped L/S switchbacks**, **diagonal landings onto huge angled plateaus**, and **triple-lane parallel peninsula valleys** where players choose Left / Center / Right at full speed.
+5. **On-Terrain Slalom & Wide-to-Narrow Pacing:** Wide terrains feature clean readable obstacles right on the surface — scattered blocky trees on grassy hills, cacti on desert dunes, concrete blocks/pipes in the acid factory, and wireframe gates in the dark void — alternating wide open speed meadows with narrow high-tension beams and giant momentum ramps.
 
 ---
 
 ## 2. Core Speed Run 4 Level Design Pillars (Non-Negotiable)
 
-### Pillar 1 — Momentum-First Geometry
-- Courses are built for **continuous high-speed running** (`WalkSpeed` **32–42**), NOT stop-and-go precision hopping.
-- Use **wide runways (14–28 studs wide)**, sweeping curved turns (`±22°`–`±35°`), flush uphill/downhill **`WedgePart` ramps**, alternating wide-to-narrow **Split Beams** (risk/reward lanes), and exhilarating **long momentum jumps**.
-- **Mathematical Jump Fairness:** Every jump gap is computed directly from the biome's `WalkSpeed` and `JumpHeight` (`airTime = 2 * sqrt(2 * JumpHeight / Gravity)`, `maxHorizontalReach = WalkSpeed * airTime`). Standard gaps stay at **≤ 58 %** of base reach (speed-boosted gaps at **≤ 65 %** of boosted reach) so no jump ever requires frame-perfect input.
-- **Flush Wedge Math (Zero Toe-Snag):** Every `WedgePart` ramp aligns strictly flush with both the lower entry deck and upper crest deck (`0.0`-stud lip, zero Z-fighting).
+### Pillar 1 — Expansive Macro Geometry & Zero Checkpoints
+- **No Checkpoints:** Do NOT spawn `Checkpoint` pads mid-stage. Falling into `StageHazardFloor` / `KillBrick` respawns the player immediately at the stage's `Spawn` Start Plaza and resets the run timer cleanly.
+- **Massive Widths:** Start/Finish Plazas are **`56×44` studs**; main meadows, ramps, switchbacks, and slalom plateaus are **`40–58` studs wide**; branching peninsulas are **3 parallel `16`-stud wide fingers**; high-tension contrast beams are **`10–12` studs wide**.
+- **Full-Length Stages:** Target **~850–1,050 studs** per stage (~24–32 seconds at `34–42` WalkSpeed) so every biome feels like a real adventure rather than a 6-second hallway.
+- **Flush Wedge Math (Zero Toe-Snag):** Every `WedgePart` ramp aligns strictly flush with entry & exit surfaces (`0.0`-stud lip, zero Z-fighting).
+- **Mathematical Jump Fairness:** Every jump gap stays at **≤ 58 %** of theoretical flat jump reach (`airTime = 2 * sqrt(2 * JumpHeight / Gravity)`, `maxReach = WalkSpeed * airTime`) so standard players clear every jump smoothly at full momentum.
 
-### Pillar 2 — Grounded Monumental Scale (Zero Floating Micro-Pads)
-- Platforms are NEVER thin `2`-stud floating coasters.
-- Every terrain block, mesa, ramp, cliff island, and finish terrace extends **deep downward** into the biome's continuous **Hazard Floor** (`bottomY = hazardFloorY - 6`), creating genuine 3D verticality, monumental cliffs, and grounded architectural weight.
-- Keep part counts lean for `StreamingEnabled` & mobile performance: use large grounded `Part` / `WedgePart` volumes rather than hundreds of tiny voxels. Anchor all geometry (`Anchored = true`) and set decorative background props to `CanCollide = false`, `CanQuery = false`.
+### Pillar 2 — Grounded Monumental Scale & Valley Framing
+- Platforms are NEVER thin floating coasters. Every meadow, ramp, mesa, peninsula, and plaza features an overhanging top crust + **2-stratum deep grounded cliffs** extending cleanly below the continuous **Hazard Floor** (`bottomY = hazardY - 8`).
+- Both flanks of every stage are enclosed by **monumental biome canyon/factory/void walls** (`CanCollide = false`, `CanQuery = false`) so the horizon looks deep, layered, and completely alive.
 
-### Pillar 3 — Strict Biome Containment & Zero Neon Clutter
-- Every World/Stage has a **strictly contained biome identity** defined in `src/shared/Config/BiomeConfig.luau`:
-  1. **`GrassyKapustochkaHills` (`World1`):** Lush `Grass` tops over deep brown `Ground` cliffs, bright blue sky, turquoise `Water` hazard floor, stylized rolling trees, wide sweeping hills, standing Patrik at the Start Zone.
-  2. **`SlavicDesertCanyon` (`World2`):** Warm `Sand` & `Sandstone` canyon mesas, angled desert ramps, canyon pillars rising from shimmering oasis `Water`, stylized cacti, warm golden sun.
-  3. **`CabbageAcidFactory` (`World3`):** Industrial `Concrete` & `Metal` catwalks, steel ramps, glowing neon-green `Acid` floor with glowing acid waterfalls & pipes, misty toxic atmosphere.
-  4. **`PatrikDarkVoid` (`World4`):** Pitch-black cosmic sky, matte dark `SmoothPlastic` monoliths with crisp high-contrast white/cyan `SelectionBox` / edge outlines, floating geometric monoliths, intense *PATRICK FUNK* energy.
-- **Zero Neon Clutter Rule:** NEVER slap neon-yellow borders onto grass, sand, dirt, or stone platforms. Reserve `Enum.Material.Neon` strictly for intentional cyber/void outlines, acid/lava hazards, speed/bounce pads, portals, and Kapustochka glow.
-- **Smooth Biome Lighting:** `BiomeLightingController` smoothly tweens `Lighting`, `Atmosphere`, `BloomEffect`, `ColorCorrectionEffect`, and `Sky` whenever a player enters a new biome — zero popping or flickering.
+### Pillar 3 — Strict Biome Containment (2,200+ Stud Separation) & Zero Neon Clutter
+- Every World is strictly isolated (`2,200+` studs apart in `BiomeConfig.luau`) with zero neighbor-biome bleed:
+  1. **`GrassyKapustochkaHills` (`World1`, `WalkSpeed = 34`, `Water`):** Expansive lush `Grass` hills & triple peninsula valleys over deep earthen cliffs, towering terraced valley walls, alpine peaks, stylized trees on the wide meadows, bright blue sky & water sea.
+  2. **`SlavicDesertCanyon` (`World2`, `WalkSpeed = 36`, `Water`):** Expansive `Sand` & `Sandstone` mesas, wide sand ramps, slalom cacti ON the desert runways, towering canyon walls enclosing the turquoise oasis river, stepped desert pyramids on the horizon.
+  3. **`CabbageAcidFactory` (`World3`, `WalkSpeed = 38`, `Acid`):** Enclosed inside colossal grey `Concrete` & `Metal` factory walls; wide concrete slabs narrowing into steel beams over a glowing neon-green bubbling `Acid` floor with tall vertical glowing acid waterfalls pouring from ceiling pipes.
+  4. **`PatrikDarkVoid` (`World4`, `WalkSpeed = 42`, `Void`):** Pitch-black cosmic sky & abyss; huge matte-black `SmoothPlastic` slabs and ramps with razor-sharp white/cyan `SelectionBox` outlines, towering wireframe city monoliths, and glowing white floating diamond crystals.
+- **Zero Neon Clutter Rule:** NEVER put neon trim borders on grass, sand, dirt, or concrete terrain. Reserve `Neon` strictly for intentional cyber/void highlights, glowing acid, speed/bounce pads, portals, and Kapustochka collectibles.
 
-### Pillar 4 — Clear Sightlines, Landmarks & Parabolic Sight-Guides
-- **Start Zone:** Every stage begins on a wide, safe grounded deck (`30×28` studs) featuring a crisp **yellow start strip**, Lobby return portal, Patrik hub anchor (`PatrikAnchor`), and an unobstructed view of the first sweeping ramp.
-- **Finish Landmark:** Every stage culminates in a wide Finish Island crowned by an unmistakable monumental **Finish Archway Portal** (`StageFinishPortal` + `BossTrigger`) that validates stage completion and unlocks progression.
-- **Parabolic Kapustochka Lines:** Place collectible **Kapustochka** cabbages along optimal speed-running trajectories — smooth parabolic arcs over momentum gaps and along ramp crests — so players intuitively read where to run and jump at `40` WalkSpeed without stopping.
+### Pillar 4 — Clear Sightlines, Landmarks & Parabolic Kapustochka Guides
+- **Start Plaza:** Wide `56×44` safe grounded deck with a bold **solid yellow Start Strip**, Lobby return portal, standing Patrik at `PatrikAnchor`, and a dramatic panoramic view down the first giant ramp/valley.
+- **Finish Landmark:** Wide `56×44` Finish Plateau crowned by an unmistakable **Stone/Biome Finish Archway** (`StageFinishPortal` + `BossTrigger`) visible from hundreds of studs away, connecting seamlessly into the grounded Boss Track.
+- **Parabolic Kapustochka Lines:** Place collectible **Kapustochka** cabbages along optimal speed-running lines (smooth jump arcs over gaps, ramp crests, and the riskier lane of triple peninsulas).
 
 ---
 
 ## 3. Hybrid Studio-First Workflow (`ServerStorage/Worlds/`)
-`SpeedRunMapBuilder.luau` strictly protects handcrafted Studio work:
-1. On server startup, for each World (`World1`–`World4`), `SpeedRunMapBuilder` FIRST checks **`ServerStorage/Worlds/<WorldId>`** (or `<BiomeId>`).
-2. **If a handcrafted map exists in `ServerStorage/Worlds/`**, it clones that map directly into `Workspace/Worlds/<WorldId>` and **NEVER overwrites or alters it**.
-3. **If no handcrafted map exists yet**, `SpeedRunMapBuilder` generates a clean, grounded Speed Run 4 macro blockout using our parametric segment engine (`StartPlatform`, `WideRamp`, `MomentumGap`, `CurveSection`, `SplitBeam`, `FinishIsland`, `HazardFloor`).
-
-### 3-Person Team Sculpting Checklist (Turning a Blockout into a Handcrafted Map)
-1. Start Play Solo or Run Server in Roblox Studio so `SpeedRunMapBuilder` generates `Workspace/Worlds/<WorldId>`.
-2. Copy the generated `<WorldId>` folder/model from `Workspace/Worlds/` while running, stop Play, and paste it into **`ServerStorage/Worlds/<WorldId>`**.
-3. Sculpt custom props, meshes (`assets/models/*.glb`), trees, rocks, and landmarks on top of the blockout in Studio — keeping required tags intact (`StageHazardFloor`, `StageFinishPortal`, `Checkpoint`, `Kapustochka`, `BossTrigger`, `Spawn`).
-4. Save the place (or export `WorldX.rbxm`). On the next run, `SpeedRunMapBuilder` detects `ServerStorage/Worlds/<WorldId>` automatically and loads your handcrafted version!
+`SpeedRunMapBuilder.luau` checks `ServerStorage/Worlds/<WorldId>` first before generating, so any handcrafted Studio override is respected automatically, while the built-in generator produces full, finished, playable Speed Run 4 worlds out of the box with zero manual Studio work required.
