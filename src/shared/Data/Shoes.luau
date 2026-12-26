@@ -58,6 +58,17 @@ local shoeList: { Types.ShoeDef } = {
 		Ability = "DoubleJumpAirDash",
 		ModelKey = "cyber_jets",
 	}),
+	table.freeze({
+		Id = "TitanStriders",
+		DisplayName = "Titaani-laavakengät",
+		Rarity = "Legendary",
+		Cost = 3600,
+		BossDropOnly = false,
+		WalkSpeedBonus = 14,
+		JumpHeightBonus = 4.0,
+		Ability = "DoubleJumpAirDash",
+		ModelKey = "world3_lava_shoes",
+	}),
 }
 
 local byId: { [string]: Types.ShoeDef } = {}

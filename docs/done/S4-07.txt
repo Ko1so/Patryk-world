@@ -1,0 +1,15 @@
+task_id: S4-07
+title: World 3 Data, World3Titan 3-vaiheinen Bossi & Harvinaiset Dropit
+milestone: M4
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:08:37Z
+git: haara=feat/S4-07-world3-titan-boss, muutoksia=6
+note: check.ps1 = 0 virhetta, Studio Playtest: World3 Data + World3Titan 4500 HP 3-vaiheinen bossi + World2->World3 unlock + TitanStriders/SolarNova/CosmicPhoenix OK
+files:
+  - src/shared/Data/Worlds.luau
+  - src/shared/Data/Bosses.luau
+  - src/shared/Data/Shoes.luau
+  - src/shared/Data/Weapons.luau
+  - src/shared/Data/Pets.luau
+  - src/server/Services/BossService.luau

@@ -38,7 +38,7 @@ local bossList: { Types.BossDef } = {
 		MaxHp = 2800,
 		Phase2Threshold = 0.5,
 		CoinReward = 600,
-		UnlocksWorldId = nil,
+		UnlocksWorldId = "World3",
 		ModelKey = "world2_mecha_boss",
 		RareDropChance = 0.30,
 		LootTable = table.freeze({
@@ -55,6 +55,34 @@ local bossList: { Types.BossDef } = {
 			table.freeze({
 				Category = "Pet" :: Types.GearCategory,
 				ItemId = "OmegaMechPet",
+				Weight = 30,
+			}),
+		}),
+	}),
+	table.freeze({
+		Id = "World3Titan",
+		WorldId = "World3",
+		DisplayName = "Cosmic Lava Titan",
+		MaxHp = 4500,
+		Phase2Threshold = 0.6,
+		CoinReward = 1200,
+		UnlocksWorldId = nil,
+		ModelKey = "world3_titan_boss",
+		RareDropChance = 0.35,
+		LootTable = table.freeze({
+			table.freeze({
+				Category = "Shoe" :: Types.GearCategory,
+				ItemId = "TitanStriders",
+				Weight = 35,
+			}),
+			table.freeze({
+				Category = "Weapon" :: Types.GearCategory,
+				ItemId = "SolarNova",
+				Weight = 35,
+			}),
+			table.freeze({
+				Category = "Pet" :: Types.GearCategory,
+				ItemId = "CosmicPhoenix",
 				Weight = 30,
 			}),
 		}),
