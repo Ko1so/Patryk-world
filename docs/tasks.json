@@ -1370,6 +1370,32 @@
       ],
       "spec": "Päivitä 3,200 studin suora super-pakorata monikaistaiseksi (3–4 paikoittain haarautuvaa, risteävää ja Gate-aukioilla yhdistyvää kaistaa) ja lisää reilusti estetyyppi- sekä korkeusvaihtelua:\n1) **Sektori 1 (Bronze Tri-Split):** West Elevated Sky-Hop + Center Dual WallRun + East Slide/Vault + keskivälin Crossover-silta.\n2) **Sektori 2 (Silver Braided Canyon):** West Double Slide + Center Dual-Level Sky-Bridge (`Y=36` yli `Y=22` alikulun) + East Zig-Zag WallRun + diagonaaliset X-risteyssillat.\n3) **Sektori 3 (Gold 4-Lane Overpass):** Twin Outer Elevated Skyways (`X=±42, Y=31`) + Inner Twin Lanes + keskivälin Mid-Convergence Hub -risteysaukio.\n4) **Sektori 4 (Diamond Wave Hills):** West Rolling Rollercoaster -aaltokummut (`Y=22..35`) + Center Turbo Gauntlet + East Twin Narrow Split Beams + turvallinen alataso-Fallback + ylityssillat.\n5) **Sektori 5 (Mythic 4-Lane Overdrive):** Far Outer Mythic Sky-Arches (`X=±46, Y=36`) + Inner 3-Strip Boulevard + Prismatic Convergence Hub + Grand Mythic End Gate & Horizon Beacon.\n6) Synkkaa kaikki M9–M10 muutokset pysyvästi tiedostoihin `ROADMAP.md`, `tasks.json`, `PUPUPOMPPU_SPEC.md` ja `AGENTS.md`.",
       "acceptance": "check.ps1 & selene tools/ = 0 virhettä; monikaistainen 3,200-stud super-pakorata + 5 portaalia + 128 waypointia rakennettu livenä Studioon ja vahvistettu Playtestissä 0 virheellä."
+    },
+    {
+      "id": "M10-04",
+      "title": "LOBBY & HYPPY Training Overhaul: Plotin edustan Tanssitreenipadi & Iso Punainen STOP-merkki",
+      "milestone": "M10",
+      "wave": 27,
+      "lane": "B",
+      "priority": 95,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M10-01",
+        "L1-03"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Päivitä hyppyvoiman treenausmekaniikka Throw-Egg-Into-Space -videon mukaiseksi tonttikohtaiseksi tanssipadiksi:\n1) `tools/Builders/LobbyWorldBuilder.luau`: rakenna jokaisen pelaajatontin (`Plot_1..Plot_8`) etuportin eteen (`local Z = -(half + 10.5)`) hehkuva ympyränmuotoinen `PlotTrainingPad` (`CollectionService`-tagit `PlotTrainingPad` + `LegTrainingPad`, attribuutti `PlotIndex = plotIndex`, 3D-otsikko `LEG DANCE PAD`).\n2) `src/shared/Net/Remotes.luau` + `src/server/Services/BounceAndEggService.luau`: kun pelaaja astuu oman tonttinsa `PlotTrainingPad`:ille (100 % owner-locked!), serveri lukitsee hahmon padille (`WalkSpeed = 0, JumpHeight = 0`, `IsDanceTraining = true`), lähettää `TrainingSessionChanged` ja kasvattaa `JumpPower`ia automaattisesti `0.55 s` syklillä (2x pad-bonuksella + klikkausbuustilla). Padilta pääsee pois VAIN painamalla isoa punaista STOP-merkkiä (`RequestStopTraining`), joka vapauttaa hahmon, siirtää 6.5 stud eteenpäin pihalle ja antaa 1.8 s exit-cooldownin.\n3) `src/client/Controllers/SkyBiomeController.luau`: pyörittää energistä, rytmikästä R15/R6 Motor6D -jalkatanssianimaatiota (vuorottelevat polvinostot, kyykkyhypyt, lantion keinunta, käsien pumppaus + sykkivä neon-rytmirengas jalkojen alla + `+X JUMP POWER!` popupit) 0 asset-virheellä ja palauttaa alkuperäiset Motor6D-liitokset täsmälleen STOP-painalluksella.\n4) `src/client/UI/HeistHudView.luau`: näyttää padilla ollessa ison ikonisen punaisen **STOP**-merkin (`StopTrainingButton`) ja live Jump Power -laskurin, ja padin ulkopuolella siistin kompaktin `JUMP POWER · BEST` -palkin.\n5) Päivitä `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/M10-04.txt`.",
+      "acceptance": "check.ps1 & selene tools/ = 0 virhettä; kaikilla 8 tontilla on oma PlotTrainingPad, padille astuminen käynnistää jalkatanssin ja JumpPower-kasvun, ja iso punainen STOP-merkki vapauttaa hahmon puhtaasti 0 konsolivirheellä."
     }
   ]
 }

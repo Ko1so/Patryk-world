@@ -71,6 +71,13 @@ local cachedHum: Humanoid? = nil
 local rocketTrail: Trail? = nil
 local rocketSparks: ParticleEmitter? = nil
 
+-- Plot-front Dance-Training Pad state & Motor6D animation cache (R15 + R6 compatible!)
+local isDanceTraining = false
+local dancePadCFrame: CFrame? = nil
+local dancePhase = 0
+local savedMotorC0: { [Motor6D]: CFrame } = {}
+local danceMotors: { [string]: Motor6D } = {}
+
 local activeLaunch: ActiveLaunch? = nil
 local claimApexRemote: RemoteEvent? = nil
 
@@ -93,8 +100,176 @@ local function refreshLightingRefs()
 	cachedColorCorrection = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 end
 
+local function restoreDanceMotors()
+	for motor, origC0 in savedMotorC0 do
+		if motor.Parent then
+			motor.C0 = origC0
+		end
+	end
+	table.clear(savedMotorC0)
+	table.clear(danceMotors)
+end
+
+local function captureDanceMotors(character: Model)
+	restoreDanceMotors()
+	for _, desc in character:GetDescendants() do
+		if desc:IsA("Motor6D") then
+			local n = desc.Name
+			if
+				n == "Root"
+				or n == "RootJoint"
+				or n == "Waist"
+				or n == "Neck"
+				or n == "LeftHip"
+				or n == "RightHip"
+				or n == "LeftKnee"
+				or n == "RightKnee"
+				or n == "LeftShoulder"
+				or n == "RightShoulder"
+				or n == "Left Hip"
+				or n == "Right Hip"
+				or n == "Left Shoulder"
+				or n == "Right Shoulder"
+			then
+				savedMotorC0[desc] = desc.C0
+				danceMotors[n] = desc
+			end
+		end
+	end
+end
+
+local function spawnDanceBeatRing(pos: Vector3)
+	local ring = Instance.new("Part")
+	ring.Name = "DanceBeatRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.25, 4.0, 4.0)
+	ring.CFrame = CFrame.new(pos + Vector3.new(0, -2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Color = Color3.fromRGB(80, 255, 130)
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.25
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Parent = Workspace
+
+	local tw = TweenService:Create(
+		ring,
+		TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = Vector3.new(0.15, 13.5, 13.5), Transparency = 1 }
+	)
+	tw:Play()
+	tw.Completed:Once(function()
+		ring:Destroy()
+	end)
+end
+
+local function stepLegDanceAnimation(dt: number)
+	if not isDanceTraining then
+		return
+	end
+	local root = cachedRoot
+	local hum = cachedHum
+	if not root or not root.Parent or not hum or hum.Health <= 0 then
+		return
+	end
+
+	dancePhase += dt * 10.8
+	local beat = math.sin(dancePhase)
+	local doubleBeat = math.abs(math.sin(dancePhase))
+	local oppBeat = math.sin(dancePhase + math.pi)
+
+	-- Keep character planted & bouncing rhythmically on the center of their Plot Training Pad!
+	if dancePadCFrame then
+		local hopY = doubleBeat * 0.55
+		local swayX = beat * 0.55
+		local grooveYaw = math.sin(dancePhase * 0.5) * math.rad(14)
+		root.CFrame = dancePadCFrame * CFrame.new(swayX, hopY, 0) * CFrame.Angles(0, grooveYaw, 0)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+
+	-- Energetic R15 Bunny Leg-Training Dance (high knees, calf pumps, hip groove & arm pumps!)
+	local function setMotor(name: string, offset: CFrame)
+		local m = danceMotors[name]
+		local orig = if m then savedMotorC0[m] else nil
+		if m and orig and m.Parent then
+			m.C0 = orig * offset
+		end
+	end
+
+	local leftLift = math.max(0, beat)
+	local rightLift = math.max(0, oppBeat)
+
+	setMotor("Root", CFrame.new(0, doubleBeat * 0.32, 0) * CFrame.Angles(0, 0, beat * math.rad(8)))
+	setMotor(
+		"RootJoint",
+		CFrame.new(0, 0, doubleBeat * 0.3) * CFrame.Angles(0, beat * math.rad(8), 0)
+	)
+	setMotor(
+		"Waist",
+		CFrame.Angles(
+			math.rad(-8) + doubleBeat * math.rad(10),
+			beat * math.rad(14),
+			-beat * math.rad(10)
+		)
+	)
+	setMotor(
+		"Neck",
+		CFrame.Angles(doubleBeat * math.rad(12), -beat * math.rad(10), beat * math.rad(8))
+	)
+
+	-- Alternating high-knee leg kicks & deep knee bends (R15)
+	setMotor(
+		"LeftHip",
+		CFrame.Angles(
+			leftLift * math.rad(68) - rightLift * math.rad(18),
+			0,
+			math.rad(-8) * leftLift
+		)
+	)
+	setMotor(
+		"RightHip",
+		CFrame.Angles(
+			rightLift * math.rad(68) - leftLift * math.rad(18),
+			0,
+			math.rad(8) * rightLift
+		)
+	)
+	setMotor("LeftKnee", CFrame.Angles(-leftLift * math.rad(82), 0, 0))
+	setMotor("RightKnee", CFrame.Angles(-rightLift * math.rad(82), 0, 0))
+
+	-- Pumping arms synced to leg kicks (R15)
+	setMotor(
+		"LeftShoulder",
+		CFrame.Angles(
+			math.rad(35) + rightLift * math.rad(65),
+			0,
+			math.rad(-18) - doubleBeat * math.rad(16)
+		)
+	)
+	setMotor(
+		"RightShoulder",
+		CFrame.Angles(
+			math.rad(35) + leftLift * math.rad(65),
+			0,
+			math.rad(18) + doubleBeat * math.rad(16)
+		)
+	)
+
+	-- R6 fallback joints
+	setMotor("Left Hip", CFrame.Angles(0, 0, -leftLift * math.rad(55)))
+	setMotor("Right Hip", CFrame.Angles(0, 0, rightLift * math.rad(55)))
+	setMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-40) - rightLift * math.rad(45)))
+	setMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(40) + leftLift * math.rad(45)))
+end
+
 local function bindCharacter(character: Model)
 	charJanitor:Cleanup()
+	restoreDanceMotors()
+	isDanceTraining = false
+	dancePadCFrame = nil
 	cachedRoot = nil
 	cachedHum = nil
 	rocketTrail = nil
@@ -206,9 +381,11 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean)
 		anchor:Destroy()
 	end)
 
-	-- Crisp mini squat-hop pulse when grounded
+	-- Crisp mini squat-hop pulse when grounded (skip velocity shove if already dance-locked)
 	local hum = cachedHum
-	if hum and hum.FloorMaterial ~= Enum.Material.Air then
+	if isDanceTraining then
+		spawnDanceBeatRing(root.Position)
+	elseif hum and hum.FloorMaterial ~= Enum.Material.Air then
 		local curVel = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(curVel.X, math.max(curVel.Y, 16), curVel.Z)
 	end
@@ -351,6 +528,10 @@ function SkyBiomeController.IsSpaceLaunching(): boolean
 	return activeLaunch ~= nil
 end
 
+function SkyBiomeController.IsDanceTraining(): boolean
+	return isDanceTraining
+end
+
 function SkyBiomeController.GetLaunchTelemetry(): ActiveLaunchTelemetry
 	local root = cachedRoot
 	local curY = if root and root.Parent then math.max(0, root.Position.Y) else 0
@@ -470,9 +651,36 @@ function SkyBiomeController.Start()
 		end))
 	end
 
+	local trainingSessionRemote =
+		Remotes.WaitForEvent(Remotes.EventNames.TrainingSessionChanged, 10)
+	if trainingSessionRemote then
+		globalJanitor:Add(trainingSessionRemote.OnClientEvent:Connect(function(payload: any)
+			if typeof(payload) ~= "table" then
+				return
+			end
+			if payload.Active == true then
+				isDanceTraining = true
+				dancePhase = 0
+				dancePadCFrame = if typeof(payload.PadCFrame) == "CFrame"
+					then payload.PadCFrame
+					else (if cachedRoot then cachedRoot.CFrame else nil)
+				if localPlayer.Character then
+					captureDanceMotors(localPlayer.Character)
+				end
+			else
+				isDanceTraining = false
+				dancePadCFrame = nil
+				restoreDanceMotors()
+			end
+		end))
+	end
+
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacter))
 	globalJanitor:Add(localPlayer.CharacterRemoving:Connect(function()
 		charJanitor:Cleanup()
+		restoreDanceMotors()
+		isDanceTraining = false
+		dancePadCFrame = nil
 		cachedRoot = nil
 		cachedHum = nil
 		activeLaunch = nil
@@ -483,6 +691,7 @@ function SkyBiomeController.Start()
 
 	globalJanitor:Add(RunService.PreSimulation:Connect(onPreSimulation))
 	globalJanitor:Add(RunService.RenderStepped:Connect(function(dt: number)
+		stepLegDanceAnimation(dt)
 		local root = cachedRoot
 		local altY = if root and root.Parent then math.max(0, root.Position.Y) else 0
 		updateBiomeLighting(altY, dt)
@@ -490,8 +699,11 @@ function SkyBiomeController.Start()
 end
 
 function SkyBiomeController.Cleanup()
+	restoreDanceMotors()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
+	isDanceTraining = false
+	dancePadCFrame = nil
 	activeLaunch = nil
 end
 

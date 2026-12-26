@@ -8,6 +8,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -50,6 +51,14 @@ type PendingSkyLaunch = {
 	Claimed: boolean,
 }
 
+type DanceTrainingSession = {
+	PlotIndex: number,
+	Pad: BasePart,
+	StandCFrame: CFrame,
+	ExitCFrame: CFrame,
+	LastTickAt: number,
+}
+
 local BOUNCE_COOLDOWN_SECONDS = 0.45
 local PAD_MAX_DIST_STUDS = 22
 local EGG_PICKUP_MAX_DIST_STUDS = 26
@@ -65,6 +74,8 @@ local lastBounceAt: { [Player]: number } = {}
 local lastTrainAt: { [Player]: number } = {}
 local lastInterceptAt: { [Player]: number } = {}
 local activeSkyLaunches: { [Player]: PendingSkyLaunch } = {}
+local danceSessions: { [Player]: DanceTrainingSession } = {}
+local danceExitCooldownUntil: { [Player]: number } = {}
 local nextLaunchId = 0
 local launchRng = Random.new()
 
@@ -77,6 +88,7 @@ local mythicActive = false
 local skyDropApprovedRemote: RemoteEvent? = nil
 local skyLaunchApprovedRemote: RemoteEvent? = nil
 local powerTrainedRemote: RemoteEvent? = nil
+local trainingSessionChangedRemote: RemoteEvent? = nil
 local interceptApprovedRemote: RemoteEvent? = nil
 local carriedEggSyncRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
@@ -663,27 +675,7 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 	return true
 end
 
-local function handleTrainPowerRequest(player: Player)
-	local now = os.clock()
-	if (now - (lastTrainAt[player] or 0)) < SkyBiomeConfig.TrainCooldownSeconds then
-		return
-	end
-	-- Cannot train while carrying an egg or mid-Space Launch
-	if carriedEggs[player] ~= nil or activeSkyLaunches[player] ~= nil then
-		return
-	end
-	local root = getCharacterRoot(player)
-	if not root then
-		return
-	end
-
-	lastTrainAt[player] = now
-	local onGymPad = findNearestTaggedPad(
-		Remotes.Tags.LegTrainingPad,
-		root.Position,
-		SkyBiomeConfig.GymPadRadiusStuds
-	) ~= nil
-
+local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
 	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
 	local petCount = if profile then #profile.Pets else 0
@@ -698,6 +690,136 @@ local function handleTrainPowerRequest(player: Player)
 			OnGymPad = onGymPad,
 		})
 	end
+end
+
+local function stopDanceTraining(player: Player, stepOffPad: boolean)
+	local session = danceSessions[player]
+	if not session then
+		player:SetAttribute("IsDanceTraining", false)
+		return
+	end
+	danceSessions[player] = nil
+	danceExitCooldownUntil[player] = os.clock() + SkyBiomeConfig.DanceExitCooldownSeconds
+	player:SetAttribute("IsDanceTraining", false)
+
+	local char = player.Character
+	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	if hum then
+		hum.WalkSpeed = 26
+		hum.JumpHeight = 7.2
+	end
+	if stepOffPad and char and char.Parent then
+		local root = char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+		char:PivotTo(session.ExitCFrame)
+	end
+
+	if trainingSessionChangedRemote and player.Parent == Players then
+		trainingSessionChangedRemote:FireClient(player, {
+			Active = false,
+		})
+	end
+end
+
+local function tryStartDanceTraining(player: Player, pad: BasePart)
+	if
+		danceSessions[player] ~= nil
+		or carriedEggs[player] ~= nil
+		or activeSkyLaunches[player] ~= nil
+	then
+		return
+	end
+	local now = os.clock()
+	if now < (danceExitCooldownUntil[player] or 0) then
+		return
+	end
+	local root = getCharacterRoot(player)
+	if not root then
+		return
+	end
+
+	-- 100% owner-locked plot training pad: players dance on their own plot's front pad!
+	local padPlotIdx = pad:GetAttribute("PlotIndex")
+	local ownerPlotIdx = PlotAndEconomyService.GetPlotIndex(player)
+	if typeof(padPlotIdx) == "number" and ownerPlotIdx ~= nil and padPlotIdx ~= ownerPlotIdx then
+		return
+	end
+
+	local rawStandPos = pad:GetAttribute("StandPosition")
+	local standPos = if typeof(rawStandPos) == "Vector3"
+		then rawStandPos
+		else pad.Position + Vector3.new(0, 3.2, 0)
+	local rawStandFwd = pad:GetAttribute("StandForward")
+	local standFwd = if typeof(rawStandFwd) == "Vector3" and rawStandFwd.Magnitude > 1e-3
+		then rawStandFwd.Unit
+		else Vector3.new(0, 0, -1)
+
+	local standCf = CFrame.lookAt(standPos, standPos + standFwd)
+	local exitPos = standPos + standFwd * 7.5
+	local exitCf = CFrame.lookAt(exitPos, exitPos + standFwd * 4.0)
+
+	danceSessions[player] = {
+		PlotIndex = if typeof(padPlotIdx) == "number" then padPlotIdx else 0,
+		Pad = pad,
+		StandCFrame = standCf,
+		ExitCFrame = exitCf,
+		LastTickAt = now,
+	}
+
+	local char = player.Character
+	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	if hum then
+		hum.WalkSpeed = 0
+		hum.JumpHeight = 0
+	end
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	if char then
+		char:PivotTo(standCf)
+	end
+
+	player:SetAttribute("IsDanceTraining", true)
+	if trainingSessionChangedRemote and player.Parent == Players then
+		trainingSessionChangedRemote:FireClient(player, {
+			Active = true,
+			PlotIndex = danceSessions[player].PlotIndex,
+			PadCFrame = standCf,
+		})
+	end
+end
+
+local function handleTrainPowerRequest(player: Player)
+	local now = os.clock()
+	if (now - (lastTrainAt[player] or 0)) < SkyBiomeConfig.TrainCooldownSeconds then
+		return
+	end
+	-- Cannot train while carrying an egg or mid-Space Launch
+	if carriedEggs[player] ~= nil or activeSkyLaunches[player] ~= nil then
+		return
+	end
+	local root = getCharacterRoot(player)
+	if not root then
+		return
+	end
+
+	-- Extra rhythm tap bonus while dancing on your Plot Training Pad or standing on a Gym Pad!
+	local inDance = danceSessions[player] ~= nil
+	local onGymPad = inDance
+		or findNearestTaggedPad(
+				Remotes.Tags.LegTrainingPad,
+				root.Position,
+				SkyBiomeConfig.GymPadRadiusStuds
+			)
+			~= nil
+	if not onGymPad then
+		return
+	end
+
+	lastTrainAt[player] = now
+	awardTrainingRep(player, true)
 end
 
 local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
@@ -868,7 +990,7 @@ local function handleInterceptRequest(player: Player)
 	end)
 end
 
-local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept")
+local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | "PlotTraining")
 	if not inst:IsA("BasePart") or padJanitors[inst] then
 		return
 	end
@@ -886,6 +1008,8 @@ local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept")
 		end
 		if kind == "EmptyReturn" then
 			handleEmptyReturnRequest(player)
+		elseif kind == "PlotTraining" then
+			tryStartDanceTraining(player, inst)
 		else
 			handleInterceptRequest(player)
 		end
@@ -909,6 +1033,7 @@ function BounceAndEggService.Init()
 	skyDropApprovedRemote = Remotes.GetEvent(Remotes.EventNames.SkyDropApproved)
 	skyLaunchApprovedRemote = Remotes.GetEvent(Remotes.EventNames.SkyLaunchApproved)
 	powerTrainedRemote = Remotes.GetEvent(Remotes.EventNames.PowerTrained)
+	trainingSessionChangedRemote = Remotes.GetEvent(Remotes.EventNames.TrainingSessionChanged)
 	interceptApprovedRemote = Remotes.GetEvent(Remotes.EventNames.InterceptApproved)
 	carriedEggSyncRemote = Remotes.GetEvent(Remotes.EventNames.CarriedEggSync)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
@@ -916,6 +1041,7 @@ function BounceAndEggService.Init()
 
 	local reqBounce = Remotes.GetEvent(Remotes.EventNames.RequestBounceLaunch)
 	local reqTrain = Remotes.GetEvent(Remotes.EventNames.RequestTrainPower)
+	local reqStopTrain = Remotes.GetEvent(Remotes.EventNames.RequestStopTraining)
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
 	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
@@ -929,6 +1055,9 @@ function BounceAndEggService.Init()
 	end))
 	globalJanitor:Add(reqTrain.OnServerEvent:Connect(function(player: Player)
 		handleTrainPowerRequest(player)
+	end))
+	globalJanitor:Add(reqStopTrain.OnServerEvent:Connect(function(player: Player)
+		stopDanceTraining(player, true)
 	end))
 	globalJanitor:Add(reqClaimApex.OnServerEvent:Connect(function(player: Player, payload: unknown)
 		local launchId = if typeof(payload) == "table"
@@ -961,6 +1090,48 @@ function BounceAndEggService.Start()
 	for _, inst in CollectionService:GetTagged(Remotes.Tags.ChaserInterceptPad) do
 		bindPadTouch(inst, "Intercept")
 	end
+	for _, inst in CollectionService:GetTagged(Remotes.Tags.PlotTrainingPad) do
+		bindPadTouch(inst, "PlotTraining")
+	end
+	globalJanitor:Add(
+		CollectionService:GetInstanceAddedSignal(Remotes.Tags.PlotTrainingPad)
+			:Connect(function(inst)
+				bindPadTouch(inst, "PlotTraining")
+			end)
+	)
+	globalJanitor:Add(
+		CollectionService:GetInstanceRemovedSignal(Remotes.Tags.PlotTrainingPad):Connect(unbindPad)
+	)
+
+	-- Continuous automatic Dance-Training loop while players are locked on their PlotTrainingPad!
+	globalJanitor:Add(RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		for player, session in danceSessions do
+			if
+				player.Parent ~= Players
+				or carriedEggs[player] ~= nil
+				or activeSkyLaunches[player] ~= nil
+			then
+				stopDanceTraining(player, false)
+				continue
+			end
+			local root = getCharacterRoot(player)
+			if not root then
+				stopDanceTraining(player, false)
+				continue
+			end
+			local char = player.Character
+			local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+			if hum then
+				hum.WalkSpeed = 0
+				hum.JumpHeight = 0
+			end
+			if (now - session.LastTickAt) >= SkyBiomeConfig.DanceTickSeconds then
+				session.LastTickAt = now
+				awardTrainingRep(player, true)
+			end
+		end
+	end))
 	globalJanitor:Add(
 		CollectionService:GetInstanceAddedSignal(Remotes.Tags.EmptyReturnPad):Connect(function(inst)
 			bindPadTouch(inst, "EmptyReturn")
@@ -1033,6 +1204,8 @@ function BounceAndEggService.OnPlayerRemoving(player: Player)
 	lastTrainAt[player] = nil
 	lastInterceptAt[player] = nil
 	activeSkyLaunches[player] = nil
+	danceSessions[player] = nil
+	danceExitCooldownUntil[player] = nil
 	carriedLocks[player] = nil
 
 	local cJan = carriedJanitors[player]

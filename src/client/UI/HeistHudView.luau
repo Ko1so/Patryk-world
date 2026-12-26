@@ -31,7 +31,6 @@ local SkyBiomeController = require(
 
 local BOUNCE_PAD_DETECT_RADIUS = 13.5
 local CHARGE_SWEEP_SPEED = 2.6
-local AUTO_TRAIN_INTERVAL = 0.42
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -56,16 +55,13 @@ local combatContainer: Frame? = nil
 local batSubLabel: TextLabel? = nil
 local cabbageSubLabel: TextLabel? = nil
 
--- Jump Power Training Dock (Safe Home & Jump Zone)
+-- Jump Power Passive Pill & Big Red STOP Sign (M10-04 Plot Dance-Training Pad)
 local trainDock: Frame? = nil
 local trainPowerLabel: TextLabel? = nil
 local trainBestLabel: TextLabel? = nil
-local trainBtnLabel: TextLabel? = nil
-local trainBtnStroke: UIStroke? = nil
-local autoBtnLabel: TextLabel? = nil
-local autoBtnStroke: UIStroke? = nil
-local autoTrainEnabled = false
-local lastAutoTrainAt = 0
+
+local stopPanel: Frame? = nil
+local stopPowerLabel: TextLabel? = nil
 local lastManualTrainAt = 0
 
 -- Live Space-Jump Altitude & Changing Biome HUD
@@ -83,6 +79,7 @@ local cabbageReadyAt = 0
 
 local requestBounceRemote: RemoteEvent? = nil
 local requestTrainRemote: RemoteEvent? = nil
+local requestStopTrainRemote: RemoteEvent? = nil
 local requestUseToolRemote: RemoteEvent? = nil
 
 local function getCurrentChargeAlpha(): number
@@ -111,33 +108,24 @@ end
 
 local function triggerTrainPower()
 	local now = os.clock()
-	if (now - lastManualTrainAt) < 0.36 or not requestTrainRemote then
+	if (now - lastManualTrainAt) < 0.34 or not requestTrainRemote then
 		return
 	end
 	if SkyBiomeController.IsSpaceLaunching() then
 		return
 	end
-	if EggConfig.IsValidRarity(localPlayer:GetAttribute("CarriedEggRarity")) then
+	if not SkyBiomeController.IsDanceTraining() then
 		return
 	end
 	lastManualTrainAt = now
 	requestTrainRemote:FireServer()
 end
 
-local function isNearAnyGymPad(): boolean
-	local char = localPlayer.Character
-	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-	if not root or not root:IsA("BasePart") then
-		return false
+local function triggerStopTraining()
+	if not requestStopTrainRemote or not SkyBiomeController.IsDanceTraining() then
+		return
 	end
-	for _, pad in CollectionService:GetTagged(Remotes.Tags.LegTrainingPad) do
-		if pad:IsA("BasePart") and pad.Parent then
-			if (pad.Position - root.Position).Magnitude <= SkyBiomeConfig.GymPadRadiusStuds then
-				return true
-			end
-		end
-	end
-	return false
+	requestStopTrainRemote:FireServer()
 end
 
 local function triggerCarrotBat()
@@ -453,12 +441,12 @@ local function buildUi()
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
 
-	-- 5. Jump Power Training Dock (Bottom-Center, cleanly clear of Left Cash/Bounce & BounceChargeBar)
+	-- 5a. Clean Passive Jump Power Pill (Bottom-Center when NOT dancing or carrying egg)
 	local tDock = Instance.new("Frame")
 	tDock.Name = "LegTrainingDock"
 	tDock.AnchorPoint = Vector2.new(0.5, 1)
 	tDock.Position = UDim2.new(0.5, 0, 1, -18)
-	tDock.Size = UDim2.fromOffset(252, 84)
+	tDock.Size = UDim2.fromOffset(290, 52)
 	tDock.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
 	tDock.BackgroundTransparency = 0.14
 	tDock.BorderSizePixel = 0
@@ -476,20 +464,20 @@ local function buildUi()
 	tdStroke.Parent = tDock
 
 	local tpLbl = Instance.new("TextLabel")
-	tpLbl.Position = UDim2.fromOffset(10, 6)
-	tpLbl.Size = UDim2.new(0.58, 0, 0, 22)
+	tpLbl.Position = UDim2.fromOffset(12, 5)
+	tpLbl.Size = UDim2.new(0.60, 0, 0, 22)
 	tpLbl.BackgroundTransparency = 1
 	tpLbl.Font = Enum.Font.FredokaOne
 	tpLbl.Text = "JUMP POWER: 10"
 	tpLbl.TextColor3 = Color3.fromRGB(255, 224, 82)
-	tpLbl.TextSize = 15
+	tpLbl.TextSize = 16
 	tpLbl.TextXAlignment = Enum.TextXAlignment.Left
 	tpLbl.Parent = tDock
 	trainPowerLabel = tpLbl
 
 	local tbLbl = Instance.new("TextLabel")
-	tbLbl.Position = UDim2.new(0.58, 0, 0, 7)
-	tbLbl.Size = UDim2.new(0.42, -10, 0, 20)
+	tbLbl.Position = UDim2.new(0.60, 0, 0, 6)
+	tbLbl.Size = UDim2.new(0.40, -12, 0, 20)
 	tbLbl.BackgroundTransparency = 1
 	tbLbl.Font = Enum.Font.GothamBold
 	tbLbl.Text = "BEST: 0"
@@ -499,74 +487,112 @@ local function buildUi()
 	tbLbl.Parent = tDock
 	trainBestLabel = tbLbl
 
-	local tBtn = Instance.new("TextButton")
-	tBtn.Name = "TrainLegsBtn"
-	tBtn.Position = UDim2.fromOffset(10, 34)
-	tBtn.Size = UDim2.fromOffset(146, 40)
-	tBtn.BackgroundColor3 = Color3.fromRGB(28, 42, 62)
-	tBtn.Text = ""
-	tBtn.AutoButtonColor = true
-	tBtn.Parent = tDock
-	local tBtnCorner = Instance.new("UICorner")
-	tBtnCorner.CornerRadius = UDim.new(0, 10)
-	tBtnCorner.Parent = tBtn
-	local tBtnSt = Instance.new("UIStroke")
-	tBtnSt.Color = Color3.fromRGB(255, 215, 70)
-	tBtnSt.Thickness = 2.0
-	tBtnSt.Parent = tBtn
-	trainBtnStroke = tBtnSt
+	local tHint = Instance.new("TextLabel")
+	tHint.Position = UDim2.fromOffset(12, 28)
+	tHint.Size = UDim2.new(1, -24, 0, 18)
+	tHint.BackgroundTransparency = 1
+	tHint.Font = Enum.Font.GothamBold
+	tHint.Text = "Step on your Plot's LEG DANCE PAD to Train!"
+	tHint.TextColor3 = Color3.fromRGB(145, 255, 175)
+	tHint.TextSize = 11
+	tHint.TextXAlignment = Enum.TextXAlignment.Center
+	tHint.Parent = tDock
 
-	local tBtnLbl = Instance.new("TextLabel")
-	tBtnLbl.Size = UDim2.fromScale(1, 1)
-	tBtnLbl.BackgroundTransparency = 1
-	tBtnLbl.Font = Enum.Font.FredokaOne
-	tBtnLbl.Text = "TRAIN LEGS [E]"
-	tBtnLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
-	tBtnLbl.TextSize = 15
-	tBtnLbl.Parent = tBtn
-	trainBtnLabel = tBtnLbl
-	globalJanitor:Add(tBtn.Activated:Connect(triggerTrainPower))
+	-- 5b. BIG ICONIC RED STOP SIGN PANEL (Only shown while Dance-Training on your Plot Pad!)
+	local sPanel = Instance.new("Frame")
+	sPanel.Name = "StopTrainingPanel"
+	sPanel.AnchorPoint = Vector2.new(0.5, 1)
+	sPanel.Position = UDim2.new(0.5, 0, 1, -22)
+	sPanel.Size = UDim2.fromOffset(260, 134)
+	sPanel.BackgroundTransparency = 1
+	sPanel.Visible = false
+	sPanel.Parent = gui
+	stopPanel = sPanel
 
-	local aBtn = Instance.new("TextButton")
-	aBtn.Name = "AutoTrainBtn"
-	aBtn.Position = UDim2.fromOffset(164, 34)
-	aBtn.Size = UDim2.fromOffset(78, 40)
-	aBtn.BackgroundColor3 = Color3.fromRGB(24, 32, 48)
-	aBtn.Text = ""
-	aBtn.AutoButtonColor = true
-	aBtn.Parent = tDock
-	local aBtnCorner = Instance.new("UICorner")
-	aBtnCorner.CornerRadius = UDim.new(0, 10)
-	aBtnCorner.Parent = aBtn
-	local aBtnSt = Instance.new("UIStroke")
-	aBtnSt.Color = Color3.fromRGB(130, 150, 185)
-	aBtnSt.Thickness = 1.8
-	aBtnSt.Parent = aBtn
-	autoBtnStroke = aBtnSt
+	local spHeader = Instance.new("Frame")
+	spHeader.AnchorPoint = Vector2.new(0.5, 0)
+	spHeader.Position = UDim2.fromScale(0.5, 0)
+	spHeader.Size = UDim2.fromOffset(252, 34)
+	spHeader.BackgroundColor3 = Color3.fromRGB(16, 24, 38)
+	spHeader.BackgroundTransparency = 0.1
+	spHeader.BorderSizePixel = 0
+	spHeader.Parent = sPanel
+	local sphCorner = Instance.new("UICorner")
+	sphCorner.CornerRadius = UDim.new(0, 10)
+	sphCorner.Parent = spHeader
+	local sphStroke = Instance.new("UIStroke")
+	sphStroke.Color = Color3.fromRGB(80, 255, 130)
+	sphStroke.Thickness = 2.2
+	sphStroke.Parent = spHeader
 
-	local aBtnLbl = Instance.new("TextLabel")
-	aBtnLbl.Size = UDim2.fromScale(1, 1)
-	aBtnLbl.BackgroundTransparency = 1
-	aBtnLbl.Font = Enum.Font.GothamBlack
-	aBtnLbl.Text = "AUTO: OFF"
-	aBtnLbl.TextColor3 = Color3.fromRGB(210, 222, 245)
-	aBtnLbl.TextSize = 12
-	aBtnLbl.Parent = aBtn
-	autoBtnLabel = aBtnLbl
-	globalJanitor:Add(aBtn.Activated:Connect(function()
-		autoTrainEnabled = not autoTrainEnabled
-		if autoBtnLabel then
-			autoBtnLabel.Text = if autoTrainEnabled then "AUTO: ON" else "AUTO: OFF"
-			autoBtnLabel.TextColor3 = if autoTrainEnabled
-				then Color3.fromRGB(80, 255, 130)
-				else Color3.fromRGB(210, 222, 245)
-		end
-		if autoBtnStroke then
-			autoBtnStroke.Color = if autoTrainEnabled
-				then Color3.fromRGB(80, 255, 130)
-				else Color3.fromRGB(130, 150, 185)
-		end
-	end))
+	local spLbl = Instance.new("TextLabel")
+	spLbl.Size = UDim2.new(1, -12, 1, 0)
+	spLbl.Position = UDim2.fromOffset(6, 0)
+	spLbl.BackgroundTransparency = 1
+	spLbl.Font = Enum.Font.FredokaOne
+	spLbl.Text = "DANCING! JUMP POWER: 10"
+	spLbl.TextColor3 = Color3.fromRGB(80, 255, 130)
+	spLbl.TextSize = 16
+	spLbl.Parent = spHeader
+	stopPowerLabel = spLbl
+
+	-- Big Red STOP Sign Button (high-contrast red stop plaque with crisp double white border!)
+	local stopBtn = Instance.new("TextButton")
+	stopBtn.Name = "StopTrainingButton"
+	stopBtn.AnchorPoint = Vector2.new(0.5, 1)
+	stopBtn.Position = UDim2.fromScale(0.5, 1)
+	stopBtn.Size = UDim2.fromOffset(228, 90)
+	stopBtn.BackgroundColor3 = Color3.fromRGB(224, 28, 36)
+	stopBtn.Text = ""
+	stopBtn.AutoButtonColor = true
+	stopBtn.Parent = sPanel
+
+	local sbCorner = Instance.new("UICorner")
+	sbCorner.CornerRadius = UDim.new(0, 20)
+	sbCorner.Parent = stopBtn
+
+	local sbOuterStroke = Instance.new("UIStroke")
+	sbOuterStroke.Color = Color3.fromRGB(255, 255, 255)
+	sbOuterStroke.Thickness = 4.5
+	sbOuterStroke.Parent = stopBtn
+
+	local sbInnerFrame = Instance.new("Frame")
+	sbInnerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	sbInnerFrame.Position = UDim2.fromScale(0.5, 0.5)
+	sbInnerFrame.Size = UDim2.new(1, -14, 1, -14)
+	sbInnerFrame.BackgroundTransparency = 1
+	sbInnerFrame.Parent = stopBtn
+	local sbiCorner = Instance.new("UICorner")
+	sbiCorner.CornerRadius = UDim.new(0, 14)
+	sbiCorner.Parent = sbInnerFrame
+	local sbiStroke = Instance.new("UIStroke")
+	sbiStroke.Color = Color3.fromRGB(255, 235, 235)
+	sbiStroke.Thickness = 2.2
+	sbiStroke.Parent = sbInnerFrame
+
+	local stopTitle = Instance.new("TextLabel")
+	stopTitle.Position = UDim2.fromOffset(0, 8)
+	stopTitle.Size = UDim2.new(1, 0, 0, 48)
+	stopTitle.BackgroundTransparency = 1
+	stopTitle.Font = Enum.Font.FredokaOne
+	stopTitle.Text = "STOP"
+	stopTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	stopTitle.TextStrokeColor3 = Color3.fromRGB(90, 0, 0)
+	stopTitle.TextStrokeTransparency = 0.2
+	stopTitle.TextSize = 42
+	stopTitle.Parent = stopBtn
+
+	local stopSub = Instance.new("TextLabel")
+	stopSub.Position = UDim2.fromOffset(0, 56)
+	stopSub.Size = UDim2.new(1, 0, 0, 20)
+	stopSub.BackgroundTransparency = 1
+	stopSub.Font = Enum.Font.GothamBlack
+	stopSub.Text = "CLICK TO LEAVE DANCE PAD"
+	stopSub.TextColor3 = Color3.fromRGB(255, 235, 235)
+	stopSub.TextSize = 11
+	stopSub.Parent = stopBtn
+
+	globalJanitor:Add(stopBtn.Activated:Connect(triggerStopTraining))
 
 	-- 6. Live Space-Jump Altitude & Changing Biome HUD (Top-Center during rocket climb!)
 	local aPanel = Instance.new("Frame")
@@ -743,45 +769,35 @@ local function stepHud(dt: number)
 		chargeNeedle.Position = UDim2.fromScale(posX, 0.5)
 	end
 
-	-- 4. Jump Power Training Dock & Auto-Train loop
-	local showTrainDock = not hasEgg
-		and not launchTel.IsLaunching
-		and (workspace:FindFirstChild("World") ~= nil)
-	if trainDock then
-		trainDock.Visible = showTrainDock
-	end
-	if showTrainDock then
-		local jp = localPlayer:GetAttribute("JumpPower")
-		local bestAlt = localPlayer:GetAttribute("BestAltitude")
-		local jpNum = if typeof(jp) == "number" then jp else SkyBiomeConfig.StartingJumpPower
-		local bestNum = if typeof(bestAlt) == "number" then bestAlt else 0
-		local onGym = isNearAnyGymPad()
+	-- 4. Plot-Front Dance-Training STOP Sign vs Passive Jump Power Pill
+	local isDancing = SkyBiomeController.IsDanceTraining()
+		or localPlayer:GetAttribute("IsDanceTraining") == true
+	local inPupuWorld = workspace:FindFirstChild("World") ~= nil
+	local jp = localPlayer:GetAttribute("JumpPower")
+	local bestAlt = localPlayer:GetAttribute("BestAltitude")
+	local jpNum = if typeof(jp) == "number" then jp else SkyBiomeConfig.StartingJumpPower
+	local bestNum = if typeof(bestAlt) == "number" then bestAlt else 0
 
+	if stopPanel then
+		stopPanel.Visible = inPupuWorld and isDancing and not launchTel.IsLaunching
+	end
+	if isDancing and stopPowerLabel then
+		stopPowerLabel.Text = string.format("DANCING! JUMP POWER: %d", jpNum)
+	end
+
+	local showPassivePill = inPupuWorld
+		and not isDancing
+		and not hasEgg
+		and not launchTel.IsLaunching
+	if trainDock then
+		trainDock.Visible = showPassivePill
+	end
+	if showPassivePill then
 		if trainPowerLabel then
 			trainPowerLabel.Text = string.format("JUMP POWER: %d", jpNum)
 		end
 		if trainBestLabel then
 			trainBestLabel.Text = string.format("BEST: %d", bestNum)
-		end
-		if trainBtnLabel and trainBtnStroke then
-			if onGym then
-				trainBtnLabel.Text = "2x GYM TRAIN [E]"
-				trainBtnLabel.TextColor3 = Color3.fromRGB(80, 255, 130)
-				trainBtnStroke.Color = Color3.fromRGB(80, 255, 130)
-			else
-				trainBtnLabel.Text = "TRAIN LEGS [E]"
-				trainBtnLabel.TextColor3 = Color3.fromRGB(255, 232, 115)
-				trainBtnStroke.Color = Color3.fromRGB(255, 215, 70)
-			end
-		end
-
-		if
-			autoTrainEnabled
-			and requestTrainRemote
-			and (now - lastAutoTrainAt) >= AUTO_TRAIN_INTERVAL
-		then
-			lastAutoTrainAt = now
-			requestTrainRemote:FireServer()
 		end
 	end
 
@@ -865,6 +881,7 @@ end
 function HeistHudView.Start()
 	requestBounceRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestBounceLaunch, 10)
 	requestTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestTrainPower, 10)
+	requestStopTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestStopTraining, 10)
 	requestUseToolRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUseTool, 10)
 
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)

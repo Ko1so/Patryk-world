@@ -1,0 +1,18 @@
+task_id: M10-04
+title: LOBBY & HYPPY Training Overhaul: Plotin edustan Tanssitreenipadi & Iso Punainen STOP-merkki
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T13:51:37Z
+git: haara=feat/M10-04-plot-dance-training-pad, muutoksia=10
+note: Plot-Front Leg Dance-Training Pad & Big Red STOP Sign: 8 owner-locked PlotTrainingPads in front of Plot_1..8, server dance lock-in + automatic 2x JumpPower ticks, R15/R6 Motor6D leg-dance animation + beat rings, Big Red STOP button exit, plus full ROADMAP/tasks.json/PUPUPOMPPU_SPEC sync. check.ps1 & live E2E Playtest PASS (Pads=8, EnteredDance=true, StopVisible=true, Power=10->18, ExitedDance=true, WalkSpeedAfter=26.0, 0 errors)
+files:
+  - tools/Builders/LobbyWorldBuilder.luau
+  - src/shared/Net/Remotes.luau
+  - src/shared/Config/SkyBiomeConfig.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/client/Controllers/SkyBiomeController.luau
+  - src/client/UI/HeistHudView.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
