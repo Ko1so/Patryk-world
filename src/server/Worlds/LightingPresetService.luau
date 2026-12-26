@@ -10,59 +10,84 @@ local ATMOSPHERE_NAME = "PatrykAtmosphere"
 local BLOOM_NAME = "PatrykBloom"
 local COLOR_CORRECTION_NAME = "PatrykColorCorrection"
 local SUN_RAYS_NAME = "PatrykSunRays"
+local SKY_NAME = "PatrykSky"
+local CLOUDS_NAME = "PatrykClouds"
 
 local initialized = false
 
-local function getOrCreateByClass(className: string, defaultName: string): Instance
-	local existing = Lighting:FindFirstChildOfClass(className)
+local function getOrCreateByClass(
+	parent: Instance,
+	className: string,
+	defaultName: string
+): Instance
+	local existing = parent:FindFirstChildOfClass(className)
 	if existing then
 		return existing
 	end
 	local created = Instance.new(className)
 	created.Name = defaultName
-	created.Parent = Lighting
+	created.Parent = parent
 	return created
 end
 
 local function applyStylizedLighting()
-	-- Bright, crisp Stylized Hit-Game daylight preset (reuses existing Lighting effects, zero duplicates)
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 2.0
+	-- Vibrant Stylized Hit-Game daylight preset with crisp sky, volumetric clouds & rich contrast
+	Lighting.ClockTime = 14.8
+	Lighting.GeographicLatitude = 32
+	Lighting.Brightness = 2.35
 	Lighting.GlobalShadows = true
-	Lighting.EnvironmentDiffuseScale = 0.5
-	Lighting.EnvironmentSpecularScale = 0.55
-	Lighting.Ambient = Color3.fromRGB(58, 66, 82)
-	Lighting.OutdoorAmbient = Color3.fromRGB(108, 124, 148)
-	Lighting.ColorShift_Top = Color3.fromRGB(255, 248, 236)
-	Lighting.ColorShift_Bottom = Color3.fromRGB(165, 195, 230)
-	Lighting.ShadowSoftness = 0.35
+	Lighting.EnvironmentDiffuseScale = 0.65
+	Lighting.EnvironmentSpecularScale = 0.7
+	Lighting.Ambient = Color3.fromRGB(72, 82, 102)
+	Lighting.OutdoorAmbient = Color3.fromRGB(122, 140, 168)
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 246, 228)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(155, 192, 238)
+	Lighting.ShadowSoftness = 0.28
 
-	local atmosphere = getOrCreateByClass("Atmosphere", ATMOSPHERE_NAME) :: Atmosphere
+	local sky = getOrCreateByClass(Lighting, "Sky", SKY_NAME) :: Sky
+	sky.CelestialBodiesShown = true
+	sky.SunAngularSize = 18
+	sky.MoonAngularSize = 12
+	sky.StarCount = 3000
+
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if terrain then
+		local clouds = getOrCreateByClass(terrain, "Clouds", CLOUDS_NAME) :: Clouds
+		clouds.Enabled = true
+		clouds.Cover = 0.52
+		clouds.Density = 0.45
+		clouds.Color = Color3.fromRGB(246, 250, 255)
+	end
+
+	local atmosphere = getOrCreateByClass(Lighting, "Atmosphere", ATMOSPHERE_NAME) :: Atmosphere
 	atmosphere.Density = 0.22
-	atmosphere.Offset = 0.25
-	atmosphere.Color = Color3.fromRGB(190, 220, 255)
-	atmosphere.Decay = Color3.fromRGB(106, 138, 185)
-	atmosphere.Glare = 0.0
-	atmosphere.Haze = 0.0
+	atmosphere.Offset = 0.22
+	atmosphere.Color = Color3.fromRGB(185, 222, 255)
+	atmosphere.Decay = Color3.fromRGB(108, 148, 205)
+	atmosphere.Glare = 0.12
+	atmosphere.Haze = 0.8
 
-	local bloom = getOrCreateByClass("BloomEffect", BLOOM_NAME) :: BloomEffect
+	local bloom = getOrCreateByClass(Lighting, "BloomEffect", BLOOM_NAME) :: BloomEffect
 	bloom.Enabled = true
-	bloom.Intensity = 0.35
-	bloom.Size = 18
-	bloom.Threshold = 1.9
+	bloom.Intensity = 0.45
+	bloom.Size = 22
+	bloom.Threshold = 1.65
 
-	local colorCorrection =
-		getOrCreateByClass("ColorCorrectionEffect", COLOR_CORRECTION_NAME) :: ColorCorrectionEffect
+	local colorCorrection = getOrCreateByClass(
+		Lighting,
+		"ColorCorrectionEffect",
+		COLOR_CORRECTION_NAME
+	) :: ColorCorrectionEffect
 	colorCorrection.Enabled = true
-	colorCorrection.Brightness = 0.0
-	colorCorrection.Contrast = 0.06
-	colorCorrection.Saturation = 0.12
-	colorCorrection.TintColor = Color3.fromRGB(255, 253, 250)
+	colorCorrection.Brightness = 0.02
+	colorCorrection.Contrast = 0.09
+	colorCorrection.Saturation = 0.18
+	colorCorrection.TintColor = Color3.fromRGB(255, 252, 246)
 
-	local sunRays = getOrCreateByClass("SunRaysEffect", SUN_RAYS_NAME) :: SunRaysEffect
+	local sunRays = getOrCreateByClass(Lighting, "SunRaysEffect", SUN_RAYS_NAME) :: SunRaysEffect
 	sunRays.Enabled = true
-	sunRays.Intensity = 0.03
-	sunRays.Spread = 0.25
+	sunRays.Intensity = 0.055
+	sunRays.Spread = 0.35
 end
 
 local LightingPresetService: Types.ModuleLifecycle = {
