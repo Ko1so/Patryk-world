@@ -1,0 +1,12 @@
+task_id: S5-01
+title: Speed Run 4 Flow & Non-Stop Momentum Parkour
+milestone: M5
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:26:22Z
+git: haara=feat/S5-01-speedrun4-flow-parkour, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: BaseWS=26 JH=9.2, FlowMomentum 0->1.00 (1.28x -> WS=33.3), Auto-Jump/Coyote/JumpBuffer/LedgeAssist & PatrykFlowMeter OK (29 server + 12 client moduulia)
+files:
+  - src/shared/Config.luau
+  - src/server/Services/FlowMomentumService.luau
+  - src/client/Controllers/FlowParkourController.luau
