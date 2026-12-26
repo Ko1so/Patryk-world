@@ -41,6 +41,7 @@ local globalConnections: { RBXScriptConnection } = {}
 
 local bossDamageHandler: BossDamageHandler? = nil
 local applyDisruptionRemote: RemoteEvent? = nil
+local collectibleCollectedRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
 	local model = hit.Parent
@@ -509,9 +510,18 @@ local function bindItemBox(inst: Instance)
 		local chosenId = enabledGadgetPool[rng:NextInteger(1, #enabledGadgetPool)]
 		PlayerStateManager.SetActiveGadget(player, chosenId)
 
+		if collectibleCollectedRemote and player.Parent == Players then
+			collectibleCollectedRemote:FireClient(player, {
+				Target = inst,
+				NodeId = boxId,
+				Kind = "ItemBox",
+				RespawnSeconds = Config.ItemBoxRespawnSeconds,
+			})
+		end
+
 		local def = GadgetsData.GetById(chosenId)
 		local label = if def then def.DisplayName else chosenId
-		PlayerDataService.SendToast(player, "Reward", string.format("Sait gadgetin: %s!", label))
+		PlayerDataService.SendToast(player, "Reward", string.format("Picked up Gadget: %s!", label))
 	end)
 
 	itemBoxConnections[inst] = conn
@@ -519,6 +529,8 @@ end
 
 function CombatAndGadgetService.Init()
 	applyDisruptionRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.ApplyDisruption)
+	collectibleCollectedRemote =
+		Registry.GetOrCreateEvent(Registry.RemoteNames.CollectibleCollected)
 	local fireRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestFireWeapon)
 	local useGadgetRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestUseGadget)
 
