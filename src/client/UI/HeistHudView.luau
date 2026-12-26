@@ -18,14 +18,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
+local SkyBiomeController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SkyBiomeController") :: ModuleScript
+)
+
 local BOUNCE_PAD_DETECT_RADIUS = 13.5
 local CHARGE_SWEEP_SPEED = 2.6
+local AUTO_TRAIN_INTERVAL = 0.42
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -50,10 +56,33 @@ local combatContainer: Frame? = nil
 local batSubLabel: TextLabel? = nil
 local cabbageSubLabel: TextLabel? = nil
 
+-- Jump Power Training Dock (Safe Home & Jump Zone)
+local trainDock: Frame? = nil
+local trainPowerLabel: TextLabel? = nil
+local trainBestLabel: TextLabel? = nil
+local trainBtnLabel: TextLabel? = nil
+local trainBtnStroke: UIStroke? = nil
+local autoBtnLabel: TextLabel? = nil
+local autoBtnStroke: UIStroke? = nil
+local autoTrainEnabled = false
+local lastAutoTrainAt = 0
+local lastManualTrainAt = 0
+
+-- Live Space-Jump Altitude & Changing Biome HUD
+local ascentPanel: Frame? = nil
+local ascentStroke: UIStroke? = nil
+local ascentAltLabel: TextLabel? = nil
+local ascentBiomeLabel: TextLabel? = nil
+local ascentNextLabel: TextLabel? = nil
+local ascentProgFill: Frame? = nil
+local ascentTimingLabel: TextLabel? = nil
+local lastFlashedBiomeName: string? = nil
+
 local batReadyAt = 0
 local cabbageReadyAt = 0
 
 local requestBounceRemote: RemoteEvent? = nil
+local requestTrainRemote: RemoteEvent? = nil
 local requestUseToolRemote: RemoteEvent? = nil
 
 local function getCurrentChargeAlpha(): number
@@ -64,16 +93,51 @@ local function getCurrentChargeAlpha(): number
 end
 
 local function triggerBounceLaunch()
-	if not nearBouncePad or not requestBounceRemote then
+	if not nearBouncePad or not requestBounceRemote or SkyBiomeController.IsSpaceLaunching() then
 		return
 	end
 	local alpha = getCurrentChargeAlpha()
+	local label = SkyBiomeConfig.EvaluateTiming(alpha)
 	requestBounceRemote:FireServer({
 		ChargeAlpha = alpha,
 	})
 	if chargeTitle then
-		chargeTitle.Text = if alpha >= 0.85 then "PERFECT BOUNCE! (1.25x)" else "BOUNCE LAUNCH!"
+		chargeTitle.Text = if label == "PERFECT!"
+			then "PERFECT LAUNCH! (1.35x)"
+			elseif label == "GREAT!" then "GREAT LAUNCH! (1.15x)"
+			else "SPACE LAUNCH!"
 	end
+end
+
+local function triggerTrainPower()
+	local now = os.clock()
+	if (now - lastManualTrainAt) < 0.36 or not requestTrainRemote then
+		return
+	end
+	if SkyBiomeController.IsSpaceLaunching() then
+		return
+	end
+	if EggConfig.IsValidRarity(localPlayer:GetAttribute("CarriedEggRarity")) then
+		return
+	end
+	lastManualTrainAt = now
+	requestTrainRemote:FireServer()
+end
+
+local function isNearAnyGymPad(): boolean
+	local char = localPlayer.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not root or not root:IsA("BasePart") then
+		return false
+	end
+	for _, pad in CollectionService:GetTagged(Remotes.Tags.LegTrainingPad) do
+		if pad:IsA("BasePart") and pad.Parent then
+			if (pad.Position - root.Position).Magnitude <= SkyBiomeConfig.GymPadRadiusStuds then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local function triggerCarrotBat()
@@ -218,7 +282,7 @@ local function buildUi()
 	cTitle.Position = UDim2.fromOffset(6, 4)
 	cTitle.BackgroundTransparency = 1
 	cTitle.Font = Enum.Font.FredokaOne
-	cTitle.Text = "BOUNCE TIMING [SPACE / TAP]"
+	cTitle.Text = "SPACE JUMP TIMING [SPACE / TAP]"
 	cTitle.TextColor3 = GameConfig.Colors.BouncePad
 	cTitle.TextSize = 14
 	cTitle.Parent = cFrame
@@ -235,10 +299,22 @@ local function buildUi()
 	tCorner.CornerRadius = UDim.new(0, 8)
 	tCorner.Parent = track
 
+	-- GREAT (1.15x) gold shoulders flanking PERFECT (1.35x) green center!
+	local greatZone = Instance.new("Frame")
+	greatZone.AnchorPoint = Vector2.new(0.5, 0)
+	greatZone.Position = UDim2.fromScale(0.5, 0)
+	greatZone.Size = UDim2.fromScale(0.48, 1)
+	greatZone.BackgroundColor3 = Color3.fromRGB(255, 205, 55)
+	greatZone.BorderSizePixel = 0
+	greatZone.Parent = track
+	local gCorner = Instance.new("UICorner")
+	gCorner.CornerRadius = UDim.new(0, 6)
+	gCorner.Parent = greatZone
+
 	local sweetSpot = Instance.new("Frame")
 	sweetSpot.AnchorPoint = Vector2.new(0.5, 0)
 	sweetSpot.Position = UDim2.fromScale(0.5, 0)
-	sweetSpot.Size = UDim2.fromScale(0.24, 1)
+	sweetSpot.Size = UDim2.fromScale(0.18, 1)
 	sweetSpot.BackgroundColor3 = Color3.fromRGB(80, 255, 115)
 	sweetSpot.BorderSizePixel = 0
 	sweetSpot.Parent = track
@@ -376,6 +452,212 @@ local function buildUi()
 	)
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
+
+	-- 5. Jump Power Training Dock (Bottom-Left, visible when training/preparing to jump)
+	local tDock = Instance.new("Frame")
+	tDock.Name = "LegTrainingDock"
+	tDock.AnchorPoint = Vector2.new(0, 1)
+	tDock.Position = UDim2.new(0, 18, 1, -20)
+	tDock.Size = UDim2.fromOffset(252, 84)
+	tDock.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
+	tDock.BackgroundTransparency = 0.14
+	tDock.BorderSizePixel = 0
+	tDock.Visible = false
+	tDock.Parent = gui
+	trainDock = tDock
+
+	local tdCorner = Instance.new("UICorner")
+	tdCorner.CornerRadius = UDim.new(0, 12)
+	tdCorner.Parent = tDock
+
+	local tdStroke = Instance.new("UIStroke")
+	tdStroke.Color = Color3.fromRGB(80, 255, 130)
+	tdStroke.Thickness = 2.0
+	tdStroke.Parent = tDock
+
+	local tpLbl = Instance.new("TextLabel")
+	tpLbl.Position = UDim2.fromOffset(10, 6)
+	tpLbl.Size = UDim2.new(0.58, 0, 0, 22)
+	tpLbl.BackgroundTransparency = 1
+	tpLbl.Font = Enum.Font.FredokaOne
+	tpLbl.Text = "JUMP POWER: 10"
+	tpLbl.TextColor3 = Color3.fromRGB(255, 224, 82)
+	tpLbl.TextSize = 15
+	tpLbl.TextXAlignment = Enum.TextXAlignment.Left
+	tpLbl.Parent = tDock
+	trainPowerLabel = tpLbl
+
+	local tbLbl = Instance.new("TextLabel")
+	tbLbl.Position = UDim2.new(0.58, 0, 0, 7)
+	tbLbl.Size = UDim2.new(0.42, -10, 0, 20)
+	tbLbl.BackgroundTransparency = 1
+	tbLbl.Font = Enum.Font.GothamBold
+	tbLbl.Text = "BEST: 0"
+	tbLbl.TextColor3 = Color3.fromRGB(170, 218, 255)
+	tbLbl.TextSize = 12
+	tbLbl.TextXAlignment = Enum.TextXAlignment.Right
+	tbLbl.Parent = tDock
+	trainBestLabel = tbLbl
+
+	local tBtn = Instance.new("TextButton")
+	tBtn.Name = "TrainLegsBtn"
+	tBtn.Position = UDim2.fromOffset(10, 34)
+	tBtn.Size = UDim2.fromOffset(146, 40)
+	tBtn.BackgroundColor3 = Color3.fromRGB(28, 42, 62)
+	tBtn.Text = ""
+	tBtn.AutoButtonColor = true
+	tBtn.Parent = tDock
+	local tBtnCorner = Instance.new("UICorner")
+	tBtnCorner.CornerRadius = UDim.new(0, 10)
+	tBtnCorner.Parent = tBtn
+	local tBtnSt = Instance.new("UIStroke")
+	tBtnSt.Color = Color3.fromRGB(255, 215, 70)
+	tBtnSt.Thickness = 2.0
+	tBtnSt.Parent = tBtn
+	trainBtnStroke = tBtnSt
+
+	local tBtnLbl = Instance.new("TextLabel")
+	tBtnLbl.Size = UDim2.fromScale(1, 1)
+	tBtnLbl.BackgroundTransparency = 1
+	tBtnLbl.Font = Enum.Font.FredokaOne
+	tBtnLbl.Text = "TRAIN LEGS [E]"
+	tBtnLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
+	tBtnLbl.TextSize = 15
+	tBtnLbl.Parent = tBtn
+	trainBtnLabel = tBtnLbl
+	globalJanitor:Add(tBtn.Activated:Connect(triggerTrainPower))
+
+	local aBtn = Instance.new("TextButton")
+	aBtn.Name = "AutoTrainBtn"
+	aBtn.Position = UDim2.fromOffset(164, 34)
+	aBtn.Size = UDim2.fromOffset(78, 40)
+	aBtn.BackgroundColor3 = Color3.fromRGB(24, 32, 48)
+	aBtn.Text = ""
+	aBtn.AutoButtonColor = true
+	aBtn.Parent = tDock
+	local aBtnCorner = Instance.new("UICorner")
+	aBtnCorner.CornerRadius = UDim.new(0, 10)
+	aBtnCorner.Parent = aBtn
+	local aBtnSt = Instance.new("UIStroke")
+	aBtnSt.Color = Color3.fromRGB(130, 150, 185)
+	aBtnSt.Thickness = 1.8
+	aBtnSt.Parent = aBtn
+	autoBtnStroke = aBtnSt
+
+	local aBtnLbl = Instance.new("TextLabel")
+	aBtnLbl.Size = UDim2.fromScale(1, 1)
+	aBtnLbl.BackgroundTransparency = 1
+	aBtnLbl.Font = Enum.Font.GothamBlack
+	aBtnLbl.Text = "AUTO: OFF"
+	aBtnLbl.TextColor3 = Color3.fromRGB(210, 222, 245)
+	aBtnLbl.TextSize = 12
+	aBtnLbl.Parent = aBtn
+	autoBtnLabel = aBtnLbl
+	globalJanitor:Add(aBtn.Activated:Connect(function()
+		autoTrainEnabled = not autoTrainEnabled
+		if autoBtnLabel then
+			autoBtnLabel.Text = if autoTrainEnabled then "AUTO: ON" else "AUTO: OFF"
+			autoBtnLabel.TextColor3 = if autoTrainEnabled
+				then Color3.fromRGB(80, 255, 130)
+				else Color3.fromRGB(210, 222, 245)
+		end
+		if autoBtnStroke then
+			autoBtnStroke.Color = if autoTrainEnabled
+				then Color3.fromRGB(80, 255, 130)
+				else Color3.fromRGB(130, 150, 185)
+		end
+	end))
+
+	-- 6. Live Space-Jump Altitude & Changing Biome HUD (Top-Center during rocket climb!)
+	local aPanel = Instance.new("Frame")
+	aPanel.Name = "SpaceAscentPanel"
+	aPanel.AnchorPoint = Vector2.new(0.5, 0)
+	aPanel.Position = UDim2.new(0.5, 0, 0, 106)
+	aPanel.Size = UDim2.fromOffset(330, 96)
+	aPanel.BackgroundColor3 = Color3.fromRGB(14, 18, 32)
+	aPanel.BackgroundTransparency = 0.12
+	aPanel.BorderSizePixel = 0
+	aPanel.Visible = false
+	aPanel.Parent = gui
+	ascentPanel = aPanel
+
+	local apCorner = Instance.new("UICorner")
+	apCorner.CornerRadius = UDim.new(0, 14)
+	apCorner.Parent = aPanel
+
+	local apStroke = Instance.new("UIStroke")
+	apStroke.Color = Color3.fromRGB(75, 225, 255)
+	apStroke.Thickness = 2.6
+	apStroke.Parent = aPanel
+	ascentStroke = apStroke
+
+	local aAlt = Instance.new("TextLabel")
+	aAlt.Position = UDim2.fromOffset(14, 6)
+	aAlt.Size = UDim2.new(0.62, 0, 0, 32)
+	aAlt.BackgroundTransparency = 1
+	aAlt.Font = Enum.Font.FredokaOne
+	aAlt.Text = "0 STUDS"
+	aAlt.TextColor3 = Color3.fromRGB(255, 255, 255)
+	aAlt.TextSize = 26
+	aAlt.TextXAlignment = Enum.TextXAlignment.Left
+	aAlt.Parent = aPanel
+	ascentAltLabel = aAlt
+
+	local aTiming = Instance.new("TextLabel")
+	aTiming.Position = UDim2.new(0.62, 0, 0, 8)
+	aTiming.Size = UDim2.new(0.38, -12, 0, 26)
+	aTiming.BackgroundTransparency = 1
+	aTiming.Font = Enum.Font.FredokaOne
+	aTiming.Text = "PERFECT! 1.35x"
+	aTiming.TextColor3 = Color3.fromRGB(80, 255, 130)
+	aTiming.TextSize = 15
+	aTiming.TextXAlignment = Enum.TextXAlignment.Right
+	aTiming.Parent = aPanel
+	ascentTimingLabel = aTiming
+
+	local aBiome = Instance.new("TextLabel")
+	aBiome.Position = UDim2.fromOffset(14, 40)
+	aBiome.Size = UDim2.new(1, -28, 0, 22)
+	aBiome.BackgroundTransparency = 1
+	aBiome.Font = Enum.Font.FredokaOne
+	aBiome.Text = "CLOUD KINGDOM · STAGE I"
+	aBiome.TextColor3 = Color3.fromRGB(75, 225, 255)
+	aBiome.TextSize = 17
+	aBiome.TextXAlignment = Enum.TextXAlignment.Left
+	aBiome.Parent = aPanel
+	ascentBiomeLabel = aBiome
+
+	local aTrack = Instance.new("Frame")
+	aTrack.Position = UDim2.fromOffset(14, 66)
+	aTrack.Size = UDim2.new(1, -28, 0, 9)
+	aTrack.BackgroundColor3 = Color3.fromRGB(34, 42, 64)
+	aTrack.BorderSizePixel = 0
+	aTrack.Parent = aPanel
+	local atCorner = Instance.new("UICorner")
+	atCorner.CornerRadius = UDim.new(0, 5)
+	atCorner.Parent = aTrack
+
+	local aFill = Instance.new("Frame")
+	aFill.Size = UDim2.fromScale(0.1, 1)
+	aFill.BackgroundColor3 = Color3.fromRGB(75, 225, 255)
+	aFill.BorderSizePixel = 0
+	aFill.Parent = aTrack
+	ascentProgFill = aFill
+	local afCorner = Instance.new("UICorner")
+	afCorner.CornerRadius = UDim.new(0, 5)
+	afCorner.Parent = aFill
+
+	local aNext = Instance.new("TextLabel")
+	aNext.Position = UDim2.fromOffset(14, 77)
+	aNext.Size = UDim2.new(1, -28, 0, 16)
+	aNext.BackgroundTransparency = 1
+	aNext.Font = Enum.Font.GothamBold
+	aNext.Text = "NEXT BIOME: EMERALD SKYLINE (340)"
+	aNext.TextColor3 = Color3.fromRGB(205, 222, 248)
+	aNext.TextSize = 11
+	aNext.TextXAlignment = Enum.TextXAlignment.Left
+	aNext.Parent = aPanel
+	ascentNextLabel = aNext
 end
 
 local function isNearAnyBouncePad(): boolean
@@ -449,8 +731,9 @@ local function stepHud(dt: number)
 		end
 	end
 
-	-- 3. BouncePad timing charge bar
-	nearBouncePad = isNearAnyBouncePad()
+	-- 3. BouncePad timing charge bar (hidden while launching or carrying egg)
+	local launchTel = SkyBiomeController.GetLaunchTelemetry()
+	nearBouncePad = (not hasEgg) and not launchTel.IsLaunching and isNearAnyBouncePad()
 	if chargeFrame then
 		chargeFrame.Visible = nearBouncePad
 	end
@@ -458,6 +741,116 @@ local function stepHud(dt: number)
 		chargeClock += dt * CHARGE_SWEEP_SPEED
 		local posX = 0.5 + 0.5 * math.sin(chargeClock)
 		chargeNeedle.Position = UDim2.fromScale(posX, 0.5)
+	end
+
+	-- 4. Jump Power Training Dock & Auto-Train loop
+	local showTrainDock = not hasEgg
+		and not launchTel.IsLaunching
+		and (workspace:FindFirstChild("World") ~= nil)
+	if trainDock then
+		trainDock.Visible = showTrainDock
+	end
+	if showTrainDock then
+		local jp = localPlayer:GetAttribute("JumpPower")
+		local bestAlt = localPlayer:GetAttribute("BestAltitude")
+		local jpNum = if typeof(jp) == "number" then jp else SkyBiomeConfig.StartingJumpPower
+		local bestNum = if typeof(bestAlt) == "number" then bestAlt else 0
+		local onGym = isNearAnyGymPad()
+
+		if trainPowerLabel then
+			trainPowerLabel.Text = string.format("JUMP POWER: %d", jpNum)
+		end
+		if trainBestLabel then
+			trainBestLabel.Text = string.format("BEST: %d", bestNum)
+		end
+		if trainBtnLabel and trainBtnStroke then
+			if onGym then
+				trainBtnLabel.Text = "2x GYM TRAIN [E]"
+				trainBtnLabel.TextColor3 = Color3.fromRGB(80, 255, 130)
+				trainBtnStroke.Color = Color3.fromRGB(80, 255, 130)
+			else
+				trainBtnLabel.Text = "TRAIN LEGS [E]"
+				trainBtnLabel.TextColor3 = Color3.fromRGB(255, 232, 115)
+				trainBtnStroke.Color = Color3.fromRGB(255, 215, 70)
+			end
+		end
+
+		if
+			autoTrainEnabled
+			and requestTrainRemote
+			and (now - lastAutoTrainAt) >= AUTO_TRAIN_INTERVAL
+		then
+			lastAutoTrainAt = now
+			requestTrainRemote:FireServer()
+		end
+	end
+
+	-- 5. Live Space-Jump Altitude & Changing Biome HUD
+	if ascentPanel then
+		ascentPanel.Visible = launchTel.IsLaunching
+	end
+	if launchTel.IsLaunching then
+		local biome = launchTel.Biome
+		local stageRoman = SkyBiomeConfig.StageToRoman(launchTel.Stage)
+		if ascentStroke then
+			ascentStroke.Color = biome.AccentColor
+		end
+		if ascentAltLabel then
+			ascentAltLabel.Text =
+				string.format("%d STUDS", math.floor(launchTel.CurrentAltitude + 0.5))
+		end
+		if ascentTimingLabel then
+			ascentTimingLabel.Text =
+				string.format("%s %.2fx", launchTel.TimingLabel, launchTel.TimingMultiplier)
+			ascentTimingLabel.TextColor3 = if launchTel.TimingLabel == "PERFECT!"
+				then Color3.fromRGB(80, 255, 130)
+				else Color3.fromRGB(255, 220, 85)
+		end
+		if ascentBiomeLabel then
+			if launchTel.IsAtApex and launchTel.RewardRarity then
+				local eggDef = EggConfig.GetByRarity(launchTel.RewardRarity)
+				local eggName = if eggDef then eggDef.DisplayName else launchTel.RewardRarity
+				local bonusTxt = if launchTel.LuckyUpgrade then " (LUCKY UPGRADE!)" else ""
+				ascentBiomeLabel.Text = string.format("APEX! %s%s", string.upper(eggName), bonusTxt)
+				ascentBiomeLabel.TextColor3 = if eggDef
+					then eggDef.BeaconColor
+					else biome.AccentColor
+			else
+				ascentBiomeLabel.Text =
+					string.format("%s · STAGE %s", string.upper(biome.DisplayName), stageRoman)
+				ascentBiomeLabel.TextColor3 = biome.AccentColor
+			end
+		end
+		if ascentProgFill then
+			local span = math.max(1, biome.MaxY - biome.MinY)
+			local pct = math.clamp((launchTel.CurrentAltitude - biome.MinY) / span, 0.04, 1)
+			ascentProgFill.Size = UDim2.fromScale(pct, 1)
+			ascentProgFill.BackgroundColor3 = biome.AccentColor
+		end
+		if ascentNextLabel then
+			if launchTel.NextBiome then
+				ascentNextLabel.Text = string.format(
+					"NEXT BIOME: %s (%d STUDS)",
+					string.upper(launchTel.NextBiome.DisplayName),
+					launchTel.NextBiome.MinY
+				)
+			else
+				ascentNextLabel.Text = "MAX SPACE BIOME REACHED! GUARANTEED MYTHIC!"
+			end
+		end
+		if
+			launchTel.NewBiomeFlashName
+			and launchTel.NewBiomeFlashColor
+			and launchTel.NewBiomeFlashName ~= lastFlashedBiomeName
+		then
+			lastFlashedBiomeName = launchTel.NewBiomeFlashName
+			showTopBanner(
+				"ENTERED BIOME: " .. string.upper(launchTel.NewBiomeFlashName) .. "!",
+				launchTel.NewBiomeFlashColor
+			)
+		end
+	else
+		lastFlashedBiomeName = nil
 	end
 end
 
@@ -471,6 +864,7 @@ end
 
 function HeistHudView.Start()
 	requestBounceRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestBounceLaunch, 10)
+	requestTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestTrainPower, 10)
 	requestUseToolRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUseTool, 10)
 
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)
@@ -499,6 +893,8 @@ function HeistHudView.Start()
 				triggerCarrotBat()
 			elseif input.KeyCode == Enum.KeyCode.G then
 				triggerStickyCabbage()
+			elseif input.KeyCode == Enum.KeyCode.E then
+				triggerTrainPower()
 			elseif input.KeyCode == Enum.KeyCode.Space and nearBouncePad then
 				triggerBounceLaunch()
 			end

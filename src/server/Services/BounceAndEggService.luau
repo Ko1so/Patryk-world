@@ -15,6 +15,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -37,6 +38,18 @@ type ActiveSkyEgg = {
 	Janitor: Janitor.Janitor,
 }
 
+type PendingSkyLaunch = {
+	LaunchId: number,
+	TargetApexY: number,
+	Duration: number,
+	ReadyAt: number,
+	RewardRarity: EggRarity,
+	LuckyUpgrade: boolean,
+	BiomeName: string,
+	Stage: number,
+	Claimed: boolean,
+}
+
 local BOUNCE_COOLDOWN_SECONDS = 0.45
 local PAD_MAX_DIST_STUDS = 22
 local EGG_PICKUP_MAX_DIST_STUDS = 26
@@ -49,7 +62,11 @@ local carriedJanitors: { [Player]: Janitor.Janitor } = {}
 local carriedEggs: { [Player]: CarriedEggState } = {}
 local carriedLocks: { [Player]: boolean } = {}
 local lastBounceAt: { [Player]: number } = {}
+local lastTrainAt: { [Player]: number } = {}
 local lastInterceptAt: { [Player]: number } = {}
+local activeSkyLaunches: { [Player]: PendingSkyLaunch } = {}
+local nextLaunchId = 0
+local launchRng = Random.new()
 
 local activeSkyEggs: { [string]: ActiveSkyEgg } = {}
 local anchorToEggId: { [BasePart]: string } = {}
@@ -58,6 +75,8 @@ local nextMythicSpawnAt = 0
 local mythicActive = false
 
 local skyDropApprovedRemote: RemoteEvent? = nil
+local skyLaunchApprovedRemote: RemoteEvent? = nil
+local powerTrainedRemote: RemoteEvent? = nil
 local interceptApprovedRemote: RemoteEvent? = nil
 local carriedEggSyncRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
@@ -587,9 +606,107 @@ function BounceAndEggService.TryPickupSkyEgg(player: Player, eggId: string): boo
 	return true
 end
 
+local function completeApexEggClaim(player: Player, launchId: number?): boolean
+	local launch = activeSkyLaunches[player]
+	if not launch or launch.Claimed then
+		return false
+	end
+	if launchId ~= nil and launch.LaunchId ~= launchId then
+		return false
+	end
+
+	local now = os.clock()
+	if now < launch.ReadyAt then
+		return false
+	end
+
+	launch.Claimed = true
+	activeSkyLaunches[player] = nil
+
+	if player.Parent ~= Players or carriedEggs[player] ~= nil then
+		return false
+	end
+
+	PlotAndEconomyService.RecordBestAltitude(player, launch.TargetApexY)
+
+	local eggId = string.format("Apex_%d_%d", player.UserId, launch.LaunchId)
+	local assigned = BounceAndEggService.AssignCarriedEgg(player, eggId, launch.RewardRarity, false)
+	if not assigned then
+		return false
+	end
+
+	-- Grant server-side SkyDrop exemption window so AntiCheat accepts the Bezier plunge onto DropInRamp
+	local antiCheat = getOptionalService("AntiCheatService")
+	if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
+		pcall(
+			antiCheat.GrantExemptionWindow,
+			player,
+			"InSkyDrop",
+			GameConfig.DropInDuration + 0.9,
+			GameConfig.WorldCoordinates.DropInStart
+		)
+	end
+
+	-- Fire Cubic Bezier Sky-Drop straight from the space apex onto DropInRamp (0, 95, -125)!
+	local skyCenter = GameConfig.WorldCoordinates.SkyRingCenter
+	local dropStart = Vector3.new(skyCenter.X, math.min(launch.TargetApexY, 1950), skyCenter.Z)
+	if skyDropApprovedRemote and player.Parent == Players then
+		skyDropApprovedRemote:FireClient(player, {
+			StartPos = dropStart,
+			TargetPos = GameConfig.WorldCoordinates.DropInStart,
+			Duration = GameConfig.DropInDuration,
+			DropInSpeed = GameConfig.DropInSpeed,
+			Rarity = launch.RewardRarity,
+		})
+	end
+
+	return true
+end
+
+local function handleTrainPowerRequest(player: Player)
+	local now = os.clock()
+	if (now - (lastTrainAt[player] or 0)) < SkyBiomeConfig.TrainCooldownSeconds then
+		return
+	end
+	-- Cannot train while carrying an egg or mid-Space Launch
+	if carriedEggs[player] ~= nil or activeSkyLaunches[player] ~= nil then
+		return
+	end
+	local root = getCharacterRoot(player)
+	if not root then
+		return
+	end
+
+	lastTrainAt[player] = now
+	local onGymPad = findNearestTaggedPad(
+		Remotes.Tags.LegTrainingPad,
+		root.Position,
+		SkyBiomeConfig.GymPadRadiusStuds
+	) ~= nil
+
+	local profile = PlotAndEconomyService.GetProfile(player)
+	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
+	local petCount = if profile then #profile.Pets else 0
+
+	local gain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad)
+	local newPower = PlotAndEconomyService.AddJumpPower(player, gain)
+
+	if powerTrainedRemote and player.Parent == Players then
+		powerTrainedRemote:FireClient(player, {
+			JumpPower = newPower,
+			Gain = gain,
+			OnGymPad = onGymPad,
+		})
+	end
+end
+
 local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	local now = os.clock()
 	if (now - (lastBounceAt[player] or 0)) < BOUNCE_COOLDOWN_SECONDS then
+		return
+	end
+	-- Reject if player already carries an egg or is already rocketing into space!
+	if carriedEggs[player] ~= nil or activeSkyLaunches[player] ~= nil then
 		return
 	end
 	local root = getCharacterRoot(player)
@@ -608,10 +725,63 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		then math.clamp(chargeAlphaArg :: number, 0, 1)
 		else 0.6
 	local legsDef = getPlayerLegsDef(player)
-	local impulseY = legsDef.BounceImpulse * (0.85 + alpha * 0.40)
+	local jumpPower = PlotAndEconomyService.GetJumpPower(player)
+	local timingLabel, timingMult = SkyBiomeConfig.EvaluateTiming(alpha)
+	local targetApexY = SkyBiomeConfig.ComputeApexAltitude(jumpPower, legsDef.Id, timingMult)
+	local duration = SkyBiomeConfig.ComputeAscentDuration(targetApexY)
+	local rewardRarity, luckyUpgrade, biome, stage =
+		SkyBiomeConfig.RollRewardRarity(targetApexY, legsDef.LuckMultiplier, launchRng)
 
-	local curVel = root.AssemblyLinearVelocity
-	root.AssemblyLinearVelocity = Vector3.new(curVel.X, impulseY, curVel.Z)
+	nextLaunchId += 1
+	local myLaunchId = nextLaunchId
+	activeSkyLaunches[player] = {
+		LaunchId = myLaunchId,
+		TargetApexY = targetApexY,
+		Duration = duration,
+		ReadyAt = now + duration * 0.85,
+		RewardRarity = rewardRarity,
+		LuckyUpgrade = luckyUpgrade,
+		BiomeName = biome.DisplayName,
+		Stage = stage,
+		Claimed = false,
+	}
+
+	-- Grant AntiCheat exemption for the full vertical Space Ascent + Sky-Drop arc
+	local antiCheat = getOptionalService("AntiCheatService")
+	if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
+		pcall(
+			antiCheat.GrantExemptionWindow,
+			player,
+			"InSkyDrop",
+			duration + GameConfig.DropInDuration + 1.8,
+			GameConfig.WorldCoordinates.DropInStart
+		)
+	end
+
+	-- Fire Space-Jump vertical ascent payload to client SkyBiomeController!
+	if skyLaunchApprovedRemote and player.Parent == Players then
+		skyLaunchApprovedRemote:FireClient(player, {
+			LaunchId = myLaunchId,
+			StartPos = root.Position,
+			ColumnCenter = GameConfig.WorldCoordinates.SkyRingCenter,
+			TargetApexY = targetApexY,
+			Duration = duration,
+			TimingLabel = timingLabel,
+			TimingMultiplier = timingMult,
+			JumpPower = jumpPower,
+			BiomeName = biome.DisplayName,
+			Stage = stage,
+			RewardRarity = rewardRarity,
+			LuckyUpgrade = luckyUpgrade,
+		})
+	end
+
+	-- Automatic server fallback claim in case client doesn't fire RequestClaimApexEgg
+	task.delay(duration + 0.65, function()
+		if not shuttingDown and player.Parent == Players then
+			completeApexEggClaim(player, myLaunchId)
+		end
+	end)
 end
 
 local function handleEmptyReturnRequest(player: Player)
@@ -737,12 +907,16 @@ function BounceAndEggService.Init()
 	initialized = true
 
 	skyDropApprovedRemote = Remotes.GetEvent(Remotes.EventNames.SkyDropApproved)
+	skyLaunchApprovedRemote = Remotes.GetEvent(Remotes.EventNames.SkyLaunchApproved)
+	powerTrainedRemote = Remotes.GetEvent(Remotes.EventNames.PowerTrained)
 	interceptApprovedRemote = Remotes.GetEvent(Remotes.EventNames.InterceptApproved)
 	carriedEggSyncRemote = Remotes.GetEvent(Remotes.EventNames.CarriedEggSync)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
 	mythicTimerSyncRemote = Remotes.GetEvent(Remotes.EventNames.MythicTimerSync)
 
 	local reqBounce = Remotes.GetEvent(Remotes.EventNames.RequestBounceLaunch)
+	local reqTrain = Remotes.GetEvent(Remotes.EventNames.RequestTrainPower)
+	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
 	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
 	local reqPickup = Remotes.GetEvent(Remotes.EventNames.RequestPickupEgg)
@@ -752,6 +926,17 @@ function BounceAndEggService.Init()
 			then (payload :: { [string]: unknown }).ChargeAlpha
 			else payload
 		handleBounceRequest(player, alpha)
+	end))
+	globalJanitor:Add(reqTrain.OnServerEvent:Connect(function(player: Player)
+		handleTrainPowerRequest(player)
+	end))
+	globalJanitor:Add(reqClaimApex.OnServerEvent:Connect(function(player: Player, payload: unknown)
+		local launchId = if typeof(payload) == "table"
+			then (payload :: { [string]: unknown }).LaunchId
+			else payload
+		if isFiniteNumber(launchId) then
+			completeApexEggClaim(player, math.floor(launchId :: number))
+		end
 	end))
 	globalJanitor:Add(reqReturn.OnServerEvent:Connect(function(player: Player)
 		handleEmptyReturnRequest(player)
@@ -845,7 +1030,9 @@ function BounceAndEggService.OnPlayerRemoving(player: Player)
 	-- Note: CombatAndStealService handles Combat Log egg drop BEFORE cleanup if carrier left;
 	-- ensure any lingering visual janitor or locks are cleaned up cleanly.
 	lastBounceAt[player] = nil
+	lastTrainAt[player] = nil
 	lastInterceptAt[player] = nil
+	activeSkyLaunches[player] = nil
 	carriedLocks[player] = nil
 
 	local cJan = carriedJanitors[player]

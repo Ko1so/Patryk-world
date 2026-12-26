@@ -104,6 +104,8 @@ export type PupupomppuProfile = {
 	HeatExpiresAt: number,
 	TotalExtractions: number,
 	TotalSteals: number,
+	JumpPower: number,
+	BestAltitude: number,
 }
 
 export type CarriedEggState = {
@@ -163,5 +165,46 @@ export type ExtractionResultPayload = {
 }
 
 export type AntiCheatWindowKind = "InSkyDrop" | "InterceptLaunch"
+
+export type SkyBiomeDef = {
+	Id: string,
+	Order: number,
+	DisplayName: string,
+	MinY: number,
+	MaxY: number,
+	AccentColor: Color3,
+	RewardRarity: EggRarity,
+	UpgradeRarity: EggRarity?,
+	BaseUpgradeChance: number,
+	SkyColor: Color3,
+	DecayColor: Color3,
+	AmbientColor: Color3,
+	OutdoorAmbient: Color3,
+	Brightness: number,
+	ClockTime: number,
+	AtmosphereDensity: number,
+	TintColor: Color3,
+}
+
+export type SkyLaunchApprovedPayload = {
+	LaunchId: number,
+	StartPos: Vector3,
+	ColumnCenter: Vector3,
+	TargetApexY: number,
+	Duration: number,
+	TimingLabel: string,
+	TimingMultiplier: number,
+	JumpPower: number,
+	BiomeName: string,
+	Stage: number,
+	RewardRarity: EggRarity,
+	LuckyUpgrade: boolean,
+}
+
+export type PowerTrainResultPayload = {
+	JumpPower: number,
+	Gain: number,
+	OnGymPad: boolean,
+}
 
 return table.freeze({})

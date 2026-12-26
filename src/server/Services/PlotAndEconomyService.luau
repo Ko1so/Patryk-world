@@ -15,6 +15,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -100,6 +101,8 @@ local function createDefaultProfile(): PupupomppuProfile
 		HeatExpiresAt = 0,
 		TotalExtractions = 0,
 		TotalSteals = 0,
+		JumpPower = SkyBiomeConfig.StartingJumpPower,
+		BestAltitude = 0,
 	}
 end
 
@@ -211,6 +214,24 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	end
 	if typeof(data.TotalSteals) == "number" then
 		base.TotalSteals = math.max(0, math.floor(data.TotalSteals))
+	end
+	if
+		typeof(data.JumpPower) == "number"
+		and data.JumpPower == data.JumpPower
+		and data.JumpPower >= SkyBiomeConfig.StartingJumpPower
+	then
+		base.JumpPower = math.clamp(
+			math.floor(data.JumpPower),
+			SkyBiomeConfig.StartingJumpPower,
+			SkyBiomeConfig.MaxJumpPower
+		)
+	end
+	if
+		typeof(data.BestAltitude) == "number"
+		and data.BestAltitude == data.BestAltitude
+		and data.BestAltitude >= 0
+	then
+		base.BestAltitude = math.floor(data.BestAltitude)
 	end
 
 	base.LastCollectorTickAt = os.time()
@@ -1029,8 +1050,50 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	if plotIdx then
 		updatePlotWorldVisuals(plotIdx)
 	end
+	player:SetAttribute("JumpPower", profile.JumpPower)
+	player:SetAttribute("BestAltitude", profile.BestAltitude)
 	syncPlayerProfile(player)
 	broadcastPlots()
+end
+
+function PlotAndEconomyService.GetJumpPower(player: Player): number
+	local profile = profiles[player]
+	if profile then
+		return profile.JumpPower
+	end
+	return SkyBiomeConfig.StartingJumpPower
+end
+
+function PlotAndEconomyService.AddJumpPower(player: Player, amount: number): number
+	local profile = profiles[player]
+	if not profile or typeof(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return if profile then profile.JumpPower else SkyBiomeConfig.StartingJumpPower
+	end
+	local gain = math.max(1, math.floor(amount + 0.5))
+	profile.JumpPower = math.clamp(
+		profile.JumpPower + gain,
+		SkyBiomeConfig.StartingJumpPower,
+		SkyBiomeConfig.MaxJumpPower
+	)
+	dirtyPlayers[player] = true
+	player:SetAttribute("JumpPower", profile.JumpPower)
+	syncPlayerProfile(player)
+	return profile.JumpPower
+end
+
+function PlotAndEconomyService.RecordBestAltitude(player: Player, altitudeY: number): number
+	local profile = profiles[player]
+	if not profile or typeof(altitudeY) ~= "number" or altitudeY ~= altitudeY then
+		return if profile then profile.BestAltitude else 0
+	end
+	local rounded = math.max(0, math.floor(altitudeY + 0.5))
+	if rounded > profile.BestAltitude then
+		profile.BestAltitude = rounded
+		dirtyPlayers[player] = true
+		player:SetAttribute("BestAltitude", profile.BestAltitude)
+		syncPlayerProfile(player)
+	end
+	return profile.BestAltitude
 end
 
 function PlotAndEconomyService.OnPlayerRemoving(player: Player)

@@ -27,8 +27,11 @@ local PALETTE = {
 	TierCommon = Color3.fromRGB(75, 225, 255),
 	TierRare = Color3.fromRGB(75, 245, 115),
 	TierEpic = Color3.fromRGB(180, 95, 255),
+	TierMoon = Color3.fromRGB(182, 216, 255),
 	TierLegendary = Color3.fromRGB(255, 205, 50),
+	TierCrimson = Color3.fromRGB(255, 65, 118),
 	TierMythic = Color3.fromRGB(255, 85, 240),
+	GymLime = Color3.fromRGB(80, 255, 130),
 	CloudWhite = Color3.fromRGB(246, 250, 255),
 }
 
@@ -417,6 +420,84 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 			5.6
 		)
 	end
+
+	-- 6. 2 Glowing Leg Power Gym Stations (X = +-54, Z = -16) — 2x Jump Power Training!
+	local gymFolder = Instance.new("Folder")
+	gymFolder.Name = "LegTrainingStations"
+	gymFolder.Parent = zoneFolder
+
+	for idx, xPos in { -54, 54 } do
+		local pos = Vector3.new(xPos, 0, -16)
+		local gymModel = Instance.new("Model")
+		gymModel.Name = string.format("LegTrainingStation_%d", idx)
+		gymModel.Parent = gymFolder
+
+		makePart({
+			Name = "GymBase",
+			Size = Vector3.new(1.1, 15.0, 15.0),
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(36, 48, 56),
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			Parent = gymModel,
+		})
+		local pad = makePart({
+			Name = string.format("LegTrainingPad_%d", idx),
+			Size = Vector3.new(0.65, 12.6, 12.6),
+			CFrame = CFrame.new(pos + Vector3.new(0, 1.22, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GymLime,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CastShadow = false,
+			Parent = gymModel,
+		})
+		pad:SetAttribute("GymIndex", idx)
+		CollectionService:AddTag(pad, "LegTrainingPad")
+		gymModel.PrimaryPart = pad
+
+		-- Stylized spring-squat rack & golden bunny barbell prop behind the pad
+		for _, ox in { -4.4, 4.4 } do
+			makePart({
+				Name = "RackPost",
+				Size = Vector3.new(0.85, 7.2, 0.85),
+				CFrame = CFrame.new(pos + Vector3.new(ox, 4.2, 4.2)),
+				Color = Color3.fromRGB(62, 70, 84),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = gymModel,
+			})
+		end
+		makePart({
+			Name = "BarbellShaft",
+			Size = Vector3.new(11.4, 0.45, 0.45),
+			CFrame = CFrame.new(pos + Vector3.new(0, 5.4, 4.2)),
+			Color = Color3.fromRGB(220, 228, 240),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = gymModel,
+		})
+		for _, ox in { -5.3, 5.3 } do
+			makePart({
+				Name = "BarbellPlate",
+				Size = Vector3.new(1.2, 3.0, 3.0),
+				CFrame = CFrame.new(pos + Vector3.new(ox, 5.4, 4.2)),
+				Color = PALETTE.BounceGold,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CastShadow = false,
+				Parent = gymModel,
+			})
+		end
+
+		addPadSign(
+			pad,
+			"LEG POWER GYM (2x)",
+			"Stand Here & Tap [E] / Train to Reach Space Biomes!",
+			PALETTE.GymLime,
+			7.8
+		)
+	end
 end
 
 local function buildSkyRingTier(
@@ -577,6 +658,110 @@ local function buildSkyRingTier(
 	end
 end
 
+local function addBiomeDecor(
+	tierFolder: Folder,
+	center: Vector3,
+	radius: number,
+	biomeStyle: string,
+	accentColor: Color3
+)
+	local count = 8
+	for i = 1, count do
+		local ang = ((i - 1) / count) * math.pi * 2 + 0.35
+		local dist = radius + 16 + (i % 2) * 8
+		local p = center
+			+ Vector3.new(math.cos(ang) * dist, ((i % 3) - 1) * 9, math.sin(ang) * dist)
+
+		if biomeStyle == "Clouds" then
+			makePart({
+				Name = "CloudPuff_" .. tostring(i),
+				Size = Vector3.new(16, 7.5, 12),
+				CFrame = CFrame.new(p),
+				Color = PALETTE.CloudWhite,
+				Material = Enum.Material.SmoothPlastic,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		elseif biomeStyle == "Crystals" then
+			makePart({
+				Name = "EmeraldCrystal_" .. tostring(i),
+				Size = Vector3.new(4.2, 16, 4.2),
+				CFrame = CFrame.new(p) * CFrame.Angles(math.rad(16), ang, math.rad(-14)),
+				Color = accentColor,
+				Material = Enum.Material.Neon,
+				Transparency = 0.25,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		elseif biomeStyle == "Moon" then
+			local moonSize = if i == 1 then 34 else 11 + (i % 3) * 4
+			makePart({
+				Name = "MoonRock_" .. tostring(i),
+				Size = Vector3.new(moonSize, moonSize, moonSize),
+				CFrame = CFrame.new(p),
+				Color = if i == 1
+					then Color3.fromRGB(218, 226, 240)
+					else Color3.fromRGB(152, 164, 186),
+				Material = Enum.Material.Slate,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		elseif biomeStyle == "Sun" then
+			local flareSize = if i == 1 then 38 else 12 + (i % 3) * 4
+			makePart({
+				Name = "SolarFlareOrb_" .. tostring(i),
+				Size = Vector3.new(flareSize, flareSize, flareSize),
+				CFrame = CFrame.new(p),
+				Color = if i % 2 == 0
+					then Color3.fromRGB(255, 130, 32)
+					else Color3.fromRGB(255, 220, 75),
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		elseif biomeStyle == "Crimson" then
+			makePart({
+				Name = "CrimsonStar_" .. tostring(i),
+				Size = Vector3.new(7, 22, 7),
+				CFrame = CFrame.new(p) * CFrame.Angles(ang, ang * 0.5, math.rad(35)),
+				Color = accentColor,
+				Material = Enum.Material.Neon,
+				Transparency = 0.18,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		elseif biomeStyle == "Aurora" then
+			makePart({
+				Name = "AuroraRibbon_" .. tostring(i),
+				Size = Vector3.new(2.2, 46, 28),
+				CFrame = CFrame.lookAt(p, center),
+				Color = if i % 2 == 0
+					then Color3.fromRGB(70, 245, 255)
+					else Color3.fromRGB(255, 95, 248),
+				Material = Enum.Material.Neon,
+				Transparency = 0.42,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = tierFolder,
+			})
+		end
+	end
+end
+
 local function buildSkyRings(worldRoot: Folder)
 	local existing = worldRoot:FindFirstChild("SkyRings")
 	if existing then
@@ -587,7 +772,8 @@ local function buildSkyRings(worldRoot: Folder)
 	ringsFolder.Name = "SkyRings"
 	ringsFolder.Parent = worldRoot
 
-	-- 4 Primary Sky Ring Tiers (+ Epic mid-tier ring matching EggConfig.MinY = 660)
+	-- Full 8-Biome Sky & Space Tower along the vertical launch column (X=0, Z=-45):
+	-- Cloud Kingdom -> Emerald Skyline -> Edge of Space -> The Moon -> The Sun -> Crimson Nebula -> The Multiverse!
 	buildSkyRingTier(
 		ringsFolder,
 		"Tier1_Common",
@@ -599,30 +785,108 @@ local function buildSkyRings(worldRoot: Folder)
 		6,
 		false
 	)
-	buildSkyRingTier(ringsFolder, "Tier2_Rare", "Rare", 2, 420, 56, PALETTE.TierRare, 3, false)
-	buildSkyRingTier(ringsFolder, "Tier2_Epic", "Epic", 2, 660, 62, PALETTE.TierEpic, 2, false)
+	local t1 = ringsFolder:FindFirstChild("Tier1_Common")
+	if t1 and t1:IsA("Folder") then
+		addBiomeDecor(
+			t1,
+			Vector3.new(SKY_CENTER_X, 150, SKY_CENTER_Z),
+			46,
+			"Clouds",
+			PALETTE.TierCommon
+		)
+	end
+
+	buildSkyRingTier(ringsFolder, "Tier2_Rare", "Rare", 2, 380, 54, PALETTE.TierRare, 3, false)
+	local t2 = ringsFolder:FindFirstChild("Tier2_Rare")
+	if t2 and t2:IsA("Folder") then
+		addBiomeDecor(
+			t2,
+			Vector3.new(SKY_CENTER_X, 380, SKY_CENTER_Z),
+			54,
+			"Crystals",
+			PALETTE.TierRare
+		)
+	end
+
+	buildSkyRingTier(ringsFolder, "Tier2_Epic", "Epic", 3, 640, 60, PALETTE.TierEpic, 2, false)
+
+	buildSkyRingTier(ringsFolder, "Biome_TheMoon", "Epic", 4, 920, 64, PALETTE.TierMoon, 0, false)
+	local tMoon = ringsFolder:FindFirstChild("Biome_TheMoon")
+	if tMoon and tMoon:IsA("Folder") then
+		addBiomeDecor(
+			tMoon,
+			Vector3.new(SKY_CENTER_X, 920, SKY_CENTER_Z),
+			64,
+			"Moon",
+			PALETTE.TierMoon
+		)
+	end
+
 	buildSkyRingTier(
 		ringsFolder,
 		"Tier3_Legendary",
 		"Legendary",
-		3,
-		900,
+		5,
+		1220,
 		68,
 		PALETTE.TierLegendary,
 		2,
 		false
 	)
+	local tSun = ringsFolder:FindFirstChild("Tier3_Legendary")
+	if tSun and tSun:IsA("Folder") then
+		addBiomeDecor(
+			tSun,
+			Vector3.new(SKY_CENTER_X, 1220, SKY_CENTER_Z),
+			68,
+			"Sun",
+			PALETTE.TierLegendary
+		)
+	end
+
+	buildSkyRingTier(
+		ringsFolder,
+		"Biome_CrimsonNebula",
+		"Legendary",
+		6,
+		1520,
+		64,
+		PALETTE.TierCrimson,
+		0,
+		false
+	)
+	local tCrim = ringsFolder:FindFirstChild("Biome_CrimsonNebula")
+	if tCrim and tCrim:IsA("Folder") then
+		addBiomeDecor(
+			tCrim,
+			Vector3.new(SKY_CENTER_X, 1520, SKY_CENTER_Z),
+			64,
+			"Crimson",
+			PALETTE.TierCrimson
+		)
+	end
+
 	buildSkyRingTier(
 		ringsFolder,
 		"Tier4_Mythic",
 		"Mythic",
-		4,
-		1650,
-		42,
+		7,
+		1850,
+		46,
 		PALETTE.TierMythic,
 		1,
 		true
 	)
+	local tMyth = ringsFolder:FindFirstChild("Tier4_Mythic")
+	if tMyth and tMyth:IsA("Folder") then
+		addBiomeDecor(
+			tMyth,
+			Vector3.new(SKY_CENTER_X, 1850, SKY_CENTER_Z),
+			46,
+			"Aurora",
+			PALETTE.TierMythic
+		)
+	end
 end
 
 local JumpAndSkyWorldBuilder = {}
