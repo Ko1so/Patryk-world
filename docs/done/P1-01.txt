@@ -1,0 +1,5 @@
+Task: P1-01
+Title: LOBBY 3D: 8 Turvatonttia, Promenadi, Kaupat & ExtractionZone
+Lane: A
+CompletedAt: 2026-12-26
+Notes: tools/Builders/LobbyWorldBuilder.luau — Sunny Cloud Canyon Lobby (X=-220..+220, Z=0..110), Plot_1..8 (46x46, 8-stud gaps, SpawnPad, EggIncubator_1..3, PetEnclosure, CashCollector, OwnerSign), Shop_Legs, Shop_Gear, Board_EggIndex, GlobalMythicTimer, ExtractionZone (High/Mid/Low + 22-stud NoCampZones).

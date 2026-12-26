@@ -1,0 +1,5 @@
+Task: P2-01
+Title: LOBBY Server: PlotAndEconomyService (UpdateAsync, 2x Heat) & ExtractionService (NoCampZone)
+Lane: A
+CompletedAt: 2026-12-26
+Notes: 100% owner-locked Plot_1..8 allocation, DataStoreService:UpdateAsync + retry backoff + BindToClose, 8-min CashCollector storage cap + 5-min 2x Heat, atomic ExtractionService (3 portals + 0.5s NoCampZone 3.0s relocate to Sector 3).

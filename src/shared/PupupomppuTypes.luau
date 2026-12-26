@@ -1,0 +1,167 @@
+--!strict
+-- Shared strict-typed contracts for PUPUPOMPPU (MVP v2: Safe Home, Sky Heist & Tachyon Flow).
+
+export type ParkourState =
+	"Lobby"
+	| "BounceCharging"
+	| "AirBounce"
+	| "SkyDrop"
+	| "InterceptLaunch"
+	| "AutoSprint"
+	| "Airborne"
+	| "WallRun"
+	| "Slide"
+	| "Vault"
+	| "Stumbled"
+
+export type WaypointAction = "Run" | "Jump" | "Slide" | "WallRunLeft" | "WallRunRight"
+
+export type WaypointNodeData = {
+	Order: number,
+	CFrame: CFrame,
+	Action: WaypointAction,
+	SpeedMult: number,
+	FloorY: number,
+}
+
+export type EggRarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
+
+export type EggDef = {
+	Rarity: EggRarity,
+	DisplayName: string,
+	MinY: number,
+	RingRadius: number,
+	AnchorCount: number,
+	BeaconColor: Color3,
+	HatchSeconds: number,
+	BaseCashPerSec: number,
+	SellValueEstimate: number,
+	SoloGuardCount: number,
+	ShieldCount: number,
+	IsSharedWorldEgg: boolean,
+	RespawnSeconds: number,
+	PetNames: { string },
+}
+
+export type LegUpgradeDef = {
+	Id: string,
+	DisplayName: string,
+	Order: number,
+	Cost: number,
+	BounceImpulse: number,
+	AirControl: number,
+	LuckMultiplier: number,
+	Description: string,
+}
+
+export type ToolId = "CarrotBat" | "StickyCabbage"
+export type TrailId = "None" | "CloudTrail" | "GoldTrail" | "TachyonTrail"
+
+export type ToolDef = {
+	Id: ToolId,
+	DisplayName: string,
+	Cost: number,
+	CooldownSeconds: number,
+	RangeStuds: number,
+	Description: string,
+}
+
+export type TrailDef = {
+	Id: TrailId,
+	DisplayName: string,
+	Cost: number,
+	Color: Color3,
+}
+
+export type IncubatorSlot = {
+	SlotIndex: number,
+	Rarity: EggRarity?,
+	StartedAt: number,
+	FinishesAt: number,
+}
+
+export type HatchedPetRecord = {
+	Uid: string,
+	Name: string,
+	Rarity: EggRarity,
+	CashPerSec: number,
+}
+
+export type PupupomppuProfile = {
+	SchemaVersion: number,
+	Cash: number,
+	EquippedLegs: string,
+	OwnedLegs: { [string]: boolean },
+	OwnedTools: { [string]: boolean },
+	EquippedTrail: TrailId,
+	OwnedTrails: { [string]: boolean },
+	EggInventory: { [EggRarity]: number },
+	DiscoveredRarities: { [EggRarity]: boolean },
+	Incubators: { IncubatorSlot },
+	Pets: { HatchedPetRecord },
+	StoredCollectorCash: number,
+	LastCollectorTickAt: number,
+	HeatExpiresAt: number,
+	TotalExtractions: number,
+	TotalSteals: number,
+}
+
+export type CarriedEggState = {
+	CarrierUserId: number,
+	EggId: string,
+	Rarity: EggRarity,
+	CashPerSec: number,
+	Shields: number,
+	MaxShields: number,
+	PickedUpAt: number,
+	InvulnUntil: number,
+	HitIFramesUntil: number,
+}
+
+export type PlotSummary = {
+	PlotIndex: number,
+	OwnerUserId: number?,
+	OwnerName: string?,
+	StoredCash: number,
+	CashCap: number,
+	HeatRemaining: number,
+	CashPerSecTotal: number,
+	PetCount: number,
+	Incubators: { IncubatorSlot },
+}
+
+export type AIGuardSnapshot = {
+	Id: number,
+	Position: Vector3,
+	LookDir: Vector3,
+	Action: WaypointAction | "Swing",
+	TargetUserId: number,
+}
+
+export type HeistAlertKind =
+	"EggPickedUp"
+	| "EggStolen"
+	| "EggDropped"
+	| "EggExtracted"
+	| "EggConfiscated"
+	| "MythicSpawned"
+
+export type HeistAlertPayload = {
+	Kind: HeistAlertKind,
+	PlayerName: string,
+	Rarity: EggRarity,
+	Message: string,
+	AccentColor: Color3,
+}
+
+export type ExtractionResultPayload = {
+	Success: boolean,
+	Rarity: EggRarity?,
+	PlacedInIncubator: boolean,
+	HeatSeconds: number,
+	Reason: string?,
+}
+
+export type AntiCheatWindowKind = "InSkyDrop" | "InterceptLaunch"
+
+return table.freeze({})

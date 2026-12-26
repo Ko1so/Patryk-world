@@ -1,0 +1,5 @@
+Task: P0-01
+Title: Pupupomppu Vaihe 0: Shared Configs, Janitor, Remotes & BuildWorld-orkestraattori
+Lane: Shared
+CompletedAt: 2026-12-26
+Notes: default.project.json Workspace guard, Janitor, PupupomppuTypes, GameConfig, EggConfig, LegUpgradeConfig, ToolConfig, Net/Remotes, tools/BuildWorld.luau, server/client bootstrap hooks. check.ps1 & rojo build PASS.

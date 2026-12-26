@@ -7,6 +7,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
+local NetFolder = Shared:FindFirstChild("Net")
+local PupuRemotes = if NetFolder and NetFolder:FindFirstChild("Remotes")
+	then require(NetFolder:FindFirstChild("Remotes") :: ModuleScript)
+	else nil
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
 type LoadedModule = {
@@ -69,6 +73,9 @@ end
 
 local function bootstrap()
 	Registry.CreateAllRemotes()
+	if PupuRemotes and typeof(PupuRemotes.EnsureAll) == "function" then
+		PupuRemotes.EnsureAll()
+	end
 
 	local modules = collectModules()
 

@@ -1,0 +1,179 @@
+--!strict
+-- Centralized, typed RemoteEvent / UnreliableRemoteEvent / RemoteFunction registry for PUPUPOMPPU.
+-- Automatically creates all required instances in ReplicatedStorage/Remotes on the server.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+local EventNames = table.freeze({
+	-- Lobby / Safe Home (Lane A)
+	ProfileSync = "Pupu_ProfileSync",
+	PlotsSync = "Pupu_PlotsSync",
+	RequestCollectCash = "Pupu_RequestCollectCash",
+	RequestPlaceEggInIncubator = "Pupu_RequestPlaceEggInIncubator",
+	RequestClaimIncubator = "Pupu_RequestClaimIncubator",
+	RequestBuyLegUpgrade = "Pupu_RequestBuyLegUpgrade",
+	RequestEquipLegUpgrade = "Pupu_RequestEquipLegUpgrade",
+	RequestBuyGear = "Pupu_RequestBuyGear",
+	RequestEquipTrail = "Pupu_RequestEquipTrail",
+	ExtractionCelebration = "Pupu_ExtractionCelebration",
+	NoCampRelocate = "Pupu_NoCampRelocate",
+
+	-- Jump / Sky Heist / Steal PvP (Lane B)
+	RequestBounceLaunch = "Pupu_RequestBounceLaunch",
+	RequestEmptyReturn = "Pupu_RequestEmptyReturn",
+	RequestInterceptLaunch = "Pupu_RequestInterceptLaunch",
+	RequestPickupEgg = "Pupu_RequestPickupEgg",
+	RequestUseTool = "Pupu_RequestUseTool",
+	SkyDropApproved = "Pupu_SkyDropApproved",
+	InterceptApproved = "Pupu_InterceptApproved",
+	CarriedEggSync = "Pupu_CarriedEggSync",
+	HeistAlert = "Pupu_HeistAlert",
+	CombatFeedback = "Pupu_CombatFeedback",
+	MythicTimerSync = "Pupu_MythicTimerSync",
+	RunZoneChanged = "Pupu_RunZoneChanged",
+
+	-- Tachyon Flow & AI (Lane C)
+	FlowStateSync = "Pupu_FlowStateSync",
+})
+
+local UnreliableEventNames = table.freeze({
+	AIGuardSnapshots = "Pupu_AIGuardSnapshots",
+})
+
+local FunctionNames = table.freeze({
+	RequestInitialState = "Pupu_RequestInitialState",
+})
+
+local CollectionTags = table.freeze({
+	OneWayWall = "OneWayWall",
+	BouncePad = "BouncePad",
+	EmptyReturnPad = "EmptyReturnPad",
+	ChaserInterceptPad = "ChaserInterceptPad",
+	WallRun = "WallRun",
+	SlideGate = "SlideGate",
+	VaultBlock = "VaultBlock",
+	BoostRamp = "BoostRamp",
+	NoCampZone = "NoCampZone",
+	ExtractionPortal = "ExtractionPortal",
+	EggSpawnAnchor = "EggSpawnAnchor",
+	ShopLegs = "Shop_Legs",
+	ShopGear = "Shop_Gear",
+	BoardEggIndex = "Board_EggIndex",
+})
+
+local CollisionGroups = table.freeze({
+	SafeZone = "SafeZone",
+	InRun = "InRun",
+	OneWayReturnWall = "OneWayReturnWall",
+	AIGuard = "AIGuard",
+	DroppedEgg = "DroppedEgg",
+})
+
+local function getOrCreateFolder(): Folder
+	local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+	if existing and existing:IsA("Folder") then
+		return existing
+	end
+	if RunService:IsServer() then
+		local folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		folder.Parent = ReplicatedStorage
+		return folder
+	end
+	return ReplicatedStorage:WaitForChild(FOLDER_NAME) :: Folder
+end
+
+local Remotes = {
+	EventNames = EventNames,
+	UnreliableEventNames = UnreliableEventNames,
+	FunctionNames = FunctionNames,
+	Tags = CollectionTags,
+	CollisionGroups = CollisionGroups,
+}
+
+function Remotes.GetEvent(name: string): RemoteEvent
+	local folder = getOrCreateFolder()
+	local existing = folder:FindFirstChild(name)
+	if existing and existing:IsA("RemoteEvent") then
+		return existing
+	end
+	if RunService:IsServer() then
+		local ev = Instance.new("RemoteEvent")
+		ev.Name = name
+		ev.Parent = folder
+		return ev
+	end
+	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+function Remotes.GetUnreliableEvent(name: string): UnreliableRemoteEvent
+	local folder = getOrCreateFolder()
+	local existing = folder:FindFirstChild(name)
+	if existing and existing:IsA("UnreliableRemoteEvent") then
+		return existing
+	end
+	if RunService:IsServer() then
+		local ev = Instance.new("UnreliableRemoteEvent")
+		ev.Name = name
+		ev.Parent = folder
+		return ev
+	end
+	return folder:WaitForChild(name) :: UnreliableRemoteEvent
+end
+
+function Remotes.GetFunction(name: string): RemoteFunction
+	local folder = getOrCreateFolder()
+	local existing = folder:FindFirstChild(name)
+	if existing and existing:IsA("RemoteFunction") then
+		return existing
+	end
+	if RunService:IsServer() then
+		local fn = Instance.new("RemoteFunction")
+		fn.Name = name
+		fn.Parent = folder
+		return fn
+	end
+	return folder:WaitForChild(name) :: RemoteFunction
+end
+
+function Remotes.WaitForEvent(name: string, timeoutSeconds: number?): RemoteEvent?
+	local folder = getOrCreateFolder()
+	local inst = folder:WaitForChild(name, timeoutSeconds or 10)
+	if inst and inst:IsA("RemoteEvent") then
+		return inst
+	end
+	return nil
+end
+
+function Remotes.WaitForUnreliableEvent(
+	name: string,
+	timeoutSeconds: number?
+): UnreliableRemoteEvent?
+	local folder = getOrCreateFolder()
+	local inst = folder:WaitForChild(name, timeoutSeconds or 10)
+	if inst and inst:IsA("UnreliableRemoteEvent") then
+		return inst
+	end
+	return nil
+end
+
+function Remotes.EnsureAll()
+	if not RunService:IsServer() then
+		return
+	end
+	getOrCreateFolder()
+	for _, name in EventNames do
+		Remotes.GetEvent(name)
+	end
+	for _, name in UnreliableEventNames do
+		Remotes.GetUnreliableEvent(name)
+	end
+	for _, name in FunctionNames do
+		Remotes.GetFunction(name)
+	end
+end
+
+return table.freeze(Remotes)

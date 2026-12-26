@@ -24,7 +24,7 @@
 
 | Kaista | Teema | Omistetut maailma- & kooditiedostot (0 päällekkäisyyttä) |
 |---|---|---|
-| **Shared (`P0-01`)** | Sopimukset & pohja | `default.project.json`, `src/shared/Utils/Janitor.luau`, `src/shared/Types/PupupomppuTypes.luau`, `src/shared/Config/GameConfig.luau`, `src/shared/Config/EggConfig.luau`, `src/shared/Config/LegUpgradeConfig.luau`, `src/shared/Config/ToolConfig.luau`, `src/shared/Net/Remotes.luau`, `tools/BuildWorld.luau` |
+| **Shared (`P0-01`)** | Sopimukset & pohja | `default.project.json`, `src/shared/Utils/Janitor.luau`, `src/shared/PupupomppuTypes.luau`, `src/shared/Config/GameConfig.luau`, `src/shared/Config/EggConfig.luau`, `src/shared/Config/LegUpgradeConfig.luau`, `src/shared/Config/ToolConfig.luau`, `src/shared/Net/Remotes.luau`, `tools/BuildWorld.luau` |
 | **Kaista A — LOBBY** | Safe Home, Tontit, Talous, Kaupat, Extraction & LOD | `tools/Builders/LobbyWorldBuilder.luau`, `src/server/Services/PlotAndEconomyService.luau`, `src/server/Services/ExtractionService.luau`, `src/client/UI/LobbyShopAndPlotUI.luau`, `src/client/Performance/ZoneVisibilityController.luau` |
 | **Kaista B — HYPPY** | Rajaviiva, Hyppyalue, Taivasrenkaat, Muna-spawn, Steal PvP & Juice | `tools/Builders/JumpAndSkyWorldBuilder.luau`, `src/server/Services/CollisionService.luau`, `src/server/Services/BounceAndEggService.luau`, `src/server/Services/CombatAndStealService.luau`, `src/client/Controllers/HeistJuiceController.luau`, `src/client/UI/HeistHudView.luau` |
 | **Kaista C — JUOKSU** | 850-stud Escape Track, 45 Waypoints, Tachyon Flow, Kamera/VFX, CFrame-AI & AntiCheat | `tools/Builders/EscapeTrackWorldBuilder.luau`, `src/server/Services/ThreatDirectorService.luau`, `src/server/Services/AntiCheatService.luau`, `src/client/ParkourEngine/MovementController.luau`, `src/client/ParkourEngine/SurfaceScanner.luau`, `src/client/ParkourEngine/CameraEngine.luau`, `src/client/ParkourEngine/SpeedVFX.luau`, `src/client/AI/AIGuardRenderer.luau`, `src/client/UI/FlowParkourHudView.luau` |
@@ -64,3 +64,4 @@
 - Parkour: `FlowDecayTime = 2.6`, `DropInSpeed = 58`, `DropInInvuln = 1.5`, `WallRunGravityScale = 0.14`, `WallStickForce = 35`, `WallKickCooldown = 0.25`, `SlideBoost = 15`, `SlideClearanceHeight = 3.2`.
 - Steal PvP: `CarrierShieldsDefault = 1`, `CarrierShieldsMythic = 2`, `HitIFrames = 0.65`, `EggDropPickupDelay = 0.45`, `StumbleDuration = 0.55`, `NoCampMaxSeconds = 3.0`.
 - AI-skaalaus: `SoloMaxPlayers = 2` (1–3 vartijaa), `MidMaxPlayers = 6` (1 vartija Epic+), `7+` = 0 vartijaa.
+
