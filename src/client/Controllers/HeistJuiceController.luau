@@ -24,15 +24,179 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 type CarriedEggState = PupupomppuTypes.CarriedEggState
+type RigJoint = Motor6D | AnimationConstraint
+
+type CarryRigCache = {
+	Player: Player,
+	Character: Model,
+	Hum: Humanoid,
+	Root: BasePart,
+	IsR6: boolean,
+	Joints: { [string]: RigJoint },
+	Weight: number,
+	BobPhase: number,
+}
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 local carrierJanitors: { [number]: Janitor.Janitor } = {}
 local carrierStates: { [number]: CarriedEggState } = {}
+local playerRigJanitors: { [Player]: Janitor.Janitor } = {}
+local carryRigs: { [Player]: CarryRigCache } = {}
 
 local vignetteGui: ScreenGui? = nil
 local vignetteEdges: { Frame } = {}
 local vignetteClock = 0
+
+local CARRY_JOINT_NAMES: { [string]: boolean } = {
+	LeftShoulder = true,
+	RightShoulder = true,
+	LeftElbow = true,
+	RightElbow = true,
+	LeftWrist = true,
+	RightWrist = true,
+	["Left Shoulder"] = true,
+	["Right Shoulder"] = true,
+}
+
+local function cacheCarryRig(player: Player, character: Model)
+	carryRigs[player] = nil
+	local hum = character:WaitForChild("Humanoid", 5)
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	if not hum or not hum:IsA("Humanoid") or not root or not root:IsA("BasePart") then
+		return
+	end
+	if character.Parent == nil then
+		return
+	end
+
+	local joints: { [string]: RigJoint } = {}
+	for _, desc in character:GetDescendants() do
+		if
+			(desc:IsA("Motor6D") or desc:IsA("AnimationConstraint"))
+			and CARRY_JOINT_NAMES[desc.Name]
+		then
+			joints[desc.Name] = desc
+		end
+	end
+
+	carryRigs[player] = {
+		Player = player,
+		Character = character,
+		Hum = hum,
+		Root = root,
+		IsR6 = character:FindFirstChild("Torso") ~= nil,
+		Joints = joints,
+		Weight = 0,
+		BobPhase = 0,
+	}
+end
+
+local function watchPlayerRig(player: Player)
+	local prev = playerRigJanitors[player]
+	if prev then
+		prev:Destroy()
+	end
+	local pJan = Janitor.new()
+	playerRigJanitors[player] = pJan
+
+	pJan:Add(player.CharacterAdded:Connect(function(char: Model)
+		task.spawn(cacheCarryRig, player, char)
+	end))
+	pJan:Add(player.CharacterRemoving:Connect(function()
+		carryRigs[player] = nil
+	end))
+	if player.Character then
+		task.spawn(cacheCarryRig, player, player.Character)
+	end
+end
+
+-- Applies the iconic "Steal an Egg" two-arm cradling pose during RunService.PreSimulation
+-- (official Roblox 2026 AnimationConstraint + Motor6D.Transform timing right after Animator).
+local function stepCarryArmPoses(dt: number)
+	local clampedDt = math.min(dt, 0.05)
+
+	for player, rig in carryRigs do
+		if not rig.Character.Parent or not rig.Root.Parent or rig.Hum.Health <= 0 then
+			rig.Weight = 0
+			continue
+		end
+
+		local isCarrying = (
+			player:GetAttribute("CarriedEggRarity") ~= nil
+			or carrierStates[player.UserId] ~= nil
+		) and player:GetAttribute("IsDanceTraining") ~= true
+		local wantWeight = if isCarrying then 1 else 0
+		local rate = if wantWeight > rig.Weight then 18 else 14
+		rig.Weight += (wantWeight - rig.Weight) * (1 - math.exp(-rate * clampedDt))
+		if rig.Weight < 0.008 then
+			rig.Weight = 0
+			continue
+		end
+
+		local vel = rig.Root.AssemblyLinearVelocity
+		local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+		local moveFactor = math.clamp(horizSpeed / 22, 0, 1)
+
+		-- Subtle energetic cradling hustle bob while sprinting with the egg
+		rig.BobPhase += clampedDt * (6.0 + moveFactor * 7.5)
+		local bobPitch = math.sin(rig.BobPhase) * math.rad(5.0) * moveFactor
+		local bobSway = math.cos(rig.BobPhase * 0.5) * math.rad(4.0) * moveFactor
+		local w = rig.Weight
+		local joints = rig.Joints
+
+		if rig.IsR6 then
+			local lSh = joints["Left Shoulder"]
+			if lSh and lSh.Parent then
+				local target = CFrame.Angles(0, math.rad(-22) + bobSway, math.rad(-76) - bobPitch)
+				lSh.Transform = lSh.Transform:Lerp(target, w)
+			end
+			local rSh = joints["Right Shoulder"]
+			if rSh and rSh.Parent then
+				local target = CFrame.Angles(0, math.rad(22) + bobSway, math.rad(76) + bobPitch)
+				rSh.Transform = rSh.Transform:Lerp(target, w)
+			end
+		else
+			-- R15: upper arms reach forward & slightly wide to frame the egg, forearms bend & curl inward to hug it!
+			local lSh = joints.LeftShoulder
+			if lSh and lSh.Parent then
+				local target =
+					CFrame.Angles(math.rad(34) + bobPitch, math.rad(10) + bobSway, math.rad(-14))
+				lSh.Transform = lSh.Transform:Lerp(target, w)
+			end
+			local rSh = joints.RightShoulder
+			if rSh and rSh.Parent then
+				local target =
+					CFrame.Angles(math.rad(34) + bobPitch, math.rad(-10) + bobSway, math.rad(14))
+				rSh.Transform = rSh.Transform:Lerp(target, w)
+			end
+
+			local lEl = joints.LeftElbow
+			if lEl and lEl.Parent then
+				local target =
+					CFrame.Angles(math.rad(56) + bobPitch * 0.4, math.rad(-22), math.rad(24))
+				lEl.Transform = lEl.Transform:Lerp(target, w)
+			end
+			local rEl = joints.RightElbow
+			if rEl and rEl.Parent then
+				local target =
+					CFrame.Angles(math.rad(56) + bobPitch * 0.4, math.rad(22), math.rad(-24))
+				rEl.Transform = rEl.Transform:Lerp(target, w)
+			end
+
+			local lWr = joints.LeftWrist
+			if lWr and lWr.Parent then
+				local target = CFrame.Angles(math.rad(8), 0, math.rad(16))
+				lWr.Transform = lWr.Transform:Lerp(target, w)
+			end
+			local rWr = joints.RightWrist
+			if rWr and rWr.Parent then
+				local target = CFrame.Angles(math.rad(8), 0, math.rad(-16))
+				rWr.Transform = rWr.Transform:Lerp(target, w)
+			end
+		end
+	end
+end
 
 local function spawnRingVfx(
 	worldPos: Vector3,
@@ -376,11 +540,23 @@ function HeistJuiceController.Start()
 		globalJanitor:Add(alertRemote.OnClientEvent:Connect(onHeistAlert))
 	end
 
+	for _, existingPlayer in Players:GetPlayers() do
+		watchPlayerRig(existingPlayer)
+	end
+	globalJanitor:Add(Players.PlayerAdded:Connect(watchPlayerRig))
+
 	globalJanitor:Add(Players.PlayerRemoving:Connect(function(player: Player)
 		carrierStates[player.UserId] = nil
 		clearCarrierBillboard(player.UserId)
+		carryRigs[player] = nil
+		local pJan = playerRigJanitors[player]
+		if pJan then
+			pJan:Destroy()
+			playerRigJanitors[player] = nil
+		end
 	end))
 
+	globalJanitor:Add(RunService.PreSimulation:Connect(stepCarryArmPoses))
 	globalJanitor:Add(RunService.RenderStepped:Connect(stepVignette))
 end
 
@@ -390,6 +566,11 @@ function HeistJuiceController.Cleanup()
 		cJan:Destroy()
 		carrierJanitors[userId] = nil
 	end
+	for player, pJan in playerRigJanitors do
+		pJan:Destroy()
+		playerRigJanitors[player] = nil
+	end
+	table.clear(carryRigs)
 	table.clear(carrierStates)
 	table.clear(vignetteEdges)
 	vignetteGui = nil

@@ -21,6 +21,7 @@ local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScri
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
+local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
@@ -189,28 +190,22 @@ local function spawnDroppedEgg(
 		else resolveSafeEggDropPosition(nearPos)
 
 	local dJan = Janitor.new()
-	local part = Instance.new("Part")
-	part.Name = "DroppedEgg_" .. rarity
-	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.new(3.0, 3.8, 3.0)
-	part.CFrame = CFrame.new(safePos)
-	part.Color = eggDef.BeaconColor
-	part.Material = Enum.Material.Neon
-	part.Anchored = true
-	part.CanCollide = false
-	part.CastShadow = false
+	local built = EggModelFactory.BuildEggModel(rarity, {
+		Name = "DroppedEgg_" .. rarity,
+		Scale = 1.05,
+		CFrame = CFrame.new(safePos),
+		Anchored = true,
+		AllowTouch = true,
+		IsCarried = false,
+		IncludeGlow = true,
+	})
+	local part = built.Core
 	part:SetAttribute("Rarity", rarity)
 	part:SetAttribute("IsDroppedEgg", true)
-	CollisionService.ConfigureEggPart(part)
-	part.Parent = Workspace
-	dJan:Add(part)
-
-	local light = Instance.new("PointLight")
-	light.Color = eggDef.BeaconColor
-	light.Brightness = 2.4
-	light.Range = 30
-	light.Shadows = false
-	light.Parent = part
+	built.Model:SetAttribute("IsDroppedEgg", true)
+	CollisionService.ConfigureEggPart(built.Model)
+	built.Model.Parent = Workspace
+	dJan:Add(built.Model)
 
 	-- Floating steal beacon billboard above the dropped egg
 	local gui = Instance.new("BillboardGui")

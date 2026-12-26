@@ -21,6 +21,7 @@ local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScri
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
+local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
@@ -467,10 +468,27 @@ local function updatePlotWorldVisuals(plotIndex: number)
 		local tTitle = if tCard then tCard:FindFirstChild("TitleLabel") else nil
 		local tSub = if tCard then tCard:FindFirstChild("SubLabel") else nil
 
+		local existingVisual = incModel:FindFirstChild("DisplayEggModel")
 		if slotState and slotState.Rarity then
-			local eggDef = EggConfig.GetByRarity(slotState.Rarity)
-			eggAnchor.Transparency = 0
-			eggAnchor.Color = if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 220, 90)
+			eggAnchor.Transparency = 1
+			local displayedRarity = if existingVisual
+				then existingVisual:GetAttribute("Rarity")
+				else nil
+			if displayedRarity ~= slotState.Rarity then
+				if existingVisual then
+					existingVisual:Destroy()
+				end
+				local built = EggModelFactory.BuildEggModel(slotState.Rarity, {
+					Name = "DisplayEggModel",
+					Scale = 0.88,
+					CFrame = eggAnchor.CFrame,
+					Anchored = true,
+					AllowTouch = false,
+					IsCarried = false,
+					IncludeGlow = true,
+				})
+				built.Model.Parent = incModel
+			end
 			local remaining = slotState.FinishesAt - now
 			if tTitle and tTitle:IsA("TextLabel") and tSub and tSub:IsA("TextLabel") then
 				tTitle.Text = string.upper(slotState.Rarity) .. " EGG"
@@ -480,6 +498,9 @@ local function updatePlotWorldVisuals(plotIndex: number)
 			end
 		else
 			eggAnchor.Transparency = 1
+			if existingVisual then
+				existingVisual:Destroy()
+			end
 			if tTitle and tTitle:IsA("TextLabel") and tSub and tSub:IsA("TextLabel") then
 				tTitle.Text = string.format("INCUBATOR #%d", slot)
 				tSub.Text = "EMPTY — Extract an Egg!"
