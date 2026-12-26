@@ -1,0 +1,10 @@
+task_id: P1-03
+title: JUOKSU 3D: 850-stud Tachyon Flow -silmukkarata & 45 synkattua TrackWaypointsia
+milestone: M8
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:26:23Z
+git: haara=feat/P1-03-escape-track-builder, muutoksia=1
+note: EscapeTrackWorldBuilder: 864-stud horseshoe loop, 32-seg 110deg concave WallRun (0.000017 stud max seam), exact 4.2-stud SlideGates, 2.8-stud VaultBlocks (18 studs after SlideGates), FallbackFloor, 3-branch finale & 45 synced TrackWaypoints; check.ps1 & Studio audit PASS
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
