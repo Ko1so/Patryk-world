@@ -1,0 +1,13 @@
+task_id: S3-06
+title: Sculta 3D Paketti 3: World 2 Mecha-bossi & Harvinaiset dropit
+milestone: M3
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:03:28Z
+git: haara=feat/S3-06-sculta-pack-3, muutoksia=4
+note: validate_glb.py PASS 2/2 (world2_mecha_boss 1720t, hyper_rail_weapon 572t, 0 varoitusta, quad PNG tarkistettu) — KOKO KAISTA C VALMIS!
+files:
+  - assets/sculta/world2_mecha_boss.sculta
+  - assets/models/world2_mecha_boss.glb
+  - assets/sculta/hyper_rail_weapon.sculta
+  - assets/models/hyper_rail_weapon.glb

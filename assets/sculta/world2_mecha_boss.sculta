@@ -1,0 +1,66 @@
+# World 2 Mecha Boss ("Mecha Overlord" — S3-06)
+# Futuristic cyber-neon boss mech (~13 stud / 3.64 m tall) with twin plasma cannons,
+# shoulder missile pods, back thrusters, and glowing reactor core.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+y_shift = -0.0962
+
+# --- HEAVY MECHA LEGS, TORSO, PAULDRONS, HEAD & THRUSTER PACK ---
+def mech_leg(sx) = (box(2.1 * s, 2.8 * s, 0.9 * s, z0=0) | bevel(vertical, 0.25 * s, segs=1) | move(sx * 2.1 * s, 0.2 * s, 0)) | add(box(1.7 * s, 1.9 * s, 3.0 * s) | bevel(all, 0.2 * s, segs=1) | move(sx * 2.1 * s, -0.1 * s, 2.2 * s)) | add(box(1.9 * s, 2.1 * s, 2.6 * s) | bevel(all, 0.22 * s, segs=1) | move(sx * 2.1 * s, 0.0, 4.9 * s))
+
+def mech_pauldron(sx) = (box(2.6 * s, 3.0 * s, 2.6 * s) | bevel(all, 0.35 * s, segs=1) | move(sx * 4.3 * s, 0.0, 9.6 * s)) | add(box(1.8 * s, 2.2 * s, 1.6 * s) | bevel(all, 0.2 * s, segs=1) | move(sx * 4.5 * s, -0.2 * s, 11.4 * s))
+
+_pelvis = box(4.6 * s, 2.6 * s, 1.6 * s) | bevel(all, 0.25 * s, segs=1) | move(0, 0, 6.2 * s)
+_torso = box(5.6 * s, 3.8 * s, 4.2 * s) | bevel(all, 0.45 * s, segs=1) | move(0, 0.1 * s, 8.8 * s)
+_head = box(2.4 * s, 2.4 * s, 1.8 * s) | bevel(all, 0.28 * s, segs=1) | move(0, 0.2 * s, 11.8 * s)
+_crest = box(0.6 * s, 2.2 * s, 0.7 * s) | move(0, 0.1 * s, 12.8 * s)
+_jetpack = box(3.8 * s, 1.8 * s, 3.4 * s) | bevel(all, 0.25 * s, segs=1) | move(0, -2.4 * s, 9.2 * s)
+
+# Forearm cannon housings (left & right)
+def cannon_housing(sx) = (box(1.5 * s, 2.6 * s, 1.7 * s) | bevel(all, 0.2 * s, segs=1) | move(sx * 4.6 * s, 0.8 * s, 7.2 * s))
+
+armor = union([mech_leg(-1), mech_leg(1), mech_pauldron(-1), mech_pauldron(1), _pelvis, _torso, _head, _crest, _jetpack, cannon_housing(-1), cannon_housing(1)])
+  | move(0, y_shift, 0)
+  | mat("armor_gunmetal", color=(0.14, 0.17, 0.24), metallic=0.72, roughness=0.34)
+
+# --- METALLIC JOINTS & TWIN HEAVY PLASMA CANNON BARRELS ---
+def cannon_barrels(sx) = (cyl(0.38 * s, 3.2 * s, segs=12, axis=y) | move(sx * 4.2 * s, 2.9 * s, 7.45 * s)) | add(cyl(0.38 * s, 3.2 * s, segs=12, axis=y) | move(sx * 5.0 * s, 2.9 * s, 6.95 * s)) | add(box(1.3 * s, 1.2 * s, 1.6 * s) | move(sx * 4.4 * s, 0.0, 8.2 * s))
+
+_knee_l = cyl(0.55 * s, 2.0 * s, segs=10, axis=x) | move(-2.1 * s, 0.1 * s, 3.6 * s)
+_knee_r = cyl(0.55 * s, 2.0 * s, segs=10, axis=x) | move( 2.1 * s, 0.1 * s, 3.6 * s)
+_waist = cyl(1.6 * s, 1.4 * s, segs=12) | move(0, 0, 6.9 * s)
+_thruster_l = cone(0.75 * s, 0.45 * s, 1.4 * s, segs=10) | rot(15, 0, 0) | move(-1.1 * s, -3.2 * s, 7.4 * s)
+_thruster_r = cone(0.75 * s, 0.45 * s, 1.4 * s, segs=10) | rot(15, 0, 0) | move( 1.1 * s, -3.2 * s, 7.4 * s)
+
+steel = union([cannon_barrels(-1), cannon_barrels(1), _knee_l, _knee_r, _waist, _thruster_l, _thruster_r])
+  | move(0, y_shift, 0)
+  | mat("frame_steel", color=(0.56, 0.62, 0.72), metallic=0.88, roughness=0.26)
+
+# --- GLOWING NEON CYAN REACTOR CORE, VISOR & CANNON MUZZLES ---
+_reactor = sphere(1.15 * s, segs=14, rings=8) | move(0, 1.75 * s, 9.0 * s)
+_visor = box(2.0 * s, 0.45 * s, 0.48 * s) | move(0, 1.32 * s, 11.9 * s)
+_muzzle_l1 = cyl(0.46 * s, 0.28 * s, segs=12, axis=y) | move(-4.2 * s, 4.45 * s, 7.45 * s)
+_muzzle_l2 = cyl(0.46 * s, 0.28 * s, segs=12, axis=y) | move(-5.0 * s, 4.45 * s, 6.95 * s)
+_muzzle_r1 = cyl(0.46 * s, 0.28 * s, segs=12, axis=y) | move( 4.2 * s, 4.45 * s, 7.45 * s)
+_muzzle_r2 = cyl(0.46 * s, 0.28 * s, segs=12, axis=y) | move( 5.0 * s, 4.45 * s, 6.95 * s)
+_shin_l = box(0.42 * s, 0.22 * s, 2.0 * s) | move(-2.1 * s, 0.92 * s, 2.2 * s)
+_shin_r = box(0.42 * s, 0.22 * s, 2.0 * s) | move( 2.1 * s, 0.92 * s, 2.2 * s)
+
+neon_cyan = union([_reactor, _visor, _muzzle_l1, _muzzle_l2, _muzzle_r1, _muzzle_r2, _shin_l, _shin_r])
+  | move(0, y_shift, 0)
+  | mat("neon_cyan", color=(0.06, 0.92, 1.0), metallic=0.10, roughness=0.15, emissive=(0.05, 0.85, 1.0))
+
+# --- NEON MAGENTA SHOULDER STRIPS, CANNON COILS & THRUSTER GLOW ---
+_sh_trim_l = box(2.7 * s, 0.35 * s, 0.45 * s) | move(-4.3 * s, 1.45 * s, 10.2 * s)
+_sh_trim_r = box(2.7 * s, 0.35 * s, 0.45 * s) | move( 4.3 * s, 1.45 * s, 10.2 * s)
+_pod_l = box(1.4 * s, 0.30 * s, 0.85 * s) | move(-4.5 * s, 0.92 * s, 11.4 * s)
+_pod_r = box(1.4 * s, 0.30 * s, 0.85 * s) | move( 4.5 * s, 0.92 * s, 11.4 * s)
+_coil_l = box(0.28 * s, 1.8 * s, 0.42 * s) | move(-5.42 * s, 0.8 * s, 7.2 * s)
+_coil_r = box(0.28 * s, 1.8 * s, 0.42 * s) | move( 5.42 * s, 0.8 * s, 7.2 * s)
+_boost_l = cyl(0.55 * s, 0.25 * s, segs=10) | move(-1.1 * s, -3.38 * s, 6.75 * s)
+_boost_r = cyl(0.55 * s, 0.25 * s, segs=10) | move( 1.1 * s, -3.38 * s, 6.75 * s)
+
+neon_magenta = union([_sh_trim_l, _sh_trim_r, _pod_l, _pod_r, _coil_l, _coil_r, _boost_l, _boost_r])
+  | move(0, y_shift, 0)
+  | mat("neon_magenta", color=(1.0, 0.16, 0.78), metallic=0.12, roughness=0.18, emissive=(0.95, 0.12, 0.72))
