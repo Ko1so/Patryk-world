@@ -144,10 +144,22 @@ local Sfx: { [string]: SfxDef } = table.freeze({
 	ToastUnlock = table.freeze({ SoundId = "", Volume = 0.65, PlaybackSpeed = 1.0 }),
 	ToastError = table.freeze({ SoundId = "", Volume = 0.5, PlaybackSpeed = 0.9 }),
 
-	-- Phonk / Brazilian Funk soundtrack & beat-synced meme cues (PATRYK_STUDY.md §4)
-	MusicLobby = table.freeze({ SoundId = "", Volume = 0.38, PlaybackSpeed = 1.0 }),
-	MusicParkour = table.freeze({ SoundId = "", Volume = 0.42, PlaybackSpeed = 1.0 }),
-	MusicBoss = table.freeze({ SoundId = "", Volume = 0.44, PlaybackSpeed = 1.0 }),
+	-- Official licensed Roblox Creator Store soundtrack (APMOfficial & DistrokidOfficial, M10-24)
+	MusicLobby = table.freeze({
+		SoundId = "rbxassetid://1839128813", -- Sunny Journey (APMOfficial)
+		Volume = 0.28,
+		PlaybackSpeed = 1.0,
+	}),
+	MusicParkour = table.freeze({
+		SoundId = "rbxassetid://96084114844964", -- ENTRY SPEED — Drift Phonk Beat (DistrokidOfficial)
+		Volume = 0.34,
+		PlaybackSpeed = 1.0,
+	}),
+	MusicBoss = table.freeze({
+		SoundId = "rbxassetid://77813667358217", -- VANNILA | BRAZILIAN FUNK BEAT (DistrokidOfficial)
+		Volume = 0.38,
+		PlaybackSpeed = 1.0,
+	}),
 	CuePortalDrop = table.freeze({ SoundId = "", Volume = 0.72, PlaybackSpeed = 1.0 }),
 	CueTurboStutter = table.freeze({ SoundId = "", Volume = 0.75, PlaybackSpeed = 1.0 }),
 	CueKapustochka = table.freeze({ SoundId = "", Volume = 0.75, PlaybackSpeed = 1.0 }),
