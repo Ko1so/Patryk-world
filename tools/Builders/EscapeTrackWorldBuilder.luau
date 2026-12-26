@@ -1,37 +1,30 @@
 --!strict
--- Multi-Lane Braided 3,200-Stud Tachyon Flow Super-Highway + 5 Tiered Risk-vs-Reward Extraction Portals
--- + 128 Synchronized TrackWaypoints (generated from the exact same straight -Z highway spine).
+-- 6,400-Stud 5-Biome Themed Multi-Lane Escape Super-Highway (2x Portal Spacing = 1,280m each!)
+-- + 5 Tiered Risk-vs-Reward Extraction Portals + 256 Synchronized TrackWaypoints.
 --
--- Design:
---   - Straight North (-Z) high-speed highway from Z = -125 to Z = -3,325 (~4x longer than MVP v1).
---   - 3 to 4 parallel braided lanes that split apart, weave via diagonal crossover bridges & mid-sector
---     convergence islands, rise onto elevated Sky-Bridges & Rolling Wave Hills, and merge cleanly at
---     every 640-stud Extraction Gate Plaza!
---   - Sector-tinted neon lane edge rails (Bronze -> Silver -> Gold -> Diamond -> Mythic) give instant
---     visual progression as carriers push deeper into higher-tier reward territory.
---   - 5 Easy-to-enter color-coded Extraction Portals (42-degree angled side pull-off bays + full-width
---     Mythic Finale Gate) with grounded highway gantry arches & 22-stud NoCampZones.
---   - Zero runtime scripts inside Workspace; zero Z-fighting; lean ~500-part 60 FPS budget.
+-- Every time a runner passes an Extraction Portal, the entire world theme transforms:
+--   Zone 1 (0m..1,280m)     -> ROYAL CASTLE & GRASSY MEADOWS   -> BRONZE GATE  (1.00x)
+--   Zone 2 (1,280m..2,560m) -> METRO SKYLINE ROOFTOPS (CITY!)  -> SILVER GATE  (1.50x Silver)
+--   Zone 3 (2,560m..3,840m) -> GOLDEN DESERT CANYON & PYRAMIDS -> GOLD GATE    (+1 Rarity, 2.25x)
+--   Zone 4 (3,840m..5,120m) -> VOLCANIC OBSIDIAN CITADEL       -> DIAMOND GATE (+1 Rarity, 3.50x)
+--   Zone 5 (5,120m..6,400m) -> CYBER NEON OVERDRIVE SPACEWAY   -> MYTHIC GATE  (+2 Rarity, 5.00x)
+--
+-- Follows SPEEDRUN_WORLD_DESIGN.md: grounded macro geometry, zero neon clutter on nature/stone/
+-- desert terrain, clear landmarks, 3-4 weaving & merging lanes per biome, 60 FPS part budget.
 
 local CollectionService = game:GetService("CollectionService")
 
 local START_Z = -125
 local DROPIN_LEN = 120 -- Z = -125 .. -245 (Y = 95 -> 22)
 local HIGHWAY_Y = 22
-local TOTAL_LENGTH = 3200
+local TOTAL_LENGTH = 6400
 local DECK_THICKNESS = 2.8
 local SLIDE_GATE_CLEARANCE = 4.2
 local VAULT_BLOCK_HEIGHT = 2.8
-local WAYPOINT_COUNT = 128
+local WAYPOINT_COUNT = 256
 
 local PALETTE = {
-	TrackDeck = Color3.fromRGB(242, 232, 214),
-	CloudStone = Color3.fromRGB(248, 250, 255),
-	UpperDeck = Color3.fromRGB(228, 240, 255),
-	CrossoverDeck = Color3.fromRGB(255, 244, 222),
-	TrackTrim = Color3.fromRGB(210, 194, 168),
-	CliffUpper = Color3.fromRGB(220, 194, 160),
-	FallbackDeck = Color3.fromRGB(208, 194, 174),
+	-- Shared Parkour Readability (Tachyon Flow)
 	WallRunCyan = Color3.fromRGB(0, 225, 255),
 	WallRunBack = Color3.fromRGB(34, 46, 62),
 	SlideYellow = Color3.fromRGB(255, 210, 0),
@@ -40,10 +33,55 @@ local PALETTE = {
 	VaultBody = Color3.fromRGB(238, 226, 204),
 	BoostLime = Color3.fromRGB(80, 255, 90),
 	NoCampTint = Color3.fromRGB(255, 145, 70),
+	CloudStone = Color3.fromRGB(246, 248, 252),
+
+	-- Zone 1: Royal Castle & Grassy Meadows
+	CastleGrass = Color3.fromRGB(106, 202, 74),
+	CastleDirt = Color3.fromRGB(146, 102, 68),
+	CastleStone = Color3.fromRGB(168, 174, 182),
+	CastleBrick = Color3.fromRGB(134, 140, 150),
+	CastleWood = Color3.fromRGB(148, 96, 56),
+	CastleBanner = Color3.fromRGB(214, 52, 64),
+	TreeTrunk = Color3.fromRGB(118, 76, 44),
+	TreeLeaf = Color3.fromRGB(72, 176, 62),
 	BronzeAccent = Color3.fromRGB(205, 118, 48),
+
+	-- Zone 2: Metro Skyline Rooftops (City!)
+	RoofTar = Color3.fromRGB(84, 90, 102),
+	RoofConcrete = Color3.fromRGB(218, 224, 232),
+	RoofTrim = Color3.fromRGB(194, 202, 214),
+	BldgFacadeA = Color3.fromRGB(64, 78, 98),
+	BldgFacadeB = Color3.fromRGB(92, 108, 128),
+	BldgFacadeC = Color3.fromRGB(132, 142, 156),
+	WindowLit = Color3.fromRGB(165, 228, 255),
+	WindowWarm = Color3.fromRGB(255, 234, 168),
+	SkywalkGlass = Color3.fromRGB(160, 226, 255),
+	CityRed = Color3.fromRGB(228, 62, 62),
+	SteelBeam = Color3.fromRGB(72, 78, 88),
 	SilverAccent = Color3.fromRGB(190, 224, 255),
+
+	-- Zone 3: Golden Desert Canyon & Pyramids
+	DesertSand = Color3.fromRGB(238, 202, 128),
+	DesertStone = Color3.fromRGB(214, 162, 92),
+	DesertCliff = Color3.fromRGB(178, 112, 66),
+	DesertTemple = Color3.fromRGB(228, 186, 116),
+	CactusGreen = Color3.fromRGB(68, 168, 72),
+	OasisWater = Color3.fromRGB(48, 204, 228),
 	GoldAccent = Color3.fromRGB(255, 212, 62),
+
+	-- Zone 4: Volcanic Obsidian Citadel
+	BasaltDeck = Color3.fromRGB(54, 52, 62),
+	ObsidianRock = Color3.fromRGB(32, 30, 38),
+	ForgeIron = Color3.fromRGB(88, 92, 104),
+	LavaGlow = Color3.fromRGB(255, 92, 24),
+	EmberOrange = Color3.fromRGB(255, 148, 36),
 	DiamondAccent = Color3.fromRGB(72, 236, 255),
+
+	-- Zone 5: Cyber Neon Overdrive
+	CyberMatte = Color3.fromRGB(22, 24, 34),
+	CyberDeck = Color3.fromRGB(34, 38, 54),
+	CyberTower = Color3.fromRGB(18, 20, 30),
+	CyberCyan = Color3.fromRGB(0, 238, 255),
 	MythicAccent = Color3.fromRGB(255, 88, 244),
 }
 
@@ -51,8 +89,12 @@ type PortalTierSpec = {
 	Tier: number,
 	Name: string,
 	Label: string,
+	BiomeName: string,
+	NextBiomeNote: string,
 	DistanceStuds: number,
 	PlazaHalfWidth: number,
+	PlazaColor: Color3,
+	PlazaMaterial: Enum.Material,
 	QualityMultiplier: number,
 	RarityBoost: number,
 	TierPrefix: string,
@@ -66,65 +108,85 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 1,
 		Name = "ExtractionPortal_Tier1_Bronze",
-		Label = "BRONZE GATE (640m)",
-		DistanceStuds = 640,
-		PlazaHalfWidth = 42,
+		Label = "BRONZE GATE (1,280m)",
+		BiomeName = "CASTLE MEADOWS",
+		NextBiomeNote = "ENTERING: METRO ROOFTOPS (CITY)!",
+		DistanceStuds = 1280,
+		PlazaHalfWidth = 44,
+		PlazaColor = PALETTE.CastleStone,
+		PlazaMaterial = Enum.Material.Cobblestone,
 		QualityMultiplier = 1.0,
 		RarityBoost = 0,
 		TierPrefix = "",
 		HeatDurationMult = 1.0,
 		Side = "East",
 		Color = PALETTE.BronzeAccent,
-		Subtitle = "SAFE EARLY EXIT · 1.0x Pet · Stay Straight for SILVER!",
+		Subtitle = "SAFE EXIT 1.0x Pet · Keep Running into CITY ROOFTOPS (1.5x)!",
 	},
 	{
 		Tier = 2,
 		Name = "ExtractionPortal_Tier2_Silver",
-		Label = "SILVER GATE (1,280m)",
-		DistanceStuds = 1280,
-		PlazaHalfWidth = 44,
+		Label = "SILVER GATE (2,560m)",
+		BiomeName = "METRO ROOFTOPS",
+		NextBiomeNote = "ENTERING: GOLDEN DESERT CANYON!",
+		DistanceStuds = 2560,
+		PlazaHalfWidth = 46,
+		PlazaColor = PALETTE.RoofConcrete,
+		PlazaMaterial = Enum.Material.Concrete,
 		QualityMultiplier = 1.5,
 		RarityBoost = 0,
 		TierPrefix = "Silver ",
 		HeatDurationMult = 1.25,
 		Side = "West",
 		Color = PALETTE.SilverAccent,
-		Subtitle = "1.5x SILVER PET · Stay Straight for GOLD (+1 Rarity)!",
+		Subtitle = "1.5x SILVER PET · Keep Running into DESERT CANYON (+1 Rarity)!",
 	},
 	{
 		Tier = 3,
 		Name = "ExtractionPortal_Tier3_Gold",
-		Label = "GOLD GATE (1,920m)",
-		DistanceStuds = 1920,
+		Label = "GOLD GATE (3,840m)",
+		BiomeName = "DESERT CANYON",
+		NextBiomeNote = "ENTERING: VOLCANIC OBSIDIAN CITADEL!",
+		DistanceStuds = 3840,
 		PlazaHalfWidth = 50,
+		PlazaColor = PALETTE.DesertTemple,
+		PlazaMaterial = Enum.Material.Sandstone,
 		QualityMultiplier = 2.25,
 		RarityBoost = 1,
 		TierPrefix = "Golden ",
 		HeatDurationMult = 1.5,
 		Side = "East",
 		Color = PALETTE.GoldAccent,
-		Subtitle = "+1 RARITY & 2.25x GOLDEN PET · Stay Straight for DIAMOND!",
+		Subtitle = "+1 RARITY & 2.25x GOLDEN PET · Enter VOLCANIC CITADEL (3.5x)!",
 	},
 	{
 		Tier = 4,
 		Name = "ExtractionPortal_Tier4_Diamond",
-		Label = "DIAMOND GATE (2,560m)",
-		DistanceStuds = 2560,
-		PlazaHalfWidth = 48,
+		Label = "DIAMOND GATE (5,120m)",
+		BiomeName = "VOLCANIC CITADEL",
+		NextBiomeNote = "ENTERING: CYBER NEON OVERDRIVE!",
+		DistanceStuds = 5120,
+		PlazaHalfWidth = 50,
+		PlazaColor = PALETTE.BasaltDeck,
+		PlazaMaterial = Enum.Material.Slate,
 		QualityMultiplier = 3.5,
 		RarityBoost = 1,
 		TierPrefix = "Diamond ",
 		HeatDurationMult = 1.75,
 		Side = "West",
 		Color = PALETTE.DiamondAccent,
-		Subtitle = "+1 RARITY & 3.5x DIAMOND PET · Stay Straight for MYTHIC!",
+		Subtitle = "+1 RARITY & 3.5x DIAMOND PET · Enter CYBER OVERDRIVE (5.0x)!",
 	},
 	{
 		Tier = 5,
 		Name = "ExtractionPortal_Tier5_Mythic",
-		Label = "MYTHIC END GATE (3,200m)",
-		DistanceStuds = 3200,
-		PlazaHalfWidth = 52,
+		Label = "MYTHIC END GATE (6,400m)",
+		BiomeName = "CYBER OVERDRIVE",
+		NextBiomeNote = "GRAND FINALE!",
+		DistanceStuds = 6400,
+		PlazaHalfWidth = 54,
+		PlazaColor = PALETTE.CyberDeck,
+		PlazaMaterial = Enum.Material.SmoothPlastic,
 		QualityMultiplier = 5.0,
 		RarityBoost = 2,
 		TierPrefix = "Prismatic ",
@@ -145,6 +207,7 @@ local function makePart(props: {
 	CanCollide: boolean?,
 	CanQuery: boolean?,
 	CastShadow: boolean?,
+	TopSurface: Enum.SurfaceType?,
 	Parent: Instance,
 }): Part
 	local part = Instance.new("Part")
@@ -160,7 +223,7 @@ local function makePart(props: {
 	if props.CastShadow ~= nil then
 		part.CastShadow = props.CastShadow
 	end
-	part.TopSurface = Enum.SurfaceType.Smooth
+	part.TopSurface = props.TopSurface or Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Parent = props.Parent
 	return part
@@ -175,14 +238,14 @@ local function createFloatingSign(
 )
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PortalBillboard"
-	bb.Size = UDim2.fromScale(24, 6.6)
+	bb.Size = UDim2.fromScale(26, 7.0)
 	bb.StudsOffset = offset
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 460
+	bb.MaxDistance = 540
 	bb.Parent = parent
 
 	local tLbl = Instance.new("TextLabel")
-	tLbl.Size = UDim2.fromScale(1, 0.58)
+	tLbl.Size = UDim2.fromScale(1, 0.56)
 	tLbl.BackgroundTransparency = 1
 	tLbl.Font = Enum.Font.FredokaOne
 	tLbl.Text = title
@@ -205,8 +268,8 @@ local function createFloatingSign(
 	sLbl.Parent = bb
 end
 
--- Straight flat lane segment running from zFrom (closer to 0) to zTo (more negative)
-local function addLaneSlab(
+-- Straight lane deck with optional grounded under-mass (dirt cliff / skyscraper / sandstone / basalt)
+local function addThemedDeck(
 	parent: Instance,
 	name: string,
 	xCenter: number,
@@ -214,9 +277,11 @@ local function addLaneSlab(
 	zFrom: number,
 	zTo: number,
 	width: number,
-	color: Color3,
-	accentColor: Color3?,
-	addPillar: boolean?
+	topColor: Color3,
+	topMaterial: Enum.Material,
+	underColor: Color3?,
+	underDepth: number?,
+	neonRailColor: Color3?
 )
 	local len = math.abs(zFrom - zTo)
 	if len < 1 then
@@ -228,17 +293,34 @@ local function addLaneSlab(
 		Name = name,
 		Size = Vector3.new(width, DECK_THICKNESS, len),
 		CFrame = CFrame.new(xCenter, yFloor - DECK_THICKNESS * 0.5, midZ),
-		Color = color,
+		Color = topColor,
+		Material = topMaterial,
+		TopSurface = if topMaterial == Enum.Material.Grass
+			then Enum.SurfaceType.Studs
+			else Enum.SurfaceType.Smooth,
 		Parent = parent,
 	})
 
-	if accentColor then
+	if underColor and underDepth and underDepth > 0 then
+		makePart({
+			Name = name .. "_Base",
+			Size = Vector3.new(math.max(4, width - 1.2), underDepth, math.max(4, len - 1.2)),
+			CFrame = CFrame.new(xCenter, yFloor - DECK_THICKNESS - underDepth * 0.5, midZ),
+			Color = underColor,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+
+	if neonRailColor then
 		for _, sx in { -1, 1 } do
 			makePart({
-				Name = name .. "_EdgeRail",
+				Name = name .. "_NeonRail",
 				Size = Vector3.new(0.75, 0.55, len),
 				CFrame = CFrame.new(xCenter + sx * (width * 0.5 + 0.38), yFloor + 0.08, midZ),
-				Color = accentColor,
+				Color = neonRailColor,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 				CanQuery = false,
@@ -246,18 +328,6 @@ local function addLaneSlab(
 				Parent = parent,
 			})
 		end
-	end
-
-	if addPillar then
-		makePart({
-			Name = name .. "_Pillar",
-			Size = Vector3.new(math.min(8, width * 0.35), 86, 8),
-			CFrame = CFrame.new(xCenter, yFloor - DECK_THICKNESS - 43, midZ),
-			Color = PALETTE.CliffUpper,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = parent,
-		})
 	end
 end
 
@@ -269,7 +339,8 @@ local function addFlushBridge(
 	endFloorPos: Vector3,
 	width: number,
 	color: Color3,
-	accentColor: Color3?
+	material: Enum.Material,
+	neonRailColor: Color3?
 )
 	local delta = endFloorPos - startFloorPos
 	local len = delta.Magnitude
@@ -284,16 +355,17 @@ local function addFlushBridge(
 		Size = Vector3.new(width, DECK_THICKNESS, len + 2.4),
 		CFrame = cf * CFrame.new(0, -DECK_THICKNESS * 0.5, 0),
 		Color = color,
+		Material = material,
 		Parent = parent,
 	})
 
-	if accentColor then
+	if neonRailColor then
 		for _, sx in { -1, 1 } do
 			makePart({
 				Name = name .. "_Rail",
 				Size = Vector3.new(0.6, 0.45, len + 1.5),
 				CFrame = cf * CFrame.new(sx * (width * 0.5 + 0.3), 0.1, 0),
-				Color = accentColor,
+				Color = neonRailColor,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 				CanQuery = false,
@@ -333,14 +405,16 @@ local function addWallRunPanel(
 	length: number,
 	height: number,
 	sideSign: number,
-	laneHalfWidth: number
+	laneHalfWidth: number,
+	bodyColor: Color3?,
+	stripeColor: Color3?
 )
 	local wallX = xCenter + sideSign * (laneHalfWidth + 1.2)
 	local wall = makePart({
 		Name = if sideSign < 0 then "WallRunLeft" else "WallRunRight",
 		Size = Vector3.new(2.4, height, length),
 		CFrame = CFrame.new(wallX, yFloor + height * 0.5, zCenter),
-		Color = PALETTE.WallRunBack,
+		Color = bodyColor or PALETTE.WallRunBack,
 		Parent = parent,
 	})
 	CollectionService:AddTag(wall, "WallRun")
@@ -351,7 +425,7 @@ local function addWallRunPanel(
 			Name = "WallRunStripe",
 			Size = Vector3.new(0.18, 1.05, length - 1.5),
 			CFrame = CFrame.new(innerX, yFloor + height * yRatio, zCenter),
-			Color = PALETTE.WallRunCyan,
+			Color = stripeColor or PALETTE.WallRunCyan,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 			CanQuery = false,
@@ -366,7 +440,8 @@ local function addSlideGate(
 	xCenter: number,
 	zCenter: number,
 	yFloor: number,
-	width: number
+	width: number,
+	barColor: Color3?
 )
 	local barH = 4.6
 	local barBottomY = yFloor + SLIDE_GATE_CLEARANCE
@@ -374,7 +449,7 @@ local function addSlideGate(
 		Name = "SlideGate",
 		Size = Vector3.new(width + 1.6, barH, 3.2),
 		CFrame = CFrame.new(xCenter, barBottomY + barH * 0.5, zCenter),
-		Color = PALETTE.SlideBlack,
+		Color = barColor or PALETTE.SlideBlack,
 		Parent = parent,
 	})
 	CollectionService:AddTag(bar, "SlideGate")
@@ -399,7 +474,7 @@ local function addSlideGate(
 				yFloor + (barBottomY + barH - yFloor) * 0.5,
 				zCenter
 			),
-			Color = PALETTE.SlideBlack,
+			Color = barColor or PALETTE.SlideBlack,
 			Parent = parent,
 		})
 	end
@@ -410,13 +485,14 @@ local function addVaultBlock(
 	xCenter: number,
 	zCenter: number,
 	yFloor: number,
-	width: number
+	width: number,
+	bodyColor: Color3?
 )
 	local vault = makePart({
 		Name = "VaultBlock",
 		Size = Vector3.new(width, VAULT_BLOCK_HEIGHT, 3.4),
 		CFrame = CFrame.new(xCenter, yFloor + VAULT_BLOCK_HEIGHT * 0.5, zCenter),
-		Color = PALETTE.VaultBody,
+		Color = bodyColor or PALETTE.VaultBody,
 		Parent = parent,
 	})
 	CollectionService:AddTag(vault, "VaultBlock")
@@ -434,31 +510,281 @@ local function addVaultBlock(
 	})
 end
 
--- Decorative high-speed neon arch spanning over a wide plaza or convergence hub
-local function addSpeedArch(
+-- =============================================================================
+-- THEMED BIOME LANDMARK PROPS (CanCollide = false, CanQuery = false, 60 FPS!)
+-- =============================================================================
+
+-- Zone 1 Prop: Medieval Castle Watchtower with battlements & royal flag
+local function addCastleWatchtower(parent: Instance, pos: Vector3, height: number)
+	makePart({
+		Name = "CastleTower",
+		Size = Vector3.new(14, height + 65, 14),
+		CFrame = CFrame.new(pos.X, pos.Y + (height - 65) * 0.5, pos.Z),
+		Color = PALETTE.CastleStone,
+		Material = Enum.Material.Cobblestone,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CastleTowerCrown",
+		Size = Vector3.new(17, 5, 17),
+		CFrame = CFrame.new(pos.X, pos.Y + height + 2.5, pos.Z),
+		Color = PALETTE.CastleBrick,
+		Material = Enum.Material.Brick,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CastleBanner",
+		Size = Vector3.new(5, 12, 0.8),
+		CFrame = CFrame.new(pos.X, pos.Y + height - 6, pos.Z + 7.5),
+		Color = PALETTE.CastleBanner,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+local function addMeadowTree(parent: Instance, pos: Vector3)
+	makePart({
+		Name = "CastleTreeTrunk",
+		Size = Vector3.new(2.6, 10, 2.6),
+		CFrame = CFrame.new(pos + Vector3.new(0, 5, 0)),
+		Color = PALETTE.TreeTrunk,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CastleTreeLeaf",
+		Size = Vector3.new(10.5, 7.5, 10.5),
+		CFrame = CFrame.new(pos + Vector3.new(0, 12.5, 0)),
+		Color = PALETTE.TreeLeaf,
+		TopSurface = Enum.SurfaceType.Studs,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+-- Zone 2 Prop: Grounded City Skyscraper Rooftop Building (you run RIGHT ON TOP of its roof!)
+local function addCityRooftopBuilding(
 	parent: Instance,
-	zPos: number,
-	yFloor: number,
-	spanWidth: number,
-	height: number,
-	accent: Color3
+	name: string,
+	xCenter: number,
+	yRoof: number,
+	zFrom: number,
+	zTo: number,
+	width: number,
+	facadeColor: Color3,
+	addAntenna: boolean?
 )
-	local half = spanWidth * 0.5
+	local len = math.abs(zFrom - zTo)
+	if len < 2 then
+		return
+	end
+	local midZ = (zFrom + zTo) * 0.5
+	local bldgDepth = 115
+
+	-- Walkable tarred concrete rooftop deck
+	makePart({
+		Name = name .. "_RoofDeck",
+		Size = Vector3.new(width, DECK_THICKNESS, len),
+		CFrame = CFrame.new(xCenter, yRoof - DECK_THICKNESS * 0.5, midZ),
+		Color = PALETTE.RoofTar,
+		Material = Enum.Material.Concrete,
+		Parent = parent,
+	})
+	-- Crisp white rooftop parapet edge ledges (Mirror's Edge style — non-collidable visual trim)
 	for _, sx in { -1, 1 } do
 		makePart({
-			Name = "SpeedArchPylon",
-			Size = Vector3.new(2.4, height, 2.4),
-			CFrame = CFrame.new(sx * half, yFloor + height * 0.5, zPos),
-			Color = PALETTE.CloudStone,
+			Name = name .. "_Parapet",
+			Size = Vector3.new(1.1, 1.4, len),
+			CFrame = CFrame.new(xCenter + sx * (width * 0.5 + 0.55), yRoof + 0.5, midZ),
+			Color = PALETTE.RoofConcrete,
+			Material = Enum.Material.Concrete,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = parent,
 		})
 	end
+	-- Massive skyscraper body plunging down into the city streets below!
 	makePart({
-		Name = "SpeedArchBeam",
-		Size = Vector3.new(spanWidth + 2.6, 2.2, 2.6),
-		CFrame = CFrame.new(0, yFloor + height + 1.0, zPos),
+		Name = name .. "_Body",
+		Size = Vector3.new(width + 1.6, bldgDepth, len - 0.8),
+		CFrame = CFrame.new(xCenter, yRoof - DECK_THICKNESS - bldgDepth * 0.5, midZ),
+		Color = facadeColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Glowing city skyscraper window bands along the sides
+	for _, yOff in { -14, -34, -56, -78 } do
+		makePart({
+			Name = name .. "_Windows",
+			Size = Vector3.new(width + 2.1, 4.2, math.max(4, len - 6)),
+			CFrame = CFrame.new(xCenter, yRoof + yOff, midZ),
+			Color = if yOff == -34 then PALETTE.WindowWarm else PALETTE.WindowLit,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+	-- Optional rooftop radio antenna / AC penthouse on outer edge
+	if addAntenna then
+		makePart({
+			Name = name .. "_Antenna",
+			Size = Vector3.new(1.0, 26, 1.0),
+			CFrame = CFrame.new(xCenter + (width * 0.5 + 1.8), yRoof + 13, midZ),
+			Color = PALETTE.CityRed,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = name .. "_Beacon",
+			Size = Vector3.new(2.2, 2.2, 2.2),
+			CFrame = CFrame.new(xCenter + (width * 0.5 + 1.8), yRoof + 26.5, midZ),
+			Color = PALETTE.CityRed,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+end
+
+-- Flanking background skyscrapers framing the City Rooftop Highway (immersion!)
+local function addBackgroundSkyscraper(
+	parent: Instance,
+	xPos: number,
+	zPos: number,
+	width: number,
+	topY: number,
+	color: Color3
+)
+	local totalH = topY + 110
+	makePart({
+		Name = "SkylineTower",
+		Size = Vector3.new(width, totalH, width),
+		CFrame = CFrame.new(xPos, topY - totalH * 0.5, zPos),
+		Color = color,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "SkylineGlowCrown",
+		Size = Vector3.new(width + 0.6, 3.2, width + 0.6),
+		CFrame = CFrame.new(xPos, topY - 4, zPos),
+		Color = PALETTE.WindowLit,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+end
+
+-- Zone 3 Prop: Stepped Golden Desert Pyramid landmark flanking the highway!
+local function addDesertPyramid(parent: Instance, pos: Vector3, baseWidth: number)
+	local tiers = 4
+	local tierH = 12
+	for t = 1, tiers do
+		local w = baseWidth * (1 - (t - 1) * 0.22)
+		makePart({
+			Name = "DesertPyramid_" .. tostring(t),
+			Size = Vector3.new(w, tierH, w),
+			CFrame = CFrame.new(pos.X, pos.Y + (t - 0.5) * tierH, pos.Z),
+			Color = if t % 2 == 0 then PALETTE.DesertSand else PALETTE.DesertStone,
+			Material = Enum.Material.Sandstone,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+end
+
+local function addCactus(parent: Instance, pos: Vector3)
+	makePart({
+		Name = "DesertCactus",
+		Size = Vector3.new(2.4, 9, 2.4),
+		CFrame = CFrame.new(pos + Vector3.new(0, 4.5, 0)),
+		Color = PALETTE.CactusGreen,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CactusArm",
+		Size = Vector3.new(6.8, 2.0, 2.0),
+		CFrame = CFrame.new(pos + Vector3.new(0, 5.8, 0)),
+		Color = PALETTE.CactusGreen,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+-- Zone 4 Prop: Volcanic Obsidian Spire + Lava River Pool below!
+local function addObsidianSpire(parent: Instance, pos: Vector3, height: number)
+	makePart({
+		Name = "ObsidianSpire",
+		Size = Vector3.new(12, height + 70, 12),
+		CFrame = CFrame.new(pos.X, pos.Y + (height - 70) * 0.5, pos.Z),
+		Color = PALETTE.ObsidianRock,
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "MagmaVein",
+		Size = Vector3.new(12.6, 5.5, 12.6),
+		CFrame = CFrame.new(pos.X, pos.Y + height * 0.55, pos.Z),
+		Color = PALETTE.LavaGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+end
+
+-- Zone 5 Prop: Cyber Monolith Tower + Floating Holographic Diamond
+local function addCyberMonolith(parent: Instance, pos: Vector3, height: number, accent: Color3)
+	makePart({
+		Name = "CyberMonolith",
+		Size = Vector3.new(14, height + 80, 14),
+		CFrame = CFrame.new(pos.X, pos.Y + (height - 80) * 0.5, pos.Z),
+		Color = PALETTE.CyberTower,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CyberNeonRing",
+		Size = Vector3.new(15, 2.4, 15),
+		CFrame = CFrame.new(pos.X, pos.Y + height - 6, pos.Z),
+		Color = accent,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "CyberHoloDiamond",
+		Size = Vector3.new(7, 7, 7),
+		CFrame = CFrame.new(pos.X, pos.Y + height + 12, pos.Z)
+			* CFrame.Angles(math.rad(45), math.rad(45), 0),
 		Color = accent,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -468,16 +794,53 @@ local function addSpeedArch(
 	})
 end
 
--- Wide merged plaza where all parallel lanes join smoothly before each Extraction Gate
-local function buildConvergencePlaza(
+local function addSpeedArch(
+	parent: Instance,
+	zPos: number,
+	yFloor: number,
+	spanWidth: number,
+	height: number,
+	pillarColor: Color3,
+	beamColor: Color3,
+	beamNeon: boolean
+)
+	local half = spanWidth * 0.5
+	for _, sx in { -1, 1 } do
+		makePart({
+			Name = "SpeedArchPylon",
+			Size = Vector3.new(2.8, height, 2.8),
+			CFrame = CFrame.new(sx * half, yFloor + height * 0.5, zPos),
+			Color = pillarColor,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+	makePart({
+		Name = "SpeedArchBeam",
+		Size = Vector3.new(spanWidth + 3.0, 2.6, 2.8),
+		CFrame = CFrame.new(0, yFloor + height + 1.2, zPos),
+		Color = beamColor,
+		Material = if beamNeon then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = not beamNeon,
+		Parent = parent,
+	})
+end
+
+local function buildThemedPlaza(
 	parent: Instance,
 	name: string,
 	zCenter: number,
 	width: number,
 	length: number,
-	accent: Color3
+	topColor: Color3,
+	topMat: Enum.Material,
+	underColor: Color3,
+	neonRailColor: Color3?
 )
-	addLaneSlab(
+	addThemedDeck(
 		parent,
 		name,
 		0,
@@ -485,22 +848,12 @@ local function buildConvergencePlaza(
 		zCenter + length * 0.5,
 		zCenter - length * 0.5,
 		width,
-		PALETTE.CloudStone,
-		accent,
-		true
+		topColor,
+		topMat,
+		underColor,
+		88,
+		neonRailColor
 	)
-	-- Grounding side pillars under the wide plaza
-	for _, sx in { -1, 1 } do
-		makePart({
-			Name = name .. "_SidePillar",
-			Size = Vector3.new(7, 86, 7),
-			CFrame = CFrame.new(sx * (width * 0.36), HIGHWAY_Y - DECK_THICKNESS - 43, zCenter),
-			Color = PALETTE.CliffUpper,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = parent,
-		})
-	end
 end
 
 local function buildTieredExtractionPortal(
@@ -514,6 +867,7 @@ local function buildTieredExtractionPortal(
 	local pModel = Instance.new("Model")
 	pModel.Name = spec.Name
 	pModel:SetAttribute("PortalTier", spec.Tier)
+	pModel:SetAttribute("BiomeName", spec.BiomeName)
 	pModel:SetAttribute("QualityMultiplier", spec.QualityMultiplier)
 	pModel:SetAttribute("RarityBoost", spec.RarityBoost)
 	pModel:SetAttribute("TrackDistanceStuds", spec.DistanceStuds)
@@ -525,41 +879,49 @@ local function buildTieredExtractionPortal(
 	local portalHeight = 16
 
 	if spec.Side == "Center" then
-		-- Grand Final Mythic Gate spans the victory plaza + Monumental Sky Beacon!
-		portalWidth = 56
-		portalHeight = 26
+		portalWidth = 58
+		portalHeight = 28
 		portalCenter = Vector3.new(0, yFloor, zGate - 16)
 		portalYawDeg = 0
 
-		buildConvergencePlaza(
+		buildThemedPlaza(
 			trackFolder,
 			"MythicFinalePlaza",
 			zGate - 14,
 			spec.PlazaHalfWidth * 2,
-			76,
+			80,
+			spec.PlazaColor,
+			spec.PlazaMaterial,
+			PALETTE.CyberTower,
 			spec.Color
 		)
 		makePart({
 			Name = "MythicHorizonBeacon",
-			Size = Vector3.new(10, 420, 10),
-			CFrame = CFrame.new(0, yFloor + 210, zGate - 22),
+			Size = Vector3.new(12, 520, 12),
+			CFrame = CFrame.new(0, yFloor + 260, zGate - 22),
 			Color = spec.Color,
 			Material = Enum.Material.Neon,
-			Transparency = 0.52,
+			Transparency = 0.50,
 			CanCollide = false,
 			CanQuery = false,
 			CastShadow = false,
 			Parent = pModel,
 		})
 	else
-		-- Build the wide merged gate plaza where all lanes rejoin right at this Extraction Gate!
-		buildConvergencePlaza(
+		buildThemedPlaza(
 			trackFolder,
 			spec.Name .. "_GatePlaza",
 			zGate,
 			spec.PlazaHalfWidth * 2,
-			64,
-			spec.Color
+			68,
+			spec.PlazaColor,
+			spec.PlazaMaterial,
+			if spec.Tier == 1
+				then PALETTE.CastleDirt
+				elseif spec.Tier == 2 then PALETTE.BldgFacadeA
+				elseif spec.Tier == 3 then PALETTE.DesertCliff
+				else PALETTE.ObsidianRock,
+			if spec.Tier >= 4 then spec.Color else nil
 		)
 
 		local sideSign = if spec.Side == "East" then 1 else -1
@@ -567,19 +929,18 @@ local function buildTieredExtractionPortal(
 		portalCenter = Vector3.new(sideSign * (spec.PlazaHalfWidth + 16), yFloor, zGate - 6)
 		portalYawDeg = if sideSign > 0 then -40 else 40
 
-		-- Wide flush pull-off bay extending cleanly out from the merged Gate Plaza!
 		makePart({
 			Name = spec.Name .. "_PullOffDeck",
-			Size = Vector3.new(38, DECK_THICKNESS, 58),
+			Size = Vector3.new(38, DECK_THICKNESS, 60),
 			CFrame = CFrame.new(
 				sideSign * (spec.PlazaHalfWidth + 16),
 				yFloor - DECK_THICKNESS * 0.5,
 				zGate
 			),
-			Color = PALETTE.CloudStone,
+			Color = spec.PlazaColor,
+			Material = spec.PlazaMaterial,
 			Parent = trackFolder,
 		})
-		-- Glowing diagonal floor guide strip pointing straight into the Extraction Gate!
 		makePart({
 			Name = spec.Name .. "_GuideStrip",
 			Size = Vector3.new(14, 0.24, 34),
@@ -592,13 +953,13 @@ local function buildTieredExtractionPortal(
 			CastShadow = false,
 			Parent = trackFolder,
 		})
-		-- Grounded highway milestone gantry arch spanning the merged plaza
+
 		local spanW = spec.PlazaHalfWidth * 2 + 4
 		for _, sx in { -1, 1 } do
 			makePart({
 				Name = spec.Name .. "_GantryPylon",
-				Size = Vector3.new(2.6, 22, 2.6),
-				CFrame = CFrame.new(sx * (spanW * 0.5), yFloor + 11, zGate + 28),
+				Size = Vector3.new(2.8, 22, 2.8),
+				CFrame = CFrame.new(sx * (spanW * 0.5), yFloor + 11, zGate + 30),
 				Color = PALETTE.CloudStone,
 				CanCollide = false,
 				CanQuery = false,
@@ -608,7 +969,7 @@ local function buildTieredExtractionPortal(
 		local milestoneBar = makePart({
 			Name = spec.Name .. "_OverheadBanner",
 			Size = Vector3.new(spanW + 2.8, 2.6, 2.6),
-			CFrame = CFrame.new(0, yFloor + 22.6, zGate + 28),
+			CFrame = CFrame.new(0, yFloor + 22.6, zGate + 30),
 			Color = spec.Color,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
@@ -618,13 +979,13 @@ local function buildTieredExtractionPortal(
 		})
 		createFloatingSign(
 			milestoneBar,
-			Vector3.new(0, 5.6, 0),
+			Vector3.new(0, 6.2, 0),
 			string.format(
 				"<< %s (%s) >>",
 				spec.Label,
 				spec.Side == "East" and "PULL RIGHT" or "PULL LEFT"
 			),
-			spec.Subtitle,
+			spec.NextBiomeNote .. " · " .. spec.Subtitle,
 			spec.Color
 		)
 	end
@@ -668,6 +1029,7 @@ local function buildTieredExtractionPortal(
 	curtain:SetAttribute("PortalName", spec.Name)
 	curtain:SetAttribute("PortalTier", spec.Tier)
 	curtain:SetAttribute("TierLabel", spec.Label)
+	curtain:SetAttribute("BiomeName", spec.BiomeName)
 	curtain:SetAttribute("QualityMultiplier", spec.QualityMultiplier)
 	curtain:SetAttribute("RarityBoost", spec.RarityBoost)
 	curtain:SetAttribute("TierPrefix", spec.TierPrefix)
@@ -679,7 +1041,7 @@ local function buildTieredExtractionPortal(
 
 	createFloatingSign(
 		curtain,
-		Vector3.new(0, portalHeight * 0.5 + 6.0, 0),
+		Vector3.new(0, portalHeight * 0.5 + 6.2, 0),
 		spec.Label,
 		spec.Subtitle,
 		spec.Color
@@ -699,15 +1061,6 @@ local function buildTieredExtractionPortal(
 	noCamp:SetAttribute("PortalName", spec.Name)
 	noCamp:SetAttribute("PortalTier", spec.Tier)
 	CollectionService:AddTag(noCamp, "NoCampZone")
-end
-
--- Exact center-spine floor Y so all 128 TrackWaypoints align cleanly with the navigable spine!
-local function getSpineFloorY(distFromStart: number): number
-	if distFromStart <= DROPIN_LEN then
-		local t = math.clamp(distFromStart / DROPIN_LEN, 0, 1)
-		return 95 + (HIGHWAY_Y - 95) * t
-	end
-	return HIGHWAY_Y
 end
 
 local EscapeTrackWorldBuilder = {}
@@ -733,16 +1086,17 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	extFolder.Parent = worldRoot
 
 	-- =========================================================================
-	-- 0. DROP-IN RAMP & LAUNCH HUB (Z = -125 .. -295)
+	-- 0. DROP-IN DRAWBRIDGE & CASTLE ENTRY COURTYARD (Z = -125 .. -305)
 	-- =========================================================================
 	addFlushBridge(
 		trackFolder,
 		"DropInRamp",
 		Vector3.new(0, 95, START_Z),
 		Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN),
-		34,
-		PALETTE.TrackDeck,
-		PALETTE.BoostLime
+		36,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		nil
 	)
 	local dropMid = (Vector3.new(0, 95, START_Z) + Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN))
 		* 0.5
@@ -759,658 +1113,1231 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	})
 	CollectionService:AddTag(dropBoost, "BoostRamp")
 
-	buildConvergencePlaza(trackFolder, "LaunchSplitPlaza", -270, 82, 54, PALETTE.BronzeAccent)
-	addBoostPad(trackFolder, 0, -275, HIGHWAY_Y, 24, 14)
+	buildThemedPlaza(
+		trackFolder,
+		"CastleEntryCourtyard",
+		-275,
+		88,
+		60,
+		PALETTE.CastleStone,
+		Enum.Material.Cobblestone,
+		PALETTE.CastleDirt,
+		nil
+	)
+	addCastleWatchtower(trackFolder, Vector3.new(-46, HIGHWAY_Y, -275), 34)
+	addCastleWatchtower(trackFolder, Vector3.new(46, HIGHWAY_Y, -275), 34)
+	addBoostPad(trackFolder, 0, -280, HIGHWAY_Y, 26, 16)
 
 	-- =========================================================================
-	-- 1. SECTOR 1 — BRONZE TRI-SPLIT (Z = -295 .. -735, merges at Bronze Plaza Z = -765)
-	--    3 distinct parallel lanes + 1 mid-sector crossover bridge at Z = -515!
+	-- ZONE 1 (0m..1,280m): ROYAL CASTLE & GRASSY MEADOWS (Z = -305 .. -1,375)
+	--   Zero neon borders on grass/stone! Castle battlements, towers, trees,
+	--   mid-sector Keep Courtyard at Z = -840, merges at BRONZE GATE (Z = -1,405).
 	-- =========================================================================
-	-- Center Lane (X = 0, width 22): Dual Wall-Run Canyon + Vault
-	addLaneSlab(
+	buildThemedPlaza(
 		trackFolder,
-		"S1_Center_A",
+		"Z1_CastleKeepHub",
+		-840,
+		92,
+		66,
+		PALETTE.CastleStone,
+		Enum.Material.Cobblestone,
+		PALETTE.CastleDirt,
+		nil
+	)
+	addCastleWatchtower(trackFolder, Vector3.new(-48, HIGHWAY_Y, -840), 40)
+	addCastleWatchtower(trackFolder, Vector3.new(48, HIGHWAY_Y, -840), 40)
+	addSpeedArch(
+		trackFolder,
+		-840,
+		HIGHWAY_Y,
+		84,
+		24,
+		PALETTE.CastleStone,
+		PALETTE.CastleBrick,
+		false
+	)
+	addBoostPad(trackFolder, 0, -840, HIGHWAY_Y, 32, 18)
+
+	-- Zone 1 Half A (Z = -305 .. -807)
+	addThemedDeck(
+		trackFolder,
+		"Z1A_CenterStone",
 		0,
 		HIGHWAY_Y,
-		-295,
-		-735,
+		-305,
+		-807,
 		22,
-		PALETTE.TrackDeck,
-		PALETTE.BronzeAccent,
-		true
+		PALETTE.CastleStone,
+		Enum.Material.Cobblestone,
+		PALETTE.CastleDirt,
+		72,
+		nil
 	)
-	addWallRunPanel(trackFolder, 0, -405, HIGHWAY_Y, 125, 26, -1, 11)
-	addWallRunPanel(trackFolder, 0, -405, HIGHWAY_Y, 125, 26, 1, 11)
-	addBoostPad(trackFolder, 0, -515, HIGHWAY_Y, 26, 12)
-	addVaultBlock(trackFolder, 0, -615, HIGHWAY_Y, 18)
-	addBoostPad(trackFolder, 0, -675, HIGHWAY_Y, 24, 12)
+	addWallRunPanel(trackFolder, 0, -455, HIGHWAY_Y, 145, 26, -1, 11, PALETTE.CastleBrick, nil)
+	addWallRunPanel(trackFolder, 0, -455, HIGHWAY_Y, 145, 26, 1, 11, PALETTE.CastleBrick, nil)
+	addSlideGate(trackFolder, 0, -610, HIGHWAY_Y, 22, PALETTE.CastleWood)
+	addVaultBlock(trackFolder, 0, -650, HIGHWAY_Y, 18, PALETTE.CastleWood)
+	addBoostPad(trackFolder, 0, -725, HIGHWAY_Y, 28, 12)
 
-	-- West Lane (X = -32, width 16): Elevated Sky-Hop Express (Y = 22 -> 30 -> gap -> 30 -> 22!)
+	-- West Lane: Elevated Castle Rampart (Y = 30) with moat gap & safe bridge below
 	addFlushBridge(
 		trackFolder,
-		"S1_West_UpRamp",
-		Vector3.new(-32, HIGHWAY_Y, -295),
-		Vector3.new(-32, 30, -355),
+		"Z1A_WestRampUp",
+		Vector3.new(-34, HIGHWAY_Y, -305),
+		Vector3.new(-34, 30, -370),
 		16,
-		PALETTE.UpperDeck,
-		PALETTE.BronzeAccent
+		PALETTE.CastleStone,
+		Enum.Material.Brick,
+		nil
 	)
-	addLaneSlab(
+	addThemedDeck(
 		trackFolder,
-		"S1_West_HighA",
-		-32,
+		"Z1A_WestRampart1",
+		-34,
 		30,
-		-355,
-		-480,
+		-370,
+		-540,
 		16,
-		PALETTE.UpperDeck,
-		PALETTE.BronzeAccent,
-		true
+		PALETTE.CastleStone,
+		Enum.Material.Brick,
+		PALETTE.CastleBrick,
+		78,
+		nil
 	)
-	addBoostPad(trackFolder, -32, -458, 30, 26, 10)
-	-- 15-stud momentum sky-jump (super fun & clearable even without Flow!) + safe catch floor below
-	addLaneSlab(
+	addBoostPad(trackFolder, -34, -518, 30, 26, 10)
+	addThemedDeck(
 		trackFolder,
-		"S1_West_HighB",
-		-32,
+		"Z1A_WestRampart2",
+		-34,
 		30,
-		-495,
-		-655,
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.BronzeAccent,
-		true
-	)
-	addLaneSlab(
-		trackFolder,
-		"S1_West_SafeCatch",
-		-32,
-		HIGHWAY_Y,
-		-465,
-		-565,
-		20,
-		PALETTE.FallbackDeck,
-		nil,
-		false
-	)
-	addFlushBridge(
-		trackFolder,
-		"S1_West_DownRamp",
-		Vector3.new(-32, 30, -655),
-		Vector3.new(-32, HIGHWAY_Y, -735),
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.BronzeAccent
-	)
-
-	-- East Lane (X = +32, width 16): Slide & Vault Rhythm Express
-	addLaneSlab(
-		trackFolder,
-		"S1_East_Deck",
-		32,
-		HIGHWAY_Y,
-		-295,
+		-556,
 		-735,
 		16,
-		PALETTE.CloudStone,
-		PALETTE.BronzeAccent,
-		true
+		PALETTE.CastleStone,
+		Enum.Material.Brick,
+		PALETTE.CastleBrick,
+		78,
+		nil
 	)
-	addVaultBlock(trackFolder, 32, -375, HIGHWAY_Y, 14)
-	addSlideGate(trackFolder, 32, -430, HIGHWAY_Y, 16)
-	addBoostPad(trackFolder, 32, -515, HIGHWAY_Y, 26, 10)
-	addVaultBlock(trackFolder, 32, -595, HIGHWAY_Y, 14)
-	addSlideGate(trackFolder, 32, -650, HIGHWAY_Y, 16)
-
-	-- Mid-Sector Crossover Bridge (Z = -515): joins Center <-> East & sloped drop from West High!
-	makePart({
-		Name = "S1_MidCrossover_CE",
-		Size = Vector3.new(36, DECK_THICKNESS, 24),
-		CFrame = CFrame.new(16, HIGHWAY_Y - DECK_THICKNESS * 0.5, -515),
-		Color = PALETTE.CrossoverDeck,
-		Parent = trackFolder,
-	})
-	addFlushBridge(
+	addThemedDeck(
 		trackFolder,
-		"S1_MidCrossover_WC",
-		Vector3.new(-24, 30, -515),
-		Vector3.new(-10, HIGHWAY_Y, -535),
-		14,
-		PALETTE.CrossoverDeck,
-		PALETTE.BronzeAccent
-	)
-
-	-- =========================================================================
-	-- 2. SECTOR 2 — SILVER BRAIDED CANYON & DUAL-LEVEL CENTER SKY-BRIDGE
-	--    (Z = -795 .. -1375, merges at Silver Plaza Z = -1405)
-	-- =========================================================================
-	-- Center Lower Underpass (Y = 22, width 20): Shaded SlideGate Tunnel (AI spine runs here!)
-	addLaneSlab(
-		trackFolder,
-		"S2_CenterLow",
-		0,
-		HIGHWAY_Y,
-		-795,
-		-1375,
-		20,
-		PALETTE.TrackDeck,
-		PALETTE.SilverAccent,
-		true
-	)
-	addSlideGate(trackFolder, 0, -930, HIGHWAY_Y, 20)
-	addVaultBlock(trackFolder, 0, -970, HIGHWAY_Y, 16)
-	addBoostPad(trackFolder, 0, -1085, HIGHWAY_Y, 26, 12)
-	addSlideGate(trackFolder, 0, -1205, HIGHWAY_Y, 20)
-	addVaultBlock(trackFolder, 0, -1245, HIGHWAY_Y, 16)
-
-	-- Center Upper Sky-Bridge (Y = 36, width 14): Splits right over the lower deck with angled approach ramps!
-	addFlushBridge(
-		trackFolder,
-		"S2_SkyBridge_Up",
-		Vector3.new(-18, HIGHWAY_Y, -820),
-		Vector3.new(0, 36, -900),
-		14,
-		PALETTE.UpperDeck,
-		PALETTE.SilverAccent
-	)
-	addLaneSlab(
-		trackFolder,
-		"S2_SkyBridge_Deck",
-		0,
-		36,
-		-900,
-		-1240,
-		14,
-		PALETTE.UpperDeck,
-		PALETTE.SilverAccent,
-		false
-	)
-	addBoostPad(trackFolder, 0, -980, 36, 30, 10)
-	addBoostPad(trackFolder, 0, -1160, 36, 30, 10)
-	addFlushBridge(
-		trackFolder,
-		"S2_SkyBridge_Down",
-		Vector3.new(0, 36, -1240),
-		Vector3.new(18, HIGHWAY_Y, -1330),
-		14,
-		PALETTE.UpperDeck,
-		PALETTE.SilverAccent
-	)
-
-	-- West Lane (X = -34, width 16): Double Slide & Speed Boost Lane
-	addLaneSlab(
-		trackFolder,
-		"S2_West_Deck",
+		"Z1A_WestMoatCatch",
 		-34,
 		HIGHWAY_Y,
-		-795,
-		-1375,
-		16,
-		PALETTE.CloudStone,
-		PALETTE.SilverAccent,
-		true
+		-520,
+		-620,
+		20,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		nil,
+		nil,
+		nil
 	)
-	addBoostPad(trackFolder, -34, -865, HIGHWAY_Y, 24, 10)
-	addSlideGate(trackFolder, -34, -960, HIGHWAY_Y, 16)
-	addSlideGate(trackFolder, -34, -1050, HIGHWAY_Y, 16)
-	addBoostPad(trackFolder, -34, -1240, HIGHWAY_Y, 28, 10)
-
-	-- East Lane (X = +34, width 16): Zig-Zag Alternating Wall-Run Alley
-	addLaneSlab(
+	addFlushBridge(
 		trackFolder,
-		"S2_East_Deck",
+		"Z1A_WestRampDown",
+		Vector3.new(-34, 30, -735),
+		Vector3.new(-34, HIGHWAY_Y, -807),
+		16,
+		PALETTE.CastleStone,
+		Enum.Material.Brick,
+		nil
+	)
+
+	-- East Lane: Lush Grassy Meadow Orchard with stylized trees & wooden hurdles!
+	addThemedDeck(
+		trackFolder,
+		"Z1A_EastMeadow",
 		34,
 		HIGHWAY_Y,
-		-795,
+		-305,
+		-807,
+		20,
+		PALETTE.CastleGrass,
+		Enum.Material.Grass,
+		PALETTE.CastleDirt,
+		72,
+		nil
+	)
+	addMeadowTree(trackFolder, Vector3.new(43, HIGHWAY_Y, -410))
+	addMeadowTree(trackFolder, Vector3.new(43, HIGHWAY_Y, -595))
+	addMeadowTree(trackFolder, Vector3.new(43, HIGHWAY_Y, -740))
+	addVaultBlock(trackFolder, 34, -440, HIGHWAY_Y, 15, PALETTE.CastleWood)
+	addSlideGate(trackFolder, 34, -505, HIGHWAY_Y, 18, PALETTE.CastleWood)
+	addBoostPad(trackFolder, 34, -585, HIGHWAY_Y, 28, 10)
+	addVaultBlock(trackFolder, 34, -675, HIGHWAY_Y, 15, PALETTE.CastleWood)
+
+	-- Mid-Half Timber Crossover Bridge linking Center <-> East Meadow
+	addFlushBridge(
+		trackFolder,
+		"Z1A_WoodBridge",
+		Vector3.new(10, HIGHWAY_Y, -575),
+		Vector3.new(26, HIGHWAY_Y, -605),
+		18,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		nil
+	)
+
+	-- Zone 1 Half B (Z = -873 .. -1,375): Rolling Grassy Hill + Castle Drawbridge + Elevated Aqueduct
+	addThemedDeck(
+		trackFolder,
+		"Z1B_CenterBridge",
+		0,
+		HIGHWAY_Y,
+		-873,
 		-1375,
-		16,
-		PALETTE.CloudStone,
-		PALETTE.SilverAccent,
+		22,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		PALETTE.CastleDirt,
+		68,
+		nil
+	)
+	addBoostPad(trackFolder, 0, -955, HIGHWAY_Y, 28, 12)
+	addWallRunPanel(trackFolder, 0, -1105, HIGHWAY_Y, 140, 26, -1, 11, PALETTE.CastleBrick, nil)
+	addWallRunPanel(trackFolder, 0, -1105, HIGHWAY_Y, 140, 26, 1, 11, PALETTE.CastleBrick, nil)
+	addVaultBlock(trackFolder, 0, -1245, HIGHWAY_Y, 18, PALETTE.CastleWood)
+	addBoostPad(trackFolder, 0, -1310, HIGHWAY_Y, 28, 12)
+
+	-- West Grassy Rolling Hill (Y = 22 -> 32 -> 22)
+	addFlushBridge(
+		trackFolder,
+		"Z1B_GrassHillUp",
+		Vector3.new(-34, HIGHWAY_Y, -873),
+		Vector3.new(-34, 32, -985),
+		20,
+		PALETTE.CastleGrass,
+		Enum.Material.Grass,
+		nil
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z1B_GrassHillTop",
+		-34,
+		32,
+		-985,
+		-1235,
+		20,
+		PALETTE.CastleGrass,
+		Enum.Material.Grass,
+		PALETTE.CastleDirt,
+		82,
+		nil
+	)
+	addMeadowTree(trackFolder, Vector3.new(-43, 32, -1045))
+	addMeadowTree(trackFolder, Vector3.new(-43, 32, -1175))
+	addBoostPad(trackFolder, -34, -1110, 32, 32, 12)
+	addFlushBridge(
+		trackFolder,
+		"Z1B_GrassHillDown",
+		Vector3.new(-34, 32, -1235),
+		Vector3.new(-34, HIGHWAY_Y, -1375),
+		20,
+		PALETTE.CastleGrass,
+		Enum.Material.Grass,
+		nil
+	)
+
+	-- East Stone Aqueduct (Y = 22) with SlideGates & timber crossover
+	addThemedDeck(
+		trackFolder,
+		"Z1B_EastAqueduct",
+		34,
+		HIGHWAY_Y,
+		-873,
+		-1375,
+		18,
+		PALETTE.CastleStone,
+		Enum.Material.Cobblestone,
+		PALETTE.CastleBrick,
+		72,
+		nil
+	)
+	addSlideGate(trackFolder, 34, -1010, HIGHWAY_Y, 18, PALETTE.CastleWood)
+	addSlideGate(trackFolder, 34, -1100, HIGHWAY_Y, 18, PALETTE.CastleWood)
+	addBoostPad(trackFolder, 34, -1225, HIGHWAY_Y, 30, 10)
+	addFlushBridge(
+		trackFolder,
+		"Z1B_CrossCE",
+		Vector3.new(10, HIGHWAY_Y, -1185),
+		Vector3.new(26, HIGHWAY_Y, -1215),
+		18,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		nil
+	)
+
+	-- =========================================================================
+	-- ZONE 2 (1,280m..2,560m): METRO SKYLINE ROOFTOPS — CITY PARKOUR!
+	--   (Z = -1,439 .. -2,651, merges at SILVER GATE Z = -2,685)
+	--   Run directly across grounded skyscraper rooftops, glass skybridges,
+	--   billboard WallRuns, rooftop jump gaps & a giant Helipad Sky-Plaza!
+	-- =========================================================================
+	-- Mid-City Helipad Sky-Plaza (Z = -2,045)
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2_HelipadTower",
+		0,
+		HIGHWAY_Y,
+		-2005,
+		-2085,
+		96,
+		PALETTE.BldgFacadeA,
 		true
 	)
-	addWallRunPanel(trackFolder, 34, -940, HIGHWAY_Y, 115, 26, 1, 8)
-	addWallRunPanel(trackFolder, 34, -1140, HIGHWAY_Y, 115, 26, -1, 8)
-	addBoostPad(trackFolder, 34, -1040, HIGHWAY_Y, 24, 10)
-	addBoostPad(trackFolder, 34, -1290, HIGHWAY_Y, 24, 10)
+	-- Iconic white Helipad ring & "H" bars on the rooftop plaza!
+	makePart({
+		Name = "HelipadRing",
+		Size = Vector3.new(34, 0.2, 34),
+		CFrame = CFrame.new(0, HIGHWAY_Y + 0.12, -2045),
+		Color = PALETTE.RoofConcrete,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = trackFolder,
+	})
+	makePart({
+		Name = "HelipadCenter",
+		Size = Vector3.new(28, 0.24, 28),
+		CFrame = CFrame.new(0, HIGHWAY_Y + 0.14, -2045),
+		Color = PALETTE.RoofTar,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = trackFolder,
+	})
+	addBoostPad(trackFolder, 0, -2045, HIGHWAY_Y + 0.16, 22, 16)
 
-	-- Twin Diagonal Braided Crossovers weaving West <-> Center <-> East!
-	addFlushBridge(
+	-- Flanking Background City Skyline Skyscrapers framing both sides!
+	addBackgroundSkyscraper(trackFolder, -88, -1620, 34, 62, PALETTE.BldgFacadeB)
+	addBackgroundSkyscraper(trackFolder, 88, -1720, 38, 78, PALETTE.BldgFacadeA)
+	addBackgroundSkyscraper(trackFolder, -92, -2020, 40, 88, PALETTE.BldgFacadeC)
+	addBackgroundSkyscraper(trackFolder, 92, -2140, 36, 70, PALETTE.BldgFacadeB)
+	addBackgroundSkyscraper(trackFolder, -86, -2460, 34, 82, PALETTE.BldgFacadeA)
+	addBackgroundSkyscraper(trackFolder, 86, -2520, 38, 66, PALETTE.BldgFacadeC)
+
+	-- Zone 2 Half A (Z = -1,439 .. -2,005): Rooftop Avenue + Overhead Glass Skywalk + Penthouse Jump Roofs
+	addCityRooftopBuilding(
 		trackFolder,
-		"S2_Weave_WC",
-		Vector3.new(-28, HIGHWAY_Y, -1090),
-		Vector3.new(-6, HIGHWAY_Y, -1145),
-		14,
-		PALETTE.CrossoverDeck,
-		PALETTE.SilverAccent
+		"Z2A_CenterBldg1",
+		0,
+		HIGHWAY_Y,
+		-1439,
+		-1715,
+		22,
+		PALETTE.BldgFacadeB,
+		false
 	)
 	addFlushBridge(
 		trackFolder,
-		"S2_Weave_CE",
-		Vector3.new(6, HIGHWAY_Y, -1010),
-		Vector3.new(28, HIGHWAY_Y, -1065),
+		"Z2A_CenterSteelLink",
+		Vector3.new(0, HIGHWAY_Y, -1715),
+		Vector3.new(0, HIGHWAY_Y, -1745),
+		20,
+		PALETTE.SteelBeam,
+		Enum.Material.Metal,
+		nil
+	)
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2A_CenterBldg2",
+		0,
+		HIGHWAY_Y,
+		-1745,
+		-2005,
+		22,
+		PALETTE.BldgFacadeC,
+		false
+	)
+	addSlideGate(trackFolder, 0, -1575, HIGHWAY_Y, 22, PALETTE.SteelBeam)
+	addVaultBlock(trackFolder, 0, -1620, HIGHWAY_Y, 18, PALETTE.RoofConcrete)
+	addBoostPad(trackFolder, 0, -1730, HIGHWAY_Y, 28, 12)
+	addSlideGate(trackFolder, 0, -1865, HIGHWAY_Y, 22, PALETTE.SteelBeam)
+	addVaultBlock(trackFolder, 0, -1905, HIGHWAY_Y, 18, PALETTE.RoofConcrete)
+
+	-- Overhead Glass Skywalk soaring at Y = 36 directly above the Center Rooftops!
+	addFlushBridge(
+		trackFolder,
+		"Z2A_GlassSkywalkUp",
+		Vector3.new(-16, HIGHWAY_Y, -1455),
+		Vector3.new(0, 36, -1535),
 		14,
-		PALETTE.CrossoverDeck,
+		PALETTE.SkywalkGlass,
+		Enum.Material.Glass,
+		PALETTE.SilverAccent
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z2A_GlassSkywalkDeck",
+		0,
+		36,
+		-1535,
+		-1895,
+		14,
+		PALETTE.SkywalkGlass,
+		Enum.Material.Glass,
+		nil,
+		nil,
+		PALETTE.SilverAccent
+	)
+	addBoostPad(trackFolder, 0, -1635, 36, 30, 10)
+	addBoostPad(trackFolder, 0, -1815, 36, 30, 10)
+	addFlushBridge(
+		trackFolder,
+		"Z2A_GlassSkywalkDown",
+		Vector3.new(0, 36, -1895),
+		Vector3.new(16, HIGHWAY_Y, -1985),
+		14,
+		PALETTE.SkywalkGlass,
+		Enum.Material.Glass,
 		PALETTE.SilverAccent
 	)
 
-	-- =========================================================================
-	-- 3. SECTOR 3 — GOLD 4-LANE DUAL-DECK OVERPASS & MID-CONVERGENCE ISLAND
-	--    (Z = -1435 .. -2015, merges at Gold Plaza Z = -2045)
-	-- =========================================================================
-	-- Mid-Sector Convergence Hub where ALL 4 lanes briefly unite before re-splitting!
-	buildConvergencePlaza(trackFolder, "S3_MidConvergenceHub", -1725, 98, 60, PALETTE.GoldAccent)
-	addSpeedArch(trackFolder, -1725, HIGHWAY_Y, 96, 24, PALETTE.GoldAccent)
-	addBoostPad(trackFolder, 0, -1725, HIGHWAY_Y, 34, 22)
+	-- West Rooftop Chain (Stepped Penthouse Skyline with rooftop-to-rooftop jump gaps!)
+	addFlushBridge(
+		trackFolder,
+		"Z2A_WestRoofRamp",
+		Vector3.new(-36, HIGHWAY_Y, -1439),
+		Vector3.new(-36, 30, -1505),
+		18,
+		PALETTE.RoofConcrete,
+		Enum.Material.Concrete,
+		nil
+	)
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2A_WestRoof1",
+		-36,
+		30,
+		-1505,
+		-1705,
+		18,
+		PALETTE.BldgFacadeA,
+		true
+	)
+	addBoostPad(trackFolder, -36, -1682, 30, 26, 10)
+	-- 16-stud rooftop gap jump with steel safety catwalk underneath!
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2A_WestRoof2",
+		-36,
+		30,
+		-1721,
+		-1925,
+		18,
+		PALETTE.BldgFacadeB,
+		false
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z2A_WestSafetyCatwalk",
+		-36,
+		HIGHWAY_Y,
+		-1695,
+		-1765,
+		20,
+		PALETTE.SteelBeam,
+		Enum.Material.Metal,
+		nil,
+		nil,
+		nil
+	)
+	addFlushBridge(
+		trackFolder,
+		"Z2A_WestRoofDown",
+		Vector3.new(-36, 30, -1925),
+		Vector3.new(-36, HIGHWAY_Y, -2005),
+		18,
+		PALETTE.RoofConcrete,
+		Enum.Material.Concrete,
+		nil
+	)
 
-	-- First Half (Z = -1435 .. -1695) & Second Half (Z = -1755 .. -2015)
-	for halfIdx, zRange in { { -1435, -1695 }, { -1755, -2015 } } do
+	-- East Rooftop Billboard Wall-Run Alley!
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2A_EastRoof",
+		36,
+		HIGHWAY_Y,
+		-1439,
+		-2005,
+		18,
+		PALETTE.BldgFacadeC,
+		true
+	)
+	addWallRunPanel(trackFolder, 36, -1580, HIGHWAY_Y, 130, 28, 1, 9, PALETTE.WallRunBack, nil)
+	addBoostPad(trackFolder, 36, -1720, HIGHWAY_Y, 28, 10)
+	addWallRunPanel(trackFolder, 36, -1845, HIGHWAY_Y, 130, 28, -1, 9, PALETTE.WallRunBack, nil)
+
+	-- Zone 2 Half B (Z = -2,085 .. -2,651): Weaving Skyscraper Roofs + Steel Crane Crossovers!
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2B_CenterRoof",
+		0,
+		HIGHWAY_Y,
+		-2085,
+		-2651,
+		22,
+		PALETTE.BldgFacadeB,
+		false
+	)
+	addWallRunPanel(trackFolder, 0, -2245, HIGHWAY_Y, 140, 28, -1, 11, PALETTE.WallRunBack, nil)
+	addWallRunPanel(trackFolder, 0, -2245, HIGHWAY_Y, 140, 28, 1, 11, PALETTE.WallRunBack, nil)
+	addSlideGate(trackFolder, 0, -2425, HIGHWAY_Y, 22, PALETTE.SteelBeam)
+	addVaultBlock(trackFolder, 0, -2465, HIGHWAY_Y, 18, PALETTE.RoofConcrete)
+	addBoostPad(trackFolder, 0, -2555, HIGHWAY_Y, 30, 12)
+
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2B_WestRoof",
+		-36,
+		HIGHWAY_Y,
+		-2085,
+		-2651,
+		18,
+		PALETTE.BldgFacadeC,
+		true
+	)
+	addSlideGate(trackFolder, -36, -2215, HIGHWAY_Y, 18, PALETTE.SteelBeam)
+	addSlideGate(trackFolder, -36, -2305, HIGHWAY_Y, 18, PALETTE.SteelBeam)
+	addBoostPad(trackFolder, -36, -2485, HIGHWAY_Y, 30, 10)
+
+	addCityRooftopBuilding(
+		trackFolder,
+		"Z2B_EastRoof",
+		36,
+		HIGHWAY_Y,
+		-2085,
+		-2651,
+		18,
+		PALETTE.BldgFacadeA,
+		true
+	)
+	addVaultBlock(trackFolder, 36, -2200, HIGHWAY_Y, 15, PALETTE.RoofConcrete)
+	addBoostPad(trackFolder, 36, -2335, HIGHWAY_Y, 28, 10)
+	addWallRunPanel(trackFolder, 36, -2485, HIGHWAY_Y, 130, 28, 1, 9, PALETTE.WallRunBack, nil)
+
+	-- Diagonal Steel Crane Skybridges weaving West <-> Center <-> East!
+	addFlushBridge(
+		trackFolder,
+		"Z2B_CraneBridgeWC",
+		Vector3.new(-28, HIGHWAY_Y, -2360),
+		Vector3.new(-8, HIGHWAY_Y, -2415),
+		14,
+		PALETTE.SteelBeam,
+		Enum.Material.Metal,
+		nil
+	)
+	addFlushBridge(
+		trackFolder,
+		"Z2B_CraneBridgeCE",
+		Vector3.new(8, HIGHWAY_Y, -2315),
+		Vector3.new(28, HIGHWAY_Y, -2370),
+		14,
+		PALETTE.SteelBeam,
+		Enum.Material.Metal,
+		nil
+	)
+
+	-- =========================================================================
+	-- ZONE 3 (2,560m..3,840m): GOLDEN DESERT CANYON & PYRAMIDS
+	--   (Z = -2,719 .. -3,931, merges at GOLD GATE Z = -3,965)
+	--   4-lane Sandstone Canyon, Twin Elevated Rim Mesas, Stepped Pyramids & Oasis!
+	-- =========================================================================
+	buildThemedPlaza(
+		trackFolder,
+		"Z3_PharaohOasisHub",
+		-3325,
+		102,
+		68,
+		PALETTE.DesertTemple,
+		Enum.Material.Sandstone,
+		PALETTE.DesertCliff,
+		nil
+	)
+	addSpeedArch(
+		trackFolder,
+		-3325,
+		HIGHWAY_Y,
+		96,
+		26,
+		PALETTE.DesertStone,
+		PALETTE.DesertSand,
+		false
+	)
+	addBoostPad(trackFolder, 0, -3325, HIGHWAY_Y, 34, 22)
+
+	-- Monumental Flanking Stepped Desert Pyramids!
+	addDesertPyramid(trackFolder, Vector3.new(-95, HIGHWAY_Y - 12, -2960), 64)
+	addDesertPyramid(trackFolder, Vector3.new(95, HIGHWAY_Y - 12, -3325), 74)
+	addDesertPyramid(trackFolder, Vector3.new(-95, HIGHWAY_Y - 12, -3690), 64)
+
+	for halfIdx, zRange in { { -2719, -3291 }, { -3359, -3931 } } do
 		local zA, zB = zRange[1], zRange[2]
 		local zMid = (zA + zB) * 0.5
 
-		-- Center Spine (keeps 128 AI Waypoints 100% solid & navigable while flanking 4 lanes!)
-		addLaneSlab(
+		-- Wide Inner Dual Sandstone Runways + Center Spine
+		addThemedDeck(
 			trackFolder,
-			"S3_InnerWest_" .. tostring(halfIdx),
-			-14,
+			"Z3_InnerWest_" .. tostring(halfIdx),
+			-15,
 			HIGHWAY_Y,
 			zA,
 			zB,
 			16,
-			PALETTE.TrackDeck,
-			PALETTE.GoldAccent,
-			true
+			PALETTE.DesertSand,
+			Enum.Material.Sand,
+			PALETTE.DesertCliff,
+			74,
+			nil
 		)
-		addLaneSlab(
+		addThemedDeck(
 			trackFolder,
-			"S3_InnerEast_" .. tostring(halfIdx),
-			14,
+			"Z3_InnerEast_" .. tostring(halfIdx),
+			15,
 			HIGHWAY_Y,
 			zA,
 			zB,
 			16,
-			PALETTE.TrackDeck,
-			PALETTE.GoldAccent,
-			true
+			PALETTE.DesertSand,
+			Enum.Material.Sand,
+			PALETTE.DesertCliff,
+			74,
+			nil
 		)
-		-- Center connector bridge strip along X = 0 for seamless inner lane-swapping + AI pathing
-		addLaneSlab(
+		addThemedDeck(
 			trackFolder,
-			"S3_CenterBridge_" .. tostring(halfIdx),
+			"Z3_CenterBridge_" .. tostring(halfIdx),
 			0,
 			HIGHWAY_Y,
 			zA,
 			zB,
-			12,
-			PALETTE.CloudStone,
+			14,
+			PALETTE.DesertTemple,
+			Enum.Material.Sandstone,
 			nil,
-			false
+			nil,
+			nil
 		)
+		addCactus(trackFolder, Vector3.new(-21, HIGHWAY_Y, zMid + 110))
+		addCactus(trackFolder, Vector3.new(21, HIGHWAY_Y, zMid - 110))
 
 		if halfIdx == 1 then
-			addSlideGate(trackFolder, -14, zMid + 35, HIGHWAY_Y, 16)
-			addVaultBlock(trackFolder, -14, zMid - 15, HIGHWAY_Y, 14)
-			addVaultBlock(trackFolder, 14, zMid + 35, HIGHWAY_Y, 14)
-			addSlideGate(trackFolder, 14, zMid - 15, HIGHWAY_Y, 16)
+			addSlideGate(trackFolder, -15, zMid + 75, HIGHWAY_Y, 16, PALETTE.DesertStone)
+			addVaultBlock(trackFolder, -15, zMid + 20, HIGHWAY_Y, 14, PALETTE.DesertStone)
+			addVaultBlock(trackFolder, 15, zMid + 75, HIGHWAY_Y, 14, PALETTE.DesertStone)
+			addSlideGate(trackFolder, 15, zMid + 20, HIGHWAY_Y, 16, PALETTE.DesertStone)
+			addBoostPad(trackFolder, 0, zMid - 95, HIGHWAY_Y, 34, 14)
 		else
-			addWallRunPanel(trackFolder, -14, zMid, HIGHWAY_Y, 130, 28, -1, 8)
-			addWallRunPanel(trackFolder, 14, zMid, HIGHWAY_Y, 130, 28, 1, 8)
-			addBoostPad(trackFolder, 0, zMid, HIGHWAY_Y, 34, 14)
+			addWallRunPanel(
+				trackFolder,
+				-15,
+				zMid,
+				HIGHWAY_Y,
+				155,
+				28,
+				-1,
+				8,
+				PALETTE.DesertStone,
+				nil
+			)
+			addWallRunPanel(
+				trackFolder,
+				15,
+				zMid,
+				HIGHWAY_Y,
+				155,
+				28,
+				1,
+				8,
+				PALETTE.DesertStone,
+				nil
+			)
+			addBoostPad(trackFolder, 0, zMid + 120, HIGHWAY_Y, 30, 14)
+			addBoostPad(trackFolder, 0, zMid - 120, HIGHWAY_Y, 30, 14)
 		end
 
-		-- Outer Twin Elevated Skyways (X = ±42, Y = 31) with entry/exit ramps & outer cyan WallRuns!
+		-- Outer Twin Elevated Sandstone Rim Mesas (X = ±44, Y = 32)
 		for _, sx in { -1, 1 } do
-			local laneX = sx * 42
+			local laneX = sx * 44
 			addFlushBridge(
 				trackFolder,
-				string.format("S3_OuterUp_%d_%d", halfIdx, sx),
+				string.format("Z3_MesaUp_%d_%d", halfIdx, sx),
 				Vector3.new(laneX, HIGHWAY_Y, zA),
-				Vector3.new(laneX, 31, zA - 52),
-				15,
-				PALETTE.UpperDeck,
-				PALETTE.GoldAccent
+				Vector3.new(laneX, 32, zA - 75),
+				16,
+				PALETTE.DesertStone,
+				Enum.Material.Sandstone,
+				nil
 			)
-			addLaneSlab(
+			addThemedDeck(
 				trackFolder,
-				string.format("S3_OuterHigh_%d_%d", halfIdx, sx),
+				string.format("Z3_MesaTop_%d_%d", halfIdx, sx),
 				laneX,
-				31,
-				zA - 52,
-				zB + 52,
-				15,
-				PALETTE.UpperDeck,
-				PALETTE.GoldAccent,
-				true
+				32,
+				zA - 75,
+				zB + 75,
+				16,
+				PALETTE.DesertSand,
+				Enum.Material.Sand,
+				PALETTE.DesertCliff,
+				84,
+				nil
 			)
-			addWallRunPanel(trackFolder, laneX, zMid, 31, 120, 26, sx, 7.5)
-			addBoostPad(trackFolder, laneX, zMid, 31, 28, 10)
+			addWallRunPanel(trackFolder, laneX, zMid, 32, 140, 26, sx, 8, PALETTE.DesertStone, nil)
+			addBoostPad(trackFolder, laneX, zMid, 32, 32, 10)
 			addFlushBridge(
 				trackFolder,
-				string.format("S3_OuterDown_%d_%d", halfIdx, sx),
-				Vector3.new(laneX, 31, zB + 52),
+				string.format("Z3_MesaDown_%d_%d", halfIdx, sx),
+				Vector3.new(laneX, 32, zB + 75),
 				Vector3.new(laneX, HIGHWAY_Y, zB),
-				15,
-				PALETTE.UpperDeck,
-				PALETTE.GoldAccent
+				16,
+				PALETTE.DesertStone,
+				Enum.Material.Sandstone,
+				nil
 			)
 		end
 	end
 
 	-- =========================================================================
-	-- 4. SECTOR 4 — DIAMOND ROLLING WAVE HILLS & DIAGONAL X-WEAVE
-	--    (Z = -2075 .. -2655, merges at Diamond Plaza Z = -2685)
+	-- ZONE 4 (3,840m..5,120m): VOLCANIC OBSIDIAN CITADEL & LAVA BRIDGES
+	--   (Z = -3,999 .. -5,211, merges at DIAMOND GATE Z = -5,245)
+	--   Dark basalt & forged iron, molten lava channels below, wave rollercoaster,
+	--   twin narrow iron lava beams + safe rock fallback & obsidian spires!
 	-- =========================================================================
-	-- Center Lane (X = 0, width 22): High-Speed Turbo Obstacle Gauntlet
-	addLaneSlab(
+	buildThemedPlaza(
 		trackFolder,
-		"S4_Center_Deck",
+		"Z4_CalderaHub",
+		-4605,
+		100,
+		66,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		PALETTE.LavaGlow
+	)
+	addObsidianSpire(trackFolder, Vector3.new(-62, HIGHWAY_Y, -4605), 48)
+	addObsidianSpire(trackFolder, Vector3.new(62, HIGHWAY_Y, -4605), 48)
+	addObsidianSpire(trackFolder, Vector3.new(-68, HIGHWAY_Y, -4240), 42)
+	addObsidianSpire(trackFolder, Vector3.new(68, HIGHWAY_Y, -4960), 44)
+	addBoostPad(trackFolder, 0, -4605, HIGHWAY_Y, 34, 20)
+
+	-- Glowing molten lava river far below the Volcanic sector (dramatic non-collidable backdrop!)
+	makePart({
+		Name = "Z4_LavaRiverBackdrop",
+		Size = Vector3.new(170, 2, 1220),
+		CFrame = CFrame.new(0, HIGHWAY_Y - 46, -4605),
+		Color = PALETTE.LavaGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = trackFolder,
+	})
+
+	-- Zone 4 Half A (Z = -3,999 .. -4,572): Center Forge Gauntlet + West Wave Hills + East Iron Beams
+	addThemedDeck(
+		trackFolder,
+		"Z4A_CenterBasalt",
 		0,
 		HIGHWAY_Y,
-		-2075,
-		-2655,
+		-3999,
+		-4572,
 		22,
-		PALETTE.TrackDeck,
-		PALETTE.DiamondAccent,
-		true
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
 	)
-	addBoostPad(trackFolder, 0, -2140, HIGHWAY_Y, 28, 14)
-	addSlideGate(trackFolder, 0, -2225, HIGHWAY_Y, 22)
-	addVaultBlock(trackFolder, 0, -2262, HIGHWAY_Y, 18)
-	addSlideGate(trackFolder, 0, -2308, HIGHWAY_Y, 22)
-	addWallRunPanel(trackFolder, 0, -2450, HIGHWAY_Y, 145, 28, -1, 11)
-	addWallRunPanel(trackFolder, 0, -2450, HIGHWAY_Y, 145, 28, 1, 11)
-	addBoostPad(trackFolder, 0, -2585, HIGHWAY_Y, 30, 14)
-
-	-- West Lane (X = -36, width 16): Rolling Rollercoaster Wave Hills (Y = 22 -> 33 -> 22 -> 35 -> 22!)
-	addFlushBridge(
+	addBoostPad(trackFolder, 0, -4065, HIGHWAY_Y, 28, 14)
+	addSlideGate(trackFolder, 0, -4165, HIGHWAY_Y, 22, PALETTE.ObsidianRock)
+	addVaultBlock(trackFolder, 0, -4205, HIGHWAY_Y, 18, PALETTE.ForgeIron)
+	addSlideGate(trackFolder, 0, -4255, HIGHWAY_Y, 22, PALETTE.ObsidianRock)
+	addWallRunPanel(
 		trackFolder,
-		"S4_Wave1_Up",
-		Vector3.new(-36, HIGHWAY_Y, -2075),
-		Vector3.new(-36, 33, -2175),
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent
-	)
-	addLaneSlab(
-		trackFolder,
-		"S4_Wave1_Crest",
-		-36,
-		33,
-		-2175,
-		-2225,
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent,
-		true
-	)
-	addBoostPad(trackFolder, -36, -2200, 33, 24, 10)
-	addFlushBridge(
-		trackFolder,
-		"S4_Wave1_Down",
-		Vector3.new(-36, 33, -2225),
-		Vector3.new(-36, HIGHWAY_Y, -2335),
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent
-	)
-	addLaneSlab(
-		trackFolder,
-		"S4_Wave_Valley",
-		-36,
+		0,
+		-4405,
 		HIGHWAY_Y,
-		-2335,
-		-2395,
-		16,
-		PALETTE.CloudStone,
-		PALETTE.DiamondAccent,
-		true
+		150,
+		28,
+		-1,
+		11,
+		PALETTE.ObsidianRock,
+		PALETTE.EmberOrange
 	)
-	addFlushBridge(
+	addWallRunPanel(
 		trackFolder,
-		"S4_Wave2_Up",
-		Vector3.new(-36, HIGHWAY_Y, -2395),
-		Vector3.new(-36, 35, -2495),
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent
-	)
-	addLaneSlab(
-		trackFolder,
-		"S4_Wave2_Crest",
-		-36,
-		35,
-		-2495,
-		-2555,
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent,
-		true
-	)
-	addBoostPad(trackFolder, -36, -2525, 35, 28, 10)
-	addFlushBridge(
-		trackFolder,
-		"S4_Wave2_Down",
-		Vector3.new(-36, 35, -2555),
-		Vector3.new(-36, HIGHWAY_Y, -2655),
-		16,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent
+		0,
+		-4405,
+		HIGHWAY_Y,
+		150,
+		28,
+		1,
+		11,
+		PALETTE.ObsidianRock,
+		PALETTE.EmberOrange
 	)
 
-	-- East Lane (X = +36): Risk-vs-Reward Twin Narrow Split Beams + Safe Fallback Floor underneath!
-	addLaneSlab(
+	-- West Magma Rollercoaster Wave Hills (Y = 22 -> 34 -> 22 -> 36 -> 22)
+	addFlushBridge(
 		trackFolder,
-		"S4_East_Entry",
-		36,
-		HIGHWAY_Y,
-		-2075,
-		-2185,
+		"Z4A_Wave1Up",
+		Vector3.new(-38, HIGHWAY_Y, -3999),
+		Vector3.new(-38, 34, -4100),
 		16,
-		PALETTE.CloudStone,
-		PALETTE.DiamondAccent,
-		true
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.EmberOrange
 	)
-	addBoostPad(trackFolder, 36, -2145, HIGHWAY_Y, 26, 10)
-	-- Twin narrow high-speed beams (X = +29 & X = +43, width 6.5 each)
-	addLaneSlab(
+	addThemedDeck(
 		trackFolder,
-		"S4_East_BeamL",
-		29,
-		HIGHWAY_Y + 2,
-		-2185,
-		-2545,
-		6.5,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent,
-		false
+		"Z4A_Wave1Crest",
+		-38,
+		34,
+		-4100,
+		-4160,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		72,
+		PALETTE.EmberOrange
 	)
-	addLaneSlab(
+	addBoostPad(trackFolder, -38, -4130, 34, 28, 10)
+	addFlushBridge(
 		trackFolder,
-		"S4_East_BeamR",
-		43,
-		HIGHWAY_Y + 2,
-		-2185,
-		-2545,
-		6.5,
-		PALETTE.UpperDeck,
-		PALETTE.DiamondAccent,
-		false
+		"Z4A_Wave1Down",
+		Vector3.new(-38, 34, -4160),
+		Vector3.new(-38, HIGHWAY_Y, -4265),
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.EmberOrange
 	)
-	addBoostPad(trackFolder, 29, -2365, HIGHWAY_Y + 2, 34, 5)
-	addBoostPad(trackFolder, 43, -2365, HIGHWAY_Y + 2, 34, 5)
-	-- Wide safe FallbackDeck underneath (no unfair instant death, smooth ramp back up!)
-	addLaneSlab(
+	addThemedDeck(
 		trackFolder,
-		"S4_East_Fallback",
+		"Z4A_WaveValley",
+		-38,
+		HIGHWAY_Y,
+		-4265,
+		-4325,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
+	)
+	addFlushBridge(
+		trackFolder,
+		"Z4A_Wave2Up",
+		Vector3.new(-38, HIGHWAY_Y, -4325),
+		Vector3.new(-38, 36, -4425),
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.EmberOrange
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z4A_Wave2Crest",
+		-38,
 		36,
-		HIGHWAY_Y - 6,
-		-2180,
-		-2550,
-		26,
-		PALETTE.FallbackDeck,
+		-4425,
+		-4485,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		74,
+		PALETTE.EmberOrange
+	)
+	addBoostPad(trackFolder, -38, -4455, 36, 28, 10)
+	addFlushBridge(
+		trackFolder,
+		"Z4A_Wave2Down",
+		Vector3.new(-38, 36, -4485),
+		Vector3.new(-38, HIGHWAY_Y, -4572),
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.EmberOrange
+	)
+
+	-- East Twin Narrow Forged-Iron Lava Beams + Safe Basalt Fallback Floor below!
+	addThemedDeck(
+		trackFolder,
+		"Z4A_EastEntry",
+		38,
+		HIGHWAY_Y,
+		-3999,
+		-4100,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z4A_EastBeamL",
+		31,
+		HIGHWAY_Y + 2,
+		-4100,
+		-4465,
+		6.8,
+		PALETTE.ForgeIron,
+		Enum.Material.Metal,
 		nil,
-		true
+		nil,
+		PALETTE.LavaGlow
 	)
-	addFlushBridge(
+	addThemedDeck(
 		trackFolder,
-		"S4_East_FallbackUp",
-		Vector3.new(36, HIGHWAY_Y - 6, -2550),
-		Vector3.new(36, HIGHWAY_Y, -2600),
-		20,
-		PALETTE.FallbackDeck,
+		"Z4A_EastBeamR",
+		45,
+		HIGHWAY_Y + 2,
+		-4100,
+		-4465,
+		6.8,
+		PALETTE.ForgeIron,
+		Enum.Material.Metal,
+		nil,
+		nil,
+		PALETTE.LavaGlow
+	)
+	addBoostPad(trackFolder, 31, -4285, HIGHWAY_Y + 2, 34, 5)
+	addBoostPad(trackFolder, 45, -4285, HIGHWAY_Y + 2, 34, 5)
+	addThemedDeck(
+		trackFolder,
+		"Z4A_EastFallback",
+		38,
+		HIGHWAY_Y - 6,
+		-4095,
+		-4475,
+		26,
+		PALETTE.ObsidianRock,
+		Enum.Material.Slate,
+		nil,
+		nil,
 		nil
 	)
-	addLaneSlab(
+	addFlushBridge(
 		trackFolder,
-		"S4_East_Exit",
-		36,
+		"Z4A_EastFallbackUp",
+		Vector3.new(38, HIGHWAY_Y - 6, -4475),
+		Vector3.new(38, HIGHWAY_Y, -4525),
+		20,
+		PALETTE.ObsidianRock,
+		Enum.Material.Slate,
+		nil
+	)
+	addThemedDeck(
+		trackFolder,
+		"Z4A_EastExit",
+		38,
 		HIGHWAY_Y,
-		-2545,
-		-2655,
+		-4465,
+		-4572,
 		18,
-		PALETTE.CloudStone,
-		PALETTE.DiamondAccent,
-		true
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
 	)
 
-	-- Twin Braided Crossover Bridges linking West Valley <-> Center <-> East Beams!
+	-- Zone 4 Half B (Z = -4,638 .. -5,211): Braided 3-Lane Forged Citadel + Diagonal X-Crossovers!
+	addThemedDeck(
+		trackFolder,
+		"Z4B_CenterBasalt",
+		0,
+		HIGHWAY_Y,
+		-4638,
+		-5211,
+		22,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.DiamondAccent
+	)
+	addSlideGate(trackFolder, 0, -4795, HIGHWAY_Y, 22, PALETTE.ObsidianRock)
+	addVaultBlock(trackFolder, 0, -4835, HIGHWAY_Y, 18, PALETTE.ForgeIron)
+	addWallRunPanel(
+		trackFolder,
+		0,
+		-4995,
+		HIGHWAY_Y,
+		150,
+		28,
+		-1,
+		11,
+		PALETTE.ObsidianRock,
+		PALETTE.DiamondAccent
+	)
+	addWallRunPanel(
+		trackFolder,
+		0,
+		-4995,
+		HIGHWAY_Y,
+		150,
+		28,
+		1,
+		11,
+		PALETTE.ObsidianRock,
+		PALETTE.DiamondAccent
+	)
+	addBoostPad(trackFolder, 0, -5135, HIGHWAY_Y, 32, 14)
+
+	addThemedDeck(
+		trackFolder,
+		"Z4B_WestBasalt",
+		-38,
+		HIGHWAY_Y,
+		-4638,
+		-5211,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
+	)
+	addBoostPad(trackFolder, -38, -4750, HIGHWAY_Y, 28, 10)
+	addVaultBlock(trackFolder, -38, -4885, HIGHWAY_Y, 14, PALETTE.ForgeIron)
+	addSlideGate(trackFolder, -38, -4965, HIGHWAY_Y, 16, PALETTE.ObsidianRock)
+
+	addThemedDeck(
+		trackFolder,
+		"Z4B_EastBasalt",
+		38,
+		HIGHWAY_Y,
+		-4638,
+		-5211,
+		16,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		60,
+		PALETTE.EmberOrange
+	)
+	addSlideGate(trackFolder, 38, -4775, HIGHWAY_Y, 16, PALETTE.ObsidianRock)
+	addBoostPad(trackFolder, 38, -4925, HIGHWAY_Y, 30, 10)
+	addVaultBlock(trackFolder, 38, -5065, HIGHWAY_Y, 14, PALETTE.ForgeIron)
+
 	addFlushBridge(
 		trackFolder,
-		"S4_Crossover_WC",
-		Vector3.new(-28, HIGHWAY_Y, -2365),
-		Vector3.new(-10, HIGHWAY_Y, -2365),
-		26,
-		PALETTE.CrossoverDeck,
-		PALETTE.DiamondAccent
+		"Z4B_IronCrossWC",
+		Vector3.new(-30, HIGHWAY_Y, -4865),
+		Vector3.new(-10, HIGHWAY_Y, -4915),
+		16,
+		PALETTE.ForgeIron,
+		Enum.Material.Metal,
+		PALETTE.LavaGlow
 	)
 	addFlushBridge(
 		trackFolder,
-		"S4_Crossover_CE",
-		Vector3.new(10, HIGHWAY_Y, -2365),
-		Vector3.new(28, HIGHWAY_Y + 2, -2365),
-		26,
-		PALETTE.CrossoverDeck,
-		PALETTE.DiamondAccent
+		"Z4B_IronCrossCE",
+		Vector3.new(10, HIGHWAY_Y, -4835),
+		Vector3.new(30, HIGHWAY_Y, -4885),
+		16,
+		PALETTE.ForgeIron,
+		Enum.Material.Metal,
+		PALETTE.LavaGlow
 	)
 
 	-- =========================================================================
-	-- 5. SECTOR 5 — MYTHIC 4-LANE GRAND FINALE OVERDRIVE (Z = -2715 .. -3325)
-	--    Twin Soaring Outer Sky-Arches (Y=36) + Inner Twin Turbo Lanes + Mid-Plaza!
+	-- ZONE 5 (5,120m..6,400m): CYBER NEON OVERDRIVE & PRISMATIC SPACEWAY
+	--   (Z = -5,279 .. -6,490, Grand Finale MYTHIC END GATE at Z = -6,525!)
+	--   Matte-obsidian cyber boulevard, neon rails, soaring twin Cyber Sky-Arches,
+	--   floating holographic monoliths & Triple Neon Speed-Arch Tunnel!
 	-- =========================================================================
-	buildConvergencePlaza(trackFolder, "S5_PrismaticHub", -3015, 108, 56, PALETTE.MythicAccent)
-	addSpeedArch(trackFolder, -3015, HIGHWAY_Y, 104, 28, PALETTE.MythicAccent)
-	addBoostPad(trackFolder, 0, -3015, HIGHWAY_Y, 36, 26)
+	buildThemedPlaza(
+		trackFolder,
+		"Z5_PrismaticHyperHub",
+		-5885,
+		112,
+		68,
+		PALETTE.CyberDeck,
+		Enum.Material.SmoothPlastic,
+		PALETTE.CyberTower,
+		PALETTE.MythicAccent
+	)
+	-- Triple Neon Speed-Arch Tunnel framing the Prismatic Hyper-Hub!
+	for _, zOff in { 22, 0, -22 } do
+		addSpeedArch(
+			trackFolder,
+			-5885 + zOff,
+			HIGHWAY_Y,
+			106,
+			30,
+			PALETTE.CyberMatte,
+			if zOff == 0 then PALETTE.MythicAccent else PALETTE.CyberCyan,
+			true
+		)
+	end
+	addBoostPad(trackFolder, 0, -5885, HIGHWAY_Y, 42, 26)
 
-	for halfIdx, zRange in { { -2715, -2987 }, { -3043, -3290 } } do
+	-- Flanking Cyber Monolith Skyscrapers & Floating Holographic Diamonds!
+	addCyberMonolith(trackFolder, Vector3.new(-82, HIGHWAY_Y, -5560), 56, PALETTE.CyberCyan)
+	addCyberMonolith(trackFolder, Vector3.new(82, HIGHWAY_Y, -5560), 56, PALETTE.MythicAccent)
+	addCyberMonolith(trackFolder, Vector3.new(-86, HIGHWAY_Y, -6210), 66, PALETTE.MythicAccent)
+	addCyberMonolith(trackFolder, Vector3.new(86, HIGHWAY_Y, -6210), 66, PALETTE.CyberCyan)
+
+	for halfIdx, zRange in { { -5279, -5851 }, { -5919, -6490 } } do
 		local zA, zB = zRange[1], zRange[2]
 		local zMid = (zA + zB) * 0.5
 
-		-- Center 3-strip wide boulevard (Inner West + Center + Inner East)
-		addLaneSlab(
+		addThemedDeck(
 			trackFolder,
-			"S5_Boulevard_" .. tostring(halfIdx),
+			"Z5_CyberBoulevard_" .. tostring(halfIdx),
 			0,
 			HIGHWAY_Y,
 			zA,
 			zB,
 			46,
-			PALETTE.TrackDeck,
-			PALETTE.MythicAccent,
-			true
+			PALETTE.CyberMatte,
+			Enum.Material.SmoothPlastic,
+			PALETTE.CyberTower,
+			70,
+			PALETTE.MythicAccent
 		)
-		addWallRunPanel(trackFolder, 0, zMid, HIGHWAY_Y, 140, 30, -1, 23)
-		addWallRunPanel(trackFolder, 0, zMid, HIGHWAY_Y, 140, 30, 1, 23)
+		addWallRunPanel(
+			trackFolder,
+			0,
+			zMid,
+			HIGHWAY_Y,
+			175,
+			32,
+			-1,
+			23,
+			PALETTE.CyberTower,
+			PALETTE.CyberCyan
+		)
+		addWallRunPanel(
+			trackFolder,
+			0,
+			zMid,
+			HIGHWAY_Y,
+			175,
+			32,
+			1,
+			23,
+			PALETTE.CyberTower,
+			PALETTE.MythicAccent
+		)
 
 		if halfIdx == 1 then
-			addBoostPad(trackFolder, 0, zA - 40, HIGHWAY_Y, 30, 18)
-			addSlideGate(trackFolder, -13, zMid, HIGHWAY_Y, 18)
-			addVaultBlock(trackFolder, 13, zMid, HIGHWAY_Y, 18)
-			addBoostPad(trackFolder, 0, zB + 40, HIGHWAY_Y, 30, 18)
+			addBoostPad(trackFolder, 0, zA - 55, HIGHWAY_Y, 34, 18)
+			addSlideGate(trackFolder, -13, zMid + 40, HIGHWAY_Y, 18, PALETTE.CyberTower)
+			addVaultBlock(trackFolder, 13, zMid + 40, HIGHWAY_Y, 18, PALETTE.CyberDeck)
+			addVaultBlock(trackFolder, -13, zMid - 40, HIGHWAY_Y, 18, PALETTE.CyberDeck)
+			addSlideGate(trackFolder, 13, zMid - 40, HIGHWAY_Y, 18, PALETTE.CyberTower)
+			addBoostPad(trackFolder, 0, zB + 55, HIGHWAY_Y, 34, 18)
 		else
-			addSlideGate(trackFolder, 0, zA - 45, HIGHWAY_Y, 44)
-			addVaultBlock(trackFolder, 0, zA - 88, HIGHWAY_Y, 38)
-			addBoostPad(trackFolder, 0, zB + 60, HIGHWAY_Y, 54, 24)
+			addBoostPad(trackFolder, 0, zA - 55, HIGHWAY_Y, 36, 20)
+			addSlideGate(trackFolder, 0, zMid + 65, HIGHWAY_Y, 44, PALETTE.CyberTower)
+			addVaultBlock(trackFolder, 0, zMid + 15, HIGHWAY_Y, 38, PALETTE.CyberDeck)
+			addSlideGate(trackFolder, 0, zMid - 45, HIGHWAY_Y, 44, PALETTE.CyberTower)
+			addBoostPad(trackFolder, 0, zB + 75, HIGHWAY_Y, 64, 26)
 		end
 
-		-- Far West & Far East Soaring Mythic Sky-Arches (X = ±46, Y = 36)
+		-- Far West & Far East Soaring Twin Cyber Sky-Arches (X = ±46, Y = 38)
 		for _, sx in { -1, 1 } do
 			local laneX = sx * 46
+			local railCol = if sx < 0 then PALETTE.CyberCyan else PALETTE.MythicAccent
 			addFlushBridge(
 				trackFolder,
-				string.format("S5_MythicArchUp_%d_%d", halfIdx, sx),
+				string.format("Z5_CyberArchUp_%d_%d", halfIdx, sx),
 				Vector3.new(laneX, HIGHWAY_Y, zA),
-				Vector3.new(laneX, 36, zA - 65),
+				Vector3.new(laneX, 38, zA - 85),
 				16,
-				PALETTE.UpperDeck,
-				PALETTE.MythicAccent
+				PALETTE.CyberDeck,
+				Enum.Material.SmoothPlastic,
+				railCol
 			)
-			addLaneSlab(
+			addThemedDeck(
 				trackFolder,
-				string.format("S5_MythicArchTop_%d_%d", halfIdx, sx),
+				string.format("Z5_CyberArchTop_%d_%d", halfIdx, sx),
 				laneX,
-				36,
-				zA - 65,
-				zB + 65,
+				38,
+				zA - 85,
+				zB + 85,
 				16,
-				PALETTE.UpperDeck,
-				PALETTE.MythicAccent,
-				true
+				PALETTE.CyberDeck,
+				Enum.Material.SmoothPlastic,
+				PALETTE.CyberTower,
+				84,
+				railCol
 			)
-			addBoostPad(trackFolder, laneX, zMid, 36, 36, 12)
+			addBoostPad(trackFolder, laneX, zMid + 95, 38, 34, 12)
+			addBoostPad(trackFolder, laneX, zMid - 95, 38, 34, 12)
 			addFlushBridge(
 				trackFolder,
-				string.format("S5_MythicArchDown_%d_%d", halfIdx, sx),
-				Vector3.new(laneX, 36, zB + 65),
+				string.format("Z5_CyberArchDown_%d_%d", halfIdx, sx),
+				Vector3.new(laneX, 38, zB + 85),
 				Vector3.new(laneX, HIGHWAY_Y, zB),
 				16,
-				PALETTE.UpperDeck,
-				PALETTE.MythicAccent
+				PALETTE.CyberDeck,
+				Enum.Material.SmoothPlastic,
+				railCol
 			)
 		end
 	end
 
 	-- =========================================================================
-	-- 6. ALL 5 TIERED RISK-VS-REWARD EXTRACTION PORTALS + MERGED GATE PLAZAS
+	-- 6. ALL 5 TIERED RISK-VS-REWARD EXTRACTION PORTALS (SPACED 1,280m APART!)
 	-- =========================================================================
 	for _, spec in PORTAL_TIERS do
 		buildTieredExtractionPortal(extFolder, trackFolder, spec)
 	end
 
 	-- =========================================================================
-	-- 7. 128 SYNCHRONIZED TRACKWAYPOINTS DOWN THE NAVIGABLE CENTER SPINE
+	-- 7. 256 SYNCHRONIZED TRACKWAYPOINTS DOWN THE 6,400-STUD CENTER SPINE
 	-- =========================================================================
 	local stepDist = TOTAL_LENGTH / WAYPOINT_COUNT
 	for i = 1, WAYPOINT_COUNT do
 		local dist = (i - 0.5) * stepDist
 		local z = START_Z - dist
-		local y = getSpineFloorY(dist)
+		local y = if dist <= DROPIN_LEN
+			then 95 + (HIGHWAY_Y - 95) * math.clamp(dist / DROPIN_LEN, 0, 1)
+			else HIGHWAY_Y
 
 		local action = "Run"
-		local speedMult = 1.06
+		local speedMult = 1.08
 		if dist <= DROPIN_LEN then
-			action = "Run"
-			speedMult = 1.22
+			speedMult = 1.24
 		elseif
-			(z <= -915 and z >= -945)
-			or (z <= -1190 and z >= -1220)
-			or (z <= -2210 and z >= -2240)
-			or (z <= -2294 and z >= -2324)
-			or (z <= -3072 and z >= -3104)
+			(z <= -595 and z >= -625)
+			or (z <= -1560 and z >= -1590)
+			or (z <= -1850 and z >= -1880)
+			or (z <= -2410 and z >= -2440)
+			or (z <= -4150 and z >= -4180)
+			or (z <= -4240 and z >= -4270)
+			or (z <= -4780 and z >= -4810)
+			or (z <= -6120 and z >= -6155)
+			or (z <= -6235 and z >= -6265)
 		then
 			action = "Slide"
 			speedMult = 1.15
 		elseif
-			(z <= -602 and z >= -628)
-			or (z <= -956 and z >= -984)
-			or (z <= -1232 and z >= -1258)
-			or (z <= -2248 and z >= -2276)
-			or (z <= -3118 and z >= -3144)
+			(z <= -635 and z >= -665)
+			or (z <= -1230 and z >= -1260)
+			or (z <= -1605 and z >= -1635)
+			or (z <= -1890 and z >= -1920)
+			or (z <= -2450 and z >= -2480)
+			or (z <= -4190 and z >= -4220)
+			or (z <= -4820 and z >= -4850)
+			or (z <= -6175 and z >= -6205)
 		then
 			action = "Jump"
 			speedMult = 1.12
-		elseif z <= -345 and z >= -465 then
+		elseif (z <= -385 and z >= -525) or (z <= -2175 and z >= -2315) then
 			action = "WallRunLeft"
 			speedMult = 1.18
-		elseif z <= -2385 and z >= -2520 then
+		elseif (z <= -4330 and z >= -4480) or (z <= -4920 and z >= -5070) then
 			action = "WallRunRight"
 			speedMult = 1.18
 		end

@@ -53,8 +53,10 @@ local flowBarFill: Frame? = nil
 local flowCardStroke: UIStroke? = nil
 
 local distCard: Frame? = nil
+local distBiomeLabel: TextLabel? = nil
 local distLabel: TextLabel? = nil
 local distFill: Frame? = nil
+local distCardStroke: UIStroke? = nil
 
 local dashButton: TextButton? = nil
 local slideButton: TextButton? = nil
@@ -71,9 +73,10 @@ local function refreshPortalCache()
 	end
 end
 
-local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Color3)
+local function getNextAheadPortalInfo(pos: Vector3): (number, string, string, number, Color3)
 	local bestAheadDist = math.huge
 	local bestLabel = "MYTHIC END GATE"
+	local bestBiome = "CYBER OVERDRIVE"
 	local bestMult = 5.0
 	local bestColor = GameConfig.Colors.ExtractionPortal
 
@@ -85,9 +88,11 @@ local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Co
 				if d < bestAheadDist then
 					bestAheadDist = d
 					local lbl = portal:GetAttribute("TierLabel")
+					local biome = portal:GetAttribute("BiomeName")
 					local mult = portal:GetAttribute("QualityMultiplier")
 					local col = portal:GetAttribute("AccentColor")
 					bestLabel = if typeof(lbl) == "string" then lbl else "EXTRACTION GATE"
+					bestBiome = if typeof(biome) == "string" then biome else "ESCAPE HIGHWAY"
 					bestMult = if typeof(mult) == "number" then mult else 1.0
 					bestColor = if typeof(col) == "Color3"
 						then col
@@ -98,10 +103,13 @@ local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Co
 	end
 
 	if bestAheadDist < math.huge then
-		return bestAheadDist, bestLabel, bestMult, bestColor
+		return bestAheadDist, bestLabel, bestBiome, bestMult, bestColor
 	end
-	return math.max(0, (pos - Vector3.new(0, 22, -3325)).Magnitude),
+	local endZ = GameConfig.WorldCoordinates.DropInStart.Z
+		- GameConfig.WorldCoordinates.TrackTotalLengthStuds
+	return math.max(0, (pos - Vector3.new(0, 22, endZ)).Magnitude),
 		"MYTHIC END GATE",
+		"CYBER OVERDRIVE",
 		5.0,
 		Color3.fromRGB(255, 88, 244)
 end
@@ -206,12 +214,12 @@ local function buildHud()
 	bfCorner.CornerRadius = UDim.new(0, 4)
 	bfCorner.Parent = bFill
 
-	-- 2. Top-Right Tiered Extraction Portal Distance Tracker
+	-- 2. Top-Right Themed Biome & Tiered Extraction Portal Distance Tracker
 	local dCard = Instance.new("Frame")
 	dCard.Name = "ExtractionDistanceCard"
 	dCard.AnchorPoint = Vector2.new(1, 0)
-	dCard.Position = UDim2.new(1, -18, 0, 18)
-	dCard.Size = UDim2.fromOffset(304, 52)
+	dCard.Position = UDim2.new(1, -18, 0, 92)
+	dCard.Size = UDim2.fromOffset(314, 68)
 	dCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
 	dCard.BackgroundTransparency = 0.14
 	dCard.BorderSizePixel = 0
@@ -227,14 +235,28 @@ local function buildHud()
 	dStroke.Color = GameConfig.Colors.ExtractionPortal
 	dStroke.Thickness = 2.0
 	dStroke.Parent = dCard
+	distCardStroke = dStroke
+
+	local bLbl = Instance.new("TextLabel")
+	bLbl.Name = "BiomeLabel"
+	bLbl.Position = UDim2.fromOffset(12, 4)
+	bLbl.Size = UDim2.new(1, -24, 0, 16)
+	bLbl.BackgroundTransparency = 1
+	bLbl.Font = Enum.Font.GothamBlack
+	bLbl.Text = "ZONE: CASTLE MEADOWS"
+	bLbl.TextColor3 = Color3.fromRGB(180, 232, 160)
+	bLbl.TextSize = 12
+	bLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bLbl.Parent = dCard
+	distBiomeLabel = bLbl
 
 	local dLbl = Instance.new("TextLabel")
 	dLbl.Name = "DistanceLabel"
-	dLbl.Position = UDim2.fromOffset(12, 5)
+	dLbl.Position = UDim2.fromOffset(12, 21)
 	dLbl.Size = UDim2.new(1, -24, 0, 24)
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.FredokaOne
-	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 640m"
+	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 1280m"
 	dLbl.TextColor3 = Color3.fromRGB(255, 228, 125)
 	dLbl.TextScaled = true
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -242,7 +264,7 @@ local function buildHud()
 	distLabel = dLbl
 
 	local dTrack = Instance.new("Frame")
-	dTrack.Position = UDim2.fromOffset(12, 34)
+	dTrack.Position = UDim2.fromOffset(12, 50)
 	dTrack.Size = UDim2.new(1, -24, 0, 8)
 	dTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
 	dTrack.BorderSizePixel = 0
@@ -419,10 +441,18 @@ local function updateHud()
 	local char = localPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
 	if root and root:IsA("BasePart") then
-		local dist, nextLabel, nextMult, nextColor = getNextAheadPortalInfo(root.Position)
+		local dist, nextLabel, biomeName, nextMult, nextColor =
+			getNextAheadPortalInfo(root.Position)
 		local totalLen = GameConfig.WorldCoordinates.TrackTotalLengthStuds
 		local ranStuds =
 			math.clamp(GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z, 0, totalLen)
+		if distBiomeLabel then
+			distBiomeLabel.Text = "ZONE: " .. string.upper(biomeName)
+			distBiomeLabel.TextColor3 = nextColor
+		end
+		if distCardStroke then
+			distCardStroke.Color = nextColor
+		end
 		if distLabel then
 			local shortName = string.gsub(nextLabel, " %b()", "")
 			distLabel.Text = string.format(
