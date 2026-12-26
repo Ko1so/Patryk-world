@@ -211,7 +211,7 @@ local function addSign(
 	subLabel.Parent = frame
 end
 
--- Grounded Speed Run 4 Terrain Volume: top crust + deep monolithic cliff extending below hazard floor
+-- Grounded Speed Run 4 Terrain Volume: overhanging top crust + 2-stratum monolithic cliff
 local function buildGroundedBlock(
 	cursor: CourseCursor,
 	name: string,
@@ -226,9 +226,11 @@ local function buildGroundedBlock(
 	local crustTopY = topCenter.Y
 	local crustCenter = Vector3.new(topCenter.X, crustTopY - CRUST_THICKNESS * 0.5, topCenter.Z)
 
+	-- Slight overhang lip on nature/industrial biomes gives authentic Speed Run 4 turf depth
+	local overhang = if pal.UseOutlineSelectionBox then 0 else 0.5
 	local topPart = createPart({
 		Name = name,
-		Size = Vector3.new(width, CRUST_THICKNESS, length),
+		Size = Vector3.new(width + overhang, CRUST_THICKNESS, length),
 		CFrame = segmentCFrame(crustCenter, yaw),
 		Color = overrideTopColor or pal.TopColor,
 		Material = overrideTopMat or pal.TopMaterial,
@@ -237,21 +239,259 @@ local function buildGroundedBlock(
 	addOutlineIfVoid(topPart, cursor.Biome)
 
 	local cliffTopY = crustTopY - CRUST_THICKNESS
-	local cliffH = math.max(4, cliffTopY - cursor.BottomY)
-	local cliffCenter = Vector3.new(topCenter.X, cliffTopY - cliffH * 0.5, topCenter.Z)
+	local totalCliffH = math.max(6, cliffTopY - cursor.BottomY)
+	local upperH = math.min(11, totalCliffH * 0.42)
+	local lowerH = math.max(4, totalCliffH - upperH)
 
-	-- Slightly inset XZ by 0.08 studs so cliff never Z-fights with adjacent deck edges
+	-- Upper soil / sandstone / steel stratum
 	createPart({
-		Name = name .. "_CliffBase",
-		Size = Vector3.new(math.max(2, width - 0.16), cliffH, math.max(2, length - 0.16)),
-		CFrame = segmentCFrame(cliffCenter, yaw),
+		Name = name .. "_CliffUpper",
+		Size = Vector3.new(math.max(2, width - 0.16), upperH, math.max(2, length - 0.16)),
+		CFrame = segmentCFrame(
+			Vector3.new(topCenter.X, cliffTopY - upperH * 0.5, topCenter.Z),
+			yaw
+		),
 		Color = pal.CliffColor,
+		Material = pal.CliffMaterial,
+		Parent = cursor.CourseFolder,
+	})
+
+	-- Deeper darker bedrock stratum plunging below the hazard floor
+	local bedrockColor = pal.CliffColor:Lerp(Color3.fromRGB(24, 26, 34), 0.34)
+	createPart({
+		Name = name .. "_CliffBedrock",
+		Size = Vector3.new(math.max(2, width - 1.1), lowerH, math.max(2, length - 0.6)),
+		CFrame = segmentCFrame(
+			Vector3.new(topCenter.X, cliffTopY - upperH - lowerH * 0.5, topCenter.Z),
+			yaw
+		),
+		Color = bedrockColor,
 		Material = pal.CliffMaterial,
 		Parent = cursor.CourseFolder,
 	})
 
 	expandBounds(cursor, topCenter, math.max(width, length) * 0.6 + 24)
 	return topPart
+end
+
+local function buildCheckeredStrip(
+	parent: Instance,
+	centerPos: Vector3,
+	yaw: number,
+	width: number,
+	colorA: Color3,
+	colorB: Color3,
+	prefix: string
+)
+	local tileCount = math.max(6, math.floor(width / 3))
+	local tileW = width / tileCount
+	local right = rightFromYaw(yaw)
+	local startOffset = -width * 0.5 + tileW * 0.5
+	for i = 0, tileCount - 1 do
+		local tilePos = centerPos + right * (startOffset + i * tileW)
+		local tile = createPart({
+			Name = string.format("%s_%d", prefix, i + 1),
+			Size = Vector3.new(tileW - 0.04, 0.18, 2.8),
+			CFrame = segmentCFrame(tilePos, yaw),
+			Color = if (i % 2) == 0 then colorA else colorB,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		tile.CastShadow = false
+	end
+end
+
+-- Overhead scenic biome archways framing checkpoints & long straightaways
+local function buildBiomeOverheadArch(
+	cursor: CourseCursor,
+	centerPos: Vector3,
+	yaw: number,
+	spanWidth: number,
+	seed: number
+)
+	local biome = cursor.Biome
+	local pal = biome.Palette
+	local props = cursor.PropsFolder
+	local right = rightFromYaw(yaw)
+	local halfSpan = spanWidth * 0.5 + 2.2
+	local archH = 19
+
+	local leftBase = centerPos - right * halfSpan
+	local rightBase = centerPos + right * halfSpan
+
+	local pL = createPart({
+		Name = "OverheadArchL_" .. tostring(seed),
+		Size = Vector3.new(3.4, archH, 3.6),
+		CFrame = segmentCFrame(leftBase + Vector3.new(0, archH * 0.5, 0), yaw),
+		Color = pal.ArchColor,
+		Material = pal.ArchMaterial,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = props,
+	})
+	local pR = createPart({
+		Name = "OverheadArchR_" .. tostring(seed),
+		Size = Vector3.new(3.4, archH, 3.6),
+		CFrame = segmentCFrame(rightBase + Vector3.new(0, archH * 0.5, 0), yaw),
+		Color = pal.ArchColor,
+		Material = pal.ArchMaterial,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = props,
+	})
+	local topBeam = createPart({
+		Name = "OverheadArchTop_" .. tostring(seed),
+		Size = Vector3.new(spanWidth + 8.4, 3.2, 4.0),
+		CFrame = segmentCFrame(centerPos + Vector3.new(0, archH + 1.4, 0), yaw),
+		Color = pal.ArchColor,
+		Material = pal.ArchMaterial,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = props,
+	})
+	addOutlineIfVoid(pL, biome)
+	addOutlineIfVoid(pR, biome)
+	addOutlineIfVoid(topBeam, biome)
+
+	if biome.Id == "CabbageAcidFactory" then
+		-- Industrial yellow/black warning beam under factory steel gantry
+		buildCheckeredStrip(
+			props,
+			centerPos + Vector3.new(0, archH - 0.15, 0),
+			yaw,
+			spanWidth + 2,
+			Color3.fromRGB(255, 210, 35),
+			Color3.fromRGB(24, 26, 30),
+			"HazardGantry_" .. tostring(seed)
+		)
+	elseif biome.Id == "PatrikDarkVoid" then
+		-- Glowing neon phonk ring suspended above the void arch
+		local ring = createPart({
+			Name = "VoidArchHalo_" .. tostring(seed),
+			Size = Vector3.new(0.9, 10, 10),
+			CFrame = segmentCFrame(centerPos + Vector3.new(0, archH + 7.2, 0), yaw)
+				* CFrame.Angles(0, math.rad(90), 0),
+			Color = if (seed % 2) == 0
+				then Color3.fromRGB(0, 240, 255)
+				else Color3.fromRGB(255, 55, 210),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = props,
+		})
+		ring.CastShadow = false
+	end
+end
+
+-- Distant dramatic horizon megastructures (mountains, desert pyramids, factory stacks, void monoliths)
+local function buildBiomeHorizonVistas(cursor: CourseCursor)
+	local biome = cursor.Biome
+	local props = cursor.PropsFolder
+	local centerX = (cursor.MinX + cursor.MaxX) * 0.5
+	local midZ = (cursor.MinZ + cursor.MaxZ) * 0.5
+	local spanZ = math.max(300, cursor.MaxZ - cursor.MinZ)
+
+	if biome.Id == "GrassyKapustochkaHills" then
+		-- Distant sculpted green & snow-capped alpine peaks framing the valley
+		for i = 0, 5 do
+			local side = if (i % 2) == 0 then -1 else 1
+			local z = cursor.MinZ + (i / 5) * spanZ
+			local x = centerX + side * (125 + (i % 3) * 28)
+			local peakH = 85 + (i % 3) * 32
+			createPart({
+				Name = "AlpinePeak_" .. tostring(i + 1),
+				Size = Vector3.new(64, peakH, 64),
+				CFrame = CFrame.new(x, cursor.HazardY + peakH * 0.5 - 8, z)
+					* CFrame.Angles(0, math.rad(i * 18), 0),
+				Color = Color3.fromRGB(92, 112, 98),
+				Material = Enum.Material.Slate,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = props,
+			})
+			createPart({
+				Name = "AlpineSnowCap_" .. tostring(i + 1),
+				Size = Vector3.new(34, 18, 34),
+				CFrame = CFrame.new(x, cursor.HazardY + peakH - 6, z)
+					* CFrame.Angles(0, math.rad(i * 18 + 20), 0),
+				Color = Color3.fromRGB(242, 248, 255),
+				Material = Enum.Material.Snow,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = props,
+			})
+		end
+	elseif biome.Id == "SlavicDesertCanyon" then
+		-- Stepped golden sandstone pyramids rising along the desert horizon
+		for i = 0, 3 do
+			local side = if (i % 2) == 0 then -1 else 1
+			local x = centerX + side * (135 + (i % 2) * 32)
+			local z = cursor.MinZ + ((i + 0.5) / 4) * spanZ
+			local tiers = { 76, 56, 38, 20 }
+			for tierIdx, tierW in tiers do
+				createPart({
+					Name = string.format("DesertPyramid_%d_%d", i + 1, tierIdx),
+					Size = Vector3.new(tierW, 18, tierW),
+					CFrame = CFrame.new(x, cursor.HazardY + (tierIdx - 1) * 18 + 5, z),
+					Color = Color3.fromRGB(222 - tierIdx * 8, 174 - tierIdx * 8, 102 - tierIdx * 6),
+					Material = Enum.Material.Sandstone,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = props,
+				})
+			end
+		end
+	elseif biome.Id == "CabbageAcidFactory" then
+		-- Colossal distant refinery smokestacks & glowing green chemical vats
+		for i = 0, 5 do
+			local side = if (i % 2) == 0 then -1 else 1
+			local x = centerX + side * (115 + (i % 3) * 20)
+			local z = cursor.MinZ + (i / 5) * spanZ
+			local stackH = 95 + (i % 2) * 30
+			createPart({
+				Name = "RefineryStack_" .. tostring(i + 1),
+				Size = Vector3.new(18, stackH, 18),
+				CFrame = CFrame.new(x, cursor.HazardY + stackH * 0.5 - 6, z),
+				Color = Color3.fromRGB(52, 58, 66),
+				Material = Enum.Material.Concrete,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = props,
+			})
+			createPart({
+				Name = "RefineryAcidRing_" .. tostring(i + 1),
+				Size = Vector3.new(20, 4, 20),
+				CFrame = CFrame.new(x, cursor.HazardY + stackH - 14, z),
+				Color = Color3.fromRGB(100, 255, 72),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = props,
+			})
+		end
+	elseif biome.Id == "PatrikDarkVoid" then
+		-- Towering wireframe pitch-black obelisks surrounding the dark void
+		for i = 0, 5 do
+			local side = if (i % 2) == 0 then -1 else 1
+			local x = centerX + side * (110 + (i % 2) * 30)
+			local z = midZ + (i - 2.5) * (spanZ * 0.22)
+			local obelisk = createPart({
+				Name = "VoidHorizonObelisk_" .. tostring(i + 1),
+				Size = Vector3.new(22, 110 + (i % 3) * 25, 22),
+				CFrame = CFrame.new(x, cursor.HazardY + 45, z)
+					* CFrame.Angles(math.rad(side * 6), math.rad(i * 25), math.rad(side * -8)),
+				Color = Color3.fromRGB(10, 12, 18),
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = props,
+			})
+			addOutlineIfVoid(obelisk, biome)
+		end
+	end
 end
 
 local function spawnCoin(cursor: CourseCursor, pos: Vector3, value: number)
@@ -576,18 +816,35 @@ local function buildStartPlatform(cursor: CourseCursor)
 	startDeck:SetAttribute("WorldId", cursor.Biome.WorldId)
 	startDeck:SetAttribute("BiomeId", cursor.Biome.Id)
 
-	-- Iconic Speed Run 4 yellow Start Line strip right at the forward edge
-	local startLinePos = O + forwardFromYaw(cursor.Yaw) * (startL - 2.2) + Vector3.new(0, 0.08, 0)
-	local startLine = createPart({
-		Name = "StartLineStrip",
-		Size = Vector3.new(startW - 2, 0.16, 2.6),
-		CFrame = segmentCFrame(startLinePos, cursor.Yaw),
-		Color = Color3.fromRGB(255, 220, 45),
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-		Parent = cursor.CourseFolder,
-	})
-	startLine.CastShadow = false
+	-- Iconic Speed Run 4 checkered black-and-yellow Start Line strip at the forward edge
+	local startLinePos = O + forwardFromYaw(cursor.Yaw) * (startL - 2.2) + Vector3.new(0, 0.1, 0)
+	buildCheckeredStrip(
+		cursor.CourseFolder,
+		startLinePos,
+		cursor.Yaw,
+		startW - 2,
+		Color3.fromRGB(255, 222, 42),
+		Color3.fromRGB(24, 26, 32),
+		"StartCheck"
+	)
+
+	-- Scenic Kapustochka cluster beside Patrik at the Start Zone
+	for cIdx = 0, 2 do
+		local patchPos = deckCenter
+			+ rightFromYaw(cursor.Yaw) * (startW * 0.5 - 3.0)
+			+ forwardFromYaw(cursor.Yaw) * (-5 + cIdx * 3.2)
+		createPart({
+			Name = "StartCabbageDecor_" .. tostring(cIdx + 1),
+			Size = Vector3.new(1.8, 1.6, 1.8),
+			CFrame = CFrame.new(patchPos + Vector3.new(0, 0.85, 0)),
+			Color = Color3.fromRGB(82, 218, 86),
+			Material = Enum.Material.SmoothPlastic,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.PropsFolder,
+		})
+	end
 
 	addSign(
 		startDeck,
@@ -950,6 +1207,9 @@ local function buildCheckpointDeck(cursor: CourseCursor, spec: SegmentSpec)
 		spawnItemBox(cursor, center + fwd * 5 + Vector3.new(0, 3.2, 0))
 	end
 
+	-- Sculpted biome overhead arch framing every Checkpoint for instant sightline readability
+	buildBiomeOverheadArch(cursor, center, cursor.Yaw, width, cursor.CheckpointCount)
+
 	cursor.Pos = cursor.Pos + fwd * length
 	cursor.CourseLength += length
 end
@@ -1014,33 +1274,74 @@ local function buildFinishIsland(cursor: CourseCursor)
 
 	buildGroundedBlock(cursor, "FinishIslandDeck", center, width, length, 0)
 
+	-- Crisp black-and-white checkered Finish Line right before the monumental archway
+	buildCheckeredStrip(
+		cursor.CourseFolder,
+		center - fwd * 5 + Vector3.new(0, 0.1, 0),
+		0,
+		width - 2,
+		Color3.fromRGB(246, 248, 255),
+		Color3.fromRGB(22, 24, 30),
+		"FinishCheck"
+	)
+
 	local archPos = center + fwd * 6
-	-- Monumental Finish Archway Pillars & Crown
-	createPart({
+	-- Monumental Finish Archway Pillars, Glowing Beacons & Golden Crown
+	local archL = createPart({
 		Name = "FinishArch_Left",
-		Size = Vector3.new(4, 18, 4.5),
-		CFrame = CFrame.new(archPos + Vector3.new(-11, 9, 0)),
+		Size = Vector3.new(4.4, 22, 4.8),
+		CFrame = CFrame.new(archPos + Vector3.new(-11.5, 11, 0)),
 		Color = pal.ArchColor,
 		Material = pal.ArchMaterial,
 		Parent = cursor.CourseFolder,
 	})
-	createPart({
+	local archR = createPart({
 		Name = "FinishArch_Right",
-		Size = Vector3.new(4, 18, 4.5),
-		CFrame = CFrame.new(archPos + Vector3.new(11, 9, 0)),
+		Size = Vector3.new(4.4, 22, 4.8),
+		CFrame = CFrame.new(archPos + Vector3.new(11.5, 11, 0)),
 		Color = pal.ArchColor,
 		Material = pal.ArchMaterial,
 		Parent = cursor.CourseFolder,
 	})
 	local archTop = createPart({
 		Name = "FinishArch_Top",
-		Size = Vector3.new(26, 3.8, 5),
-		CFrame = CFrame.new(archPos + Vector3.new(0, 19.5, 0)),
+		Size = Vector3.new(28, 4.2, 5.4),
+		CFrame = CFrame.new(archPos + Vector3.new(0, 23.6, 0)),
 		Color = pal.ArchColor,
 		Material = pal.ArchMaterial,
 		Parent = cursor.CourseFolder,
 	})
+	addOutlineIfVoid(archL, cursor.Biome)
+	addOutlineIfVoid(archR, cursor.Biome)
 	addOutlineIfVoid(archTop, cursor.Biome)
+
+	-- Twin beacon orbs + golden trophy crown visible from 300+ studs away
+	for _, xSide in { -11.5, 11.5 } do
+		local orb = createPart({
+			Name = "FinishBeaconOrb",
+			Size = Vector3.new(3.6, 3.6, 3.6),
+			CFrame = CFrame.new(archPos + Vector3.new(xSide, 27.6, 0)),
+			Color = pal.AccentColor,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Ball,
+			Parent = cursor.PropsFolder,
+		})
+		orb.CastShadow = false
+	end
+	local crown = createPart({
+		Name = "FinishGoldenCrown",
+		Size = Vector3.new(4.8, 4.2, 4.8),
+		CFrame = CFrame.new(archPos + Vector3.new(0, 28.0, 0)),
+		Color = Color3.fromRGB(255, 215, 55),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Ball,
+		Parent = cursor.PropsFolder,
+	})
+	crown.CastShadow = false
 
 	-- Glowing Finish Portal Gate (triggers StageService completion AND BossService Boss Fight!)
 	local finishPortal = createPart({
@@ -1547,6 +1848,7 @@ local function buildBiomeStage(biome: BiomeDef, worldsFolder: Folder)
 
 	buildFinishIsland(cursor)
 	buildBiomeBossTrack(cursor)
+	buildBiomeHorizonVistas(cursor)
 	buildHazardFloor(cursor)
 end
 

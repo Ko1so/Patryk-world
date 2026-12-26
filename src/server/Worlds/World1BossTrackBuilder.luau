@@ -98,26 +98,28 @@ local function addSign(
 end
 
 local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: string)
-	local halfW = TRACK_WIDTH * 0.5 + 1.25
+	local halfW = TRACK_WIDTH * 0.5 + 1.4
 	createPart({
 		Name = prefix .. "_LeftPillar",
-		Size = Vector3.new(2.5, 16, 3),
-		CFrame = CFrame.new(center + Vector3.new(-halfW, 8, 0)),
-		Color = Color3.fromRGB(44, 34, 46),
+		Size = Vector3.new(2.8, 17, 3.2),
+		CFrame = CFrame.new(center + Vector3.new(-halfW, 8.5, 0)),
+		Color = Color3.fromRGB(118, 126, 136),
+		Material = Enum.Material.Slate,
 		Parent = parent,
 	})
 	createPart({
 		Name = prefix .. "_RightPillar",
-		Size = Vector3.new(2.5, 16, 3),
-		CFrame = CFrame.new(center + Vector3.new(halfW, 8, 0)),
-		Color = Color3.fromRGB(44, 34, 46),
+		Size = Vector3.new(2.8, 17, 3.2),
+		CFrame = CFrame.new(center + Vector3.new(halfW, 8.5, 0)),
+		Color = Color3.fromRGB(118, 126, 136),
+		Material = Enum.Material.Slate,
 		Parent = parent,
 	})
 	createPart({
 		Name = prefix .. "_TopStrip",
-		Size = Vector3.new(TRACK_WIDTH + 5, 1.8, 3),
-		CFrame = CFrame.new(center + Vector3.new(0, 16.5, 0)),
-		Color = Color3.fromRGB(255, 110, 45),
+		Size = Vector3.new(TRACK_WIDTH + 5.8, 2.2, 3.4),
+		CFrame = CFrame.new(center + Vector3.new(0, 17.6, 0)),
+		Color = Color3.fromRGB(95, 235, 110),
 		Material = Enum.Material.Neon,
 		Parent = parent,
 	})
@@ -160,41 +162,58 @@ local function buildWorld1BossTrack()
 	obstaclesFolder.Name = "Obstacles"
 	obstaclesFolder.Parent = bossTrackFolder
 
-	-- Main continuous dragon boss runway (Z_rel = 0 .. 264, top surface at O.Y)
+	-- Main continuous grounded dragon boss runway matching GrassyKapustochkaHills (Z_rel = 0 .. 264)
 	local totalLen = 264
 	createPart({
 		Name = "BossRunwayFloor",
-		Size = Vector3.new(TRACK_WIDTH, 3, totalLen),
-		CFrame = CFrame.new(O + Vector3.new(0, -1.5, totalLen * 0.5)),
-		Color = Color3.fromRGB(56, 48, 62),
-		Material = Enum.Material.SmoothPlastic,
+		Size = Vector3.new(TRACK_WIDTH + 0.6, 2.2, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(0, -1.1, totalLen * 0.5)),
+		Color = Color3.fromRGB(78, 178, 68),
+		Material = Enum.Material.Grass,
+		Parent = runwayFolder,
+	})
+	-- Deep grounded cliff foundation plunging down into the turquoise water sea
+	createPart({
+		Name = "BossRunwayCliffUpper",
+		Size = Vector3.new(TRACK_WIDTH - 0.2, 16, totalLen - 0.2),
+		CFrame = CFrame.new(O + Vector3.new(0, -10.2, totalLen * 0.5)),
+		Color = Color3.fromRGB(126, 86, 54),
+		Material = Enum.Material.Slate,
+		Parent = runwayFolder,
+	})
+	createPart({
+		Name = "BossRunwayCliffBedrock",
+		Size = Vector3.new(TRACK_WIDTH - 1.4, 28, totalLen - 0.6),
+		CFrame = CFrame.new(O + Vector3.new(0, -32.2, totalLen * 0.5)),
+		Color = Color3.fromRGB(76, 62, 50),
+		Material = Enum.Material.Slate,
 		Parent = runwayFolder,
 	})
 
-	-- Glowing volcanic side trim rails & center lane guides (identical cross-section for seamless looping)
+	-- Stone curb rails & subtle center lane guide
 	local railX = TRACK_WIDTH * 0.5 + 0.6
 	createPart({
 		Name = "LeftLavaRail",
 		Size = Vector3.new(1.2, 1.4, totalLen),
 		CFrame = CFrame.new(O + Vector3.new(-railX, 0.7, totalLen * 0.5)),
-		Color = Color3.fromRGB(255, 95, 35),
-		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(132, 140, 150),
+		Material = Enum.Material.Slate,
 		Parent = runwayFolder,
 	})
 	createPart({
 		Name = "RightLavaRail",
 		Size = Vector3.new(1.2, 1.4, totalLen),
 		CFrame = CFrame.new(O + Vector3.new(railX, 0.7, totalLen * 0.5)),
-		Color = Color3.fromRGB(255, 95, 35),
-		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(132, 140, 150),
+		Material = Enum.Material.Slate,
 		Parent = runwayFolder,
 	})
 	createPart({
 		Name = "CenterGuideStripe",
-		Size = Vector3.new(1.2, 0.15, totalLen),
-		CFrame = CFrame.new(O + Vector3.new(0, 0.075, totalLen * 0.5)),
-		Color = Color3.fromRGB(255, 175, 65),
-		Material = Enum.Material.Neon,
+		Size = Vector3.new(1.4, 0.14, totalLen),
+		CFrame = CFrame.new(O + Vector3.new(0, 0.07, totalLen * 0.5)),
+		Color = Color3.fromRGB(220, 198, 154),
+		Material = Enum.Material.Sandstone,
 		CanCollide = false,
 		Parent = runwayFolder,
 	})

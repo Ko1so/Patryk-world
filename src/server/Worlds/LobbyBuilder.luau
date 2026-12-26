@@ -10,7 +10,7 @@ local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
 local LOBBY_ORIGIN = Vector3.new(0, 0, 0)
-local FLOOR_SIZE = Vector3.new(88, 4, 88)
+local ISLAND_SIZE = Vector3.new(96, 3.2, 96)
 
 local initialized = false
 
@@ -22,6 +22,7 @@ local function createPart(props: {
 	Material: Enum.Material?,
 	Transparency: number?,
 	CanCollide: boolean?,
+	CanQuery: boolean?,
 	Shape: Enum.PartType?,
 	Parent: Instance,
 }): Part
@@ -34,6 +35,7 @@ local function createPart(props: {
 	part.Transparency = props.Transparency or 0
 	part.Anchored = true
 	part.CanCollide = if props.CanCollide ~= nil then props.CanCollide else true
+	part.CanQuery = if props.CanQuery ~= nil then props.CanQuery else true
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	if props.Shape then
@@ -41,6 +43,16 @@ local function createPart(props: {
 	end
 	part.Parent = props.Parent
 	return part
+end
+
+local function addSelectionOutline(part: BasePart, color: Color3)
+	local box = Instance.new("SelectionBox")
+	box.Name = "VoidOutline"
+	box.Adornee = part
+	box.Color3 = color
+	box.LineThickness = 0.08
+	box.SurfaceTransparency = 1
+	box.Parent = part
 end
 
 local function addBillboardSign(
@@ -52,16 +64,16 @@ local function addBillboardSign(
 )
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "SignGui"
-	billboard.Size = UDim2.fromScale(12, 3.4)
+	billboard.Size = UDim2.fromScale(12.5, 3.4)
 	billboard.StudsOffset = studsOffset
 	billboard.AlwaysOnTop = false
-	billboard.MaxDistance = 95
+	billboard.MaxDistance = 100
 	billboard.Parent = parent
 
 	local card = Instance.new("Frame")
 	card.Name = "Card"
 	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+	card.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
 	card.BackgroundTransparency = 0.12
 	card.BorderSizePixel = 0
 	card.Parent = billboard
@@ -93,45 +105,207 @@ local function addBillboardSign(
 	subLabel.BackgroundTransparency = 1
 	subLabel.Font = Enum.Font.GothamBold
 	subLabel.Text = subtitle
-	subLabel.TextColor3 = Color3.fromRGB(235, 240, 250)
+	subLabel.TextColor3 = Color3.fromRGB(235, 242, 252)
 	subLabel.TextScaled = true
 	subLabel.Parent = card
 end
 
-local function buildPortalArch(
+local function buildStylizedTree(parent: Instance, pos: Vector3, scale: number, leafColor: Color3)
+	local trunkH = 7.5 * scale
+	createPart({
+		Name = "LobbyTreeTrunk",
+		Size = Vector3.new(1.7 * scale, trunkH, 1.7 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH * 0.5, 0)),
+		Color = Color3.fromRGB(112, 74, 44),
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createPart({
+		Name = "LobbyTreeLeaf1",
+		Size = Vector3.new(7.4 * scale, 3.8 * scale, 7.4 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 1.0 * scale, 0)),
+		Color = leafColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createPart({
+		Name = "LobbyTreeLeaf2",
+		Size = Vector3.new(5.2 * scale, 3.4 * scale, 5.2 * scale),
+		CFrame = CFrame.new(pos + Vector3.new(0, trunkH + 4.1 * scale, 0))
+			* CFrame.Angles(0, math.rad(25), 0),
+		Color = leafColor:Lerp(Color3.fromRGB(110, 220, 95), 0.3),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+end
+
+local function buildLampPost(parent: Instance, pos: Vector3)
+	createPart({
+		Name = "LampBase",
+		Size = Vector3.new(1.6, 1.0, 1.6),
+		CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)),
+		Color = Color3.fromRGB(72, 78, 90),
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	createPart({
+		Name = "LampPole",
+		Size = Vector3.new(0.55, 8.5, 0.55),
+		CFrame = CFrame.new(pos + Vector3.new(0, 5.2, 0)),
+		Color = Color3.fromRGB(48, 54, 66),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	local lantern = createPart({
+		Name = "LampGlow",
+		Size = Vector3.new(1.5, 1.8, 1.5),
+		CFrame = CFrame.new(pos + Vector3.new(0, 9.8, 0)),
+		Color = Color3.fromRGB(255, 232, 155),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 234, 175)
+	light.Brightness = 1.4
+	light.Range = 28
+	light.Shadows = false
+	light.Parent = lantern
+end
+
+-- Iconic Vintage Slavic Sofa Monument placed behind Standing Patrik as a fun lore landmark!
+local function buildPatrikSofaMonument(parent: Instance, centerPos: Vector3)
+	local cf = CFrame.new(centerPos)
+	local burgundy = Color3.fromRGB(132, 42, 48)
+	local goldTrim = Color3.fromRGB(218, 174, 78)
+	local woodDark = Color3.fromRGB(78, 48, 30)
+
+	-- Raised wooden plinth
+	createPart({
+		Name = "SofaPlinth",
+		Size = Vector3.new(13, 0.8, 6.2),
+		CFrame = cf * CFrame.new(0, 0.4, 0),
+		Color = woodDark,
+		Material = Enum.Material.WoodPlanks,
+		Parent = parent,
+	})
+	-- Vintage burgundy cushioned seat & tall patterned backrest
+	createPart({
+		Name = "SofaSeat",
+		Size = Vector3.new(10.5, 2.0, 4.4),
+		CFrame = cf * CFrame.new(0, 1.8, 0.2),
+		Color = burgundy,
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	createPart({
+		Name = "SofaBackrest",
+		Size = Vector3.new(10.5, 3.8, 1.3),
+		CFrame = cf * CFrame.new(0, 3.9, -1.5),
+		Color = burgundy,
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	-- Carved armrests & Slavic gold accent trim
+	createPart({
+		Name = "SofaArmL",
+		Size = Vector3.new(1.5, 2.8, 4.6),
+		CFrame = cf * CFrame.new(-5.5, 2.6, 0.1),
+		Color = burgundy:Lerp(woodDark, 0.25),
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	createPart({
+		Name = "SofaArmR",
+		Size = Vector3.new(1.5, 2.8, 4.6),
+		CFrame = cf * CFrame.new(5.5, 2.6, 0.1),
+		Color = burgundy:Lerp(woodDark, 0.25),
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	createPart({
+		Name = "SofaGoldTrim",
+		Size = Vector3.new(10.8, 0.45, 0.35),
+		CFrame = cf * CFrame.new(0, 5.95, -1.5),
+		Color = goldTrim,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = parent,
+	})
+	-- Giant stylized Kapustochka resting on the sofa (since Patrik prefers standing!)
+	createPart({
+		Name = "SofaKapustochkaProp",
+		Size = Vector3.new(2.2, 2.0, 2.2),
+		CFrame = cf * CFrame.new(2.4, 3.6, 0.4),
+		Color = Color3.fromRGB(82, 212, 86),
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		Parent = parent,
+	})
+end
+
+local function buildBiomePortalArch(
 	decorFolder: Instance,
 	centerPos: Vector3,
 	width: number,
 	height: number,
 	frameColor: Color3,
-	trimColor: Color3,
-	namePrefix: string
+	frameMat: Enum.Material,
+	accentColor: Color3,
+	namePrefix: string,
+	useVoidOutline: boolean?
 )
-	local halfWidth = width * 0.5 + 1.25
-	createPart({
+	local halfWidth = width * 0.5 + 1.4
+	local leftP = createPart({
 		Name = namePrefix .. "_LeftPillar",
-		Size = Vector3.new(2.5, height, 3),
+		Size = Vector3.new(2.8, height, 3.4),
 		CFrame = CFrame.new(centerPos + Vector3.new(-halfWidth, height * 0.5, 0)),
 		Color = frameColor,
-		Material = Enum.Material.SmoothPlastic,
+		Material = frameMat,
 		Parent = decorFolder,
 	})
-	createPart({
+	local rightP = createPart({
 		Name = namePrefix .. "_RightPillar",
-		Size = Vector3.new(2.5, height, 3),
+		Size = Vector3.new(2.8, height, 3.4),
 		CFrame = CFrame.new(centerPos + Vector3.new(halfWidth, height * 0.5, 0)),
 		Color = frameColor,
-		Material = Enum.Material.SmoothPlastic,
+		Material = frameMat,
+		Parent = decorFolder,
+	})
+	local topB = createPart({
+		Name = namePrefix .. "_TopBeam",
+		Size = Vector3.new(width + 5.8, 2.8, 4.0),
+		CFrame = CFrame.new(centerPos + Vector3.new(0, height + 1.4, 0)),
+		Color = frameColor,
+		Material = frameMat,
 		Parent = decorFolder,
 	})
 	createPart({
-		Name = namePrefix .. "_TopBeam",
-		Size = Vector3.new(width + 5, 2.5, 3.5),
-		CFrame = CFrame.new(centerPos + Vector3.new(0, height + 1.25, 0)),
-		Color = trimColor,
+		Name = namePrefix .. "_AccentStrip",
+		Size = Vector3.new(width + 2.0, 0.65, 4.3),
+		CFrame = CFrame.new(centerPos + Vector3.new(0, height + 1.4, 0)),
+		Color = accentColor,
 		Material = Enum.Material.Neon,
+		CanCollide = false,
 		Parent = decorFolder,
 	})
+	if useVoidOutline then
+		addSelectionOutline(leftP, Color3.fromRGB(210, 248, 255))
+		addSelectionOutline(rightP, Color3.fromRGB(210, 248, 255))
+		addSelectionOutline(topB, Color3.fromRGB(210, 248, 255))
+	end
 end
 
 local function buildShopKiosk(
@@ -149,53 +323,45 @@ local function buildShopKiosk(
 ): Part
 	local baseCf = CFrame.new(position) * CFrame.Angles(0, math.rad(facingAngleY), 0)
 
-	-- Raised stone plinth
 	createPart({
 		Name = name .. "_Base",
 		Size = Vector3.new(12, 1, 10),
 		CFrame = baseCf * CFrame.new(0, 0.5, 0),
-		Color = Color3.fromRGB(54, 60, 74),
+		Color = Color3.fromRGB(82, 88, 100),
+		Material = Enum.Material.Cobblestone,
 		Parent = decorFolder,
 	})
-
-	-- Canopy pillars & roof awning
 	createPart({
 		Name = name .. "_PillarL",
 		Size = Vector3.new(1.2, 8, 1.2),
 		CFrame = baseCf * CFrame.new(-4.8, 5, -3.5),
-		Color = Color3.fromRGB(46, 52, 66),
+		Color = Color3.fromRGB(112, 76, 48),
+		Material = Enum.Material.Wood,
 		Parent = decorFolder,
 	})
 	createPart({
 		Name = name .. "_PillarR",
 		Size = Vector3.new(1.2, 8, 1.2),
 		CFrame = baseCf * CFrame.new(4.8, 5, -3.5),
-		Color = Color3.fromRGB(46, 52, 66),
+		Color = Color3.fromRGB(112, 76, 48),
+		Material = Enum.Material.Wood,
 		Parent = decorFolder,
 	})
 	createPart({
 		Name = name .. "_Roof",
-		Size = Vector3.new(12.5, 1.4, 9.5),
+		Size = Vector3.new(12.6, 1.4, 9.6),
 		CFrame = baseCf * CFrame.new(0, 9.5, -0.5),
 		Color = accentColor,
-		Parent = decorFolder,
-	})
-	createPart({
-		Name = name .. "_RoofTrim",
-		Size = Vector3.new(12.8, 0.5, 9.8),
-		CFrame = baseCf * CFrame.new(0, 8.8, -0.5),
-		Color = Color3.fromRGB(245, 248, 255),
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
 		Parent = decorFolder,
 	})
 
-	-- Interactive counter part (tagged with ShoeShop / WeaponShop / PetShop)
 	local counter = createPart({
 		Name = name,
 		Size = Vector3.new(9.5, 3.6, 3.2),
 		CFrame = baseCf * CFrame.new(0, 2.8, -1.2),
-		Color = accentColor,
-		Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(128, 88, 56),
+		Material = Enum.Material.WoodPlanks,
 		Parent = lobbyFolder,
 	})
 	CollectionService:AddTag(counter, tagName)
@@ -259,105 +425,140 @@ local function buildLobby()
 	decorFolder.Name = "Decor"
 	decorFolder.Parent = lobbyFolder
 
-	-- Main plaza floor (top surface at Y = 0)
+	-- =========================================================================
+	-- GROUNDED SPEED RUN 4 HUB ISLAND (Lush Grass + Stepped Bedrock + Turquoise Sea)
+	-- =========================================================================
 	createPart({
 		Name = "PlazaFloor",
-		Size = FLOOR_SIZE,
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -FLOOR_SIZE.Y * 0.5, 0)),
-		Color = Color3.fromRGB(78, 168, 96),
-		Material = Enum.Material.SmoothPlastic,
+		Size = ISLAND_SIZE,
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -ISLAND_SIZE.Y * 0.5, 0)),
+		Color = Color3.fromRGB(76, 174, 68),
+		Material = Enum.Material.Grass,
 		Parent = decorFolder,
 	})
-
-	-- Center stone inlay plaza
+	-- Stepped earthen & slate cliff strata plunging deep into the ocean sea
 	createPart({
-		Name = "CenterInlay",
-		Size = Vector3.new(44, 0.2, 44),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.1, 0)),
-		Color = Color3.fromRGB(218, 224, 232),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = decorFolder,
-	})
-
-	-- Guiding walkway strips to portals & shops
-	createPart({
-		Name = "NorthWalkway",
-		Size = Vector3.new(10, 0.25, 42),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.125, -4)),
-		Color = Color3.fromRGB(242, 200, 75),
-		Material = Enum.Material.SmoothPlastic,
+		Name = "IslandSoilStratum",
+		Size = Vector3.new(93, 12, 93),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -9.2, 0)),
+		Color = Color3.fromRGB(124, 86, 54),
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
 		Parent = decorFolder,
 	})
 	createPart({
-		Name = "CrossWalkway",
-		Size = Vector3.new(54, 0.25, 8),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.125, 4)),
-		Color = Color3.fromRGB(190, 202, 218),
+		Name = "IslandBedrockStratum",
+		Size = Vector3.new(84, 24, 84),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -27, 0)),
+		Color = Color3.fromRGB(72, 78, 90),
+		Material = Enum.Material.Slate,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = decorFolder,
+	})
+	-- Sparkling turquoise ocean surrounding the Hub Island
+	local lobbySea = createPart({
+		Name = "LobbyOceanSea",
+		Size = Vector3.new(380, 3, 380),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -24, 0)),
+		Color = Color3.fromRGB(34, 152, 232),
 		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.16,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = decorFolder,
+	})
+	lobbySea.CastShadow = false
+
+	-- Circular Cobblestone Center Plaza + Radiating Stone Walkways
+	createPart({
+		Name = "CenterPlazaDisk",
+		Size = Vector3.new(0.24, 46, 46),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.12, 2))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(196, 202, 210),
+		Material = Enum.Material.Cobblestone,
+		Shape = Enum.PartType.Cylinder,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "NorthSouthWalkway",
+		Size = Vector3.new(11, 0.22, 72),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 4)),
+		Color = Color3.fromRGB(214, 194, 152),
+		Material = Enum.Material.Sandstone,
+		Parent = decorFolder,
+	})
+	createPart({
+		Name = "EastWestWalkway",
+		Size = Vector3.new(62, 0.22, 9),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, 0.11, 2)),
+		Color = Color3.fromRGB(204, 210, 218),
+		Material = Enum.Material.Cobblestone,
 		Parent = decorFolder,
 	})
 
-	-- Low perimeter border curbs
-	local borderOffset = FLOOR_SIZE.X * 0.5 - 1
-	local borderSpecs = {
+	-- Wooden perimeter fence posts & low stone curbs framing the cliff edge
+	local edgeDist = ISLAND_SIZE.X * 0.5 - 1.5
+	local curbSpecs = {
 		{
 			Name = "NorthCurb",
-			Size = Vector3.new(FLOOR_SIZE.X, 1.5, 2),
-			Pos = Vector3.new(0, 0.75, -borderOffset),
+			Size = Vector3.new(ISLAND_SIZE.X, 1.4, 2.2),
+			Pos = Vector3.new(0, 0.7, -edgeDist),
 		},
 		{
 			Name = "SouthCurb",
-			Size = Vector3.new(FLOOR_SIZE.X, 1.5, 2),
-			Pos = Vector3.new(0, 0.75, borderOffset),
+			Size = Vector3.new(ISLAND_SIZE.X, 1.4, 2.2),
+			Pos = Vector3.new(0, 0.7, edgeDist),
 		},
 		{
 			Name = "WestCurb",
-			Size = Vector3.new(2, 1.5, FLOOR_SIZE.Z),
-			Pos = Vector3.new(-borderOffset, 0.75, 0),
+			Size = Vector3.new(2.2, 1.4, ISLAND_SIZE.Z),
+			Pos = Vector3.new(-edgeDist, 0.7, 0),
 		},
 		{
 			Name = "EastCurb",
-			Size = Vector3.new(2, 1.5, FLOOR_SIZE.Z),
-			Pos = Vector3.new(borderOffset, 0.75, 0),
+			Size = Vector3.new(2.2, 1.4, ISLAND_SIZE.Z),
+			Pos = Vector3.new(edgeDist, 0.7, 0),
 		},
 	}
-	for _, spec in borderSpecs do
+	for _, spec in curbSpecs do
 		createPart({
 			Name = spec.Name,
 			Size = spec.Size,
 			CFrame = CFrame.new(LOBBY_ORIGIN + spec.Pos),
-			Color = Color3.fromRGB(58, 66, 82),
-			Material = Enum.Material.SmoothPlastic,
+			Color = Color3.fromRGB(108, 76, 48),
+			Material = Enum.Material.WoodPlanks,
 			Parent = decorFolder,
 		})
 	end
 
-	-- Decorative corner beacons
-	local cornerDist = 36
-	local cornerOffsets = {
-		Vector3.new(-cornerDist, 0, -cornerDist),
-		Vector3.new(cornerDist, 0, -cornerDist),
-		Vector3.new(-cornerDist, 0, cornerDist),
-		Vector3.new(cornerDist, 0, cornerDist),
+	-- Stylized Trees & Warm Lantern Posts framing the Lobby island corners
+	local treeSpots = {
+		{ Pos = Vector3.new(-40, 0, -40), Scale = 1.25, Col = Color3.fromRGB(52, 162, 62) },
+		{ Pos = Vector3.new(40, 0, -40), Scale = 1.30, Col = Color3.fromRGB(64, 178, 68) },
+		{ Pos = Vector3.new(-41, 0, 39), Scale = 1.15, Col = Color3.fromRGB(58, 172, 65) },
+		{ Pos = Vector3.new(41, 0, 39), Scale = 1.20, Col = Color3.fromRGB(48, 154, 58) },
+		{ Pos = Vector3.new(-38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(70, 184, 72) },
+		{ Pos = Vector3.new(38, 0, 2), Scale = 0.95, Col = Color3.fromRGB(56, 168, 64) },
 	}
-	for idx, offset in cornerOffsets do
-		createPart({
-			Name = string.format("CornerPillar_%d", idx),
-			Size = Vector3.new(4, 14, 4),
-			CFrame = CFrame.new(LOBBY_ORIGIN + offset + Vector3.new(0, 7, 0)),
-			Color = Color3.fromRGB(54, 62, 78),
-			Material = Enum.Material.SmoothPlastic,
-			Parent = decorFolder,
-		})
-		createPart({
-			Name = string.format("CornerLamp_%d", idx),
-			Size = Vector3.new(4.4, 1.8, 4.4),
-			CFrame = CFrame.new(LOBBY_ORIGIN + offset + Vector3.new(0, 14.9, 0)),
-			Color = Color3.fromRGB(80, 220, 255),
-			Material = Enum.Material.Neon,
-			Parent = decorFolder,
-		})
+	for _, spot in treeSpots do
+		buildStylizedTree(decorFolder, LOBBY_ORIGIN + spot.Pos, spot.Scale, spot.Col)
 	end
+
+	local lampSpots = {
+		Vector3.new(-12, 0, 15),
+		Vector3.new(12, 0, 15),
+		Vector3.new(-12, 0, -14),
+		Vector3.new(12, 0, -14),
+	}
+	for _, lp in lampSpots do
+		buildLampPost(decorFolder, LOBBY_ORIGIN + lp)
+	end
+
+	-- Iconic Vintage Sofa Monument behind Standing Patrik (Patrik stands at Z=8, sofa sits at Z=-4)
+	buildPatrikSofaMonument(decorFolder, LOBBY_ORIGIN + Vector3.new(0, 0, -4))
 
 	-- Main Lobby SpawnLocation
 	local spawnLocation = Instance.new("SpawnLocation")
@@ -375,31 +576,35 @@ local function buildLobby()
 
 	addBillboardSign(
 		spawnLocation,
-		"PATRIK WORLD LOBBY",
-		"Parkour · PvP · Boss Rush — Talk to Patrik or enter World 1!",
-		Color3.fromRGB(90, 220, 255),
-		Vector3.new(0, 9, 0)
+		"PATRIK WORLD HUB",
+		"Speed Run 4 Biomes · PvP · Boss Rush — Talk to Patrik or enter World 1!",
+		Color3.fromRGB(95, 235, 125),
+		Vector3.new(0, 9.2, 0)
 	)
 
-	-- World 1 Portal (tagged WorldPortal, TargetWorldId = "World1")
-	local portalBasePos = LOBBY_ORIGIN + Vector3.new(0, 0, -28)
-	buildPortalArch(
+	-- =========================================================================
+	-- 4 BIOME-MATCHED SPEED RUN 4 WORLD PORTALS
+	-- =========================================================================
+	-- World 1 Portal: Grassy Kapustochka Hills (North-Center)
+	local w1Pos = LOBBY_ORIGIN + Vector3.new(0, 0, -32)
+	buildBiomePortalArch(
 		decorFolder,
-		portalBasePos,
+		w1Pos,
 		10,
 		12,
-		Color3.fromRGB(48, 56, 72),
-		Color3.fromRGB(65, 235, 130),
-		"World1Arch"
+		Color3.fromRGB(118, 126, 136),
+		Enum.Material.Slate,
+		Color3.fromRGB(85, 235, 110),
+		"World1Arch",
+		false
 	)
-
 	local world1Portal = createPart({
 		Name = "World1Portal",
 		Size = Vector3.new(10, 12, 2.5),
-		CFrame = CFrame.new(portalBasePos + Vector3.new(0, 6, 0)),
-		Color = Color3.fromRGB(55, 230, 140),
+		CFrame = CFrame.new(w1Pos + Vector3.new(0, 6, 0)),
+		Color = Color3.fromRGB(72, 228, 115),
 		Material = Enum.Material.Neon,
-		Transparency = 0.35,
+		Transparency = 0.34,
 		CanCollide = false,
 		Parent = lobbyFolder,
 	})
@@ -409,7 +614,7 @@ local function buildLobby()
 	local world1Prompt = Instance.new("ProximityPrompt")
 	world1Prompt.Name = "EnterWorld1Prompt"
 	world1Prompt.ActionText = "Enter"
-	world1Prompt.ObjectText = "World 1: Dragon Peak Parkour"
+	world1Prompt.ObjectText = "World 1: Grassy Kapustochka Hills"
 	world1Prompt.HoldDuration = 0
 	world1Prompt.MaxActivationDistance = 14
 	world1Prompt.RequiresLineOfSight = false
@@ -417,19 +622,163 @@ local function buildLobby()
 
 	addBillboardSign(
 		world1Portal,
-		"WORLD 1: DRAGON PEAK",
-		"OPEN! Step inside to start the parkour run",
-		Color3.fromRGB(80, 255, 150),
-		Vector3.new(0, 10.8, 0)
+		"WORLD 1: GRASSY KAPUSTOCHKA HILLS",
+		"OPEN! Rolling green ramps, wide jumps & Dragon Boss",
+		Color3.fromRGB(95, 245, 120),
+		Vector3.new(0, 11.2, 0)
 	)
 
-	-- Interactive Gear Shop Kiosks (ShoeShop, WeaponShop, PetShop)
+	-- World 2 Portal: Slavic Desert Canyon (North-East)
+	local w2Pos = LOBBY_ORIGIN + Vector3.new(23, 0, -32)
+	buildBiomePortalArch(
+		decorFolder,
+		w2Pos,
+		10,
+		12,
+		Color3.fromRGB(192, 128, 72),
+		Enum.Material.Sandstone,
+		Color3.fromRGB(255, 198, 68),
+		"World2Arch",
+		false
+	)
+	local world2Portal = createPart({
+		Name = "World2Portal",
+		Size = Vector3.new(10, 12, 2.5),
+		CFrame = CFrame.new(w2Pos + Vector3.new(0, 6, 0)),
+		Color = Color3.fromRGB(255, 185, 58),
+		Material = Enum.Material.Neon,
+		Transparency = 0.34,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	world2Portal:SetAttribute("TargetWorldId", "World2")
+	CollectionService:AddTag(world2Portal, Registry.CollectionTags.WorldPortal)
+
+	local world2Prompt = Instance.new("ProximityPrompt")
+	world2Prompt.Name = "EnterWorld2Prompt"
+	world2Prompt.ActionText = "Enter"
+	world2Prompt.ObjectText = "World 2: Slavic Desert Canyon"
+	world2Prompt.HoldDuration = 0
+	world2Prompt.MaxActivationDistance = 14
+	world2Prompt.RequiresLineOfSight = false
+	world2Prompt.Parent = world2Portal
+
+	addBillboardSign(
+		world2Portal,
+		"WORLD 2: SLAVIC DESERT CANYON",
+		"Sandstone mesas & turquoise oasis — Clear World 1 to unlock!",
+		Color3.fromRGB(255, 205, 78),
+		Vector3.new(0, 11.2, 0)
+	)
+
+	-- World 3 Portal: Cabbage Acid Factory (North-West)
+	local w3Pos = LOBBY_ORIGIN + Vector3.new(-23, 0, -32)
+	buildBiomePortalArch(
+		decorFolder,
+		w3Pos,
+		10,
+		12,
+		Color3.fromRGB(62, 68, 76),
+		Enum.Material.Metal,
+		Color3.fromRGB(105, 255, 78),
+		"World3Arch",
+		false
+	)
+	local world3Portal = createPart({
+		Name = "World3Portal",
+		Size = Vector3.new(10, 12, 2.5),
+		CFrame = CFrame.new(w3Pos + Vector3.new(0, 6, 0)),
+		Color = Color3.fromRGB(95, 255, 70),
+		Material = Enum.Material.Neon,
+		Transparency = 0.34,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	world3Portal:SetAttribute("TargetWorldId", "World3")
+	CollectionService:AddTag(world3Portal, Registry.CollectionTags.WorldPortal)
+
+	local world3Prompt = Instance.new("ProximityPrompt")
+	world3Prompt.Name = "EnterWorld3Prompt"
+	world3Prompt.ActionText = "Enter"
+	world3Prompt.ObjectText = "World 3: Cabbage Acid Factory"
+	world3Prompt.HoldDuration = 0
+	world3Prompt.MaxActivationDistance = 14
+	world3Prompt.RequiresLineOfSight = false
+	world3Prompt.Parent = world3Portal
+
+	addBillboardSign(
+		world3Portal,
+		"WORLD 3: CABBAGE ACID FACTORY",
+		"Steel catwalks & neon acid — Clear World 2 to unlock!",
+		Color3.fromRGB(110, 255, 85),
+		Vector3.new(0, 11.2, 0)
+	)
+
+	-- World 4 Portal: Patrik Dark Void (South-Center Promenade)
+	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 39)
+	buildBiomePortalArch(
+		decorFolder,
+		w4PortalPos,
+		11,
+		13,
+		Color3.fromRGB(14, 16, 24),
+		Enum.Material.SmoothPlastic,
+		Color3.fromRGB(0, 240, 255),
+		"World4Arch",
+		true
+	)
+	local w4Emblem = createPart({
+		Name = "World4Arch_KapustochkaCrown",
+		Size = Vector3.new(3.2, 3.0, 3.2),
+		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 17.2, 0)),
+		Color = Color3.fromRGB(95, 255, 115),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = decorFolder,
+	})
+	w4Emblem.CastShadow = false
+
+	local world4Portal = createPart({
+		Name = "World4Portal",
+		Size = Vector3.new(11, 13, 2.5),
+		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 6.5, 0)),
+		Color = Color3.fromRGB(22, 24, 38),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.18,
+		CanCollide = false,
+		Parent = lobbyFolder,
+	})
+	addSelectionOutline(world4Portal, Color3.fromRGB(0, 240, 255))
+	world4Portal:SetAttribute("TargetWorldId", "World4")
+	CollectionService:AddTag(world4Portal, Registry.CollectionTags.WorldPortal)
+
+	local world4Prompt = Instance.new("ProximityPrompt")
+	world4Prompt.Name = "EnterWorld4Prompt"
+	world4Prompt.ActionText = "Enter"
+	world4Prompt.ObjectText = "World 4: Patrik Dark Void"
+	world4Prompt.HoldDuration = 0
+	world4Prompt.MaxActivationDistance = 14
+	world4Prompt.RequiresLineOfSight = false
+	world4Prompt.Parent = world4Portal
+
+	addBillboardSign(
+		world4Portal,
+		"WORLD 4: PATRIK DARK VOID",
+		"Pitch-black phonk dimension & Mirror Patrik — Clear World 3!",
+		Color3.fromRGB(0, 240, 255),
+		Vector3.new(0, 12.2, 0)
+	)
+
+	-- =========================================================================
+	-- GEAR SHOPS, BOSS RUSH & PET FUSION / REBIRTH FORGE
+	-- =========================================================================
 	buildShopKiosk(
 		lobbyFolder,
 		decorFolder,
 		"ShoeShop",
 		Registry.CollectionTags.ShoeShop,
-		LOBBY_ORIGIN + Vector3.new(-28, 0, -10),
+		LOBBY_ORIGIN + Vector3.new(-30, 0, -10),
 		-90,
 		Color3.fromRGB(65, 175, 255),
 		"SHOE SHOP",
@@ -443,7 +792,7 @@ local function buildLobby()
 		decorFolder,
 		"WeaponShop",
 		Registry.CollectionTags.WeaponShop,
-		LOBBY_ORIGIN + Vector3.new(-28, 0, 12),
+		LOBBY_ORIGIN + Vector3.new(-30, 0, 12),
 		-90,
 		Color3.fromRGB(255, 110, 85),
 		"WEAPON SHOP",
@@ -457,7 +806,7 @@ local function buildLobby()
 		decorFolder,
 		"PetShop",
 		Registry.CollectionTags.PetShop,
-		LOBBY_ORIGIN + Vector3.new(28, 0, -10),
+		LOBBY_ORIGIN + Vector3.new(30, 0, -10),
 		90,
 		Color3.fromRGB(255, 200, 65),
 		"PET SHOP",
@@ -466,63 +815,23 @@ local function buildLobby()
 		"Pet Shop"
 	)
 
-	-- World 2 Portal (tagged WorldPortal, TargetWorldId = "World2")
-	local w2PortalPos = LOBBY_ORIGIN + Vector3.new(22, 0, -28)
-	buildPortalArch(
-		decorFolder,
-		w2PortalPos,
-		10,
-		12,
-		Color3.fromRGB(36, 44, 64),
-		Color3.fromRGB(0, 225, 255),
-		"World2Arch"
-	)
-
-	local world2Portal = createPart({
-		Name = "World2Portal",
-		Size = Vector3.new(10, 12, 2.5),
-		CFrame = CFrame.new(w2PortalPos + Vector3.new(0, 6, 0)),
-		Color = Color3.fromRGB(0, 215, 255),
-		Material = Enum.Material.Neon,
-		Transparency = 0.35,
-		CanCollide = false,
-		Parent = lobbyFolder,
-	})
-	world2Portal:SetAttribute("TargetWorldId", "World2")
-	CollectionService:AddTag(world2Portal, Registry.CollectionTags.WorldPortal)
-
-	local world2Prompt = Instance.new("ProximityPrompt")
-	world2Prompt.Name = "EnterWorld2Prompt"
-	world2Prompt.ActionText = "Enter"
-	world2Prompt.ObjectText = "World 2: Cyber Neon Arena"
-	world2Prompt.HoldDuration = 0
-	world2Prompt.MaxActivationDistance = 14
-	world2Prompt.RequiresLineOfSight = false
-	world2Prompt.Parent = world2Portal
-
-	addBillboardSign(
-		world2Portal,
-		"WORLD 2: CYBER NEON",
-		"Unlocks after defeating the World 1 Dragon Boss!",
-		Color3.fromRGB(0, 235, 255),
-		Vector3.new(0, 10.8, 0)
-	)
-
-	-- Boss Rush Portal (tagged BossRushPortal + ProximityPrompt)
-	local rushPos = LOBBY_ORIGIN + Vector3.new(28, 0, 12)
+	-- Boss Rush Portal (East)
+	local rushPos = LOBBY_ORIGIN + Vector3.new(30, 0, 12)
 	local rushFrameCf = CFrame.new(rushPos) * CFrame.Angles(0, math.rad(90), 0)
 	createPart({
 		Name = "BossRushArch_Left",
 		Size = Vector3.new(2.4, 12, 3),
 		CFrame = rushFrameCf * CFrame.new(-6, 6, 0),
-		Color = Color3.fromRGB(48, 34, 68),
+		Color = Color3.fromRGB(52, 38, 72),
+		Material = Enum.Material.Slate,
 		Parent = decorFolder,
 	})
 	createPart({
 		Name = "BossRushArch_Right",
 		Size = Vector3.new(2.4, 12, 3),
 		CFrame = rushFrameCf * CFrame.new(6, 6, 0),
-		Color = Color3.fromRGB(48, 34, 68),
+		Color = Color3.fromRGB(52, 38, 72),
+		Material = Enum.Material.Slate,
 		Parent = decorFolder,
 	})
 	createPart({
@@ -563,82 +872,18 @@ local function buildLobby()
 		Vector3.new(0, 10.8, 0)
 	)
 
-	-- World 4 Portal: Infinite Kapustochka / Bass Dimension (south promenade facing Spawn)
-	local w4PortalPos = LOBBY_ORIGIN + Vector3.new(0, 0, 37)
-	buildPortalArch(
-		decorFolder,
-		w4PortalPos,
-		11,
-		13,
-		Color3.fromRGB(24, 18, 44),
-		Color3.fromRGB(105, 255, 115),
-		"World4Arch"
-	)
-	-- Giant hovering neon Kapustochka emblem crowning the World 4 arch
-	local w4Emblem = createPart({
-		Name = "World4Arch_KapustochkaCrown",
-		Size = Vector3.new(3.2, 3.0, 3.2),
-		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 16.4, 0)),
-		Color = Color3.fromRGB(95, 255, 110),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Shape = Enum.PartType.Ball,
-		Parent = decorFolder,
-	})
-	w4Emblem.CastShadow = false
-
-	local world4Portal = createPart({
-		Name = "World4Portal",
-		Size = Vector3.new(11, 13, 2.5),
-		CFrame = CFrame.new(w4PortalPos + Vector3.new(0, 6.5, 0)),
-		Color = Color3.fromRGB(255, 55, 205),
-		Material = Enum.Material.Neon,
-		Transparency = 0.34,
-		CanCollide = false,
-		Parent = lobbyFolder,
-	})
-	world4Portal:SetAttribute("TargetWorldId", "World4")
-	CollectionService:AddTag(world4Portal, Registry.CollectionTags.WorldPortal)
-
-	local world4Prompt = Instance.new("ProximityPrompt")
-	world4Prompt.Name = "EnterWorld4Prompt"
-	world4Prompt.ActionText = "Enter"
-	world4Prompt.ObjectText = "World 4: Infinite Kapustochka"
-	world4Prompt.HoldDuration = 0
-	world4Prompt.MaxActivationDistance = 14
-	world4Prompt.RequiresLineOfSight = false
-	world4Prompt.Parent = world4Portal
-
-	addBillboardSign(
-		world4Portal,
-		"WORLD 4: INFINITE KAPUSTOCHKA",
-		"Bass Dimension — Unlocks after defeating World 3 Titan!",
-		Color3.fromRGB(110, 255, 130),
-		Vector3.new(0, 11.8, 0)
-	)
-
-	-- CraftRebirthStand: Pet Fusion (Shiny/Golden) + Rebirth & Trails Kiosk
-	local craftPos = LOBBY_ORIGIN + Vector3.new(15, 0, 1)
+	-- CraftRebirthStand: Pet Fusion (Shiny/Golden) + Rebirth & Trails Forge
+	local craftPos = LOBBY_ORIGIN + Vector3.new(16, 0, 2)
 	local craftCf = CFrame.new(craftPos) * CFrame.Angles(0, math.rad(-35), 0)
 	createPart({
 		Name = "CraftRebirth_Base",
 		Size = Vector3.new(1.2, 8.8, 8.8),
 		CFrame = craftCf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(36, 26, 58),
+		Color = Color3.fromRGB(64, 58, 76),
+		Material = Enum.Material.Slate,
 		Shape = Enum.PartType.Cylinder,
 		Parent = decorFolder,
 	})
-	createPart({
-		Name = "CraftRebirth_Rim",
-		Size = Vector3.new(0.35, 9.4, 9.4),
-		CFrame = craftCf * CFrame.new(0, 1.25, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(255, 195, 55),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Shape = Enum.PartType.Cylinder,
-		Parent = decorFolder,
-	})
-
 	local craftStand = createPart({
 		Name = "CraftRebirthStand",
 		Size = Vector3.new(4.2, 3.6, 4.2),
@@ -677,12 +922,12 @@ local function buildLobby()
 		Vector3.new(0, 8.2, 0)
 	)
 
-	-- Safety KillBrick catch plane under the lobby in case a player jumps off the edge
+	-- Safety KillBrick catch plane under the lobby ocean
 	local safetyKill = createPart({
 		Name = "LobbyKillBrick",
-		Size = Vector3.new(180, 2, 180),
-		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -28, 0)),
-		Color = Color3.fromRGB(220, 45, 45),
+		Size = Vector3.new(360, 2, 360),
+		CFrame = CFrame.new(LOBBY_ORIGIN + Vector3.new(0, -25, 0)),
+		Color = Color3.fromRGB(34, 152, 232),
 		Material = Enum.Material.SmoothPlastic,
 		Transparency = 1,
 		CanCollide = false,
