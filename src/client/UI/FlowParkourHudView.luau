@@ -35,6 +35,7 @@ local STATE_LABELS: { [string]: string } = {
 	SkyDrop = "SKY DROP!",
 	InterceptLaunch = "INTERCEPT!",
 	WallRun = "WALL RUN",
+	Dash = "DASH!",
 	Slide = "SLIDE",
 	Vault = "VAULT",
 	Stumbled = "STUMBLED!",
@@ -55,6 +56,7 @@ local distCard: Frame? = nil
 local distLabel: TextLabel? = nil
 local distFill: Frame? = nil
 
+local dashButton: TextButton? = nil
 local slideButton: TextButton? = nil
 
 local cachedPortals: { BasePart } = {}
@@ -261,14 +263,67 @@ local function buildHud()
 	dfCorner.CornerRadius = UDim.new(0, 4)
 	dfCorner.Parent = dFill
 
-	-- 3. Ergonomic Mobile + PC SLIDE Button (clear of Jump button & HeistCombatButtons!)
+	-- 3. Ergonomic Mobile + PC DASH [Q] & SLIDE [C] Action Pills (clear of Jump & Combat buttons!)
+	local dBtn = Instance.new("TextButton")
+	dBtn.Name = "DashActionButton"
+	dBtn.AnchorPoint = Vector2.new(1, 1)
+	dBtn.Position = UDim2.new(1, -18, 1, -174)
+	dBtn.Size = UDim2.fromOffset(96, 58)
+	dBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	dBtn.BackgroundTransparency = 0.08
+	dBtn.BorderSizePixel = 0
+	dBtn.Text = ""
+	dBtn.AutoButtonColor = true
+	dBtn.Visible = false
+	dBtn.Parent = gui
+	dashButton = dBtn
+
+	local dbCorner = Instance.new("UICorner")
+	dbCorner.CornerRadius = UDim.new(0, 14)
+	dbCorner.Parent = dBtn
+
+	local dbGrad = Instance.new("UIGradient")
+	dbGrad.Color = ColorSequence.new(Color3.fromRGB(26, 46, 72), Color3.fromRGB(14, 24, 42))
+	dbGrad.Rotation = 90
+	dbGrad.Parent = dBtn
+
+	local dbStroke = Instance.new("UIStroke")
+	dbStroke.Color = Color3.fromRGB(64, 224, 255)
+	dbStroke.Thickness = 2.2
+	dbStroke.Parent = dBtn
+
+	local dbTitle = Instance.new("TextLabel")
+	dbTitle.Position = UDim2.fromOffset(0, 8)
+	dbTitle.Size = UDim2.new(1, 0, 0, 24)
+	dbTitle.BackgroundTransparency = 1
+	dbTitle.Font = Enum.Font.FredokaOne
+	dbTitle.Text = "DASH"
+	dbTitle.TextColor3 = Color3.fromRGB(92, 232, 255)
+	dbTitle.TextSize = 21
+	dbTitle.Parent = dBtn
+
+	local dbSub = Instance.new("TextLabel")
+	dbSub.Position = UDim2.fromOffset(0, 34)
+	dbSub.Size = UDim2.new(1, 0, 0, 16)
+	dbSub.BackgroundTransparency = 1
+	dbSub.Font = Enum.Font.GothamBold
+	dbSub.Text = "[Q]"
+	dbSub.TextColor3 = Color3.fromRGB(215, 236, 255)
+	dbSub.TextSize = 11
+	dbSub.Parent = dBtn
+
+	globalJanitor:Add(dBtn.Activated:Connect(function()
+		MovementController.RequestDash()
+	end))
+
 	local sBtn = Instance.new("TextButton")
 	sBtn.Name = "SlideActionButton"
 	sBtn.AnchorPoint = Vector2.new(1, 1)
-	sBtn.Position = UDim2.new(1, -18, 1, -104)
-	sBtn.Size = UDim2.fromOffset(96, 64)
-	sBtn.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
-	sBtn.BackgroundTransparency = 0.12
+	sBtn.Position = UDim2.new(1, -18, 1, -108)
+	sBtn.Size = UDim2.fromOffset(96, 58)
+	sBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	sBtn.BackgroundTransparency = 0.08
+	sBtn.BorderSizePixel = 0
 	sBtn.Text = ""
 	sBtn.AutoButtonColor = true
 	sBtn.Visible = false
@@ -279,28 +334,33 @@ local function buildHud()
 	sbCorner.CornerRadius = UDim.new(0, 14)
 	sbCorner.Parent = sBtn
 
+	local sbGrad = Instance.new("UIGradient")
+	sbGrad.Color = ColorSequence.new(Color3.fromRGB(48, 36, 24), Color3.fromRGB(24, 18, 14))
+	sbGrad.Rotation = 90
+	sbGrad.Parent = sBtn
+
 	local sbStroke = Instance.new("UIStroke")
 	sbStroke.Color = GameConfig.Colors.SlideGate
-	sbStroke.Thickness = 2.6
+	sbStroke.Thickness = 2.2
 	sbStroke.Parent = sBtn
 
 	local sbTitle = Instance.new("TextLabel")
-	sbTitle.Position = UDim2.fromOffset(0, 10)
-	sbTitle.Size = UDim2.new(1, 0, 0, 26)
+	sbTitle.Position = UDim2.fromOffset(0, 8)
+	sbTitle.Size = UDim2.new(1, 0, 0, 24)
 	sbTitle.BackgroundTransparency = 1
 	sbTitle.Font = Enum.Font.FredokaOne
-	sbTitle.Text = "DASH"
+	sbTitle.Text = "SLIDE"
 	sbTitle.TextColor3 = GameConfig.Colors.SlideGate
-	sbTitle.TextSize = 22
+	sbTitle.TextSize = 21
 	sbTitle.Parent = sBtn
 
 	local sbSub = Instance.new("TextLabel")
-	sbSub.Position = UDim2.fromOffset(0, 38)
-	sbSub.Size = UDim2.new(1, 0, 0, 18)
+	sbSub.Position = UDim2.fromOffset(0, 34)
+	sbSub.Size = UDim2.new(1, 0, 0, 16)
 	sbSub.BackgroundTransparency = 1
 	sbSub.Font = Enum.Font.GothamBold
-	sbSub.Text = "[Q / C]"
-	sbSub.TextColor3 = Color3.fromRGB(225, 236, 255)
+	sbSub.Text = "[C / CTRL]"
+	sbSub.TextColor3 = Color3.fromRGB(245, 232, 205)
 	sbSub.TextSize = 11
 	sbSub.Parent = sBtn
 
@@ -319,8 +379,11 @@ local function updateHud()
 	if distCard then
 		distCard.Visible = show
 	end
+	if dashButton then
+		dashButton.Visible = tel.InPupuMode
+	end
 	if slideButton then
-		slideButton.Visible = show
+		slideButton.Visible = tel.InPupuMode
 	end
 
 	if not show then

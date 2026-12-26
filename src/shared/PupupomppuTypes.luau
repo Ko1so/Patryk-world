@@ -10,6 +10,7 @@ export type ParkourState =
 	| "AutoSprint"
 	| "Airborne"
 	| "WallRun"
+	| "Dash"
 	| "Slide"
 	| "Vault"
 	| "Stumbled"

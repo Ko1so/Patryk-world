@@ -1,0 +1,19 @@
+task_id: M10-08
+title: Dash & Slide Physics Fix + Procedural R15/R6 Dash & Power-Slide Animations
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:11:54Z
+git: haara=feat/M10-08-dash-slide-animations, muutoksia=9
+note: Separated Q Dash (zero HipHeight drop / zero ground sinking!) vs C/Ctrl Power-Slide, added smooth RunService.PreSimulation R15/R6 Motor6D/AnimationConstraint procedural animations, Dash shockwave ring & FOV punch, and dual DASH/SLIDE HUD buttons. check.ps1 (0 errors) + Studio Playtest PASS.
+files:
+  - src/shared/PupupomppuTypes.luau
+  - src/server/Services/AntiCheatService.luau
+  - src/client/ParkourEngine/MovementController.luau
+  - src/client/ParkourEngine/CameraEngine.luau
+  - src/client/ParkourEngine/SpeedVFX.luau
+  - src/client/Controllers/MovementController.luau
+  - src/client/UI/FlowParkourHudView.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
