@@ -3,6 +3,7 @@
 -- Houses all Blender pet prototypes, interactive preview pedestals, and test lanes.
 
 local CollectionService = game:GetService("CollectionService")
+local InsertService = game:GetService("InsertService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +21,10 @@ local PlayerDataService = require(
 
 local TEST_LAB_ORIGIN = Vector3.new(-2200, 16, -2200)
 local FLOOR_SIZE = Vector3.new(124, 4, 124)
+
+-- Blender GLB uploaded to Roblox (Model asset, experience has Use permission)
+local SIGMA_PET_ASSET_ID = 113839585520240
+local SIGMA_PET_TARGET_HEIGHT_STUDS = 2.55
 
 type FloatingFollower = {
 	Model: Model,
@@ -119,37 +124,59 @@ local function addBillboardSign(
 	subLabel.Parent = card
 end
 
--- Builds a high-detail Roblox studio preview of the Blender "Sigma Patrik Bunny" Test Pet.
--- If an imported Blender GLB exists at ServerStorage.TestAssets.SigmaPatrikTestPet, clones that instead!
-local function buildSigmaPatrikPetModel(baseCFrame: CFrame, scale: number, parent: Instance): Model
+-- Returns the real Blender pet template (ServerStorage.TestAssets.SigmaPatrikTestPet),
+-- loading the uploaded GLB asset on first use if it is not stored in the place yet.
+local function getImportedPetTemplate(): Model?
 	local testAssets = ServerStorage:FindFirstChild("TestAssets")
-	local imported = if testAssets then testAssets:FindFirstChild("SigmaPatrikTestPet") else nil
-	if imported and (imported:IsA("Model") or imported:IsA("BasePart")) then
+	local existing = if testAssets then testAssets:FindFirstChild("SigmaPatrikTestPet") else nil
+	if existing and existing:IsA("Model") then
+		return existing
+	end
+
+	local ok, loaded = pcall(function()
+		return InsertService:LoadAsset(SIGMA_PET_ASSET_ID)
+	end)
+	if not ok or not loaded then
+		warn("[TestLabBuilder] Could not load Blender pet asset: " .. tostring(loaded))
+		return nil
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "SigmaPatrikTestPet"
+	for _, child in (loaded :: Instance):GetChildren() do
+		child.Parent = model
+	end
+	(loaded :: Instance):Destroy()
+
+	local folder = testAssets or Instance.new("Folder")
+	folder.Name = "TestAssets"
+	folder.Parent = ServerStorage
+	model.Parent = folder
+	return model
+end
+
+-- Builds the "Sigma Patrik Bunny" Test Pet. Uses the real Blender mesh when available,
+-- otherwise falls back to a blocky Roblox-part approximation.
+local function buildSigmaPatrikPetModel(baseCFrame: CFrame, scale: number, parent: Instance): Model
+	local imported = getImportedPetTemplate()
+	if imported then
 		local clone = imported:Clone()
-		local wrapper = Instance.new("Model")
-		wrapper.Name = "SigmaPatrikTestPet"
-		if clone:IsA("Model") then
-			for _, desc in clone:GetDescendants() do
-				if desc:IsA("BasePart") then
-					desc.Anchored = true
-					desc.CanCollide = false
-				end
+		for _, desc in clone:GetDescendants() do
+			if desc:IsA("BasePart") then
+				desc.Anchored = true
+				desc.CanCollide = false
+				desc.CanQuery = false
+				desc.CanTouch = false
 			end
-			clone.Parent = wrapper
-			if clone.PrimaryPart then
-				wrapper.PrimaryPart = clone.PrimaryPart
-			else
-				wrapper.PrimaryPart = clone:FindFirstChildWhichIsA("BasePart", true)
-			end
-		elseif clone:IsA("BasePart") then
-			clone.Anchored = true
-			clone.CanCollide = false
-			clone.Parent = wrapper
-			wrapper.PrimaryPart = clone
 		end
-		wrapper.Parent = parent
-		wrapper:PivotTo(baseCFrame)
-		return wrapper
+		-- Pivot at bottom-center, then scale GLB meters up to Roblox studs (1 stud = 0.28 m)
+		local boxCf, boxSize = clone:GetBoundingBox()
+		clone.WorldPivot = boxCf * CFrame.new(0, -boxSize.Y * 0.5, 0)
+		clone:ScaleTo(scale * SIGMA_PET_TARGET_HEIGHT_STUDS / math.max(boxSize.Y, 0.001))
+		clone.Name = "SigmaPatrikTestPet"
+		clone.Parent = parent
+		clone:PivotTo(baseCFrame)
+		return clone
 	end
 
 	local model = Instance.new("Model")
