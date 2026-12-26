@@ -106,8 +106,19 @@ flowchart LR
 
 ---
 
-## 6. Post-MVP -rajaus (Sprintti 4+)
-- Globaalit Speedrun- ja Boss Rush -leaderboardit, Speedrun Ghost omaa PB-aikaa vastaan
-- Rebirth/Prestige-järjestelmä, Daily Quests, Gamepassit/DevProducts
-- Lisä-PvP-gadgetit (esim. koukku / paikanvaihto) ja petien yhdistely/päivitys
-- World 3+ uudet teemamaailmat, uudet bossit ja kosmeettiset trailit
+## 6. Sprintti 4 — Laajennukset (Sisältyy nyt toteutussuunnitelmaan)
+- **Daily Quests:** 3 päivittäistä tehtävää (kerää kolikoita, osu PvP-tönäisyillä, kaada bossi) — lunastettavat kolikko- ja bonuspalkinnot, päivittyvät 24 h syklillä (`os.time()` UTC-päivä).
+- **Daily Wheel (Onnenpyörä):** Ilmainen päivittäinen spinni (24 h cooldown) + lisäspinni kolikoilla; 8 palkintosektoria server-RNG:llä (kolikot, isot kolikkopotit, harvinaiset kengät/aseet/petit), sulava pyörimisanimaatio ja konfetti-VFX.
+- **Globaalit Speedrun- & Boss Rush -leaderboardit:** `OrderedDataStore`-pohjaiset Top-10 -listat (World 1 PB, World 2 PB, Boss Rush paras aalto) Studio-fallbackilla ja Lobbyn tulostauluilla.
+- **2 uutta PvP-gadgettia:**
+  - **Koukku (`GrappleHook`):** Laukaisee koukun eteenpäin / kohti edellä olevaa pelaajaa vetäen käyttäjän vauhdilla eteenpäin.
+  - **Paikanvaihto (`PositionSwap`):** Vaihtaa paikkaa lähimmän edellä olevan `Parkour`-pelaajan kanssa (kunnioittaa suojakilpeä ja anti-stunlockia).
+- **World 3 — Cosmic Lava Citadel (`World3`) & `World3Titan`-bossi:** Aukeaa World 2 -bossin kaadolla; laava- ja avaruusteemainen huippuvauhtirata liikkuvine alustoineen, kenkäoikoreitteineen ja 3-vaiheisella `World3Titan`-bossilla (4 500 HP, laavapilarit + meteorisade + harvinaiset World 3 -dropit: `TitanStriders`-kengät, `SolarNova`-ase, `CosmicPhoenix`-petti).
+- **Particle- & UI-efektit (Juice):**
+  - Näytön reunojen **juoksu-vauhtiviivat (anime speed lines)**, jotka voimistuvat nopeuden noustessa ja turbossa / `SpeedPad`:eilla.
+  - Kenkien **jalkapöly- ja vauhtitrail-partikkelit**, kolikkosäkenet, osumapartikkelit, bossin **floating damage-numerot** ja hienovarainen **camera shake** osumissa/räjähdyksissä.
+
+## 7. Myöhemmät Post-MVP -ideat (Ei vielä jonossa)
+- Speedrun Ghost omaa PB-aikaa vastaan
+- Petien yhdistely/päivitys ja pelaajien välinen treidaus
+- Gamepassit/DevProducts ja World 4+ lisämaailmat

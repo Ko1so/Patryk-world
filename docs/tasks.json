@@ -1,17 +1,18 @@
 {
   "schema_version": 1,
   "project": "Parkour, PvP & Boss Rush (MVP)",
-  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP-tehtäväpuu (Vaihe 0 + Sprintit 1–3, 7 aaltoa, 19 tehtävää).",
+  "description": "3 kehittäjän ja 3 Antigravity-agentin konfliktivapaa MVP + Sprintti 4 -tehtäväpuu (Vaihe 0 + Sprintit 1–4, 10 aaltoa, 28 tehtävää).",
   "lanes": {
     "Shared": "Vaihe 0 — Yhteinen sopimuslukitus & auto-loaderit (vain S0-01)",
-    "A": "Server & Systems (Core, Parkour, PvP/Gadgets, BossService, Boss Rush, Shop)",
-    "B": "Client, UI & Feel (State, HUD, Auto/Free Aim, Movement, BossClient, Shop/Pet UI, VFX)",
-    "C": "World & 3D Assets (Lobby, World 1 & 2, Boss-radat, Sculta + Blender .glb -mallit)"
+    "A": "Server & Systems (Core, Parkour, PvP/Gadgets, BossService, Boss Rush, Shop, Daily, Leaderboards, W3)",
+    "B": "Client, UI & Feel (State, HUD, Auto/Free Aim, Movement, BossClient, Shop/Pet UI, VFX, SpeedLines, Daily/LB UI)",
+    "C": "World & 3D Assets (Lobby, World 1–3, Boss-radat, Sculta + Blender .glb -mallit)"
   },
   "milestones": {
     "M1": "Vaihe 0 + Sprintti 1 — Pelattava Parkour & PvP-häirintä Vertical Slice",
     "M2": "Sprintti 2 — Juokseva Boss Fight, Saumaton World 2 & 3 Kehityspilaria (Kengät/Aseet/Petit)",
-    "M3": "Sprintti 3 — World 2, Boss Rush Mode, Polish & MVP QA"
+    "M3": "Sprintti 3 — World 2, Boss Rush Mode, Polish & MVP QA",
+    "M4": "Sprintti 4 — Daily Quests & Wheel, Leaderboards, Koukku/Swap, World 3 & Speed-Line Juice"
   },
   "tasks": [
     {
@@ -384,6 +385,182 @@
       ],
       "spec": "Tuota ja validoi Sprintti 3:n World 2 -päämallit Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world2_mecha_boss.glb`: futuristinen neon-korostettu Mecha Overlord -bossi (~13 stud korkea, kaksoistykit, emissive-ydin, ≤ 6 500 kolmiota).\n2) `hyper_rail_weapon.glb`: World 2 harvinainen boss-drop-ase (`HyperRail`, ~2.8 stud, ≤ 2 000 kolmiota).\nValidoi molemmat `validate_glb.py`:llä.\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` molemmille malleille (0 virhettä, bottom-center origo, nimetyt materiaalit).",
       "acceptance": "validate_glb.py PASS malleille world2_mecha_boss.glb (<= 6 500 tris) ja hyper_rail_weapon.glb (<= 2 000 tris)."
+    },
+    {
+      "id": "S4-01",
+      "title": "DailyQuestService, DailyWheelService & DailyRewards-data",
+      "milestone": "M4",
+      "wave": 8,
+      "lane": "A",
+      "priority": 55,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-04"
+      ],
+      "files": [
+        "src/shared/Data/DailyRewards.luau",
+        "src/server/Services/DailyQuestService.luau",
+        "src/server/Services/DailyWheelService.luau"
+      ],
+      "spec": "Toteuta server-auktoritatiiviset Daily Quests ja 24 h Daily Wheel -onnenpyörä (--!strict, luo uudet RemoteEventit `Registry.GetOrCreateEvent`:llä):\n1) `src/shared/Data/DailyRewards.luau`: jäädytetyt `DailyQuests` (3 tehtävää: `DailyCoins` kerää 150 kolikkoa -> +200 kolikkoa, `DailyPvp` 3 PvP-häirintäosumaa -> +250 kolikkoa, `DailyBoss` kaada 1 bossi -> +400 kolikkoa) sekä `WheelSectors` (8 palkintosektoria painotetulla todennäköisyydellä: 100/200/400/800 kolikkoa, Turbo-bonus, harvinainen kenkä/ase/pet-drop) ja `PaidSpinCost = 250`, `FreeSpinCooldownSeconds = 86400`.\n2) `src/server/Services/DailyQuestService.luau` (`Order = 44`): seuraa päivittäistä edistymistä per UTC-päivä (kolikot `Coins`-attribuutin noususta, boss-kaadot `DefeatedBosses`-kasvusta, plus `RecordPvpHit(player)`-funktio), validoi `RequestClaimDailyQuest` (`RateLimitGuard`), myöntää palkinnon `PlayerDataService.AddCoins`:lla ja synkkaa tilan `DailyStateSync`-remotella.\n3) `src/server/Services/DailyWheelService.luau` (`Order = 46`): validoi `RequestSpinDailyWheel` (`{ UsePaidSpin: boolean? }`) `RateLimitGuard`:lla, tarkistaa 24 h ilmaisen spinnin ajan tai veloittaa `PaidSpinCost`, arpoo voittosektorin serverin `Random.new()`:llä, myöntää palkinnon (`PlayerDataService` / `ShopService.GrantBossDrop`) ja lähettää `DailyWheelResult` (`{ SectorIndex, RewardLabel, NextFreeSpinAt }`).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä ilmainen spinni onnistuu kerran (toinen ilmainen estyy 24 h cooldownilla), maksullinen spinni veloittaa oikein ja Daily Quest -lunastus lisää kolikot 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Daily Wheel 24h cooldownin + palkinnon sekä Daily Quest -edistymisen ja lunastuksen 0 virheellä."
+    },
+    {
+      "id": "S4-02",
+      "title": "SpeedLinesAndJuiceController (Vauhtiviivat, partikkelit & damage-numerot)",
+      "milestone": "M4",
+      "wave": 8,
+      "lane": "B",
+      "priority": 55,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-05"
+      ],
+      "files": [
+        "src/client/UI/SpeedLinesView.luau",
+        "src/client/UI/DamageNumberView.luau",
+        "src/client/Controllers/SpeedLinesAndJuiceController.luau"
+      ],
+      "spec": "Toteuta näyttävät particle- ja UI-efektit pelituntuman nostamiseksi huipputasolle (--!strict):\n1) `src/client/UI/SpeedLinesView.luau`: rakentaa `ScreenGui`:hin (`IgnoreGuiInset = true`, `ResetOnSpawn = false`) näytön ulkoreunoille anime-tyyliset **juoksu-vauhtiviivat (speed lines)** — 24 kevyttä säteittäistä `Frame`-viivaa, joiden `BackgroundTransparency`, pituus ja värinä skaalautuvat sulavasti intensiteetin (`0..1`) mukaan ilman per-frame `Instance.new`-kutsuja.\n2) `src/client/UI/DamageNumberView.luau`: esivarattu 12 `BillboardGui`:n pooli kelluville boss-osuman damage-numeroille (`-18`, `-95!`, kriittinen korostus) pehmeällä ylösnousu- ja häivytysanimaatiolla.\n3) `src/client/Controllers/SpeedLinesAndJuiceController.luau` (`Order = 66`): päivittää vauhtiviivojen intensiteettiä pelaajan todellisen juoksunopeuden (`HumanoidRootPart.AssemblyLinearVelocity.Magnitude`), `TurboActive`-attribuutin ja `SpeedPad`-buffien perusteella; liittää hahmon jalkoihin kevyet juoksupöly-/vauhtitrail-partikkelit (`ParticleEmitter` + `Trail` kengän tason värillä) sekä laukaisee kevyen camera shaken ja partikkelipurkauksen kolikosta, PvP-osumasta ja boss-osumasta.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä vauhtiviivat ilmestyvät juostessa ja voimistuvat turbossa, kenkäpartikkelit näkyvät ja frame-aika pysyy tasaisena 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa juoksun vauhtiviivat, turbo-tehostuksen, kenkäpartikkelit/trailit ja damage-numeropoolin 0 virheellä."
+    },
+    {
+      "id": "S4-03",
+      "title": "World3Builder (Cosmic Lava Citadel) & Lobby Wheel/Leaderboard -paikat",
+      "milestone": "M4",
+      "wave": 8,
+      "lane": "C",
+      "priority": 55,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-03"
+      ],
+      "files": [
+        "src/server/Worlds/World3Builder.luau"
+      ],
+      "spec": "Rakenna World 3 (`Cosmic Lava Citadel`) sekä Lobbyn Daily Wheel- ja Leaderboard-rakenteet auto-loadattuna Luau-kenttägeneraattorina (`Order = 25`, --!strict):\n1) Luo `Workspace.Worlds.World3` (sijainti erillään W1/W2:sta, esim. `Z = 1400`): dramaattinen laava- ja avaruusteemainen huippuparkour (16+ korkeakontrastista laavatasoa, 6 `MovingPlatform`-alustaa, `SpeedPad`, `BouncePad`, Double Jump / Air Dash -oikoreittejä, `Checkpoint`it, `KillBrick`-laavameri, `Coin`-rivit, `ItemBox`-laatikot, `BossTrigger` `WorldId=\"World3\"`, `BossId=\"World3Titan\"` + silmukoituva `BossTrack` `BossLoopStart`/`BossLoopEnd`).\n2) Lisää `Workspace.Lobby`:yn (jos puuttuvat): `World3Portal` (`WorldPortal`, `TargetWorldId=\"World3\"`), tyylitelty `DailyWheelStand` (`CollectionService`-tag `DailyWheelStand` + `ProximityPrompt`) sekä `LeaderboardBoard` (`CollectionService`-tag `LeaderboardBoard` + `SurfaceGui`-pohja).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä World 3, DailyWheelStand ja LeaderboardBoard generoituvat oikeilla tageilla 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa World 3 parkour+boss-radan sekä Lobbyn World3Portal-, DailyWheelStand- ja LeaderboardBoard-tagit."
+    },
+    {
+      "id": "S4-04",
+      "title": "LeaderboardService (OrderedDataStore) & GrappleHook / PositionSwap",
+      "milestone": "M4",
+      "wave": 9,
+      "lane": "A",
+      "priority": 50,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S4-01"
+      ],
+      "files": [
+        "src/server/Services/LeaderboardService.luau",
+        "src/server/Services/PvpSpecialGadgetsService.luau"
+      ],
+      "spec": "Toteuta globaalit Top-10 leaderboardit ja 2 uutta PvP-gadgettia (--!strict):\n1) `src/server/Services/LeaderboardService.luau` (`Order = 48`): käärii `DataStoreService:GetOrderedDataStore` (`PatrykWorld_LB_W1Best_v1`, `PatrykWorld_LB_W2Best_v1`, `PatrykWorld_LB_BossRush_v1`) turvallisesti `pcall`:lla ja Studio-muistifallbackilla. Päivittää Top-10 -listat 60 s välein (ja muistitilassa heti), tallentaa pelaajien uudet Speedrun PB:t (millisekunteina pienin ensin) ja `BestBossRushWave`-ennätykset, sekä vastaa `RequestLeaderboards`-remoteen `LeaderboardsUpdated`-payloadilla.\n2) `src/server/Services/PvpSpecialGadgetsService.luau` (`Order = 37`): toteuttaa 2 uutta PvP-erikoisgadgettia `RateLimitGuard`-validoinnilla (`RequestSpecialGadget` + `SpecialGadgetVfx` kaikille clienteille):\n   - **`GrappleHook`:** etsii lähimmän edellä olevan pelaajan tai eteenpäin suuntautuvan pisteen (max 65 stud), vetää käyttäjän vauhdikkaasti eteenpäin ja lähettää `SpecialGadgetVfx` (köysi-efekti).\n   - **`PositionSwap`:** etsii lähimmän edellä olevan `Parkour`-pelaajan samassa maailmassa (max 90 stud); jos kohteella on `ShieldActive`, kuluttaa kilven ja peruu vaihdon, muuten vaihtaa molempien hahmojen CFrame-sijainnit turvallisesti + lähettää `ToastNotification` ja `SpecialGadgetVfx`!\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä `RequestLeaderboards` palauttaa siistin Top-10 rakenteen ja `GrappleHook`/`PositionSwap` toimivat 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa LeaderboardServicen Top-10 synkan (Studio-fallbackilla) sekä GrappleHook- ja PositionSwap-validoinnin."
+    },
+    {
+      "id": "S4-05",
+      "title": "DailyHubController, DailyWheelView & DailyQuestView (UI)",
+      "milestone": "M4",
+      "wave": 9,
+      "lane": "B",
+      "priority": 50,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-05",
+        "S4-01"
+      ],
+      "files": [
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/UI/DailyQuestView.luau",
+        "src/client/Controllers/DailyHubController.luau"
+      ],
+      "spec": "Toteuta näyttävä animoitu Daily Wheel -onnenpyörä ja Daily Quests -näkymä (--!strict):\n1) `src/client/UI/DailyWheelView.luau`: 8-sektorinen värikäs onnenpyörä osoittimella, \"ILMAINEN SPINNI\" / \"250 kolikkoa\" -napit, 24 h laskuri sekä sulava `TweenService` (`Quint`, `Out`) 4 kierroksen pyörimisanimaatio, joka pysähtyy täsmälleen serverin `DailyWheelResult.SectorIndex`-sektoriin + voittokonfetti-efekti.\n2) `src/client/UI/DailyQuestView.luau`: 3 päivittäistä tehtäväkorttia edistymispalkeilla (`80 / 150`), palkintomerkillä ja vihreällä `Lunasta!`-napilla (`RequestClaimDailyQuest`).\n3) `src/client/Controllers/DailyHubController.luau` (`Order = 67`): kuuntelee `DailyStateSync`, `DailyWheelResult` ja `DailyWheelStand`-tagin `ProximityPrompt`:ia sekä tarjoaa pikanapin näkymien avaamiseen.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä pyörä pyörii pehmeästi oikeaan sektoriin ja tehtävien lunastus päivittää UI:n 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Daily Wheel -animaation oikeaan voittosektoriin sekä Daily Quest -korttien lunastuksen."
+    },
+    {
+      "id": "S4-06",
+      "title": "Sculta 3D Paketti 4: World 3 Titan Boss & Daily Wheel Stand",
+      "milestone": "M4",
+      "wave": 9,
+      "lane": "C",
+      "priority": 50,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-06",
+        "S4-03"
+      ],
+      "files": [
+        "assets/sculta/world3_titan_boss.sculta",
+        "assets/models/world3_titan_boss.glb",
+        "assets/sculta/daily_wheel_stand.sculta",
+        "assets/models/daily_wheel_stand.glb"
+      ],
+      "spec": "Tuota ja validoi Sprintti 4:n pää-3D-mallit Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world3_titan_boss.glb`: massiivinen Cosmic Lava Titan -bossi (~14 stud korkea, hehkuva laavaydin, olkapanssarit ja kruunu, ≤ 7 000 kolmiota).\n2) `daily_wheel_stand.glb`: näyttävä Lobbyn onnenpyörä-teline (~9 stud korkea, kehikko, 8-osainen pyöräkiekko ja ylänuoli, ≤ 2 500 kolmiota).\nValidoi molemmat `validate_glb.py`:llä.\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` molemmille malleille.",
+      "acceptance": "validate_glb.py PASS malleille world3_titan_boss.glb (<= 7 000 tris) ja daily_wheel_stand.glb (<= 2 500 tris)."
+    },
+    {
+      "id": "S4-07",
+      "title": "World 3 Data, World3Titan 3-vaiheinen Bossi & Harvinaiset Dropit",
+      "milestone": "M4",
+      "wave": 10,
+      "lane": "A",
+      "priority": 45,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S4-04"
+      ],
+      "files": [
+        "src/shared/Data/Worlds.luau",
+        "src/shared/Data/Bosses.luau",
+        "src/shared/Data/Shoes.luau",
+        "src/shared/Data/Weapons.luau",
+        "src/shared/Data/Pets.luau",
+        "src/server/Services/BossService.luau"
+      ],
+      "spec": "Lisää World 3 (`Cosmic Lava Citadel`) ja `World3Titan`-bossi täyteen progressioputkeen (--!strict):\n1) `Worlds.luau`: lisää `World3` (`Cosmic Lava Citadel`, `Order = 3`, `BossId = \"World3Titan\"`, `RequiredWorldId = \"World2\"`, `DefaultUnlocked = false`).\n2) `Bosses.luau`: päivitä `World2Mecha.UnlocksWorldId = \"World3\"` ja lisää `World3Titan` (`MaxHp = 4500`, `CoinReward = 1200`, `RareDropChance = 0.35`, loottitaulukko `TitanStriders` / `SolarNova` / `CosmicPhoenix`).\n3) `Shoes.luau`, `Weapons.luau`, `Pets.luau`: lisää World 3:n legendaariset dropit (`TitanStriders` +14 WS / +4.0 JH / `DoubleJumpAirDash`, `SolarNova` 140 dmg / 3.5 fireRate, `CosmicPhoenix` +150 % kolikot / +85 boss-DPS / +4 Speed).\n4) `BossService.luau`: lisää 3. vaihe (`Phase = 3` kun `Hp <= 25 %`) erityisesti 4 500+ HP bosseille (`World3Titan`) + päivitä `PlayerDataService` `Unlocked_World3`-tuki saumattomasti.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä `World3Titan` käynnistyy 4 500 HP:lla ja World 2 -> World 3 -avaus toimii 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa World3Titan 3-vaiheisen bossin, World 3 -varustedatan ja World 2 -> World 3 -avauksen."
+    },
+    {
+      "id": "S4-08",
+      "title": "LeaderboardController UI, World3Titan-hyökkäykset & Grapple/Swap VFX",
+      "milestone": "M4",
+      "wave": 10,
+      "lane": "B",
+      "priority": 45,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S4-02",
+        "S4-04"
+      ],
+      "files": [
+        "src/client/UI/LeaderboardView.luau",
+        "src/client/Controllers/LeaderboardController.luau",
+        "src/client/Controllers/BossClientController.luau"
+      ],
+      "spec": "Toteuta Leaderboard-käyttöliittymä, World 3 Titan -bossin hyökkäyskuviot ja Grapple/Swap-efektit (--!strict):\n1) `LeaderboardView.luau` & `LeaderboardController.luau` (`Order = 68`): 3 välilehteä (**World 1 Speedrun**, **World 2 Speedrun**, **Boss Rush Top 10**), päivittää sekä ruutu-UI:n että Lobbyn `LeaderboardBoard`-`SurfaceGui`:n `LeaderboardsUpdated`-eventistä.\n2) Laajenna `BossClientController.luau`: lisää `World3Titan`-bossin 3-vaiheiset hyökkäyskuviot (nousevat laavapilarit punaisella maavaroituksella + meteorisade + Vaihe 3 -yhdistelmä) sekä `SpecialGadgetVfx`-kuuntelija Grapple-köydelle ja Swap-valovälähdykselle.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Leaderboard-välilehdet, World 3 Titan -hyökkäykset ja Grapple/Swap-VFX toimivat 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Leaderboard-UI:n, World3Titan-hyökkäyskuviot ja Grapple/Swap-VFX:n."
+    },
+    {
+      "id": "S4-09",
+      "title": "Sculta 3D Paketti 5: World 3 Titan-ase & Laavakengät + Loppu-QA",
+      "milestone": "M4",
+      "wave": 10,
+      "lane": "C",
+      "priority": 45,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S4-06"
+      ],
+      "files": [
+        "assets/sculta/world3_titan_weapon.sculta",
+        "assets/models/world3_titan_weapon.glb",
+        "assets/sculta/world3_lava_shoes.sculta",
+        "assets/models/world3_lava_shoes.glb"
+      ],
+      "spec": "Tuota ja validoi World 3:n legendaariset drop-mallit Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world3_titan_weapon.glb`: SolarNova-suurtykki hehkuvalla ytimellä (~3.0 stud, ≤ 2 200 kolmiota).\n2) `world3_lava_shoes.glb`: TitanStriders-laavasuihkukengät (~1.8 stud/pari, ≤ 2 000 kolmiota).\nValidoi molemmat `validate_glb.py`:llä.\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` molemmille malleille.",
+      "acceptance": "validate_glb.py PASS malleille world3_titan_weapon.glb (<= 2 200 tris) ja world3_lava_shoes.glb (<= 2 000 tris)."
     }
   ]
 }

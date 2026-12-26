@@ -140,16 +140,29 @@ flowchart LR
 
 ---
 
-## Sprintti 4+ — Post-MVP Laajennukset (myös 3 kaistalle)
-- **Henkilö A:** Globaalit Speedrun- ja Boss Rush -leaderboardit, Rebirth/Prestige-järjestelmä, Daily Quests, Gamepass/DevProduct-validointi, uudet PvP-gadgetit (esim. koukku / paikanvaihto).
-- **Henkilö B:** Leaderboard- ja Daily Quest -UI, PvP-häirintäilmoitukset (disruption feed), petien yhdistely-/päivitys-UI, haamuennätys (Speedrun Ghost) omaa PB-aikaa vastaan.
-- **Henkilö C:** World 3+ uudet teemamaailmat ja Cuphead-henkiset bossit uusilla hyökkäysmekaniikoilla, kengillä saavutettavat salaiset oikoreitit ja kosmeettiset trailit.
+## Sprintti 4 — Daily-järjestelmät, Leaderboardit, Uudet Gadgetit, World 3 & Visuaalinen Juice (3 kaistaa yhtä aikaa)
+**Tavoite:** Lisätään pitkäkestoinen koukku (Daily Quests, 24 h Daily Wheel, Globaalit Speedrun- & Boss Rush -leaderboardit), 2 uutta PvP-gadgettia (**Koukku** & **Paikanvaihto**), uusi **World 3 (Cosmic Lava Citadel)** + **`World3Titan`-bossi** sekä näyttävät particle- ja UI-efektit (**vauhtiviivat juostessa / turbossa**, trailit, damage-numerot).
+
+### Henkilö A — Server (`feat/a-sprint4-*`)
+- [ ] **`S4-01`:** `DailyQuestService.luau` (päivittäiset tehtävät: kolikot, PvP-osumat, boss-kaadot + lunastus), `DailyWheelService.luau` (24 h onnenpyörä server-RNG-palkinnoilla: kolikot & harvinaiset varusteet/petit) + `src/shared/Data/DailyRewards.luau`.
+- [ ] **`S4-04`:** `LeaderboardService.luau` (`OrderedDataStore` Top-10 Speedrun & Boss Rush -listat + Studio-fallback) & `PvpSpecialGadgetsService.luau` (**Koukku / `GrappleHook`** & **Paikanvaihto / `PositionSwap`** anti-stunlock- ja suojakilpituella).
+- [ ] **`S4-07`:** **World 3 (`Cosmic Lava Citadel`)** & **`World3Titan`** -bossidata (`Worlds.luau`, `Bosses.luau`, `Shoes.luau`, `Weapons.luau`, `Pets.luau` + `BossService` World 2 → World 3 -avausketju, 4 500 HP 3-vaiheinen bossi ja harvinaiset World 3 -dropit).
+
+### Henkilö B — Client, UI & Juice (`feat/b-sprint4-*`)
+- [ ] **`S4-02`:** `SpeedLinesAndJuiceController.luau`, `SpeedLinesView.luau` & `DamageNumberView.luau` — näytön reunojen **juoksu-vauhtiviivat (anime speed lines)** nopeuden ja turbon mukaan, kenkien jalkapöly/trail-partikkelit, kolikko-/osumapartikkelit, bossin floating damage-numerot & kevyt camera shake.
+- [ ] **`S4-05`:** `DailyHubController.luau`, `DailyWheelView.luau` & `DailyQuestView.luau` — animoitu **Daily Wheel** -onnenpyörä voittokonfeteilla + **Daily Quests** -tehtäväkortit lunastusnapeilla.
+- [ ] **`S4-08`:** `LeaderboardController.luau`, `LeaderboardView.luau` + `World3Titan`-bossin hyökkäyskuviot (laavapilarit + meteorisade) ja Grapple/Swap-VFX.
+
+### Henkilö C — World 3 & 3D (`feat/c-sprint4-*`)
+- [ ] **`S4-03`:** `World3Builder.luau` (`Workspace.Worlds.World3` — Cosmic Lava Citadel parkour liikkuvilla alustoilla, kenkäoikoreiteillä, `BossTrigger` `World3Titan` + boss-rata + Lobbyn `DailyWheelStand` & `LeaderboardBoard` -rakenteet).
+- [ ] **`S4-06`:** Sculta 3D Paketti 4: `world3_titan_boss.glb` + `daily_wheel_stand.glb` (`validate_glb.py` PASS).
+- [ ] **`S4-09`:** Sculta 3D Paketti 5: `world3_titan_weapon.glb` + `world3_lava_shoes.glb` + World 3 -valaistus & loppu-QA.
 
 ---
 
 ## TeamSync-tehtäväjono (`docs/tasks.json`)
 
-Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (7 aaltoa, 19 tehtävää):
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (10 aaltoa, 28 tehtävää):
 
 | Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
 |---|---|---|---|---|
@@ -160,10 +173,13 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 5** | Sprintti 2 | **`S2-04`** `ShopService` (Kengät/Aseet/Petit) + loput 4 gadgettia | **`S2-05`** `ShopInventory` UI + `PetVisuals` + Double Jump / Air Dash | **`S2-06`** Sculta 3D: `world1_dragon_boss.glb` + `world1_gear_pet.glb` |
 | **Aalto 6** | Sprintti 3 | **`S3-01`** Boss Rush Mode + `MovingPlatform` (`BulkMoveTo`) + PB/`leaderstats` | **`S3-02`** `BossRushController` UI + W2 Mecha -hyökkäykset | **`S3-03`** `World2Builder` + `BossRushArena` + `LightingPresetService` |
 | **Aalto 7** | Sprintti 3 | **`S3-04`** `RateLimitGuard`, tietoturva-auditointi & 2p multi-client QA | **`S3-05`** `FeedbackController` (FOV/SFX/VFX) & mobiili-QA | **`S3-06`** Sculta 3D: `world2_mecha_boss.glb` + `hyper_rail_weapon.glb` |
+| **Aalto 8** | Sprintti 4 | **`S4-01`** `DailyQuestService` + `DailyWheelService` + `DailyRewards` | **`S4-02`** `SpeedLinesAndJuiceController` (vauhtiviivat, partikkelit, damage-numerot) | **`S4-03`** `World3Builder` (Cosmic Lava Citadel + Lobby Wheel/Leaderboard) |
+| **Aalto 9** | Sprintti 4 | **`S4-04`** `LeaderboardService` (`OrderedDataStore`) + `GrappleHook` & `PositionSwap` | **`S4-05`** `DailyHubController` + `DailyWheelView` + `DailyQuestView` | **`S4-06`** Sculta 3D: `world3_titan_boss.glb` + `daily_wheel_stand.glb` |
+| **Aalto 10** | Sprintti 4 | **`S4-07`** World 3 Data & `World3Titan` 3-vaiheinen bossi + harvinaiset dropit | **`S4-08`** `LeaderboardController` UI + W3 Titan -hyökkäykset & Grapple/Swap VFX | **`S4-09`** Sculta 3D: `world3_titan_weapon.glb` + `world3_lava_shoes.glb` |
 
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
 python .agents/skills/team-sync/scripts/team_sync.py tasks
 python .agents/skills/team-sync/scripts/team_sync.py next --lane A --claim
-python .agents/skills/team-sync/scripts/team_sync.py finish S0-01 --note "check.ps1 & Playtest OK"
+python .agents/skills/team-sync/scripts/team_sync.py finish S4-01 --note "check.ps1 & Playtest OK"
 ```
