@@ -22,9 +22,10 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
+type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type ExtractionResultPayload = PupupomppuTypes.ExtractionResultPayload
 
-type TabId = "Legs" | "Gear" | "Index" | "Home"
+type TabId = "Legs" | "Gear" | "Pets" | "Index" | "Home"
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
@@ -40,6 +41,7 @@ local cashLabel: TextLabel? = nil
 local bounceLabel: TextLabel? = nil
 local heatBadge: TextLabel? = nil
 local indexBadge: TextLabel? = nil
+local petsBadge: TextLabel? = nil
 local bannerFrame: Frame? = nil
 local bannerText: TextLabel? = nil
 local tabButtons: { [TabId]: TextButton } = {}
@@ -202,6 +204,12 @@ local function refreshStatusBar()
 		indexBadge.Text = tostring(count)
 		indexBadge.Visible = count > 0
 	end
+	if petsBadge then
+		local eqCount = if profile.EquippedPetUids then #profile.EquippedPetUids else 0
+		local maxEq = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
+		petsBadge.Text = string.format("%d/%d", eqCount, maxEq)
+		petsBadge.Visible = #profile.Pets > 0 or eqCount > 0
+	end
 end
 
 local function rebuildTabContent()
@@ -318,6 +326,131 @@ local function rebuildTabContent()
 				)
 			end
 		end
+	elseif activeTab == "Pets" then
+		local eqList = profile.EquippedPetUids or {}
+		local maxEq = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
+		local eqLookup: { [string]: boolean } = {}
+		for _, uid in eqList do
+			eqLookup[uid] = true
+		end
+
+		local totalRate = 0
+		for _, pet in profile.Pets do
+			if eqLookup[pet.Uid] then
+				totalRate += pet.CashPerSec
+			end
+		end
+
+		-- 1. Equipped Summary + One-Click EQUIP BEST Card
+		local summaryCard = makeRowCard(scrollList, 78, Color3.fromRGB(185, 115, 255))
+		addCardText(
+			summaryCard,
+			string.format("EQUIPPED PETS: %d / %d  (+$%d/s)", #eqList, maxEq, totalRate),
+			string.format(
+				"Bag: %d / %d Pets · Equipped pets roam your Safe Pet Meadow & earn Cash!",
+				#profile.Pets,
+				GameConfig.MaxPetInventory
+			),
+			Color3.fromRGB(215, 165, 255)
+		)
+		makeActionButton(
+			summaryCard,
+			"EQUIP BEST",
+			if #profile.Pets > 0 then Color3.fromRGB(80, 224, 110) else Color3.fromRGB(92, 98, 114),
+			function()
+				Remotes.GetEvent(Remotes.EventNames.RequestEquipBestPets):FireServer()
+			end
+		)
+
+		-- 2. Upgrade Pet Equip Slots Card (4 -> 12!)
+		local nextSlot = maxEq + 1
+		local slotCost = GameConfig.PetSlotUpgradeCosts[nextSlot]
+		local slotCard = makeRowCard(scrollList, 74, Color3.fromRGB(255, 212, 72))
+		if nextSlot <= GameConfig.MaxPetEquipSlots and typeof(slotCost) == "number" then
+			local canAfford = profile.Cash >= slotCost
+			addCardText(
+				slotCard,
+				string.format("UNLOCK PET SLOT #%d (%d -> %d)", nextSlot, maxEq, nextSlot),
+				"Equip another roaming pet in your meadow for faster Cash & Jump Power!",
+				Color3.fromRGB(255, 224, 105)
+			)
+			makeActionButton(
+				slotCard,
+				"+1 SLOT " .. formatCash(slotCost),
+				if canAfford then Color3.fromRGB(246, 192, 42) else Color3.fromRGB(102, 110, 128),
+				function()
+					Remotes.GetEvent(Remotes.EventNames.RequestUpgradePetSlots):FireServer()
+				end
+			)
+		else
+			addCardText(
+				slotCard,
+				string.format("MAX PET SLOTS UNLOCKED (%d/%d)!", maxEq, GameConfig.MaxPetEquipSlots),
+				"Your Safe Pet Meadow is at maximum capacity!",
+				Color3.fromRGB(255, 110, 245)
+			)
+			makeActionButton(slotCard, "MAXED", Color3.fromRGB(175, 95, 255), function() end)
+		end
+
+		-- 3. Owned Hatched Pets List (Equipped first, then highest CashPerSec)
+		if #profile.Pets == 0 then
+			local emptyCard = makeRowCard(scrollList, 76, Color3.fromRGB(120, 155, 210))
+			addCardText(
+				emptyCard,
+				"NO HATCHED PETS YET!",
+				"Jump Into Space -> Extract an Egg -> Hatch it in your Plot Incubator!",
+				Color3.fromRGB(175, 215, 255)
+			)
+		else
+			local sortedPets: { HatchedPetRecord } = table.clone(profile.Pets)
+			table.sort(sortedPets, function(a: HatchedPetRecord, b: HatchedPetRecord): boolean
+				local aEq = eqLookup[a.Uid] == true
+				local bEq = eqLookup[b.Uid] == true
+				if aEq ~= bEq then
+					return aEq
+				end
+				if a.CashPerSec ~= b.CashPerSec then
+					return a.CashPerSec > b.CashPerSec
+				end
+				return a.Uid < b.Uid
+			end)
+
+			for _, pet in sortedPets do
+				local isEquipped = eqLookup[pet.Uid] == true
+				local eggDef = EggConfig.GetByRarity(pet.Rarity)
+				local accent = if eggDef then eggDef.BeaconColor else Color3.fromRGB(145, 225, 255)
+				local card = makeRowCard(scrollList, 74, accent)
+				local desc = string.format(
+					"%s · +$%d/s · %s",
+					pet.Rarity,
+					pet.CashPerSec,
+					if isEquipped
+						then "Roaming in your Safe Pet Meadow!"
+						else "In Inventory — Tap EQUIP to deploy!"
+				)
+				addCardText(card, pet.Name, desc, accent)
+
+				if isEquipped then
+					makeActionButton(card, "EQUIPPED", Color3.fromRGB(68, 214, 96), function()
+						Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet)
+							:FireServer(pet.Uid)
+					end)
+				else
+					local hasRoom = #eqList < maxEq
+					makeActionButton(
+						card,
+						if hasRoom then "EQUIP" else "SLOTS FULL",
+						if hasRoom
+							then Color3.fromRGB(58, 174, 255)
+							else Color3.fromRGB(102, 110, 128),
+						function()
+							Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet)
+								:FireServer(pet.Uid)
+						end
+					)
+				end
+			end
+		end
 	elseif activeTab == "Index" then
 		for _, rarity in EggConfig.Order do
 			local def = EggConfig.GetByRarity(rarity)
@@ -350,13 +483,16 @@ local function rebuildTabContent()
 		end
 	elseif activeTab == "Home" then
 		local cashCard = makeRowCard(scrollList, 76, Color3.fromRGB(255, 215, 90))
+		local eqCount = if profile.EquippedPetUids then #profile.EquippedPetUids else 0
+		local maxEq = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
 		addCardText(
 			cashCard,
 			"SAFE CASH COLLECTOR: " .. formatCash(profile.StoredCollectorCash),
 			string.format(
-				"Pets: %d/%d · Extractions: %d · 100%% Protected Plot",
+				"Equipped Pets: %d/%d (Bag: %d) · Extractions: %d · 100%% Protected Plot",
+				eqCount,
+				maxEq,
 				#profile.Pets,
-				GameConfig.MaxPetsPerPlot,
 				profile.TotalExtractions
 			),
 			Color3.fromRGB(255, 220, 100)
@@ -488,6 +624,36 @@ local function buildGui()
 	makeSimulatorSideButton(leftDock, "ShopBtn", "Shop", Color3.fromRGB(78, 214, 48), function()
 		setModalOpen(not (isModalOpen and activeTab == "Legs"), "Legs")
 	end)
+
+	local pBtn = makeSimulatorSideButton(
+		leftDock,
+		"PetsBtn",
+		"Pets",
+		Color3.fromRGB(168, 88, 255),
+		function()
+			setModalOpen(not (isModalOpen and activeTab == "Pets"), "Pets")
+		end
+	)
+	local pBadge = Instance.new("TextLabel")
+	pBadge.Name = "PetsBadge"
+	pBadge.Size = UDim2.fromOffset(38, 24)
+	pBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+	pBadge.Position = UDim2.new(1, -2, 0, 2)
+	pBadge.BackgroundColor3 = Color3.fromRGB(68, 214, 96)
+	pBadge.Font = Enum.Font.FredokaOne
+	pBadge.Text = "0/4"
+	pBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	pBadge.TextScaled = true
+	pBadge.Visible = false
+	pBadge.Parent = pBtn
+	petsBadge = pBadge
+	local pbCorner = Instance.new("UICorner")
+	pbCorner.CornerRadius = UDim.new(1, 0)
+	pbCorner.Parent = pBadge
+	local pbStroke = Instance.new("UIStroke")
+	pbStroke.Color = Color3.fromRGB(18, 22, 28)
+	pbStroke.Thickness = 2.2
+	pbStroke.Parent = pBadge
 
 	local idxBtn = makeSimulatorSideButton(
 		leftDock,
@@ -739,14 +905,15 @@ local function buildGui()
 	tabLayout.Parent = tabBar
 
 	local tabs: { { Id: TabId, Label: string } } = {
-		{ Id = "Legs", Label = "BUNNY LEGS" },
-		{ Id = "Gear", Label = "TRAILS & GEAR" },
-		{ Id = "Index", Label = "EGG INDEX" },
-		{ Id = "Home", Label = "SAFE HOME" },
+		{ Id = "Legs", Label = "LEGS" },
+		{ Id = "Gear", Label = "GEAR" },
+		{ Id = "Pets", Label = "PETS" },
+		{ Id = "Index", Label = "INDEX" },
+		{ Id = "Home", Label = "HOME" },
 	}
 	for _, t in tabs do
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(0.25, -6, 1, 0)
+		btn.Size = UDim2.new(0.20, -6, 1, 0)
 		btn.BackgroundColor3 = Color3.fromRGB(40, 48, 68)
 		btn.BorderSizePixel = 0
 		btn.Font = Enum.Font.FredokaOne

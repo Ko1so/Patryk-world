@@ -1426,6 +1426,33 @@
       ],
       "spec": "Pelaajapalautteen 4 isoa parannusta + täysi roadmap-synkka:\n1) **Päivitettävä Tanssipadi (`DancePadLevel` 1–6):** `SkyBiomeConfig.DancePadUpgrades` (Lv.1 Free 1.0x -> Lv.6 $90,000 20.0x), tallennettu `PlotAndEconomyService`:iin (`RequestUpgradeDancePad`), päivittää livenä tontin 3D-tanssipadin värin & kyltin sekä lisää `UPGRADE PAD` -napin suoraan STOP-paneeliin ja Jump Power -palkkiin.\n2) **Siistitty Hyppyalue (`JumpAndSkyWorldBuilder`):** poista 8 hajallaan olevaa päällekkäistä keltaista padia ja vanhat hyppyalueen `LegTrainingStations`-telineet -> korvaa YHDELLE näyttävällä keskitetyllä **SPACE JUMP LAUNCH PAD**illa (`X=0, Z=-45`) + 2 siistillä `EmptyReturnPad`illa (`X=±105, Z=-18`) + 2 symmetrisellä `ChaserInterceptPad`illa (`X=±76, Z=-68`) ja pehmeämmällä lämpimällä kivikannella (ei häikäisevää valkoista bloomia).\n3) **Näyttävämpi Avaruushyppy-animaatio & Vaihtuva Biomitausta (`SkyBiomeController` + `HeistHudView`):** lähtö-sonic-boom, toistuvat mach-shokkiaaltorenkaat biomin värissä, supersankari-rakettiasento + kaksoisspiraalit, huipun 3D-munan paljastus-VFX, dynaaminen `Sky` (tähdet, Kuu, Aurinko) + lokaali `ClientSpaceBiomeBackdrop` -biomitaustakupoli + näytön reunan biomiväriväripesu.\n4) **Dash/Slide sidottu `Q`-näppäimeen (ei `Shift`, jotta Shift Lock toimii vapaasti!):** päivitetty `ParkourEngine/MovementController`, `Controllers/MovementController` ja `FlowParkourHudView`.",
       "acceptance": "check.ps1 & selene tools/ = 0 virhettä; DancePad Lv 1->6 päivitys toimii serverillä & 3D-tontilla, hyppyalue on siistitty, avaruushyppy-VFX/biomitaustat toimivat ja Dash/Slide käyttää Q-näppäintä ilman Shift-konfliktia (0 konsolivirhettä)."
+    },
+    {
+      "id": "M10-06",
+      "title": "LOBBY Pets System: Pet-valikko (Equip 4 -> 12 päivitettävää slottia) & 3D-pettejä harhailemassa omassa aitauksessa",
+      "milestone": "M10",
+      "wave": 29,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "L1-04",
+        "M10-05"
+      ],
+      "files": [
+        "src/shared/Config/GameConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/Controllers/PlotPetMeadowController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Toteuta täysi kuoriutuneiden pettien hallinta- ja 3D-aitausjärjestelmä:\n1) **Server Pet Equip & päivitettävät slotit (`PlotAndEconomyService`):** aluksi `4` equip-slottia (`MaxEquippedPets = 4`), päivitettävissä rahalla aina `12` slottiin asti (`PetSlotUpgradeCosts`, max `48` pettiä inventaariossa). Kuoriutuessa uusi petti varustetaan automaattisesti, jos vapaa slotti löytyy. Vain varustetut petit tuottavat `$/s` rahakirstuun ja boostaavat hyppytreeniä. Synkkaa jokaisen tontin `EquippedPets`-lista `PlotsSync`:ssä.\n2) **Pet Menu UI (`LobbyShopAndPlotUI`):** oma violetti **`Pets`**-pikanappi vasempaan sivupalkkiin (`X/Max`-badgella) + `PETS`-välilehti modalissa: näyttää kaikki kuoriutuneet petit, **`EQUIP / EQUIPPED`**, **`EQUIP BEST`** sekä **`+1 SLOT`** -päivitysnapin.\n3) **3D-mallit & vapaa harhailu omassa `PetEnclosure`-aitauksessa (`PlotPetMeadowController`):** renderöi tyylitellyt moniosaiset 3D-pupu-/Patrik-pettimallit (korvat, häntä, kasvot, harvinaisuuskruunut/aurinkolasit/hohto, Silver/Golden/Diamond/Prismatic-tehosteet, 0 Humanoidia) jokaisen tontin pyöreään `PetEnclosure`-niittyyn hyppimään ja vaeltamaan sulavasti 60 FPS:llä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Pet Menun (4->12 päivitettävät slotit, Equip/Unequip/Equip Best) sekä 3D-pettien harhailun pelaajan omassa PetEnclosure-aitauksessa 0 konsolivirheellä."
     }
   ]
 }

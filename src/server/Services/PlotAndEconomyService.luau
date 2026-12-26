@@ -96,6 +96,8 @@ local function createDefaultProfile(): PupupomppuProfile
 		},
 		Incubators = incubators,
 		Pets = {},
+		EquippedPetUids = {},
+		MaxEquippedPets = GameConfig.StartingPetEquipSlots,
 		StoredCollectorCash = 0,
 		LastCollectorTickAt = now,
 		HeatExpiresAt = 0,
@@ -181,7 +183,7 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	end
 	if typeof(data.Pets) == "table" then
 		for _, petRaw in data.Pets do
-			if #base.Pets >= GameConfig.MaxPetsPerPlot then
+			if #base.Pets >= GameConfig.MaxPetInventory then
 				break
 			end
 			if
@@ -198,6 +200,43 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 					CashPerSec = math.max(1, math.floor(petRaw.CashPerSec)),
 				})
 			end
+		end
+	end
+	if
+		typeof(data.MaxEquippedPets) == "number"
+		and data.MaxEquippedPets == data.MaxEquippedPets
+	then
+		base.MaxEquippedPets = math.clamp(
+			math.floor(data.MaxEquippedPets),
+			GameConfig.StartingPetEquipSlots,
+			GameConfig.MaxPetEquipSlots
+		)
+	end
+	local ownedByUid: { [string]: boolean } = {}
+	for _, pet in base.Pets do
+		ownedByUid[pet.Uid] = true
+	end
+	if typeof(data.EquippedPetUids) == "table" then
+		local seen: { [string]: boolean } = {}
+		for _, rawUid in data.EquippedPetUids do
+			if
+				typeof(rawUid) == "string"
+				and ownedByUid[rawUid]
+				and not seen[rawUid]
+				and #base.EquippedPetUids < base.MaxEquippedPets
+			then
+				seen[rawUid] = true
+				table.insert(base.EquippedPetUids, rawUid)
+			end
+		end
+	elseif #base.Pets > 0 then
+		-- Legacy save migration: auto-equip best existing pets up to MaxEquippedPets
+		local sorted = table.clone(base.Pets)
+		table.sort(sorted, function(a, b)
+			return a.CashPerSec > b.CashPerSec
+		end)
+		for i = 1, math.min(#sorted, base.MaxEquippedPets) do
+			table.insert(base.EquippedPetUids, sorted[i].Uid)
 		end
 	end
 	if
@@ -257,9 +296,24 @@ local function isActionAllowed(player: Player): boolean
 	return true
 end
 
+local function getEquippedPetRecords(profile: PupupomppuProfile): { HatchedPetRecord }
+	local byUid: { [string]: HatchedPetRecord } = {}
+	for _, pet in profile.Pets do
+		byUid[pet.Uid] = pet
+	end
+	local result: { HatchedPetRecord } = {}
+	for _, uid in profile.EquippedPetUids do
+		local rec = byUid[uid]
+		if rec then
+			table.insert(result, rec)
+		end
+	end
+	return result
+end
+
 local function computeBaseCashPerSec(profile: PupupomppuProfile): number
 	local total = 0
-	for _, pet in profile.Pets do
+	for _, pet in getEquippedPetRecords(profile) do
 		total += pet.CashPerSec
 	end
 	return total
@@ -439,6 +493,7 @@ local function buildPlotSummaries(): { PlotSummary }
 		local profile = if owner then profiles[owner] else nil
 		if owner and profile then
 			local mult = getHeatMultiplier(profile, now)
+			local equippedPets = getEquippedPetRecords(profile)
 			summaries[i] = {
 				PlotIndex = i,
 				OwnerUserId = owner.UserId,
@@ -447,7 +502,8 @@ local function buildPlotSummaries(): { PlotSummary }
 				CashCap = computeStorageCap(profile),
 				HeatRemaining = math.max(0, profile.HeatExpiresAt - now),
 				CashPerSecTotal = math.floor(computeBaseCashPerSec(profile) * mult),
-				PetCount = #profile.Pets,
+				PetCount = #equippedPets,
+				EquippedPets = equippedPets,
 				Incubators = profile.Incubators,
 			}
 		else
@@ -460,6 +516,7 @@ local function buildPlotSummaries(): { PlotSummary }
 				HeatRemaining = 0,
 				CashPerSecTotal = 0,
 				PetCount = 0,
+				EquippedPets = {},
 				Incubators = {},
 			}
 		end
@@ -751,7 +808,7 @@ function PlotAndEconomyService.InteractIncubator(
 			return false
 		end
 
-		if #profile.Pets < GameConfig.MaxPetsPerPlot then
+		if #profile.Pets < GameConfig.MaxPetInventory then
 			local petRec: HatchedPetRecord = {
 				Uid = string.format("%d_%d_%d", player.UserId, now, rng:NextInteger(1000, 9999)),
 				Name = EggConfig.PickPetName(inc.Rarity, rng),
@@ -759,8 +816,12 @@ function PlotAndEconomyService.InteractIncubator(
 				CashPerSec = eggDef.BaseCashPerSec,
 			}
 			table.insert(profile.Pets, petRec)
+			-- Auto-equip freshly hatched pet if an open equip slot is available!
+			if #profile.EquippedPetUids < profile.MaxEquippedPets then
+				table.insert(profile.EquippedPetUids, petRec.Uid)
+			end
 		else
-			-- Full enclosure gracefully awards full egg sell value instead of losing the egg
+			-- Full inventory gracefully awards full egg sell value instead of losing the egg
 			profile.Cash += eggDef.SellValueEstimate
 		end
 
@@ -1003,6 +1064,26 @@ function PlotAndEconomyService.Init()
 				PlotAndEconomyService.TryUpgradeDancePad(player)
 			end)
 	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet).OnServerEvent
+			:Connect(function(player: Player, petUid: unknown)
+				if typeof(petUid) == "string" then
+					PlotAndEconomyService.ToggleEquipPet(player, petUid)
+				end
+			end)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestEquipBestPets).OnServerEvent
+			:Connect(function(player: Player)
+				PlotAndEconomyService.EquipBestPets(player)
+			end)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestUpgradePetSlots).OnServerEvent
+			:Connect(function(player: Player)
+				PlotAndEconomyService.TryUpgradePetSlots(player)
+			end)
+	)
 
 	local initFn = Remotes.GetFunction(Remotes.FunctionNames.RequestInitialState)
 	initFn.OnServerInvoke = function(player: Player)
@@ -1144,6 +1225,125 @@ function PlotAndEconomyService.TryUpgradeDancePad(player: Player): boolean
 	if plotIdx then
 		updatePlotWorldVisuals(plotIdx)
 	end
+	return true
+end
+
+function PlotAndEconomyService.ToggleEquipPet(player: Player, petUid: string): boolean
+	if not isActionAllowed(player) or typeof(petUid) ~= "string" or #petUid == 0 then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+
+	-- Verify player owns this pet UID
+	local ownsPet = false
+	for _, pet in profile.Pets do
+		if pet.Uid == petUid then
+			ownsPet = true
+			break
+		end
+	end
+	if not ownsPet then
+		return false
+	end
+
+	local existingIdx = table.find(profile.EquippedPetUids, petUid)
+	if existingIdx then
+		table.remove(profile.EquippedPetUids, existingIdx)
+	else
+		if #profile.EquippedPetUids >= profile.MaxEquippedPets then
+			return false
+		end
+		table.insert(profile.EquippedPetUids, petUid)
+	end
+
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	broadcastPlots()
+	return true
+end
+
+function PlotAndEconomyService.EquipBestPets(player: Player): boolean
+	if not isActionAllowed(player) then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+
+	local sorted = table.clone(profile.Pets)
+	table.sort(sorted, function(a: HatchedPetRecord, b: HatchedPetRecord): boolean
+		if a.CashPerSec ~= b.CashPerSec then
+			return a.CashPerSec > b.CashPerSec
+		end
+		return a.Uid < b.Uid
+	end)
+
+	table.clear(profile.EquippedPetUids)
+	local limit = math.min(#sorted, profile.MaxEquippedPets)
+	for i = 1, limit do
+		table.insert(profile.EquippedPetUids, sorted[i].Uid)
+	end
+
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	broadcastPlots()
+	return true
+end
+
+function PlotAndEconomyService.TryUpgradePetSlots(player: Player): boolean
+	if not isActionAllowed(player) then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile or profile.MaxEquippedPets >= GameConfig.MaxPetEquipSlots then
+		return false
+	end
+
+	local nextSlot = profile.MaxEquippedPets + 1
+	local cost = GameConfig.PetSlotUpgradeCosts[nextSlot]
+	if typeof(cost) ~= "number" or profile.Cash < cost then
+		return false
+	end
+
+	profile.Cash -= cost
+	profile.MaxEquippedPets = nextSlot
+
+	-- Auto-equip highest earning unequipped pet into the newly unlocked slot!
+	local eqSet: { [string]: boolean } = {}
+	for _, uid in profile.EquippedPetUids do
+		eqSet[uid] = true
+	end
+	local bestSpare: HatchedPetRecord? = nil
+	for _, pet in profile.Pets do
+		if not eqSet[pet.Uid] then
+			if not bestSpare or pet.CashPerSec > bestSpare.CashPerSec then
+				bestSpare = pet
+			end
+		end
+	end
+	if bestSpare and #profile.EquippedPetUids < profile.MaxEquippedPets then
+		table.insert(profile.EquippedPetUids, bestSpare.Uid)
+	end
+
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	broadcastPlots()
 	return true
 end
 
