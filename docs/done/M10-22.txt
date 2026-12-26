@@ -1,0 +1,19 @@
+task_id: M10-22
+title: Steal-an-Egg Arms-Cradled Carrying Pose & 5 Distinct 3D Egg Models
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T19:02:52Z
+git: haara=feat/m10-22-egg-carry-arms-and-models, muutoksia=10
+note: Implemented Steal-an-Egg chest-cradled carrying pose (PreSimulation AnimationConstraint/Motor6D for all carriers, preserved during Dash/Slide) + 5 distinct 3D egg models (Cloud, Emerald Sky, Storm Volt, Sunburst Gold, Prismatic Mythic) via shared EggModelFactory across Carried, SkyRing, Dropped, Incubator & 3D Hatching views. Verified via check.ps1 (0 errors), Studio Playtest (0 console errors), screenshots & Team Create save v97.
+files:
+  - src/shared/Utils/EggModelFactory.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/server/Services/CombatAndStealService.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/client/Controllers/HeistJuiceController.luau
+  - src/client/ParkourEngine/MovementController.luau
+  - src/client/UI/EggHatchOverlayController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

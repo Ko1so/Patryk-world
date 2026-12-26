@@ -20,6 +20,7 @@ local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
+local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
@@ -37,7 +38,7 @@ type SavedPartLook = {
 }
 
 type PetSubPart = {
-	Part: Part,
+	Part: BasePart,
 	Offset: CFrame,
 }
 
@@ -219,95 +220,48 @@ local function build3DEgg(rarity: EggRarity)
 	if not worldModel then
 		return
 	end
-	local eggDef = EggConfig.GetByRarity(rarity)
-	local pal = RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
-	local mainColor = if eggDef then eggDef.BeaconColor else pal.Accent
 
-	local model = Instance.new("Model")
-	model.Name = "HatchingEgg3D"
+	local built = EggModelFactory.BuildEggModel(rarity, {
+		Name = "HatchingEgg3D",
+		Scale = 1.12,
+		CFrame = CFrame.identity,
+		Anchored = true,
+		AllowTouch = false,
+		IsCarried = false,
+		IncludeGlow = false,
+	})
+	local model = built.Model
 	model.Parent = worldModel
 	activeEggModel = model
 
-	local function addEggPart(
-		name: string,
-		size: Vector3,
-		offset: CFrame,
-		color: Color3,
-		mat: Enum.Material?,
-		shape: Enum.PartType?,
-		isCrack: boolean?
-	): Part
-		local p = makeVpPart(model, name, size, color, mat, shape)
+	for _, entry in built.SubParts do
+		table.insert(eggSubParts, { Part = entry.Part, Offset = entry.Offset })
+	end
+
+	local function addCrackPart(name: string, size: Vector3, offset: CFrame): Part
+		local p = makeVpPart(model, name, size, Color3.fromRGB(255, 250, 210), Enum.Material.Neon)
 		p.CFrame = offset
+		p.Transparency = 1
 		table.insert(eggSubParts, { Part = p, Offset = offset })
-		if isCrack then
-			p.Transparency = 1
-			table.insert(eggCrackParts, p)
-		end
+		table.insert(eggCrackParts, p)
 		return p
 	end
 
-	-- Main egg shell + decorative glossy bands & spots
-	addEggPart(
-		"ShellBody",
-		Vector3.new(3.0, 3.85, 3.0),
-		CFrame.new(0, 0, 0),
-		mainColor,
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	addEggPart(
-		"EggRing",
-		Vector3.new(0.32, 3.18, 3.18),
-		CFrame.new(0, -0.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(255, 255, 255),
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	addEggPart(
-		"SpotFront",
-		Vector3.new(0.88, 0.88, 0.88),
-		CFrame.new(-0.72, 0.65, 1.05),
-		pal.Belly,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	addEggPart(
-		"SpotSide",
-		Vector3.new(0.68, 0.68, 0.68),
-		CFrame.new(0.86, -0.68, 0.98),
-		pal.Belly,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-
 	-- Glowing crack seams revealed during escalating wobble!
-	addEggPart(
+	addCrackPart(
 		"Crack1",
 		Vector3.new(1.85, 0.22, 0.26),
-		CFrame.new(0, 0.28, 1.44) * CFrame.Angles(0, 0, math.rad(22)),
-		Color3.fromRGB(255, 250, 210),
-		Enum.Material.Neon,
-		nil,
-		true
+		CFrame.new(0, 0.28, 1.44) * CFrame.Angles(0, 0, math.rad(22))
 	)
-	addEggPart(
+	addCrackPart(
 		"Crack2",
 		Vector3.new(1.65, 0.22, 0.26),
-		CFrame.new(0.28, -0.22, 1.46) * CFrame.Angles(0, 0, math.rad(-28)),
-		Color3.fromRGB(255, 250, 210),
-		Enum.Material.Neon,
-		nil,
-		true
+		CFrame.new(0.28, -0.22, 1.46) * CFrame.Angles(0, 0, math.rad(-28))
 	)
-	addEggPart(
+	addCrackPart(
 		"Crack3",
 		Vector3.new(1.35, 0.20, 0.26),
-		CFrame.new(-0.38, -0.58, 1.38) * CFrame.Angles(0, 0, math.rad(35)),
-		Color3.fromRGB(255, 250, 210),
-		Enum.Material.Neon,
-		nil,
-		true
+		CFrame.new(-0.38, -0.58, 1.38) * CFrame.Angles(0, 0, math.rad(35))
 	)
 end
 

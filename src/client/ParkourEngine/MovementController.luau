@@ -457,8 +457,20 @@ local function bindCharacter(character: Model)
 	end))
 end
 
+local ARM_JOINT_NAMES: { [string]: boolean } = {
+	LeftShoulder = true,
+	RightShoulder = true,
+	LeftElbow = true,
+	RightElbow = true,
+	LeftWrist = true,
+	RightWrist = true,
+	["Left Shoulder"] = true,
+	["Right Shoulder"] = true,
+}
+
 -- Applies crisp procedural Dash & Power-Slide poses to Motor6D/AnimationConstraint.Transform
 -- during RunService.PreSimulation (official Roblox timing: right after Animator, before batch apply!).
+-- When carrying an egg, legs & torso still Dash/Slide while arms stay clutching the egg in front!
 local function onPreSimulationPose(dt: number)
 	if not isPupuWorldActive() or not cachedHum or cachedHum.Health <= 0 then
 		dashPoseWeight = 0
@@ -491,11 +503,15 @@ local function onPreSimulationPose(dt: number)
 		return
 	end
 
+	local carryingEgg = isPlayerCarrier()
 	local dashTable = if isR6Rig then R6_DASH_POSE else R15_DASH_POSE
 	local slideTable = if isR6Rig then R6_SLIDE_POSE else R15_SLIDE_POSE
 
 	if dashPoseWeight > 0 then
 		for jointName, targetCf in dashTable do
+			if carryingEgg and ARM_JOINT_NAMES[jointName] then
+				continue
+			end
 			local joint = cachedMotors[jointName]
 			if joint and joint.Parent then
 				joint.Transform = joint.Transform:Lerp(targetCf, dashPoseWeight)
@@ -505,6 +521,9 @@ local function onPreSimulationPose(dt: number)
 
 	if slidePoseWeight > 0 then
 		for jointName, targetCf in slideTable do
+			if carryingEgg and ARM_JOINT_NAMES[jointName] then
+				continue
+			end
 			local joint = cachedMotors[jointName]
 			if joint and joint.Parent then
 				joint.Transform = joint.Transform:Lerp(targetCf, slidePoseWeight)

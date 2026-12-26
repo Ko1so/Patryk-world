@@ -20,6 +20,7 @@ local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: Mo
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
+local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
@@ -227,23 +228,28 @@ local function attachCarriedEggVisual(player: Player, rarity: EggRarity)
 		carriedJanitors[player] = cJan
 	end
 
-	-- Non-collidable stylized glowing egg welded neatly to the carrier's back
-	local eggPart = Instance.new("Part")
-	eggPart.Name = "CarriedEggVisual"
-	eggPart.Shape = Enum.PartType.Ball
-	eggPart.Size = Vector3.new(2.2, 2.8, 2.2)
-	eggPart.Color = eggDef.BeaconColor
-	eggPart.Material = Enum.Material.Neon
-	eggPart.CanCollide = false
-	eggPart.CanQuery = false
-	eggPart.CanTouch = false
-	eggPart.Massless = true
-	eggPart.CastShadow = false
-	eggPart:SetAttribute("IsCarriedEggVisual", true)
-	eggPart.CFrame = attachTarget.CFrame * CFrame.new(0, 0.35, 1.45)
-	CollisionService.ConfigureEggPart(eggPart)
-	eggPart.Parent = char
-	cJan:Add(eggPart)
+	-- Non-collidable stylized 3D egg model cradled in front of the player's chest ("Steal an Egg" style!)
+	local isR6Torso = attachTarget.Name == "Torso"
+	local carryScale = if rarity == "Mythic"
+		then 0.84
+		elseif rarity == "Legendary" or rarity == "Epic" then 0.80
+		else 0.76
+	local chestOffset = if isR6Torso
+		then CFrame.new(0, -0.04, -1.55) * CFrame.Angles(math.rad(12), 0, 0)
+		else CFrame.new(0, -0.34, -1.55) * CFrame.Angles(math.rad(12), 0, 0)
+	local built = EggModelFactory.BuildEggModel(rarity, {
+		Name = "CarriedEggModel",
+		Scale = carryScale,
+		CFrame = attachTarget.CFrame * chestOffset,
+		Anchored = false,
+		AllowTouch = false,
+		IsCarried = true,
+		IncludeGlow = true,
+	})
+	local eggPart = built.Core
+	CollisionService.ConfigureEggPart(built.Model)
+	built.Model.Parent = char
+	cJan:Add(built.Model)
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = attachTarget
@@ -277,14 +283,6 @@ local function attachCarriedEggVisual(player: Player, rarity: EggRarity)
 	})
 	beam.Parent = eggPart
 	cJan:Add(beam)
-
-	local glow = Instance.new("PointLight")
-	glow.Color = eggDef.BeaconColor
-	glow.Brightness = 2.2
-	glow.Range = 28
-	glow.Shadows = false
-	glow.Parent = eggPart
-	cJan:Add(glow)
 end
 
 local function updateMythicLobbyBoard(remainingSeconds: number, isActive: boolean)
@@ -465,28 +463,22 @@ local function spawnEggAtAnchor(anchor: BasePart)
 		elseif rarity == "Epic" then 1.3
 		else 1.15
 
-	local eggPart = Instance.new("Part")
-	eggPart.Name = eggId
-	eggPart.Shape = Enum.PartType.Ball
-	eggPart.Size = Vector3.new(2.8 * scale, 3.6 * scale, 2.8 * scale)
-	eggPart.CFrame = anchor.CFrame + Vector3.new(0, 3.2 * scale, 0)
-	eggPart.Color = eggDef.BeaconColor
-	eggPart.Material = Enum.Material.Neon
-	eggPart.Anchored = true
-	eggPart.CanCollide = false
-	eggPart.CastShadow = false
+	local built = EggModelFactory.BuildEggModel(rarity, {
+		Name = eggId,
+		Scale = scale,
+		CFrame = anchor.CFrame + Vector3.new(0, 3.2 * scale, 0),
+		Anchored = true,
+		AllowTouch = true,
+		IsCarried = false,
+		IncludeGlow = true,
+	})
+	local eggPart = built.Core
 	eggPart:SetAttribute("EggId", eggId)
 	eggPart:SetAttribute("Rarity", rarity)
-	CollisionService.ConfigureEggPart(eggPart)
-	eggPart.Parent = anchor.Parent
-	eJan:Add(eggPart)
-
-	local glow = Instance.new("PointLight")
-	glow.Color = eggDef.BeaconColor
-	glow.Brightness = 2.0
-	glow.Range = 28
-	glow.Shadows = false
-	glow.Parent = eggPart
+	built.Model:SetAttribute("EggId", eggId)
+	CollisionService.ConfigureEggPart(built.Model)
+	built.Model.Parent = anchor.Parent
+	eJan:Add(built.Model)
 
 	local entry: ActiveSkyEgg = {
 		EggId = eggId,
