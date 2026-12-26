@@ -1,0 +1,12 @@
+task_id: S4-01
+title: DailyQuestService, DailyWheelService & DailyRewards-data
+milestone: M4
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:05:21Z
+git: haara=feat/S4-01-daily-quests-and-wheel, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: DailyCoins +200 claim + duplicate block, FreeSpin + 24h cooldown + PaidSpin OK
+files:
+  - src/shared/Data/DailyRewards.luau
+  - src/server/Services/DailyQuestService.luau
+  - src/server/Services/DailyWheelService.luau
