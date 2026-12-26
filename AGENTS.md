@@ -3,6 +3,7 @@
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
 - `docs/PATRYK_STUDY.md` — **MANDATORY CHARACTER & TONE RULE:** Before creating any NPC dialogue, quest, world concept, UI copy, or audio trigger for Patrik World, always read `docs/PATRYK_STUDY.md` to stay 100% faithful to Patryk's character and meme tone.
+- `docs/SPEEDRUN_WORLD_DESIGN.md` — **MANDATORY LEVEL ARCHITECTURE RULE:** Before creating, editing, or polishing any World, course, biome, or lighting preset, always read `docs/SPEEDRUN_WORLD_DESIGN.md`. Never create generic floating micro-pads, straight-line obbies, or neon borders on terrain platforms; always use grounded Speed Run 4 macro geometry, strict biome containment, and the hybrid `ServerStorage/Worlds/` workflow.
 - `docs/GDD.md` — Game concept, core loop (Parkour + PvP Disruption + Instanced Running Boss Fights + Shoes/Weapons/Pets + Boss Rush), worlds, and MVP scope.
 - `docs/ARCHITECTURE.md` — Server Services, Client Controllers, Shared Types/Data, Remotes, `UseJumpPower = false` (`JumpHeight`) physics standard, and `CollectionService` workspace contracts.
 - `docs/ROADMAP.md` & `docs/tasks.json` — 3-lane parallel implementation plan (Vaihe 0 + Sprintit 1–4) and machine-readable TeamSync task queue.
