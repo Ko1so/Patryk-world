@@ -39,6 +39,7 @@ local rng = Random.new()
 
 local connections: { RBXScriptConnection } = {}
 local bouncePadConnections: { [Instance]: RBXScriptConnection } = {}
+local sonicRampConnections: { [Instance]: RBXScriptConnection } = {}
 local burstFolder: Folder? = nil
 local burstPool: { BurstAnchor } = {}
 local nextBurstIndex = 1
@@ -50,6 +51,7 @@ local speedTrail: Trail? = nil
 
 local shakeStrength = 0
 local lastBounceAt = 0
+local lastSonicLaunchAt = 0
 local lastCoins = 0
 local lastBossHp = 0
 local lastBossId: string? = nil
@@ -139,6 +141,66 @@ local function applyBouncePadLaunch(bounceVel: number, padPos: Vector3?)
 
 	emitBurst(padPos or root.Position, Color3.fromRGB(90, 255, 190), 18)
 	addCameraShake(0.28)
+end
+
+local function applySonicRampLaunch(launchVel: Vector3, padPos: Vector3?)
+	local now = os.clock()
+	if now - lastSonicLaunchAt < 0.5 then
+		return
+	end
+
+	local root = currentRoot
+	local hum = currentHumanoid
+	if not root or not root.Parent or not hum or not hum.Parent then
+		return
+	end
+
+	lastSonicLaunchAt = now
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	root.AssemblyLinearVelocity = launchVel
+
+	emitBurst(padPos or root.Position, Color3.fromRGB(0, 232, 255), 24)
+	emitBurst(root.Position, Color3.fromRGB(255, 218, 62), 14)
+	addCameraShake(0.38)
+end
+
+local function bindClientSonicRamp(inst: Instance)
+	if sonicRampConnections[inst] then
+		return
+	end
+	local part: BasePart? = if inst:IsA("BasePart")
+		then inst
+		elseif inst:IsA("Model") then (inst.PrimaryPart or inst:FindFirstChildWhichIsA(
+			"BasePart"
+		))
+		else nil
+	if not part then
+		return
+	end
+
+	sonicRampConnections[inst] = part.Touched:Connect(function(hit: BasePart)
+		local char = localPlayer.Character
+		if not char or not hit:IsDescendantOf(char) then
+			return
+		end
+		local rawFwd = inst:GetAttribute("LaunchForward")
+		local launchFwd = if typeof(rawFwd) == "number"
+				and rawFwd == rawFwd
+				and rawFwd > 0
+			then rawFwd
+			else 108
+		local rawUp = inst:GetAttribute("LaunchUp")
+		local launchUp = if typeof(rawUp) == "number"
+				and rawUp == rawUp
+				and rawUp > 0
+			then rawUp
+			else 68
+		local rawDir = inst:GetAttribute("LaunchDir")
+		local dir = if typeof(rawDir) == "Vector3" and (rawDir :: Vector3).Magnitude > 0.1
+			then Vector3.new((rawDir :: Vector3).X, 0, (rawDir :: Vector3).Z).Unit
+			else Vector3.new(0, 0, 1)
+		applySonicRampLaunch(dir * launchFwd + Vector3.new(0, launchUp, 0), part.Position)
+	end)
 end
 
 local function bindClientBouncePad(inst: Instance)
@@ -440,6 +502,44 @@ function SpeedLinesAndJuiceController.Start()
 			)
 		end
 
+		for _, inst in CollectionService:GetTagged("SonicLaunchRamp") do
+			bindClientSonicRamp(inst)
+		end
+		table.insert(
+			connections,
+			CollectionService:GetInstanceAddedSignal("SonicLaunchRamp"):Connect(bindClientSonicRamp)
+		)
+		table.insert(
+			connections,
+			CollectionService:GetInstanceRemovedSignal("SonicLaunchRamp")
+				:Connect(function(inst: Instance)
+					local conn = sonicRampConnections[inst]
+					if conn then
+						conn:Disconnect()
+						sonicRampConnections[inst] = nil
+					end
+				end)
+		)
+
+		local sonicRemote = Registry.WaitForEvent("SonicLaunchImpulse", 10)
+		if sonicRemote then
+			table.insert(
+				connections,
+				sonicRemote.OnClientEvent:Connect(function(payload: unknown)
+					if typeof(payload) ~= "table" then
+						return
+					end
+					local data = payload :: { [string]: unknown }
+					if typeof(data.Velocity) == "Vector3" then
+						local padPos = if typeof(data.PadPosition) == "Vector3"
+							then data.PadPosition :: Vector3
+							else nil
+						applySonicRampLaunch(data.Velocity :: Vector3, padPos)
+					end
+				end)
+			)
+		end
+
 		local specialRemote = Registry.WaitForEvent("SpecialGadgetVfx", 10)
 		if specialRemote then
 			table.insert(
@@ -476,6 +576,10 @@ function SpeedLinesAndJuiceController.Cleanup()
 	for inst, conn in bouncePadConnections do
 		conn:Disconnect()
 		bouncePadConnections[inst] = nil
+	end
+	for inst, conn in sonicRampConnections do
+		conn:Disconnect()
+		sonicRampConnections[inst] = nil
 	end
 	SpeedLinesView.Destroy()
 	DamageNumberView.Destroy()

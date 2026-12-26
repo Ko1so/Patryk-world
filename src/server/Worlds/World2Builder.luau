@@ -352,7 +352,7 @@ local function addLoopingRunway(
 	archAccent: Color3,
 	pillarColor: Color3
 )
-	local totalLen = 312
+	local totalLen = 960
 	local floor = createPart({
 		Name = "RunwayFloor",
 		Size = Vector3.new(width, 3, totalLen),
@@ -390,31 +390,27 @@ local function addLoopingRunway(
 		Parent = parent,
 	})
 
-	-- Repeating neon arches every 36 studs for seamless BossLoopEnd -> BossLoopStart
+	-- Clean open-sky low edge beacons every 60 studs (ZERO tall pillars or overhead ceiling beams!)
 	local halfW = width * 0.5 + 1.4
-	for zOff = 12, 264, 36 do
-		createPart({
-			Name = string.format("Arch_%d_L", zOff),
-			Size = Vector3.new(2.8, 22, 3.4),
-			CFrame = CFrame.new(origin + Vector3.new(-halfW, 11, zOff)),
-			Color = pillarColor,
-			Parent = parent,
-		})
-		createPart({
-			Name = string.format("Arch_%d_R", zOff),
-			Size = Vector3.new(2.8, 22, 3.4),
-			CFrame = CFrame.new(origin + Vector3.new(halfW, 11, zOff)),
-			Color = pillarColor,
-			Parent = parent,
-		})
-		createPart({
-			Name = string.format("Arch_%d_Top", zOff),
-			Size = Vector3.new(width + 6, 2.2, 3.4),
-			CFrame = CFrame.new(origin + Vector3.new(0, 22.8, zOff)),
-			Color = archAccent,
-			Material = Enum.Material.Neon,
-			Parent = parent,
-		})
+	for zOff = 12, 900, 60 do
+		for _, side in { -1, 1 } do
+			createPart({
+				Name = string.format("Bollard_%d_%s", zOff, if side < 0 then "L" else "R"),
+				Size = Vector3.new(2.2, 2.4, 2.2),
+				CFrame = CFrame.new(origin + Vector3.new(side * halfW, 1.2, zOff)),
+				Color = pillarColor,
+				Parent = parent,
+			})
+			createPart({
+				Name = string.format("Beacon_%d_%s", zOff, if side < 0 then "L" else "R"),
+				Size = Vector3.new(1.5, 1.2, 1.5),
+				CFrame = CFrame.new(origin + Vector3.new(side * halfW, 3.0, zOff)),
+				Color = archAccent,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = parent,
+			})
+		end
 	end
 
 	local loopStart = createPart({
@@ -435,7 +431,7 @@ local function addLoopingRunway(
 	local loopEnd = createPart({
 		Name = "BossLoopEnd",
 		Size = Vector3.new(width, 16, 4),
-		CFrame = CFrame.new(origin + Vector3.new(0, 8, 264)),
+		CFrame = CFrame.new(origin + Vector3.new(0, 8, 900)),
 		Color = railColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -447,52 +443,52 @@ local function addLoopingRunway(
 	loopEnd:SetAttribute("TrackWidth", width)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
-	-- Spacious dodge hurdles & wide-lane cover blocks inside the loop
-	createPart({
-		Name = "CyberHurdle_01",
-		Size = Vector3.new(width - 10, 2.7, 2.2),
-		CFrame = CFrame.new(origin + Vector3.new(0, 1.35, 58)),
-		Color = railColor,
-		Material = Enum.Material.Neon,
-		Parent = parent,
-	})
-	createPart({
-		Name = "CoverBlock_01L",
-		Size = Vector3.new(8, 7, 4.5),
-		CFrame = CFrame.new(origin + Vector3.new(-20, 3.5, 102)),
-		Color = pillarColor,
-		Parent = parent,
-	})
-	createPart({
-		Name = "CoverBlock_01R",
-		Size = Vector3.new(8, 7, 4.5),
-		CFrame = CFrame.new(origin + Vector3.new(20, 3.5, 102)),
-		Color = pillarColor,
-		Parent = parent,
-	})
-	addSpeedPad(
-		parent,
-		"BossSpeedPad",
-		origin + Vector3.new(0, 0, 146),
-		Vector3.new(18, 0.35, 14),
-		1.4,
-		2.2
-	)
-	createPart({
-		Name = "CoverBlock_02Center",
-		Size = Vector3.new(10, 7.5, 5),
-		CFrame = CFrame.new(origin + Vector3.new(0, 3.75, 188)),
-		Color = pillarColor,
-		Parent = parent,
-	})
-	createPart({
-		Name = "CyberHurdle_02",
-		Size = Vector3.new(width - 10, 2.8, 2.2),
-		CFrame = CFrame.new(origin + Vector3.new(0, 1.4, 228)),
-		Color = railColor,
-		Material = Enum.Material.Neon,
-		Parent = parent,
-	})
+	-- Spacious dodge hurdles, cover blocks & 3 SpeedPads spaced across the full 900-stud Boss Rush arena
+	for idx, zHurdle in { 88, 260, 440, 620, 790 } do
+		createPart({
+			Name = string.format("CyberHurdle_%02d", idx),
+			Size = Vector3.new(width - 10, 2.7, 2.2),
+			CFrame = CFrame.new(origin + Vector3.new(0, 1.35, zHurdle)),
+			Color = railColor,
+			Material = Enum.Material.Neon,
+			Parent = parent,
+		})
+	end
+	for idx, zCover in { 150, 350, 540, 710 } do
+		createPart({
+			Name = string.format("CoverBlock_%02dL", idx),
+			Size = Vector3.new(8, 5.5, 4.5),
+			CFrame = CFrame.new(origin + Vector3.new(-20, 2.75, zCover)),
+			Color = pillarColor,
+			Parent = parent,
+		})
+		createPart({
+			Name = string.format("CoverBlock_%02dR", idx),
+			Size = Vector3.new(8, 5.5, 4.5),
+			CFrame = CFrame.new(origin + Vector3.new(20, 2.75, zCover)),
+			Color = pillarColor,
+			Parent = parent,
+		})
+	end
+	for idx, zSpeed in { 200, 490, 750 } do
+		addSpeedPad(
+			parent,
+			string.format("BossSpeedPad_%02d", idx),
+			origin + Vector3.new(0, 0, zSpeed),
+			Vector3.new(18, 0.35, 14),
+			1.4,
+			2.2
+		)
+	end
+	for idx, zCenter in { 300, 660 } do
+		createPart({
+			Name = string.format("CoverBlock_%02dCenter", idx),
+			Size = Vector3.new(10, 6.0, 5),
+			CFrame = CFrame.new(origin + Vector3.new(0, 3.0, zCenter)),
+			Color = pillarColor,
+			Parent = parent,
+		})
+	end
 
 	addKillBrick(
 		parent,

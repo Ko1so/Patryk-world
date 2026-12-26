@@ -28,8 +28,8 @@ local VALID_DISRUPTION_KINDS: { [string]: boolean } = {
 	SmokeBlind = true,
 }
 
-local MAX_HORIZONTAL_SPEED = 95
-local MAX_VERTICAL_SPEED = 55
+local MAX_HORIZONTAL_SPEED = 175
+local MAX_VERTICAL_SPEED = 90
 local SLIP_SPIN_DURATION = 0.48
 local SLIP_TOTAL_RADIANS = math.rad(360)
 local SMOKE_TWEEN_IN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -568,7 +568,14 @@ local function applyDisruption(payload: Types.DisruptionPayload)
 	if payload.Kind == "BananaSlip" then
 		applyBananaSlip(root, humanoid, payload.Impulse, duration)
 	elseif payload.Kind == "Knockback" or payload.Kind == "Shockwave" then
-		applyVelocityImpulse(root, humanoid, payload.Impulse)
+		if payload.Impulse.Magnitude >= 85 then
+			-- Heavy sawblade / obstacle ricochet: pure fling velocity + dramatic tumble spin off-course!
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			root.AssemblyLinearVelocity = clampImpulse(payload.Impulse)
+			applyBananaSlip(root, humanoid, payload.Impulse, duration)
+		else
+			applyVelocityImpulse(root, humanoid, payload.Impulse)
+		end
 	elseif payload.Kind == "Slow" then
 		local vel = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(vel.X * 0.6, vel.Y, vel.Z * 0.6)
