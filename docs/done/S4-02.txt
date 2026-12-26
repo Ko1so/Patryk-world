@@ -1,0 +1,12 @@
+task_id: S4-02
+title: SpeedLinesAndJuiceController (Vauhtiviivat, partikkelit & damage-numerot)
+milestone: M4
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:11:50Z
+git: haara=feat/S4-02-speedlines-particles-juice, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: 24 vauhtiviivaa (Enabled juostessa 18 stud/s), FOV-venytys, RunDustEmitter, ShoeSpeedTrail, 12 DmgPool & 8 BurstPool OK
+files:
+  - src/client/UI/SpeedLinesView.luau
+  - src/client/UI/DamageNumberView.luau
+  - src/client/Controllers/SpeedLinesAndJuiceController.luau
