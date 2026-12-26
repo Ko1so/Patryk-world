@@ -33,12 +33,24 @@ export type BossAttackContext = {
 	TrackWidth: number,
 	PlayerRoot: BasePart,
 	BossCorePosition: Vector3,
-	SpawnFireball: (position: Vector3, velocity: Vector3, radius: number, lifetime: number) -> (),
+	SpawnFireball: (
+		position: Vector3,
+		velocity: Vector3,
+		radius: number,
+		lifetime: number,
+		color: Color3?
+	) -> (),
 	StartHorizontalLaser: (
 		telegraphDuration: number,
 		activeDuration: number,
 		sweepSpeed: number,
 		heightOffset: number
+	) -> (),
+	SpawnVerticalBeam: (
+		position: Vector3,
+		telegraphDuration: number,
+		activeDuration: number,
+		beamWidth: number
 	) -> (),
 }
 
@@ -51,6 +63,17 @@ type ActiveFireball = {
 	Velocity: Vector3,
 	Radius: number,
 	ExpiresAt: number,
+}
+
+type ActiveVerticalBeam = {
+	PadPart: Part,
+	BeamPart: Part,
+	Active: boolean,
+	Position: Vector3,
+	StartedAt: number,
+	TelegraphDuration: number,
+	ActiveDuration: number,
+	HalfWidth: number,
 }
 
 type ActiveLaser = {
@@ -69,17 +92,24 @@ type ActiveLaser = {
 }
 
 local FIREBALL_POOL_SIZE = 18
+local VERTICAL_BEAM_POOL_SIZE = 5
+local VERTICAL_BEAM_HEIGHT = 36
 local HIDDEN_CFRAME = CFrame.new(0, -10000, 0)
 local BOSS_LEAD_DISTANCE = 36
 local BOSS_HOVER_HEIGHT = 9.5
 local DEFAULT_TRACK_WIDTH = 28
 local LOOP_DEBOUNCE_SECONDS = 0.6
 
+local DEFAULT_FIREBALL_COLOR = Color3.fromRGB(255, 118, 28)
+local MECHA_ORB_COLOR = Color3.fromRGB(56, 228, 255)
+local MECHA_ORB_ALT_COLOR = Color3.fromRGB(224, 72, 255)
+
 local localPlayer = Players.LocalPlayer
 
 local bossState: Types.BossStatePayload? = nil
 local bossRng: Random = Random.new(1)
 local activeBossId: string? = nil
+local builtBossVisualId: string? = nil
 local lastBossHp = -1
 local hitFlashUntil = 0
 local lastPlayerHitSentAt = 0
@@ -105,6 +135,7 @@ local bossJawPart: BasePart? = nil
 local bossFlashParts: { { Part: BasePart, BaseColor: Color3 } } = {}
 
 local fireballPool: { ActiveFireball } = {}
+local verticalBeamPool: { ActiveVerticalBeam } = {}
 local laserTelegraphPart: Part? = nil
 local laserBeamPart: Part? = nil
 local activeLaser: ActiveLaser = {
@@ -189,7 +220,6 @@ local function resolveTrackAnchors(worldId: string, isRush: boolean)
 		end
 		trackRight = Vector3.new(-trackForward.Z, 0, trackForward.X)
 		trackCenterX = cachedLoopStart.Position.X
-		-- Loop anchor parts are centered at floorY + size.Y/2
 		trackFloorY = cachedLoopStart.Position.Y - cachedLoopStart.Size.Y * 0.5
 		trackWidth = math.max(18, cachedLoopStart.Size.X)
 	else
@@ -257,7 +287,6 @@ local function buildProceduralDragonBoss(parent: Instance): Model
 		Name = "ChestPlate",
 		Size = Vector3.new(6.2, 4.4, 2.2),
 		Color = bellyGold,
-		Material = Enum.Material.SmoothPlastic,
 		Parent = model,
 	})
 	chestPlate:SetAttribute("LocalOffset", Vector3.new(0, -1.1, -4.4))
@@ -346,30 +375,143 @@ local function buildProceduralDragonBoss(parent: Instance): Model
 	return model
 end
 
-local function ensureLocalBossAssets()
+local function buildProceduralMechaBoss(parent: Instance, isTitan: boolean): Model
+	local model = Instance.new("Model")
+	model.Name = "LocalBossModel"
+	model.Parent = parent
+
+	table.clear(bossFlashParts)
+	local hullDark = if isTitan then Color3.fromRGB(48, 22, 58) else Color3.fromRGB(30, 38, 58)
+	local trimColor = if isTitan then Color3.fromRGB(255, 132, 42) else Color3.fromRGB(56, 228, 255)
+	local coreGlow = if isTitan then Color3.fromRGB(255, 206, 56) else Color3.fromRGB(214, 68, 255)
+	local cannonColor = if isTitan then Color3.fromRGB(92, 34, 48) else Color3.fromRGB(46, 56, 84)
+
+	local core = createBossPart({
+		Name = "BossCore",
+		Size = Vector3.new(9.5, 9.5, 8.5),
+		Color = hullDark,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	model.PrimaryPart = core
+	bossCorePart = core
+	table.insert(bossFlashParts, { Part = core, BaseColor = hullDark })
+
+	local reactor = createBossPart({
+		Name = "MechaReactorCore",
+		Size = Vector3.new(4.4, 4.4, 1.8),
+		Color = coreGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Ball,
+		Parent = model,
+	})
+	reactor:SetAttribute("LocalOffset", Vector3.new(0, 0.2, -4.4))
+	bossJawPart = reactor
+
+	local visorHead = createBossPart({
+		Name = "MechaHead",
+		Size = Vector3.new(5.8, 3.6, 5.2),
+		Color = hullDark,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	visorHead:SetAttribute("LocalOffset", Vector3.new(0, 6.4, -1.2))
+	table.insert(bossFlashParts, { Part = visorHead, BaseColor = hullDark })
+
+	local visor = createBossPart({
+		Name = "MechaVisor",
+		Size = Vector3.new(4.8, 1.2, 0.8),
+		Color = trimColor,
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	visor:SetAttribute("LocalOffset", Vector3.new(0, 6.5, -3.7))
+
+	local podL = createBossPart({
+		Name = "CannonPodL",
+		Size = Vector3.new(3.2, 3.2, 8.2),
+		Color = cannonColor,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	bossLeftWing = podL
+	table.insert(bossFlashParts, { Part = podL, BaseColor = cannonColor })
+
+	local podR = createBossPart({
+		Name = "CannonPodR",
+		Size = Vector3.new(3.2, 3.2, 8.2),
+		Color = cannonColor,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	bossRightWing = podR
+	table.insert(bossFlashParts, { Part = podR, BaseColor = cannonColor })
+
+	local crown = createBossPart({
+		Name = "MechaHaloRing",
+		Size = Vector3.new(12.5, 0.7, 1.4),
+		Color = trimColor,
+		Material = Enum.Material.Neon,
+		Parent = model,
+	})
+	crown:SetAttribute("LocalOffset", Vector3.new(0, 8.8, 0.6))
+
+	return model
+end
+
+local function rebuildBossVisualForId(bossId: string)
+	if not localBossFolder then
+		return
+	end
+	if builtBossVisualId == bossId and bossModel and bossModel.Parent == localBossFolder then
+		return
+	end
+
+	if bossModel then
+		bossModel:Destroy()
+		bossModel = nil
+	end
+	bossCorePart = nil
+	bossLeftWing = nil
+	bossRightWing = nil
+	bossJawPart = nil
+
+	if bossId == "World2Mecha" then
+		bossModel = buildProceduralMechaBoss(localBossFolder, false)
+	elseif bossId == "World3Titan" then
+		bossModel = buildProceduralMechaBoss(localBossFolder, true)
+	else
+		bossModel = buildProceduralDragonBoss(localBossFolder)
+	end
+	builtBossVisualId = bossId
+end
+
+local function ensureLocalBossAssets(bossId: string)
 	local parent: Instance = workspace.CurrentCamera or workspace
 	if localBossFolder and localBossFolder.Parent == parent then
+		rebuildBossVisualForId(bossId)
 		return
 	end
 
 	if localBossFolder then
 		localBossFolder:Destroy()
 	end
+	builtBossVisualId = nil
 
 	local folder = Instance.new("Folder")
 	folder.Name = "ClientLocalBossArena"
 	folder.Parent = parent
 	localBossFolder = folder
 
-	bossModel = buildProceduralDragonBoss(folder)
+	rebuildBossVisualForId(bossId)
 
-	-- Pre-allocate Fireball Pool (zero hot-path Instance.new/Destroy)
+	-- Pre-allocate Fireball / Energy Orb Pool
 	table.clear(fireballPool)
 	for index = 1, FIREBALL_POOL_SIZE do
 		local fb = createBossPart({
 			Name = "BossFireball_" .. tostring(index),
 			Size = Vector3.new(3.4, 3.4, 3.4),
-			Color = Color3.fromRGB(255, 118, 28),
+			Color = DEFAULT_FIREBALL_COLOR,
 			Material = Enum.Material.Neon,
 			Shape = Enum.PartType.Ball,
 			CanQuery = false,
@@ -386,7 +528,44 @@ local function ensureLocalBossAssets()
 		}
 	end
 
-	-- Pre-allocate Horizontal Laser Telegraph + Active Beam
+	-- Pre-allocate Vertical Beam Telegraph Squares + Plasma Pillars (World 2 Mecha)
+	table.clear(verticalBeamPool)
+	for index = 1, VERTICAL_BEAM_POOL_SIZE do
+		local pad = createBossPart({
+			Name = "BossBeamPad_" .. tostring(index),
+			Size = Vector3.new(6, 0.35, 6),
+			Color = Color3.fromRGB(255, 48, 128),
+			Material = Enum.Material.Neon,
+			Transparency = 0.38,
+			CanQuery = false,
+			Parent = folder,
+		})
+		pad.CFrame = HIDDEN_CFRAME
+
+		local pillar = createBossPart({
+			Name = "BossVerticalBeam_" .. tostring(index),
+			Size = Vector3.new(5.4, VERTICAL_BEAM_HEIGHT, 5.4),
+			Color = MECHA_ORB_COLOR,
+			Material = Enum.Material.Neon,
+			Transparency = 0.12,
+			CanQuery = false,
+			Parent = folder,
+		})
+		pillar.CFrame = HIDDEN_CFRAME
+
+		verticalBeamPool[index] = {
+			PadPart = pad,
+			BeamPart = pillar,
+			Active = false,
+			Position = Vector3.zero,
+			StartedAt = 0,
+			TelegraphDuration = 1.0,
+			ActiveDuration = 0.55,
+			HalfWidth = 2.7,
+		}
+	end
+
+	-- Pre-allocate Horizontal Laser Telegraph + Active Beam (World 1 Dragon)
 	local telegraph = createBossPart({
 		Name = "BossLaserTelegraph",
 		Size = Vector3.new(DEFAULT_TRACK_WIDTH, 0.45, 2.0),
@@ -416,6 +595,11 @@ local function clearProjectiles()
 	for _, entry in fireballPool do
 		entry.Active = false
 		entry.Part.CFrame = HIDDEN_CFRAME
+	end
+	for _, vb in verticalBeamPool do
+		vb.Active = false
+		vb.PadPart.CFrame = HIDDEN_CFRAME
+		vb.BeamPart.CFrame = HIDDEN_CFRAME
 	end
 	activeLaser.Active = false
 	if laserTelegraphPart then
@@ -453,35 +637,58 @@ local function updateBossPose(baseCFrame: CFrame, now: number)
 		end
 	end
 
-	-- Animated flapping wings
-	local flapAngle = math.sin(now * 6.5) * 0.36
-	if bossLeftWing then
-		bossLeftWing.CFrame = baseCFrame
-			* CFrame.new(-4.0, 1.4, 0.5)
-			* CFrame.Angles(0, 0, flapAngle)
-			* CFrame.new(-5.5, 0, 0)
-	end
-	if bossRightWing then
-		bossRightWing.CFrame = baseCFrame
-			* CFrame.new(4.0, 1.4, 0.5)
-			* CFrame.Angles(0, 0, -flapAngle)
-			* CFrame.new(5.5, 0, 0)
+	local isMecha = builtBossVisualId == "World2Mecha" or builtBossVisualId == "World3Titan"
+	if isMecha then
+		-- Hovering twin shoulder cannons recoil/bob rhythmically
+		local podBob = math.sin(now * 4.5) * 0.65
+		if bossLeftWing then
+			bossLeftWing.CFrame = baseCFrame * CFrame.new(-6.8, 2.2 + podBob, -1.4)
+		end
+		if bossRightWing then
+			bossRightWing.CFrame = baseCFrame * CFrame.new(6.8, 2.2 - podBob, -1.4)
+		end
+	else
+		local flapAngle = math.sin(now * 6.5) * 0.36
+		if bossLeftWing then
+			bossLeftWing.CFrame = baseCFrame
+				* CFrame.new(-4.0, 1.4, 0.5)
+				* CFrame.Angles(0, 0, flapAngle)
+				* CFrame.new(-5.5, 0, 0)
+		end
+		if bossRightWing then
+			bossRightWing.CFrame = baseCFrame
+				* CFrame.new(4.0, 1.4, 0.5)
+				* CFrame.Angles(0, 0, -flapAngle)
+				* CFrame.new(5.5, 0, 0)
+		end
 	end
 
-	-- Hit flash tint + jaw charge glow telegraph right before attacks
+	-- Hit flash tint + reactor/jaw charge glow telegraph
 	local flashing = now < hitFlashUntil
 	for _, entry in bossFlashParts do
 		entry.Part.Color = if flashing then Color3.fromRGB(255, 255, 255) else entry.BaseColor
 	end
 	if bossJawPart then
 		local charging = activeLaser.Active or (nextAttackAt > 0 and now >= nextAttackAt - 0.38)
-		bossJawPart.Color = if charging
-			then Color3.fromRGB(255, 245, 110)
-			else Color3.fromRGB(255, 110, 32)
+		if isMecha then
+			bossJawPart.Color = if charging
+				then Color3.fromRGB(255, 255, 255)
+				else Color3.fromRGB(214, 68, 255)
+		else
+			bossJawPart.Color = if charging
+				then Color3.fromRGB(255, 245, 110)
+				else Color3.fromRGB(255, 110, 32)
+		end
 	end
 end
 
-local function spawnFireball(position: Vector3, velocity: Vector3, radius: number, lifetime: number)
+local function spawnFireball(
+	position: Vector3,
+	velocity: Vector3,
+	radius: number,
+	lifetime: number,
+	color: Color3?
+)
 	for _, entry in fireballPool do
 		if not entry.Active then
 			entry.Active = true
@@ -489,8 +696,32 @@ local function spawnFireball(position: Vector3, velocity: Vector3, radius: numbe
 			entry.Velocity = velocity
 			entry.Radius = radius
 			entry.ExpiresAt = os.clock() + lifetime
+			entry.Part.Color = color or DEFAULT_FIREBALL_COLOR
 			entry.Part.Size = Vector3.new(radius * 2, radius * 2, radius * 2)
 			entry.Part.CFrame = CFrame.new(position)
+			return
+		end
+	end
+end
+
+local function spawnVerticalBeam(
+	position: Vector3,
+	telegraphDuration: number,
+	activeDuration: number,
+	beamWidth: number
+)
+	for _, entry in verticalBeamPool do
+		if not entry.Active then
+			entry.Active = true
+			entry.Position = position
+			entry.StartedAt = os.clock()
+			entry.TelegraphDuration = telegraphDuration
+			entry.ActiveDuration = activeDuration
+			entry.HalfWidth = beamWidth * 0.5
+			entry.PadPart.Size = Vector3.new(beamWidth + 0.6, 0.35, beamWidth + 0.6)
+			entry.PadPart.CFrame = CFrame.new(position.X, trackFloorY + 0.25, position.Z)
+			entry.BeamPart.Size = Vector3.new(beamWidth, VERTICAL_BEAM_HEIGHT, beamWidth)
+			entry.BeamPart.CFrame = HIDDEN_CFRAME
 			return
 		end
 	end
@@ -519,10 +750,8 @@ end
 
 local function runWorld1DragonAttack(ctx: BossAttackContext): number
 	local isPhase2 = ctx.Phase >= 2
-	-- Alternate deterministically between Fireball Rows and Telegraphed Horizontal Laser Sweep
 	local roll = ctx.Rng:NextNumber()
 	if roll < 0.62 then
-		-- Fireball Row across the 28-stud track leaving a clear dodge gap
 		local laneCount = 5
 		local laneStep = (ctx.TrackWidth - 6) / (laneCount - 1)
 		local startX = -((laneCount - 1) * laneStep * 0.5)
@@ -542,18 +771,68 @@ local function runWorld1DragonAttack(ctx: BossAttackContext): number
 			if lane ~= safeLaneA and lane ~= safeLaneB then
 				local laneX = startX + (lane - 1) * laneStep
 				local pos = spawnCenter + ctx.TrackRight * laneX
-				ctx.SpawnFireball(pos, velocity, 1.75, 2.4)
+				ctx.SpawnFireball(pos, velocity, 1.75, 2.4, DEFAULT_FIREBALL_COLOR)
 			end
 		end
 
 		return if isPhase2 then 1.55 else 2.15
 	else
-		-- Telegraphed Horizontal Laser Sweep (jumpable low height)
 		local telegraphDur = if isPhase2 then 0.90 else 1.15
 		local activeDur = 0.95
 		local sweepSpeed = if isPhase2 then 64 else 50
 		ctx.StartHorizontalLaser(telegraphDur, activeDur, sweepSpeed, 2.1)
 		return telegraphDur + activeDur + (if isPhase2 then 0.75 else 1.1)
+	end
+end
+
+local function runWorld2MechaAttack(ctx: BossAttackContext): number
+	local isPhase2 = ctx.Phase >= 2
+	local roll = ctx.Rng:NextNumber()
+
+	if roll < 0.52 then
+		-- Attack 1: Vertical Orbital Beam Telegraph Squares -> Sky Plasma Pillars
+		local beamCount = if isPhase2 then 4 else 3
+		local telegraphDur = if isPhase2 then 0.78 else 1.05
+		local activeDur = 0.55
+		local laneSpread = (ctx.TrackWidth - 7) * 0.5
+
+		for index = 1, beamCount do
+			local zAhead = 14 + (index - 1) * 11
+			local lateral = ctx.Rng:NextNumber(-laneSpread, laneSpread)
+			local strikePos = Vector3.new(
+				ctx.TrackCenterX,
+				ctx.TrackFloorY,
+				ctx.PlayerRoot.Position.Z
+			) + ctx.TrackForward * zAhead + ctx.TrackRight * lateral
+			ctx.SpawnVerticalBeam(strikePos, telegraphDur, activeDur, 5.4)
+		end
+
+		return telegraphDur + activeDur + (if isPhase2 then 0.45 else 0.85)
+	else
+		-- Attack 2: Cross-Fire Energy Orbs (X-pattern diagonally across the runway)
+		local pairCount = if isPhase2 then 3 else 2
+		local forwardSpeed = if isPhase2 then 64 else 50
+		local crossSpeed = if isPhase2 then 24 else 18
+		local edgeOffset = (ctx.TrackWidth - 5) * 0.5
+
+		for pairIdx = 1, pairCount do
+			local launchDist = 28 + (pairIdx - 1) * 14
+			local center = Vector3.new(
+				ctx.TrackCenterX,
+				ctx.TrackFloorY + 3.2,
+				ctx.PlayerRoot.Position.Z
+			) + ctx.TrackForward * launchDist
+
+			local leftOrigin = center - ctx.TrackRight * edgeOffset
+			local rightOrigin = center + ctx.TrackRight * edgeOffset
+			local leftVel = -ctx.TrackForward * forwardSpeed + ctx.TrackRight * crossSpeed
+			local rightVel = -ctx.TrackForward * forwardSpeed - ctx.TrackRight * crossSpeed
+
+			ctx.SpawnFireball(leftOrigin, leftVel, 1.65, 2.3, MECHA_ORB_COLOR)
+			ctx.SpawnFireball(rightOrigin, rightVel, 1.65, 2.3, MECHA_ORB_ALT_COLOR)
+		end
+
+		return if isPhase2 then 1.3 else 1.85
 	end
 end
 
@@ -571,7 +850,6 @@ local function reportPlayerHit(attackKind: string, knockDir: Vector3)
 		requestBossHitRemote:FireServer(payload)
 	end
 
-	-- Crisp local hit feedback
 	MovementController.SimulateDisruption("Knockback", knockDir * 16 + Vector3.new(0, 14, 0), 0.35)
 end
 
@@ -598,22 +876,25 @@ local function handleSeamlessTrackLoop(root: BasePart, now: number)
 	local savedVel = root.AssemblyLinearVelocity
 	local savedAngVel = root.AssemblyAngularVelocity
 
-	-- Shift player seamlessly preserving exact lateral position, height, facing, and velocity
 	character:PivotTo(root.CFrame + offset)
 	root.AssemblyLinearVelocity = savedVel
 	root.AssemblyAngularVelocity = savedAngVel
 
-	-- Shift camera by the exact same offset to eliminate visual snap
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CFrame = camera.CFrame + offset
 	end
 
-	-- Shift all active projectiles and laser along with the player
 	for _, entry in fireballPool do
 		if entry.Active then
 			entry.Position += offset
 			entry.Part.CFrame = CFrame.new(entry.Position)
+		end
+	end
+	for _, vb in verticalBeamPool do
+		if vb.Active then
+			vb.Position += offset
+			vb.PadPart.CFrame = CFrame.new(vb.Position.X, trackFloorY + 0.25, vb.Position.Z)
 		end
 	end
 	if activeLaser.Active then
@@ -624,7 +905,7 @@ end
 local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number)
 	local playerPos = root.Position
 
-	-- Update Fireballs
+	-- 1) Update Fireballs / Energy Orbs
 	for _, entry in fireballPool do
 		if not entry.Active then
 			continue
@@ -643,11 +924,40 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 		if dist <= entry.Radius + 2.1 then
 			entry.Active = false
 			entry.Part.CFrame = HIDDEN_CFRAME
-			reportPlayerHit("FireballRow", -trackForward)
+			reportPlayerHit("Projectile", -trackForward)
 		end
 	end
 
-	-- Update Horizontal Laser Telegraph / Beam
+	-- 2) Update Vertical Orbital Beams (World 2 Mecha)
+	for _, vb in verticalBeamPool do
+		if not vb.Active then
+			continue
+		end
+
+		local elapsed = now - vb.StartedAt
+		if elapsed < vb.TelegraphDuration then
+			local pulse = 0.18 + 0.38 * math.abs(math.sin(elapsed * 20))
+			vb.PadPart.Transparency = pulse
+			vb.PadPart.CFrame = CFrame.new(vb.Position.X, trackFloorY + 0.25, vb.Position.Z)
+			vb.BeamPart.CFrame = HIDDEN_CFRAME
+		elseif elapsed < vb.TelegraphDuration + vb.ActiveDuration then
+			vb.PadPart.Transparency = 0.1
+			vb.BeamPart.CFrame =
+				CFrame.new(vb.Position.X, trackFloorY + VERTICAL_BEAM_HEIGHT * 0.5, vb.Position.Z)
+
+			local dx = math.abs(playerPos.X - vb.Position.X)
+			local dz = math.abs(playerPos.Z - vb.Position.Z)
+			if dx <= vb.HalfWidth + 1.0 and dz <= vb.HalfWidth + 1.0 then
+				reportPlayerHit("VerticalBeam", -trackForward)
+			end
+		else
+			vb.Active = false
+			vb.PadPart.CFrame = HIDDEN_CFRAME
+			vb.BeamPart.CFrame = HIDDEN_CFRAME
+		end
+	end
+
+	-- 3) Update Horizontal Laser Telegraph / Beam (World 1 Dragon)
 	if not activeLaser.Active then
 		if laserTelegraphPart then
 			laserTelegraphPart.CFrame = HIDDEN_CFRAME
@@ -660,7 +970,6 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 
 	local elapsed = now - activeLaser.StartedAt
 	if elapsed < activeLaser.TelegraphDuration then
-		-- Red pulsing telegraph warning line right ahead of the player at jumpable height
 		activeLaser.Phase = "Telegraph"
 		local warnPos = Vector3.new(trackCenterX, activeLaser.HeightY, playerPos.Z)
 			+ activeLaser.Forward * 14
@@ -688,7 +997,6 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 			laserBeamPart.CFrame = CFrame.lookAt(beamPos, beamPos + activeLaser.Forward)
 		end
 
-		-- Hit check: jumpable! Player clears the beam if feet/root are high enough
 		local alongDist = math.abs((playerPos - beamPos):Dot(activeLaser.Forward))
 		local lateralDist = math.abs((playerPos - beamPos):Dot(activeLaser.Right))
 		local heightAboveBeam = playerPos.Y - activeLaser.HeightY
@@ -711,6 +1019,17 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 	end
 end
 
+local function selectAttackHandler(bossId: string): BossAttackPatternHandler
+	local custom = customAttackHandlers[bossId]
+	if custom then
+		return custom
+	end
+	if bossId == "World2Mecha" or bossId == "World3Titan" then
+		return runWorld2MechaAttack
+	end
+	return runWorld1DragonAttack
+end
+
 local function onRenderStepped(dt: number)
 	local state = bossState
 	if not state or not state.Active then
@@ -724,10 +1043,8 @@ local function onRenderStepped(dt: number)
 
 	local now = os.clock()
 
-	-- 1) Seamless loop check
 	handleSeamlessTrackLoop(root, now)
 
-	-- 2) Glide local boss ahead of player along the track
 	local bobY = math.sin(now * 2.8) * 1.4
 	local swayX = math.sin(now * 1.4) * 3.8
 	local forwardAnchor = Vector3.new(
@@ -741,10 +1058,9 @@ local function onRenderStepped(dt: number)
 	)
 	updateBossPose(bossCFrame, now)
 
-	-- 3) Deterministic attack pattern scheduling
 	if now >= nextAttackAt then
 		local bossId = activeBossId or "World1Dragon"
-		local handler = customAttackHandlers[bossId] or runWorld1DragonAttack
+		local handler = selectAttackHandler(bossId)
 		local cooldown = handler({
 			BossId = bossId,
 			Phase = state.Phase,
@@ -758,11 +1074,11 @@ local function onRenderStepped(dt: number)
 			BossCorePosition = forwardAnchor,
 			SpawnFireball = spawnFireball,
 			StartHorizontalLaser = startHorizontalLaser,
+			SpawnVerticalBeam = spawnVerticalBeam,
 		})
-		nextAttackAt = now + math.max(0.6, cooldown)
+		nextAttackAt = now + math.max(0.55, cooldown)
 	end
 
-	-- 4) Advance pooled fireballs + laser & check collisions
 	updateProjectilesAndLaser(root, dt, now)
 end
 
@@ -832,9 +1148,8 @@ local function onBossStateSync(raw: unknown)
 	local bossDef = BossesData.GetById(bossId)
 	local displayName = if bossDef then bossDef.DisplayName else bossId
 
-	ensureLocalBossAssets()
+	ensureLocalBossAssets(bossId)
 
-	-- Detect brand new boss encounter or new Boss Rush wave
 	if not wasActive or prevBossId ~= bossId then
 		activeBossId = bossId
 		bossRng = Random.new(math.max(1, math.floor(payload.Seed)))
@@ -848,8 +1163,7 @@ local function onBossStateSync(raw: unknown)
 		local isRush = gameState.State == "BossRush" or payload.Wave ~= nil
 		resolveTrackAnchors(worldId, isRush)
 
-		-- Grace window before the first attack so the player sees the dragon enter cleanly
-		nextAttackAt = os.clock() + 1.35
+		nextAttackAt = os.clock() + 1.25
 		startBossLoop()
 	elseif lastBossHp >= 0 and payload.Hp < lastBossHp then
 		hitFlashUntil = os.clock() + 0.09
@@ -912,14 +1226,13 @@ function BossClientController.Start()
 		warn("[BossClientController] Timed out waiting for BossStateSync remote")
 	end
 
-	-- Connect local boss core to WeaponAndAimController for Auto-Aim lock-on
 	WeaponAndAimController.RegisterBossTargetProvider(BossClientController.GetBossCorePart)
 
 	table.insert(
 		connections,
 		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 			if bossState and bossState.Active then
-				ensureLocalBossAssets()
+				ensureLocalBossAssets(activeBossId or "World1Dragon")
 			end
 		end)
 	)
@@ -948,8 +1261,10 @@ function BossClientController.Cleanup()
 	bossLeftWing = nil
 	bossRightWing = nil
 	bossJawPart = nil
+	builtBossVisualId = nil
 	table.clear(bossFlashParts)
 	table.clear(fireballPool)
+	table.clear(verticalBeamPool)
 end
 
 return table.freeze(BossClientController)
