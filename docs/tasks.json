@@ -1453,6 +1453,36 @@
       ],
       "spec": "Toteuta täysi kuoriutuneiden pettien hallinta- ja 3D-aitausjärjestelmä:\n1) **Server Pet Equip & päivitettävät slotit (`PlotAndEconomyService`):** aluksi `4` equip-slottia (`MaxEquippedPets = 4`), päivitettävissä rahalla aina `12` slottiin asti (`PetSlotUpgradeCosts`, max `48` pettiä inventaariossa). Kuoriutuessa uusi petti varustetaan automaattisesti, jos vapaa slotti löytyy. Vain varustetut petit tuottavat `$/s` rahakirstuun ja boostaavat hyppytreeniä. Synkkaa jokaisen tontin `EquippedPets`-lista `PlotsSync`:ssä.\n2) **Pet Menu UI (`LobbyShopAndPlotUI`):** oma violetti **`Pets`**-pikanappi vasempaan sivupalkkiin (`X/Max`-badgella) + `PETS`-välilehti modalissa: näyttää kaikki kuoriutuneet petit, **`EQUIP / EQUIPPED`**, **`EQUIP BEST`** sekä **`+1 SLOT`** -päivitysnapin.\n3) **3D-mallit & vapaa harhailu omassa `PetEnclosure`-aitauksessa (`PlotPetMeadowController`):** renderöi tyylitellyt moniosaiset 3D-pupu-/Patrik-pettimallit (korvat, häntä, kasvot, harvinaisuuskruunut/aurinkolasit/hohto, Silver/Golden/Diamond/Prismatic-tehosteet, 0 Humanoidia) jokaisen tontin pyöreään `PetEnclosure`-niittyyn hyppimään ja vaeltamaan sulavasti 60 FPS:llä.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Pet Menun (4->12 päivitettävät slotit, Equip/Unequip/Equip Best) sekä 3D-pettien harhailun pelaajan omassa PetEnclosure-aitauksessa 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-07",
+      "title": "Daily Wheel Spin (Pupupomppu-palkinnot), Robux Gamepass Shop & Moderni 2026 UI-päivitys",
+      "milestone": "M10",
+      "wave": 30,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-06"
+      ],
+      "files": [
+        "src/shared/Config/GamepassConfig.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/shared/Data/DailyRewards.luau",
+        "src/server/Services/GamepassService.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/DailyWheelService.luau",
+        "src/client/Controllers/DailyHubController.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/UI/HeistHudView.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Palauta Daily Wheel Spin Pupupomppuun oikeilla Pupupomppu-palkinnoilla, toteuta Robux-kauppa Gamepasseilla ja päivitä pelin UI moderniksi 2026-tyyliseksi:\n1) **Gamepass-järjestelmä (`GamepassConfig.luau`, `GamepassService.luau` Order=13):** 6 reilua ja hauskaa Gamepassia (`VIP`, `DoubleCash`, `DoublePower`, `SuperLucky`, `ExtraPetSlots`, `InstantHatch`) `MarketplaceService:UserOwnsGamePassAsync` + `PromptGamePassPurchase` + `PromptGamePassPurchaseFinished` -tuella (sekä turvallisella Studio-dev-testitilalla kun `GamePassId == 0`, jotta passit voi testata heti Studiossa ennen Creator Hub ID:iden syöttämistä). Kytke kertoimet suoraan `PlotAndEconomyService`:iin (raha, 0.5x kuoriutuminen + Auto-Collect, +4 pettislottia) ja `BounceAndEggService`:iin (hyppyvoima + Space Jump Luck).\n2) **Daily Wheel Spin Pupupomppuun (`DailyRewards.luau`, `DailyWheelService.luau`, `DailyHubController.luau`, `DailyWheelView.luau`):** kun `Workspace.World` on aktiivinen, onnenpyörä antaa oikeita Pupupomppu-palkintoja (`+$250/$1,000 Cash`, `+25/+75 Jump Power`, `2x Heat 5m`, `Rare Emerald Egg`, `Epic Storm Egg`, `JACKPOT: Legendary Egg!`) ja lisäspinni maksaa `$250` Pupupomppu-rahaa. `DailyHubController` pitää vanhan `PatrykDailyDock`in piilossa mutta avaa modernisoidun `DailyWheelView`:n suoraan uuden HUDin **`Wheel`**-napista (vihreällä FREE-indikaattorilla).\n3) **Moderni 2026 UI-päivitys & Robux Store (`LobbyShopAndPlotUI.luau`, `DailyWheelView.luau`, `HeistHudView.luau`):** lasimaiset tummansiniset gradienttimodaalit (`UIGradient` + ohuet neon-reunukset), siisti 2-sarakkeinen vasemman reunan pikavalikko (`Shop`, `Pets`, `Wheel`, `Robux`, `Index`, `Home`), oma **ROBUX**-välilehti moderneilla 2-sarakkeisilla Gamepass-korteilla (`R$`-hintapillerit & `OWNED ✓`), modernit alavasemman stat-pillerit (`VIP`-merkki, `$Cash`, `UP`, `2x HEAT`), 100 % englanninkielinen UI ja `CoreUISafeInsets` PC+mobiiliturva.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Daily Wheel -spinnin Pupupomppu-palkinnoilla, Robux Gamepass -kaupan (Studio-testiavaus + oikea MarketplaceService-putki) ja modernisoidun UI:n 0 konsolivirheellä."
     }
   ]
 }

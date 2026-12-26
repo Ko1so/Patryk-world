@@ -1,0 +1,285 @@
+--!strict
+-- Server-authoritative Robux Gamepass Service (Order = 13, M10-07).
+-- Uses MarketplaceService:UserOwnsGamePassAsync + PromptGamePassPurchase + PromptGamePassPurchaseFinished.
+-- When a pass has GamePassId == 0 in Roblox Studio, supports an instant Studio Dev-Test unlock so
+-- developers can test every multiplier & UI state before publishing real Creator Hub GamePass IDs.
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
+local NetFolder = Shared:WaitForChild("Net")
+local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
+local UtilsFolder = Shared:WaitForChild("Utils")
+local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+
+type GamepassId = GamepassConfig.GamepassId
+
+local PROMPT_COOLDOWN_SECONDS = 0.5
+
+local globalJanitor = Janitor.new()
+local ownedPasses: { [Player]: { [string]: boolean } } = {}
+local lastPromptAt: { [Player]: number } = {}
+local unlockCallbacks: { (Player, GamepassId) -> () } = {}
+
+local gamepassSyncRemote: RemoteEvent? = nil
+local gamepassNoticeRemote: RemoteEvent? = nil
+
+local function syncPlayerPasses(player: Player)
+	local map = ownedPasses[player]
+	if not map or player.Parent ~= Players then
+		return
+	end
+	for _, def in GamepassConfig.List do
+		player:SetAttribute("GP_" .. def.Id, map[def.Id] == true)
+	end
+	if gamepassSyncRemote then
+		gamepassSyncRemote:FireClient(player, table.clone(map))
+	end
+end
+
+local function notifyPlayer(player: Player, message: string, accent: Color3)
+	if gamepassNoticeRemote and player.Parent == Players then
+		gamepassNoticeRemote:FireClient(player, {
+			Message = message,
+			AccentColor = accent,
+		})
+	end
+end
+
+local function grantPassToPlayer(player: Player, passId: GamepassId, announceText: string?)
+	local def = GamepassConfig.GetById(passId)
+	if not def or player.Parent ~= Players then
+		return
+	end
+	local map = ownedPasses[player]
+	if not map then
+		map = {}
+		ownedPasses[player] = map
+	end
+	map[def.Id] = true
+	syncPlayerPasses(player)
+
+	if announceText then
+		notifyPlayer(player, announceText, def.AccentColor)
+	end
+
+	for _, cb in unlockCallbacks do
+		task.spawn(cb, player, def.Id)
+	end
+end
+
+local function handlePromptRequest(player: Player, rawPassId: unknown)
+	if typeof(rawPassId) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if (now - (lastPromptAt[player] or 0)) < PROMPT_COOLDOWN_SECONDS then
+		return
+	end
+	lastPromptAt[player] = now
+
+	local def = GamepassConfig.GetById(rawPassId)
+	if not def then
+		return
+	end
+
+	local map = ownedPasses[player]
+	if map and map[def.Id] == true then
+		notifyPlayer(player, "You already own " .. def.DisplayName .. "!", def.AccentColor)
+		syncPlayerPasses(player)
+		return
+	end
+
+	if def.GamePassId > 0 then
+		local ok, err = pcall(function()
+			MarketplaceService:PromptGamePassPurchase(player, def.GamePassId)
+		end)
+		if not ok then
+			warn(
+				string.format(
+					"[GamepassService] PromptGamePassPurchase failed for %s: %s",
+					def.Id,
+					tostring(err)
+				)
+			)
+			notifyPlayer(
+				player,
+				"Unable to open Roblox checkout right now.",
+				Color3.fromRGB(255, 110, 110)
+			)
+		end
+	elseif RunService:IsStudio() then
+		-- Studio Dev-Test unlock so you can verify all gamepass bonuses immediately in Studio!
+		grantPassToPlayer(
+			player,
+			def.Id,
+			string.format(
+				"STUDIO TEST UNLOCKED: %s! (Set GamePassId in GamepassConfig for live Robux)",
+				def.DisplayName
+			)
+		)
+	else
+		notifyPlayer(
+			player,
+			def.DisplayName .. " is coming soon! Link its GamePass ID in GamepassConfig.",
+			Color3.fromRGB(255, 198, 68)
+		)
+	end
+end
+
+local GamepassService = {
+	Order = 13,
+}
+
+function GamepassService.OnPassUnlocked(callback: (Player, GamepassId) -> ())
+	table.insert(unlockCallbacks, callback)
+end
+
+function GamepassService.OwnsPass(player: Player, passId: GamepassId): boolean
+	local map = ownedPasses[player]
+	return map ~= nil and map[passId] == true
+end
+
+function GamepassService.GetOwnedMap(player: Player): { [string]: boolean }
+	local map = ownedPasses[player]
+	if not map then
+		return {}
+	end
+	return table.clone(map)
+end
+
+function GamepassService.GetCashMultiplier(player: Player): number
+	local mult = 1.0
+	if GamepassService.OwnsPass(player, "VIP") then
+		mult *= 1.5
+	end
+	if GamepassService.OwnsPass(player, "DoubleCash") then
+		mult *= 2.0
+	end
+	return mult
+end
+
+function GamepassService.GetPowerMultiplier(player: Player): number
+	local mult = 1.0
+	if GamepassService.OwnsPass(player, "VIP") then
+		mult *= 1.5
+	end
+	if GamepassService.OwnsPass(player, "DoublePower") then
+		mult *= 2.0
+	end
+	return mult
+end
+
+function GamepassService.GetLuckBonus(player: Player): number
+	if GamepassService.OwnsPass(player, "SuperLucky") then
+		return 0.50
+	end
+	return 0.0
+end
+
+function GamepassService.GetExtraPetSlots(player: Player): number
+	if GamepassService.OwnsPass(player, "ExtraPetSlots") then
+		return 4
+	end
+	return 0
+end
+
+function GamepassService.GetHatchTimeMultiplier(player: Player): number
+	if GamepassService.OwnsPass(player, "InstantHatch") then
+		return 0.5
+	end
+	return 1.0
+end
+
+function GamepassService.HasAutoCollect(player: Player): boolean
+	return GamepassService.OwnsPass(player, "InstantHatch")
+end
+
+function GamepassService.Init()
+	gamepassSyncRemote = Remotes.GetEvent(Remotes.EventNames.GamepassSync)
+	gamepassNoticeRemote = Remotes.GetEvent(Remotes.EventNames.GamepassNotice)
+
+	local promptRemote = Remotes.GetEvent(Remotes.EventNames.RequestPromptGamepass)
+	globalJanitor:Add(promptRemote.OnServerEvent:Connect(handlePromptRequest))
+
+	globalJanitor:Add(
+		MarketplaceService.PromptGamePassPurchaseFinished:Connect(
+			function(player: Player, gamePassId: number, wasPurchased: boolean)
+				if not wasPurchased or player.Parent ~= Players then
+					return
+				end
+				local def = GamepassConfig.GetByGamePassId(gamePassId)
+				if not def then
+					return
+				end
+				grantPassToPlayer(
+					player,
+					def.Id,
+					string.format(
+						"UNLOCKED %s! Thank you for supporting Pupupomppu!",
+						def.DisplayName
+					)
+				)
+			end
+		)
+	)
+end
+
+function GamepassService.Start() end
+
+function GamepassService.OnPlayerAdded(player: Player)
+	local map: { [string]: boolean } = {}
+	ownedPasses[player] = map
+
+	for _, def in GamepassConfig.List do
+		map[def.Id] = false
+	end
+	syncPlayerPasses(player)
+
+	-- Query live Roblox ownership asynchronously for any configured GamePassId > 0
+	task.spawn(function()
+		local changed = false
+		for _, def in GamepassConfig.List do
+			if player.Parent ~= Players then
+				return
+			end
+			if def.GamePassId > 0 then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, def.GamePassId)
+				end)
+				if ok and owns == true then
+					map[def.Id] = true
+					changed = true
+				end
+			end
+		end
+		if changed and player.Parent == Players then
+			syncPlayerPasses(player)
+			for _, def in GamepassConfig.List do
+				if map[def.Id] then
+					for _, cb in unlockCallbacks do
+						task.spawn(cb, player, def.Id)
+					end
+				end
+			end
+		end
+	end)
+end
+
+function GamepassService.OnPlayerRemoving(player: Player)
+	ownedPasses[player] = nil
+	lastPromptAt[player] = nil
+end
+
+function GamepassService.OnShutdown()
+	globalJanitor:Cleanup()
+	table.clear(ownedPasses)
+	table.clear(lastPromptAt)
+end
+
+return table.freeze(GamepassService)

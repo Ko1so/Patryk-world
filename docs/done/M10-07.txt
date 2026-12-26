@@ -1,0 +1,23 @@
+task_id: M10-07
+title: Daily Wheel Spin (Pupupomppu-palkinnot), Robux Gamepass Shop & Moderni 2026 UI-päivitys
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:05:08Z
+git: haara=feat/M10-07-daily-wheel-robux-shop-modern-ui, muutoksia=14
+note: Daily Wheel Spin (Pupupomppu rewards), Robux Gamepass Shop (6 passes + MarketplaceService + Studio test), and Modern 2026 Glassmorphic UI verified via check.ps1 (0 errors) + live Studio Playtest + visual screenshots.
+files:
+  - src/shared/Config/GamepassConfig.luau
+  - src/shared/Net/Remotes.luau
+  - src/shared/Data/DailyRewards.luau
+  - src/server/Services/GamepassService.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/server/Services/DailyWheelService.luau
+  - src/client/Controllers/DailyHubController.luau
+  - src/client/UI/DailyWheelView.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau
+  - src/client/UI/HeistHudView.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

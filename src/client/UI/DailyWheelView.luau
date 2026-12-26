@@ -1,35 +1,42 @@
 --!strict
+-- Modern 2026 Glassmorphic Daily Wheel View (M10-07).
+-- Automatically displays Pupupomppu rewards (Cash, Jump Power, 2x Heat, Rare/Epic/Legendary Eggs)
+-- when Workspace.World is present, and legacy rewards otherwise.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DataFolder = Shared:WaitForChild("Data")
 local DailyRewards = require(DataFolder:WaitForChild("DailyRewards") :: ModuleScript)
 
-local CONFETTI_COUNT = 16
+local CONFETTI_COUNT = 20
 local CONFETTI_COLORS = {
-	Color3.fromRGB(255, 210, 55),
-	Color3.fromRGB(70, 235, 255),
-	Color3.fromRGB(255, 85, 130),
-	Color3.fromRGB(90, 240, 120),
-	Color3.fromRGB(185, 100, 255),
+	Color3.fromRGB(255, 212, 62),
+	Color3.fromRGB(64, 224, 255),
+	Color3.fromRGB(255, 82, 134),
+	Color3.fromRGB(68, 238, 128),
+	Color3.fromRGB(186, 104, 255),
 }
 
 local rng = Random.new()
 
 local screenGui: ScreenGui? = nil
+local cardScale: UIScale? = nil
 local wheelRotor: Frame? = nil
 local freeBtn: TextButton? = nil
 local paidBtn: TextButton? = nil
 local resultLabel: TextLabel? = nil
+local resultStroke: UIStroke? = nil
 local confettiContainer: Frame? = nil
 local confettiPieces: { Frame } = {}
 
 local onSpinCallback: ((usePaidSpin: boolean) -> ())? = nil
 local onCloseCallback: (() -> ())? = nil
 local isSpinning = false
+local isPupuMode = false
 local lastNextFreeAt = 0
 local currentRotation = 0
 local activeTween: Tween? = nil
@@ -48,11 +55,32 @@ local function makeCorner(parent: GuiObject, radius: number)
 	c.Parent = parent
 end
 
-local function makeStroke(parent: GuiObject, color: Color3, thickness: number)
+local function makeStroke(
+	parent: GuiObject,
+	color: Color3,
+	thickness: number,
+	transparency: number?
+): UIStroke
 	local st = Instance.new("UIStroke")
 	st.Color = color
 	st.Thickness = thickness
+	st.Transparency = transparency or 0
 	st.Parent = parent
+	return st
+end
+
+local function addGradient(parent: GuiObject, topColor: Color3, bottomColor: Color3, rot: number?)
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new(topColor, bottomColor)
+	grad.Rotation = rot or 90
+	grad.Parent = parent
+end
+
+local function getPaidSpinLabel(): string
+	if isPupuMode then
+		return string.format("EXTRA SPIN ($%d)", DailyRewards.PaidSpinCost)
+	end
+	return string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
 end
 
 local function updateButtons()
@@ -65,24 +93,25 @@ local function updateButtons()
 	local remaining = lastNextFreeAt - os.time()
 	if isSpinning then
 		fBtn.Active = false
-		fBtn.Text = "Spinning..."
-		fBtn.BackgroundColor3 = Color3.fromRGB(70, 75, 90)
+		fBtn.Text = "SPINNING..."
+		fBtn.BackgroundColor3 = Color3.fromRGB(58, 66, 86)
 		pBtn.Active = false
-		pBtn.BackgroundColor3 = Color3.fromRGB(70, 75, 90)
+		pBtn.Text = "GOOD LUCK!"
+		pBtn.BackgroundColor3 = Color3.fromRGB(58, 66, 86)
 	elseif remaining > 0 then
 		fBtn.Active = false
-		fBtn.Text = "Free: " .. formatCountdown(remaining)
-		fBtn.BackgroundColor3 = Color3.fromRGB(60, 66, 82)
+		fBtn.Text = "FREE IN " .. formatCountdown(remaining)
+		fBtn.BackgroundColor3 = Color3.fromRGB(48, 56, 76)
 		pBtn.Active = true
-		pBtn.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
-		pBtn.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
+		pBtn.Text = getPaidSpinLabel()
+		pBtn.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
 	else
 		fBtn.Active = true
 		fBtn.Text = "FREE SPIN!"
-		fBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+		fBtn.BackgroundColor3 = Color3.fromRGB(38, 206, 108)
 		pBtn.Active = true
-		pBtn.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
-		pBtn.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
+		pBtn.Text = getPaidSpinLabel()
+		pBtn.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
 	end
 end
 
@@ -93,18 +122,18 @@ local function playConfettiBurst()
 	for i = 1, #confettiPieces do
 		local piece = confettiPieces[i]
 		piece.Visible = true
-		piece.Position = UDim2.fromScale(0.5, 0.45)
+		piece.Position = UDim2.fromScale(0.5, 0.44)
 		piece.Rotation = rng:NextNumber(0, 360)
 		piece.BackgroundTransparency = 0
 
-		local targetX = 0.5 + rng:NextNumber(-0.42, 0.42)
-		local targetY = 0.45 + rng:NextNumber(-0.35, 0.42)
+		local targetX = 0.5 + rng:NextNumber(-0.44, 0.44)
+		local targetY = 0.44 + rng:NextNumber(-0.36, 0.44)
 		local tween = TweenService:Create(
 			piece,
-			TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{
 				Position = UDim2.fromScale(targetX, targetY),
-				Rotation = piece.Rotation + rng:NextNumber(-240, 240),
+				Rotation = piece.Rotation + rng:NextNumber(-260, 260),
 				BackgroundTransparency = 1,
 			}
 		)
@@ -119,59 +148,107 @@ function DailyWheelView.Init()
 		return
 	end
 
+	isPupuMode = Workspace:FindFirstChild("World") ~= nil
+
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PatrykDailyWheelGui"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 15
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 18
 	gui.Enabled = false
 	gui.Parent = playerGui
 	screenGui = gui
 
-	local backdrop = Instance.new("Frame")
+	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
-	backdrop.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
-	backdrop.BackgroundTransparency = 0.45
+	backdrop.BackgroundColor3 = Color3.fromRGB(6, 10, 20)
+	backdrop.BackgroundTransparency = 0.42
 	backdrop.BorderSizePixel = 0
+	backdrop.Text = ""
+	backdrop.AutoButtonColor = false
 	backdrop.Parent = gui
+	backdrop.Activated:Connect(function()
+		if not isSpinning then
+			DailyWheelView.Close()
+			if onCloseCallback then
+				onCloseCallback()
+			end
+		end
+	end)
 
 	local card = Instance.new("Frame")
 	card.Name = "WheelCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.Size = UDim2.fromOffset(440, 500)
-	card.BackgroundColor3 = Color3.fromRGB(22, 26, 40)
+	card.Size = UDim2.fromOffset(468, 536)
+	card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	card.BackgroundTransparency = 0.04
 	card.BorderSizePixel = 0
-	card.Parent = backdrop
-	makeCorner(card, 18)
-	makeStroke(card, Color3.fromRGB(80, 210, 255), 2.5)
+	card.Parent = gui
+	makeCorner(card, 22)
+	makeStroke(card, Color3.fromRGB(92, 214, 255), 2.2, 0.15)
+	addGradient(card, Color3.fromRGB(24, 34, 58), Color3.fromRGB(13, 18, 32), 90)
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1
+	scale.Parent = card
+	cardScale = scale
+
+	-- Modern header strip
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, 62)
+	header.BackgroundColor3 = Color3.fromRGB(20, 29, 50)
+	header.BackgroundTransparency = 0.25
+	header.BorderSizePixel = 0
+	header.Parent = card
+	makeCorner(header, 22)
 
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
-	title.Size = UDim2.new(1, -60, 0, 44)
-	title.Position = UDim2.fromOffset(20, 10)
+	title.Size = UDim2.new(1, -76, 0, 32)
+	title.Position = UDim2.fromOffset(22, 8)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
-	title.Text = "DAILY WHEEL"
-	title.TextColor3 = Color3.fromRGB(255, 224, 90)
-	title.TextSize = 26
+	title.Text = "DAILY SPIN WHEEL"
+	title.TextColor3 = Color3.fromRGB(255, 222, 86)
+	title.TextSize = 25
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Parent = card
+	title.Parent = header
+
+	local subtitle = Instance.new("TextLabel")
+	subtitle.Name = "Subtitle"
+	subtitle.Size = UDim2.new(1, -76, 0, 18)
+	subtitle.Position = UDim2.fromOffset(22, 38)
+	subtitle.BackgroundTransparency = 1
+	subtitle.Font = Enum.Font.GothamMedium
+	subtitle.Text = if isPupuMode
+		then "Win Cash, Jump Power, 2x Heat & Rare–Legendary Eggs!"
+		else "Spin daily for Coins, Mega Turbo & Rare Gear!"
+	subtitle.TextColor3 = Color3.fromRGB(168, 198, 236)
+	subtitle.TextSize = 12
+	subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	subtitle.Parent = header
 
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Name = "CloseButton"
+	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
 	closeBtn.Size = UDim2.fromOffset(36, 36)
-	closeBtn.Position = UDim2.new(1, -46, 0, 14)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(220, 60, 75)
-	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.Position = UDim2.new(1, -16, 0.5, 0)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(232, 64, 84)
+	closeBtn.BorderSizePixel = 0
+	closeBtn.Font = Enum.Font.FredokaOne
 	closeBtn.Text = "X"
 	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	closeBtn.TextSize = 18
-	closeBtn.Parent = card
-	makeCorner(closeBtn, 10)
+	closeBtn.Parent = header
+	makeCorner(closeBtn, 18)
+	makeStroke(closeBtn, Color3.fromRGB(255, 160, 175), 1.4, 0.45)
 	closeBtn.Activated:Connect(function()
 		DailyWheelView.Close()
 		if onCloseCallback then
@@ -183,51 +260,65 @@ function DailyWheelView.Init()
 	local wheelBox = Instance.new("Frame")
 	wheelBox.Name = "WheelArea"
 	wheelBox.AnchorPoint = Vector2.new(0.5, 0)
-	wheelBox.Position = UDim2.new(0.5, 0, 0, 66)
-	wheelBox.Size = UDim2.fromOffset(290, 290)
+	wheelBox.Position = UDim2.new(0.5, 0, 0, 74)
+	wheelBox.Size = UDim2.fromOffset(308, 308)
 	wheelBox.BackgroundTransparency = 1
 	wheelBox.Parent = card
+
+	-- Subtle outer halo ring
+	local outerGlow = Instance.new("Frame")
+	outerGlow.Name = "OuterHalo"
+	outerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+	outerGlow.Position = UDim2.fromScale(0.5, 0.5)
+	outerGlow.Size = UDim2.fromOffset(300, 300)
+	outerGlow.BackgroundColor3 = Color3.fromRGB(28, 38, 66)
+	outerGlow.BackgroundTransparency = 0.25
+	outerGlow.BorderSizePixel = 0
+	outerGlow.Parent = wheelBox
+	makeCorner(outerGlow, 150)
+	makeStroke(outerGlow, Color3.fromRGB(255, 214, 70), 3.2, 0.1)
 
 	local rotor = Instance.new("Frame")
 	rotor.Name = "WheelRotor"
 	rotor.AnchorPoint = Vector2.new(0.5, 0.5)
 	rotor.Position = UDim2.fromScale(0.5, 0.5)
-	rotor.Size = UDim2.fromOffset(276, 276)
-	rotor.BackgroundColor3 = Color3.fromRGB(32, 38, 56)
+	rotor.Size = UDim2.fromOffset(286, 286)
+	rotor.BackgroundColor3 = Color3.fromRGB(22, 29, 48)
 	rotor.BorderSizePixel = 0
 	rotor.Parent = wheelBox
-	makeCorner(rotor, 138)
-	makeStroke(rotor, Color3.fromRGB(255, 214, 70), 4)
+	makeCorner(rotor, 143)
+	makeStroke(rotor, Color3.fromRGB(90, 218, 255), 2.5, 0.25)
 	wheelRotor = rotor
 
-	local sectors = DailyRewards.WheelSectors
+	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
 	local sectorStep = 360 / math.max(1, #sectors)
 	for i, sector in sectors do
 		local deg = (i - 1) * sectorStep
 		local rad = math.rad(deg - 90)
-		local r = 92
-		local cx = 138 + math.cos(rad) * r
-		local cy = 138 + math.sin(rad) * r
+		local r = 97
+		local cx = 143 + math.cos(rad) * r
+		local cy = 143 + math.sin(rad) * r
 
 		local badge = Instance.new("Frame")
 		badge.Name = "Sector_" .. tostring(sector.Index)
 		badge.AnchorPoint = Vector2.new(0.5, 0.5)
 		badge.Position = UDim2.fromOffset(cx, cy)
-		badge.Size = UDim2.fromOffset(72, 46)
+		badge.Size = UDim2.fromOffset(78, 50)
 		badge.Rotation = deg
 		badge.BackgroundColor3 = sector.Color
 		badge.BorderSizePixel = 0
 		badge.Parent = rotor
-		makeCorner(badge, 10)
-		makeStroke(badge, Color3.fromRGB(18, 22, 34), 2)
+		makeCorner(badge, 12)
+		makeStroke(badge, Color3.fromRGB(16, 22, 36), 2.2)
+		addGradient(badge, Color3.fromRGB(255, 255, 255), Color3.fromRGB(218, 226, 240), 90)
 
 		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, -6, 1, -4)
-		lbl.Position = UDim2.fromOffset(3, 2)
+		lbl.Size = UDim2.new(1, -8, 1, -6)
+		lbl.Position = UDim2.fromOffset(4, 3)
 		lbl.BackgroundTransparency = 1
-		lbl.Font = Enum.Font.GothamBold
+		lbl.Font = Enum.Font.FredokaOne
 		lbl.Text = sector.Label
-		lbl.TextColor3 = Color3.fromRGB(16, 18, 26)
+		lbl.TextColor3 = Color3.fromRGB(14, 18, 28)
 		lbl.TextWrapped = true
 		lbl.TextScaled = true
 		lbl.Parent = badge
@@ -237,54 +328,73 @@ function DailyWheelView.Init()
 	centerHub.Name = "CenterHub"
 	centerHub.AnchorPoint = Vector2.new(0.5, 0.5)
 	centerHub.Position = UDim2.fromScale(0.5, 0.5)
-	centerHub.Size = UDim2.fromOffset(54, 54)
-	centerHub.BackgroundColor3 = Color3.fromRGB(255, 214, 70)
+	centerHub.Size = UDim2.fromOffset(62, 62)
+	centerHub.BackgroundColor3 = Color3.fromRGB(255, 212, 66)
 	centerHub.BorderSizePixel = 0
 	centerHub.ZIndex = 4
 	centerHub.Parent = rotor
-	makeCorner(centerHub, 27)
-	makeStroke(centerHub, Color3.fromRGB(22, 26, 40), 3)
+	makeCorner(centerHub, 31)
+	makeStroke(centerHub, Color3.fromRGB(18, 24, 38), 3.5)
+	addGradient(centerHub, Color3.fromRGB(255, 236, 125), Color3.fromRGB(242, 162, 32), 90)
+
+	local hubLbl = Instance.new("TextLabel")
+	hubLbl.Size = UDim2.fromScale(1, 1)
+	hubLbl.BackgroundTransparency = 1
+	hubLbl.Font = Enum.Font.FredokaOne
+	hubLbl.Text = "SPIN"
+	hubLbl.TextColor3 = Color3.fromRGB(20, 24, 36)
+	hubLbl.TextSize = 17
+	hubLbl.ZIndex = 5
+	hubLbl.Parent = centerHub
 
 	-- Fixed top pointer
 	local pointer = Instance.new("TextLabel")
 	pointer.Name = "TopPointer"
 	pointer.AnchorPoint = Vector2.new(0.5, 0)
-	pointer.Position = UDim2.new(0.5, 0, 0, -6)
-	pointer.Size = UDim2.fromOffset(36, 30)
+	pointer.Position = UDim2.new(0.5, 0, 0, -10)
+	pointer.Size = UDim2.fromOffset(42, 34)
 	pointer.BackgroundTransparency = 1
 	pointer.Font = Enum.Font.FredokaOne
 	pointer.Text = "▼"
-	pointer.TextColor3 = Color3.fromRGB(255, 65, 90)
-	pointer.TextSize = 28
+	pointer.TextColor3 = Color3.fromRGB(255, 76, 102)
+	pointer.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+	pointer.TextStrokeTransparency = 0.2
+	pointer.TextSize = 32
 	pointer.ZIndex = 6
 	pointer.Parent = wheelBox
 
-	-- Result banner
+	-- Result pill banner
 	local resLbl = Instance.new("TextLabel")
 	resLbl.Name = "ResultLabel"
-	resLbl.Size = UDim2.new(1, -36, 0, 34)
-	resLbl.Position = UDim2.fromOffset(18, 368)
-	resLbl.BackgroundColor3 = Color3.fromRGB(30, 36, 54)
+	resLbl.Size = UDim2.new(1, -36, 0, 40)
+	resLbl.Position = UDim2.fromOffset(18, 394)
+	resLbl.BackgroundColor3 = Color3.fromRGB(22, 30, 50)
+	resLbl.BorderSizePixel = 0
 	resLbl.Font = Enum.Font.GothamBold
-	resLbl.Text = "Spin for loot. Patrik is watching."
-	resLbl.TextColor3 = Color3.fromRGB(220, 232, 255)
-	resLbl.TextSize = 15
+	resLbl.Text = "Spin for instant loot! Free spin every 24 hours."
+	resLbl.TextColor3 = Color3.fromRGB(215, 230, 255)
+	resLbl.TextSize = 14
 	resLbl.Parent = card
-	makeCorner(resLbl, 10)
+	makeCorner(resLbl, 12)
+	resultStroke = makeStroke(resLbl, Color3.fromRGB(72, 130, 210), 1.6, 0.35)
 	resultLabel = resLbl
 
 	-- Action buttons
 	local freeButton = Instance.new("TextButton")
 	freeButton.Name = "FreeSpinButton"
-	freeButton.Size = UDim2.new(0.5, -24, 0, 50)
-	freeButton.Position = UDim2.new(0, 18, 1, -68)
-	freeButton.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
+	freeButton.Size = UDim2.new(0.5, -24, 0, 54)
+	freeButton.Position = UDim2.new(0, 18, 1, -72)
+	freeButton.BackgroundColor3 = Color3.fromRGB(38, 206, 108)
+	freeButton.BorderSizePixel = 0
 	freeButton.Font = Enum.Font.FredokaOne
 	freeButton.Text = "FREE SPIN!"
 	freeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	freeButton.TextStrokeColor3 = Color3.fromRGB(14, 24, 18)
+	freeButton.TextStrokeTransparency = 0.35
 	freeButton.TextSize = 18
 	freeButton.Parent = card
-	makeCorner(freeButton, 12)
+	makeCorner(freeButton, 14)
+	makeStroke(freeButton, Color3.fromRGB(160, 255, 200), 1.6, 0.45)
 	freeBtn = freeButton
 
 	freeButton.Activated:Connect(function()
@@ -301,15 +411,17 @@ function DailyWheelView.Init()
 
 	local paidButton = Instance.new("TextButton")
 	paidButton.Name = "PaidSpinButton"
-	paidButton.Size = UDim2.new(0.5, -24, 0, 50)
-	paidButton.Position = UDim2.new(0.5, 6, 1, -68)
-	paidButton.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
+	paidButton.Size = UDim2.new(0.5, -24, 0, 54)
+	paidButton.Position = UDim2.new(0.5, 6, 1, -72)
+	paidButton.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
+	paidButton.BorderSizePixel = 0
 	paidButton.Font = Enum.Font.FredokaOne
-	paidButton.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
+	paidButton.Text = getPaidSpinLabel()
 	paidButton.TextColor3 = Color3.fromRGB(20, 22, 32)
-	paidButton.TextSize = 18
+	paidButton.TextSize = 17
 	paidButton.Parent = card
-	makeCorner(paidButton, 12)
+	makeCorner(paidButton, 14)
+	makeStroke(paidButton, Color3.fromRGB(255, 236, 140), 1.6, 0.4)
 	paidBtn = paidButton
 
 	paidButton.Activated:Connect(function()
@@ -356,11 +468,29 @@ function DailyWheelView.UpdateCooldown(nextFreeSpinAt: number)
 	updateButtons()
 end
 
+function DailyWheelView.ShowError(message: string)
+	if resultLabel then
+		resultLabel.Text = message
+		resultLabel.TextColor3 = Color3.fromRGB(255, 118, 128)
+	end
+	if resultStroke then
+		resultStroke.Color = Color3.fromRGB(255, 92, 108)
+	end
+end
+
 function DailyWheelView.Open(nextFreeSpinAt: number)
 	lastNextFreeAt = nextFreeSpinAt
 	updateButtons()
 	if screenGui then
 		screenGui.Enabled = true
+	end
+	if cardScale then
+		cardScale.Scale = 0.9
+		TweenService:Create(
+			cardScale,
+			TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		):Play()
 	end
 end
 
@@ -393,11 +523,15 @@ function DailyWheelView.PlaySpinResult(
 	isSpinning = true
 	updateButtons()
 	if resultLabel then
-		resultLabel.Text = "Spinning..."
+		resultLabel.Text = "Spinning the wheel..."
 		resultLabel.TextColor3 = Color3.fromRGB(255, 224, 90)
 	end
+	if resultStroke then
+		resultStroke.Color = Color3.fromRGB(255, 214, 70)
+	end
 
-	local sectorCount = math.max(1, #DailyRewards.WheelSectors)
+	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
+	local sectorCount = math.max(1, #sectors)
 	local step = 360 / sectorCount
 	local clampedIndex = math.clamp(math.floor(sectorIndex), 1, sectorCount)
 	local targetMod = (360 - ((clampedIndex - 1) * step)) % 360
@@ -424,7 +558,10 @@ function DailyWheelView.PlaySpinResult(
 		if playbackState == Enum.PlaybackState.Completed then
 			if resultLabel then
 				resultLabel.Text = "WON: " .. rewardLabel .. "!"
-				resultLabel.TextColor3 = Color3.fromRGB(90, 245, 145)
+				resultLabel.TextColor3 = Color3.fromRGB(82, 248, 145)
+			end
+			if resultStroke then
+				resultStroke.Color = Color3.fromRGB(72, 238, 136)
 			end
 			playConfettiBurst()
 		end
@@ -443,10 +580,12 @@ function DailyWheelView.Destroy()
 		screenGui = nil
 	end
 	table.clear(confettiPieces)
+	cardScale = nil
 	wheelRotor = nil
 	freeBtn = nil
 	paidBtn = nil
 	resultLabel = nil
+	resultStroke = nil
 	confettiContainer = nil
 	isSpinning = false
 end
