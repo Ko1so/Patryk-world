@@ -1,0 +1,18 @@
+task_id: M10-09
+title: Cosmetic Dance Pad Dances (Golden Wind / Torture Dance + 4 Dances, Shop Tab & Audio Hook)
+milestone: M10
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:18:48Z
+git: haara=feat/M10-09-cosmetic-dances, muutoksia=9
+note: Added Cosmetic Dance Pad Dances (Golden Wind Groove / JoJo Torture Dance 4-phase 16-beat choreography + Bunny High-Knees, Kapustochka Shuffle, Hyper Windmill, Cosmic Moonwalk), server persistence, DANCES Hub tab & per-dance MusicAssetId audio hook. check.ps1 (0 errors) + Studio Playtest + visual screenshot PASS.
+files:
+  - src/shared/Config/DanceConfig.luau
+  - src/shared/PupupomppuTypes.luau
+  - src/shared/Net/Remotes.luau
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/client/Controllers/SkyBiomeController.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

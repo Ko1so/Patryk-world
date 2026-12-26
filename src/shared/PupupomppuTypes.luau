@@ -96,6 +96,8 @@ export type PupupomppuProfile = {
 	OwnedTools: { [string]: boolean },
 	EquippedTrail: TrailId,
 	OwnedTrails: { [string]: boolean },
+	EquippedDance: string,
+	OwnedDances: { [string]: boolean },
 	EggInventory: { [EggRarity]: number },
 	DiscoveredRarities: { [EggRarity]: boolean },
 	Incubators: { IncubatorSlot },
