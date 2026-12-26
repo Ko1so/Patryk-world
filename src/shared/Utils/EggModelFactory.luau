@@ -626,6 +626,319 @@ local function buildMythicPrismaticEgg(ctx: BuilderCtx)
 	)
 end
 
+-- 6. FESTIVE (Christmas): North Pole Egg — crimson & candy-cane ribbons, Santa hat & golden jingle bell!
+local function buildFestiveChristmasEgg(ctx: BuilderCtx)
+	local santaRed = Color3.fromRGB(224, 34, 48)
+	local brightRed = Color3.fromRGB(252, 54, 68)
+	local snowWhite = Color3.fromRGB(248, 252, 255)
+	local hollyGreen = Color3.fromRGB(42, 206, 86)
+	local bellGold = Color3.fromRGB(255, 214, 58)
+
+	addOvoidShell(ctx, santaRed, brightRed, Enum.Material.SmoothPlastic)
+
+	-- Diagonal candy-cane white & holly-green wrap ribbons
+	addSegmentedRing(
+		ctx,
+		"CandyStripeWhite",
+		1.28,
+		0.20,
+		8,
+		CFrame.new(0, -0.18, 0) * CFrame.Angles(math.rad(16), 0, math.rad(10)),
+		snowWhite,
+		Enum.Material.SmoothPlastic
+	)
+	addSegmentedRing(
+		ctx,
+		"HollyBeltGreen",
+		1.24,
+		0.18,
+		8,
+		CFrame.new(0, 0.16, 0) * CFrame.Angles(math.rad(-14), math.rad(20), 0),
+		hollyGreen,
+		Enum.Material.Neon
+	)
+
+	-- Golden Jingle Bell emblem on front
+	addPart(
+		ctx,
+		"JingleBell",
+		Vector3.new(0.68, 0.68, 0.56),
+		CFrame.new(0, -0.05, 1.24),
+		bellGold,
+		Enum.Material.Neon,
+		Enum.MeshType.Sphere
+	)
+
+	-- Cute tilted Santa Hat on the egg crown (white fur brim + red cone + white pom-pom!)
+	addSegmentedRing(
+		ctx,
+		"SantaBrim",
+		0.88,
+		0.30,
+		8,
+		CFrame.new(0, 1.38, 0) * CFrame.Angles(math.rad(-8), 0, math.rad(-10)),
+		snowWhite,
+		Enum.Material.SmoothPlastic
+	)
+	addPart(
+		ctx,
+		"SantaHatMid",
+		Vector3.new(1.18, 0.92, 1.18),
+		CFrame.new(0.10, 1.76, -0.05) * CFrame.Angles(math.rad(-12), 0, math.rad(-14)),
+		santaRed,
+		Enum.Material.SmoothPlastic,
+		Enum.MeshType.Sphere
+	)
+	addPart(
+		ctx,
+		"SantaHatTip",
+		Vector3.new(0.68, 0.68, 0.68),
+		CFrame.new(0.48, 2.06, -0.12),
+		brightRed,
+		Enum.Material.SmoothPlastic,
+		Enum.MeshType.Sphere
+	)
+	addPart(
+		ctx,
+		"SantaPomPom",
+		Vector3.new(0.56, 0.56, 0.56),
+		CFrame.new(0.84, 2.00, -0.14),
+		snowWhite,
+		Enum.Material.Neon,
+		Enum.MeshType.Sphere
+	)
+end
+
+-- 7. BRAINROT: Sigma Brainrot Egg — acid-green/purple glitch shell, pixel MLG shades & orbiting glitch cubes!
+local function buildBrainrotEgg(ctx: BuilderCtx)
+	local acidLime = Color3.fromRGB(116, 248, 48)
+	local glitchPurple = Color3.fromRGB(142, 48, 255)
+	local hotMagenta = Color3.fromRGB(255, 52, 208)
+	local darkShades = Color3.fromRGB(14, 16, 22)
+	local pureWhite = Color3.fromRGB(255, 255, 255)
+	local sigmaGold = Color3.fromRGB(255, 214, 52)
+
+	addOvoidShell(ctx, glitchPurple, acidLime, Enum.Material.SmoothPlastic)
+
+	-- Iconic 8-bit Pixel Deal-With-It Sunglasses right across the front of the egg!
+	addPart(
+		ctx,
+		"ShadesBar",
+		Vector3.new(2.05, 0.34, 0.32),
+		CFrame.new(0, 0.32, 1.18),
+		darkShades,
+		Enum.Material.SmoothPlastic
+	)
+	addPart(
+		ctx,
+		"ShadesLensL",
+		Vector3.new(0.76, 0.44, 0.34),
+		CFrame.new(-0.48, 0.22, 1.22),
+		darkShades,
+		Enum.Material.SmoothPlastic
+	)
+	addPart(
+		ctx,
+		"ShadesLensR",
+		Vector3.new(0.76, 0.44, 0.34),
+		CFrame.new(0.48, 0.22, 1.22),
+		darkShades,
+		Enum.Material.SmoothPlastic
+	)
+	addPart(
+		ctx,
+		"ShadesGlintL",
+		Vector3.new(0.24, 0.16, 0.38),
+		CFrame.new(-0.58, 0.26, 1.25),
+		pureWhite,
+		Enum.Material.Neon
+	)
+	addPart(
+		ctx,
+		"ShadesGlintR",
+		Vector3.new(0.24, 0.16, 0.38),
+		CFrame.new(0.38, 0.26, 1.25),
+		pureWhite,
+		Enum.Material.Neon
+	)
+
+	-- Orbiting neon glitch cubes
+	local cubeSpecs = {
+		{ Pos = Vector3.new(-1.42, 0.65, 0.35), Col = hotMagenta, S = 0.42 },
+		{ Pos = Vector3.new(1.46, 0.18, -0.32), Col = acidLime, S = 0.46 },
+		{ Pos = Vector3.new(-1.32, -0.62, -0.58), Col = acidLime, S = 0.36 },
+		{ Pos = Vector3.new(1.36, -0.52, 0.56), Col = hotMagenta, S = 0.38 },
+	}
+	for idx, cs in cubeSpecs do
+		addPart(
+			ctx,
+			"GlitchCube_" .. tostring(idx),
+			Vector3.new(cs.S, cs.S, cs.S),
+			CFrame.new(cs.Pos) * CFrame.Angles(math.rad(25 * idx), math.rad(35 * idx), 0),
+			cs.Col,
+			Enum.Material.Neon
+		)
+	end
+
+	-- Tilted neon Sigma Crown on top
+	addSegmentedRing(
+		ctx,
+		"SigmaRing",
+		0.76,
+		0.18,
+		6,
+		CFrame.new(0, 1.66, 0) * CFrame.Angles(0, 0, math.rad(8)),
+		sigmaGold,
+		Enum.Material.Neon
+	)
+end
+
+-- 8. CREATOR (YouTuber & Streamer): PlayButton Egg — crimson shell, Play Button emblem, RGB Headset & Ring-Light!
+local function buildCreatorEgg(ctx: BuilderCtx)
+	local tubeRed = Color3.fromRGB(232, 32, 48)
+	local studioDark = Color3.fromRGB(26, 28, 38)
+	local pureWhite = Color3.fromRGB(255, 255, 255)
+	local rgbCyan = Color3.fromRGB(48, 232, 255)
+	local rgbPink = Color3.fromRGB(255, 72, 198)
+	local playGold = Color3.fromRGB(255, 214, 58)
+
+	addOvoidShell(ctx, studioDark, tubeRed, Enum.Material.SmoothPlastic)
+
+	-- Iconic Red & White Play Button plaque on the front face
+	addPart(
+		ctx,
+		"PlayButtonPlate",
+		Vector3.new(1.38, 0.96, 0.28),
+		CFrame.new(0, 0.10, 1.24),
+		tubeRed,
+		Enum.Material.Neon
+	)
+	addPart(
+		ctx,
+		"PlayButtonTriA",
+		Vector3.new(0.46, 0.54, 0.34),
+		CFrame.new(-0.08, 0.10, 1.28),
+		pureWhite,
+		Enum.Material.Neon
+	)
+	addPart(
+		ctx,
+		"PlayButtonTriB",
+		Vector3.new(0.32, 0.30, 0.34),
+		CFrame.new(0.18, 0.10, 1.28),
+		pureWhite,
+		Enum.Material.Neon
+	)
+
+	-- RGB Gaming Headset earcups + overhead arch band
+	for _, side in { -1, 1 } do
+		local tag = if side < 0 then "L" else "R"
+		addPart(
+			ctx,
+			"HeadsetCup_" .. tag,
+			Vector3.new(0.46, 1.10, 0.92),
+			CFrame.new(side * 1.32, 0.25, 0),
+			studioDark,
+			Enum.Material.SmoothPlastic
+		)
+		addPart(
+			ctx,
+			"HeadsetRgb_" .. tag,
+			Vector3.new(0.52, 0.72, 0.58),
+			CFrame.new(side * 1.36, 0.25, 0),
+			if side < 0 then rgbCyan else rgbPink,
+			Enum.Material.Neon
+		)
+	end
+	addPart(
+		ctx,
+		"HeadsetBandTop",
+		Vector3.new(2.74, 0.28, 0.42),
+		CFrame.new(0, 1.72, 0),
+		studioDark,
+		Enum.Material.SmoothPlastic
+	)
+	addPart(
+		ctx,
+		"HeadsetBandGlow",
+		Vector3.new(2.20, 0.14, 0.46),
+		CFrame.new(0, 1.82, 0),
+		playGold,
+		Enum.Material.Neon
+	)
+
+	-- Glowing Studio Ring-Light halo floating behind the egg!
+	addSegmentedRing(
+		ctx,
+		"StudioRingLight",
+		1.42,
+		0.14,
+		10,
+		CFrame.new(0, 0.45, -0.95) * CFrame.Angles(math.rad(90), 0, 0),
+		pureWhite,
+		Enum.Material.Neon
+	)
+end
+
+-- 9. COSMIC (Multiverse Secret): Multiverse Cosmic Egg — deep galaxy core, twin Saturn rings & orbiting moons!
+local function buildCosmicEgg(ctx: BuilderCtx)
+	local voidIndigo = Color3.fromRGB(22, 16, 56)
+	local nebulaBlue = Color3.fromRGB(48, 38, 128)
+	local starCyan = Color3.fromRGB(78, 242, 255)
+	local nebulaPink = Color3.fromRGB(255, 76, 232)
+	local starGold = Color3.fromRGB(255, 226, 86)
+
+	addOvoidShell(ctx, voidIndigo, nebulaBlue, Enum.Material.SmoothPlastic)
+
+	-- Wide angled Saturn Galaxy Rings
+	addSegmentedRing(
+		ctx,
+		"SaturnRingOuter",
+		2.08,
+		0.16,
+		12,
+		CFrame.new(0, 0.08, 0) * CFrame.Angles(math.rad(22), 0, math.rad(-18)),
+		starCyan,
+		Enum.Material.Neon
+	)
+	addSegmentedRing(
+		ctx,
+		"SaturnRingInner",
+		1.64,
+		0.14,
+		10,
+		CFrame.new(0, 0.08, 0) * CFrame.Angles(math.rad(22), 0, math.rad(-18)),
+		nebulaPink,
+		Enum.Material.Neon
+	)
+
+	-- Orbiting glowing star-moons + astral diamond crest
+	local moons = {
+		{ Pos = Vector3.new(-1.82, 0.68, 0.55), Col = starGold, S = 0.44 },
+		{ Pos = Vector3.new(1.88, -0.35, -0.45), Col = starCyan, S = 0.48 },
+		{ Pos = Vector3.new(0.25, 1.15, 1.38), Col = nebulaPink, S = 0.34 },
+	}
+	for idx, m in moons do
+		addPart(
+			ctx,
+			"CosmicMoon_" .. tostring(idx),
+			Vector3.new(m.S, m.S, m.S),
+			CFrame.new(m.Pos),
+			m.Col,
+			Enum.Material.Neon,
+			Enum.MeshType.Sphere
+		)
+	end
+	addPart(
+		ctx,
+		"AstralDiamond",
+		Vector3.new(0.58, 0.92, 0.58),
+		CFrame.new(0, 2.22, 0) * CFrame.Angles(0, math.rad(45), 0),
+		starCyan,
+		Enum.Material.Neon
+	)
+end
+
 local EggModelFactory = {}
 
 function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptions?): BuiltEgg
@@ -680,12 +993,20 @@ function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptio
 		SubParts = subParts,
 	}
 
-	if rarity == "Mythic" then
+	if rarity == "Cosmic" then
+		buildCosmicEgg(ctx)
+	elseif rarity == "Mythic" then
 		buildMythicPrismaticEgg(ctx)
+	elseif rarity == "Creator" then
+		buildCreatorEgg(ctx)
 	elseif rarity == "Legendary" then
 		buildLegendarySunburstEgg(ctx)
+	elseif rarity == "Brainrot" then
+		buildBrainrotEgg(ctx)
 	elseif rarity == "Epic" then
 		buildEpicStormVoltEgg(ctx)
+	elseif rarity == "Festive" then
+		buildFestiveChristmasEgg(ctx)
 	elseif rarity == "Rare" then
 		buildRareEmeraldEgg(ctx)
 	else
@@ -695,8 +1016,14 @@ function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptio
 	if includeGlow then
 		local light = Instance.new("PointLight")
 		light.Color = glowColor
-		light.Brightness = if isCarried then 0.85 elseif rarity == "Mythic" then 1.8 else 1.4
-		light.Range = if isCarried then 14 elseif rarity == "Mythic" then 30 else 24
+		light.Brightness = if isCarried
+			then 0.85
+			elseif rarity == "Mythic" or rarity == "Cosmic" then 1.85
+			else 1.4
+		light.Range = if isCarried
+			then 14
+			elseif rarity == "Mythic" or rarity == "Cosmic" then 30
+			else 24
 		light.Shadows = false
 		light.Parent = core
 	end

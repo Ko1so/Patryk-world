@@ -71,6 +71,13 @@ local function createDefaultProfile(): PupupomppuProfile
 		}
 	end
 
+	local eggInventory: { [EggRarity]: number } = {}
+	local discoveredRarities: { [EggRarity]: boolean } = {}
+	for _, rarity in EggConfig.Order do
+		eggInventory[rarity] = 0
+		discoveredRarities[rarity] = false
+	end
+
 	return {
 		SchemaVersion = 2,
 		Cash = GameConfig.StartingCash,
@@ -89,20 +96,8 @@ local function createDefaultProfile(): PupupomppuProfile
 		OwnedDances = {
 			[DanceConfig.DefaultId] = true,
 		},
-		EggInventory = {
-			Common = 0,
-			Rare = 0,
-			Epic = 0,
-			Legendary = 0,
-			Mythic = 0,
-		},
-		DiscoveredRarities = {
-			Common = false,
-			Rare = false,
-			Epic = false,
-			Legendary = false,
-			Mythic = false,
-		},
+		EggInventory = eggInventory,
+		DiscoveredRarities = discoveredRarities,
 		DiscoveredPetNames = {},
 		Incubators = incubators,
 		Pets = {},
@@ -1054,6 +1049,23 @@ local function handleEquipTrail(player: Player, trailId: unknown)
 	syncPlayerProfile(player)
 end
 
+local function handleBuyEgg(player: Player, rarity: unknown)
+	if not isActionAllowed(player) or not EggConfig.IsValidRarity(rarity) then
+		return
+	end
+	local profile = profiles[player]
+	local eggDef = EggConfig.GetByRarity(rarity :: string)
+	if not profile or not eggDef or typeof(eggDef.ShopPrice) ~= "number" then
+		return
+	end
+	local cost = math.max(1, math.floor(eggDef.ShopPrice))
+	if profile.Cash < cost then
+		return
+	end
+	profile.Cash -= cost
+	PlotAndEconomyService.AddEggToInventory(player, eggDef.Rarity, 1)
+end
+
 local function handleBuyDance(player: Player, danceId: unknown)
 	if not isActionAllowed(player) or typeof(danceId) ~= "string" then
 		return
@@ -1180,6 +1192,9 @@ function PlotAndEconomyService.Init()
 	)
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestBuyGear).OnServerEvent:Connect(handleBuyGear)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestBuyEgg).OnServerEvent:Connect(handleBuyEgg)
 	)
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestEquipTrail).OnServerEvent

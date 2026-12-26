@@ -19,17 +19,13 @@ local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+local PetVisualBuilder = require(UtilsFolder:WaitForChild("PetVisualBuilder") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type PlotSummary = PupupomppuTypes.PlotSummary
-
-type PetSubPart = {
-	Part: Part,
-	Offset: CFrame,
-	EarSide: number?, -- -1 left ear, +1 right ear for lively ear wiggle
-}
+type PetSubPart = PetVisualBuilder.PetSubPart
 
 type RoamingPet = {
 	Uid: string,
@@ -53,87 +49,11 @@ local ROAM_RADIUS_PADDING = 2.6
 local HOP_FREQUENCY = 6.2
 local HOP_HEIGHT = 1.15
 
-local RARITY_PALETTE: { [EggRarity]: { Body: Color3, Belly: Color3, EarInner: Color3, Scale: number } } =
-	{
-		Common = {
-			Body = Color3.fromRGB(232, 246, 255),
-			Belly = Color3.fromRGB(255, 255, 255),
-			EarInner = Color3.fromRGB(115, 224, 255),
-			Scale = 1.0,
-		},
-		Rare = {
-			Body = Color3.fromRGB(98, 232, 148),
-			Belly = Color3.fromRGB(228, 255, 236),
-			EarInner = Color3.fromRGB(55, 255, 165),
-			Scale = 1.08,
-		},
-		Epic = {
-			Body = Color3.fromRGB(158, 92, 255),
-			Belly = Color3.fromRGB(232, 214, 255),
-			EarInner = Color3.fromRGB(75, 235, 255),
-			Scale = 1.16,
-		},
-		Legendary = {
-			Body = Color3.fromRGB(255, 198, 52),
-			Belly = Color3.fromRGB(255, 244, 198),
-			EarInner = Color3.fromRGB(255, 130, 35),
-			Scale = 1.26,
-		},
-		Mythic = {
-			Body = Color3.fromRGB(242, 78, 238),
-			Belly = Color3.fromRGB(255, 224, 255),
-			EarInner = Color3.fromRGB(80, 255, 245),
-			Scale = 1.38,
-		},
-	}
-
 local globalJanitor = Janitor.new()
 local rng = Random.new()
 local activePetsByKey: { [string]: RoamingPet } = {}
 local latestPlots: { PlotSummary } = {}
 local initialized = false
-
-local function makePetPart(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	color: Color3,
-	material: Enum.Material?,
-	shape: Enum.PartType?,
-	transparency: number?
-): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.Transparency = transparency or 0
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	if shape then
-		p.Shape = shape
-	end
-	p.Parent = parent
-	return p
-end
-
-local function detectTierPrefix(petName: string): (string?, Color3?)
-	if string.sub(petName, 1, 10) == "Prismatic " then
-		return "Prismatic", Color3.fromRGB(255, 95, 248)
-	elseif string.sub(petName, 1, 8) == "Diamond " then
-		return "Diamond", Color3.fromRGB(115, 235, 255)
-	elseif string.sub(petName, 1, 7) == "Golden " then
-		return "Golden", Color3.fromRGB(255, 215, 65)
-	elseif string.sub(petName, 1, 7) == "Silver " then
-		return "Silver", Color3.fromRGB(215, 228, 245)
-	end
-	return nil, nil
-end
 
 local function getPlotEnclosureInfo(plotIndex: number): (Instance?, Vector3?, number?, number?)
 	local worldFolder = Workspace:FindFirstChild("World")
@@ -159,208 +79,16 @@ local function buildStylizedBunnyPet(
 	parent: Instance,
 	record: HatchedPetRecord
 ): (Model, { PetSubPart })
-	local pal = RARITY_PALETTE[record.Rarity] or RARITY_PALETTE.Common
-	local tierPrefix, tierColor = detectTierPrefix(record.Name)
-	local s = pal.Scale
+	local built = PetVisualBuilder.Build(parent, record.Name, record.Rarity, {
+		ModelName = "RoamingPet_" .. record.Uid,
+	})
+	local s = built.Scale
 
-	local bodyColor = pal.Body
-	local bodyMat = Enum.Material.SmoothPlastic
-	if tierPrefix == "Golden" then
-		bodyColor = Color3.fromRGB(255, 206, 52)
-		bodyMat = Enum.Material.Metal
-	elseif tierPrefix == "Silver" then
-		bodyColor = Color3.fromRGB(214, 224, 238)
-		bodyMat = Enum.Material.Metal
-	elseif tierPrefix == "Diamond" then
-		bodyColor = Color3.fromRGB(115, 235, 255)
-		bodyMat = Enum.Material.Glass
-	elseif tierPrefix == "Prismatic" then
-		bodyColor = Color3.fromRGB(255, 110, 248)
-		bodyMat = Enum.Material.Neon
-	end
-
-	local model = Instance.new("Model")
-	model.Name = "RoamingPet_" .. record.Uid
-	model.Parent = parent
-
-	local parts: { PetSubPart } = {}
-	local function add(
-		name: string,
-		size: Vector3,
-		offset: CFrame,
-		color: Color3,
-		mat: Enum.Material?,
-		shape: Enum.PartType?,
-		earSide: number?
-	): Part
-		local p = makePetPart(model, name, size * s, color, mat, shape)
-		table.insert(parts, {
-			Part = p,
-			Offset = CFrame.new(offset.Position * s) * (offset - offset.Position),
-			EarSide = earSide,
-		})
-		return p
-	end
-
-	-- Cute plump bunny torso + soft belly + fluffy tail + bouncy feet
-	local body = add(
-		"Body",
-		Vector3.new(1.75, 1.55, 2.05),
-		CFrame.new(0, 1.05, 0),
-		bodyColor,
-		bodyMat,
-		Enum.PartType.Ball
-	)
-	model.PrimaryPart = body
-
-	add(
-		"Belly",
-		Vector3.new(1.2, 1.05, 1.4),
-		CFrame.new(0, 0.95, -0.35),
-		pal.Belly,
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add(
-		"Tail",
-		Vector3.new(0.72, 0.72, 0.72),
-		CFrame.new(0, 0.92, 1.02),
-		Color3.fromRGB(255, 255, 255),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add("FootL", Vector3.new(0.55, 0.36, 0.82), CFrame.new(-0.55, 0.22, -0.2), pal.Belly)
-	add("FootR", Vector3.new(0.55, 0.36, 0.82), CFrame.new(0.55, 0.22, -0.2), pal.Belly)
-
-	-- Expressive bunny head, cheeks, eyes & pink nose
-	local head = add(
-		"Head",
-		Vector3.new(1.52, 1.42, 1.48),
-		CFrame.new(0, 2.02, -0.58),
-		bodyColor,
-		bodyMat,
-		Enum.PartType.Ball
-	)
-	add(
-		"EyeL",
-		Vector3.new(0.24, 0.30, 0.16),
-		CFrame.new(-0.34, 2.12, -1.26),
-		Color3.fromRGB(16, 20, 28),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add(
-		"EyeR",
-		Vector3.new(0.24, 0.30, 0.16),
-		CFrame.new(0.34, 2.12, -1.26),
-		Color3.fromRGB(16, 20, 28),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add(
-		"CheekL",
-		Vector3.new(0.28, 0.18, 0.14),
-		CFrame.new(-0.54, 1.88, -1.14),
-		Color3.fromRGB(255, 142, 175),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add(
-		"CheekR",
-		Vector3.new(0.28, 0.18, 0.14),
-		CFrame.new(0.54, 1.88, -1.14),
-		Color3.fromRGB(255, 142, 175),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	add(
-		"Nose",
-		Vector3.new(0.22, 0.16, 0.16),
-		CFrame.new(0, 1.94, -1.32),
-		Color3.fromRGB(255, 120, 165),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-
-	-- Tall bouncy Bunny Ears (animated independently in RenderStepped!)
-	add(
-		"EarL",
-		Vector3.new(0.38, 1.45, 0.34),
-		CFrame.new(-0.42, 3.15, -0.42) * CFrame.Angles(math.rad(-10), 0, math.rad(12)),
-		bodyColor,
-		bodyMat,
-		nil,
-		-1
-	)
-	add(
-		"EarInnerL",
-		Vector3.new(0.20, 1.05, 0.16),
-		CFrame.new(-0.42, 3.15, -0.52) * CFrame.Angles(math.rad(-10), 0, math.rad(12)),
-		pal.EarInner,
-		Enum.Material.Neon,
-		nil,
-		-1
-	)
-	add(
-		"EarR",
-		Vector3.new(0.38, 1.45, 0.34),
-		CFrame.new(0.42, 3.15, -0.42) * CFrame.Angles(math.rad(-10), 0, math.rad(-12)),
-		bodyColor,
-		bodyMat,
-		nil,
-		1
-	)
-	add(
-		"EarInnerR",
-		Vector3.new(0.20, 1.05, 0.16),
-		CFrame.new(0.42, 3.15, -0.52) * CFrame.Angles(math.rad(-10), 0, math.rad(-12)),
-		pal.EarInner,
-		Enum.Material.Neon,
-		nil,
-		1
-	)
-
-	-- Rarity Flair: Epic cyber visor, Legendary Patrik shades + Crown, Mythic Prismatic Halo!
-	if record.Rarity == "Epic" then
-		add(
-			"CyberVisor",
-			Vector3.new(1.12, 0.32, 0.24),
-			CFrame.new(0, 2.12, -1.24),
-			Color3.fromRGB(0, 235, 255),
-			Enum.Material.Neon
-		)
-	elseif record.Rarity == "Legendary" or record.Rarity == "Mythic" then
-		-- Iconic deadpan Patrik Shades + Golden Crown!
-		add(
-			"PatrikShades",
-			Vector3.new(1.18, 0.34, 0.24),
-			CFrame.new(0, 2.12, -1.24),
-			Color3.fromRGB(20, 22, 30),
-			Enum.Material.SmoothPlastic
-		)
-		add(
-			"CrownBase",
-			Vector3.new(0.95, 0.36, 0.95),
-			CFrame.new(0, 2.86, -0.58),
-			Color3.fromRGB(255, 212, 48),
-			Enum.Material.Neon
-		)
-		if record.Rarity == "Mythic" then
-			add(
-				"MythicHalo",
-				Vector3.new(0.18, 1.9, 1.9),
-				CFrame.new(0, 3.55, -0.58) * CFrame.Angles(0, 0, math.rad(90)),
-				Color3.fromRGB(80, 255, 248),
-				Enum.Material.Neon,
-				Enum.PartType.Cylinder
-			)
-		end
-	end
-
-	-- Sparkle aura for Rare+ or Silver/Golden/Diamond/Prismatic pets (auto-LOD'd by ZoneVisibilityController!)
-	if record.Rarity == "Legendary" or record.Rarity == "Mythic" or tierColor ~= nil then
+	-- Sparkle aura for Festive/Brainrot/Creator/Legendary/Mythic/Cosmic or Tiered pets (auto-LOD'd!)
+	if record.Rarity ~= "Common" and record.Rarity ~= "Rare" or built.TierColor ~= nil then
 		local eggDef = EggConfig.GetByRarity(record.Rarity)
-		local sparkCol = tierColor or (if eggDef then eggDef.BeaconColor else pal.EarInner)
+		local sparkCol = built.TierColor
+			or (if eggDef then eggDef.BeaconColor else built.AccentColor)
 		local pe = Instance.new("ParticleEmitter")
 		pe.Name = "PetSparkles"
 		pe.Color = ColorSequence.new(sparkCol, Color3.fromRGB(255, 255, 255))
@@ -370,20 +98,20 @@ local function buildStylizedBunnyPet(
 		pe.Speed = NumberRange.new(1.5, 3.5)
 		pe.SpreadAngle = Vector2.new(180, 180)
 		pe.LightEmission = 1
-		pe.Parent = body
+		pe.Parent = built.Body
 	end
 
-	-- Crisp floating Name & $/s tag cleanly above the bunny's ears
+	-- Crisp floating Name & $/s tag cleanly above the pet's ears/hat
 	local eggDef = EggConfig.GetByRarity(record.Rarity)
-	local tagAccent = tierColor
+	local tagAccent = built.TierColor
 		or (if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 255, 255))
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PetTag"
-	bb.Size = UDim2.fromScale(5.6, 1.7)
-	bb.StudsOffset = Vector3.new(0, 2.6 * s, 0)
-	bb.MaxDistance = 60
+	bb.Size = UDim2.fromScale(5.8, 1.75)
+	bb.StudsOffset = Vector3.new(0, 2.75 * s, 0)
+	bb.MaxDistance = 64
 	bb.AlwaysOnTop = false
-	bb.Parent = head
+	bb.Parent = built.Head
 
 	local nLbl = Instance.new("TextLabel")
 	nLbl.Size = UDim2.fromScale(1, 0.58)
@@ -408,7 +136,7 @@ local function buildStylizedBunnyPet(
 	rLbl.TextScaled = true
 	rLbl.Parent = bb
 
-	return model, parts
+	return built.Model, built.Parts
 end
 
 local function randomPointInDisk(radius: number): Vector2
