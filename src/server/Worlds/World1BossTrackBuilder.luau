@@ -97,40 +97,22 @@ local function addSign(
 	subLabel.Parent = frame
 end
 
+-- Low open-sky edge stone lanterns along the boss runway (ZERO tall pillars or overhead ceiling beams!)
 local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: string)
 	local halfW = TRACK_WIDTH * 0.5 + 1.4
 	for _, side in { -1, 1 } do
-		-- Stepped cobblestone plinth base
 		createPart({
-			Name = prefix .. (if side < 0 then "_PlinthL" else "_PlinthR"),
-			Size = Vector3.new(5.4, 2.4, 5.6),
+			Name = prefix .. (if side < 0 then "_BollardL" else "_BollardR"),
+			Size = Vector3.new(2.4, 2.4, 2.4),
 			CFrame = CFrame.new(center + Vector3.new(side * halfW, 1.2, 0)),
-			Color = Color3.fromRGB(82, 88, 102),
+			Color = Color3.fromRGB(92, 98, 112),
 			Material = Enum.Material.Cobblestone,
-			Parent = parent,
-		})
-		createPart({
-			Name = prefix .. (if side < 0 then "_LeftPillar" else "_RightPillar"),
-			Size = Vector3.new(3.2, 18.5, 3.6),
-			CFrame = CFrame.new(center + Vector3.new(side * halfW, 9.25, 0)),
-			Color = Color3.fromRGB(108, 116, 128),
-			Material = Enum.Material.Slate,
-			Parent = parent,
-		})
-		-- Heavy dark-timber lantern bracket & warm lantern sconce
-		createPart({
-			Name = prefix .. (if side < 0 then "_BracketL" else "_BracketR"),
-			Size = Vector3.new(2.8, 0.75, 0.8),
-			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 2.0), 15.6, 0)),
-			Color = Color3.fromRGB(78, 50, 32),
-			Material = Enum.Material.Wood,
-			CanCollide = false,
 			Parent = parent,
 		})
 		local sconce = createPart({
 			Name = prefix .. (if side < 0 then "_LanternL" else "_LanternR"),
-			Size = Vector3.new(1.7, 2.4, 1.7),
-			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 2.6), 14.0, 0)),
+			Size = Vector3.new(1.5, 1.4, 1.5),
+			CFrame = CFrame.new(center + Vector3.new(side * halfW, 3.1, 0)),
 			Color = Color3.fromRGB(255, 206, 105),
 			Material = Enum.Material.Neon,
 			CanCollide = false,
@@ -139,38 +121,11 @@ local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: stri
 		sconce.CastShadow = false
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 208, 118)
-		light.Brightness = 1.85
-		light.Range = 44
+		light.Brightness = 1.4
+		light.Range = 38
 		light.Shadows = false
 		light.Parent = sconce
-		-- Decorative hanging crimson pennant banner
-		createPart({
-			Name = prefix .. (if side < 0 then "_BannerL" else "_BannerR"),
-			Size = Vector3.new(0.25, 5.2, 1.9),
-			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 1.75), 11.2, 1.2)),
-			Color = Color3.fromRGB(178, 38, 46),
-			Material = Enum.Material.Fabric,
-			CanCollide = false,
-			Parent = parent,
-		})
 	end
-	createPart({
-		Name = prefix .. "_TopBeam",
-		Size = Vector3.new(TRACK_WIDTH + 7.2, 2.6, 3.8),
-		CFrame = CFrame.new(center + Vector3.new(0, 19.2, 0)),
-		Color = Color3.fromRGB(78, 50, 32),
-		Material = Enum.Material.Wood,
-		Parent = parent,
-	})
-	createPart({
-		Name = prefix .. "_TopStrip",
-		Size = Vector3.new(TRACK_WIDTH + 3.0, 0.7, 4.1),
-		CFrame = CFrame.new(center + Vector3.new(0, 19.2, 0)),
-		Color = Color3.fromRGB(95, 235, 110),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = parent,
-	})
 end
 
 local function buildWorld1BossTrack()
@@ -210,8 +165,8 @@ local function buildWorld1BossTrack()
 	obstaclesFolder.Name = "Obstacles"
 	obstaclesFolder.Parent = bossTrackFolder
 
-	-- Main continuous grounded dragon boss runway (spacious 64-stud wide x 312-stud long arena)
-	local totalLen = 312
+	-- Main continuous grounded dragon boss runway (spacious 64-stud wide x 960-stud long open-sky arena!)
+	local totalLen = 960
 	local floor = createPart({
 		Name = "BossRunwayFloor",
 		Size = Vector3.new(TRACK_WIDTH + 0.6, 2.2, totalLen),
@@ -268,9 +223,13 @@ local function buildWorld1BossTrack()
 		Parent = runwayFolder,
 	})
 
-	-- Identical repeating torch arches every 36 studs so BossLoopEnd -> BossLoopStart looks seamless
-	for zOff = 12, 264, 36 do
-		addLoopFrameDecor(runwayFolder, O + Vector3.new(0, 0, zOff), string.format("Arch_%d", zOff))
+	-- Clean open-sky low lantern bollards every 60 studs (zero pillars or ceiling beams!)
+	for zOff = 12, 900, 60 do
+		addLoopFrameDecor(
+			runwayFolder,
+			O + Vector3.new(0, 0, zOff),
+			string.format("Bollard_%d", zOff)
+		)
 	end
 
 	-- BossLoopStart anchor (Z_rel = 12)
@@ -289,11 +248,11 @@ local function buildWorld1BossTrack()
 	loopStart:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
 
-	-- BossLoopEnd anchor (Z_rel = 264 — exact multiple of 36 arch spacing for seamless visual loop)
+	-- BossLoopEnd anchor (Z_rel = 900 — 3x longer epic chase before seamless loop!)
 	local loopEnd = createPart({
 		Name = "BossLoopEnd",
 		Size = Vector3.new(TRACK_WIDTH, 16, 4),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 264)),
+		CFrame = CFrame.new(O + Vector3.new(0, 8, 900)),
 		Color = Color3.fromRGB(255, 90, 45),
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -305,90 +264,71 @@ local function buildWorld1BossTrack()
 	loopEnd:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
-	-- Dodgeable obstacles & low jump hurdles between Z_rel = 42 .. 198 (clear zones near loop anchors)
-	-- Low jump hurdle #1 (full width, height 2.6 studs — crisp jump over at JumpHeight 7.2)
-	createPart({
-		Name = "JumpHurdle_01",
-		Size = Vector3.new(TRACK_WIDTH - 4, 2.6, 2.4),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.3, 46)),
-		Color = Color3.fromRGB(235, 90, 50),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = obstaclesFolder,
-	})
+	-- Spaced low jump hurdles, dodge cover blocks & 3 SpeedPads across the full 900-stud runway
+	for idx, zHurdle in { 84, 240, 420, 600, 780 } do
+		createPart({
+			Name = string.format("JumpHurdle_%02d", idx),
+			Size = Vector3.new(TRACK_WIDTH - 8, 2.6, 2.4),
+			CFrame = CFrame.new(O + Vector3.new(0, 1.3, zHurdle)),
+			Color = Color3.fromRGB(235, 90, 50),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = obstaclesFolder,
+		})
+	end
 
-	-- Dodge pillars (spacious wide lanes open left, center & right)
-	createPart({
-		Name = "DodgePillar_01L",
-		Size = Vector3.new(8, 7, 4.5),
-		CFrame = CFrame.new(O + Vector3.new(-20, 3.5, 82)),
-		Color = Color3.fromRGB(85, 65, 92),
-		Parent = obstaclesFolder,
-	})
-	createPart({
-		Name = "DodgePillar_01R",
-		Size = Vector3.new(8, 7, 4.5),
-		CFrame = CFrame.new(O + Vector3.new(20, 3.5, 82)),
-		Color = Color3.fromRGB(85, 65, 92),
-		Parent = obstaclesFolder,
-	})
+	for idx, zSide in { 140, 340, 520, 700, 840 } do
+		createPart({
+			Name = string.format("DodgeCover_%02dL", idx),
+			Size = Vector3.new(8, 5.5, 4.5),
+			CFrame = CFrame.new(O + Vector3.new(-20, 2.75, zSide)),
+			Color = Color3.fromRGB(85, 65, 92),
+			Parent = obstaclesFolder,
+		})
+		createPart({
+			Name = string.format("DodgeCover_%02dR", idx),
+			Size = Vector3.new(8, 5.5, 4.5),
+			CFrame = CFrame.new(O + Vector3.new(20, 2.75, zSide)),
+			Color = Color3.fromRGB(85, 65, 92),
+			Parent = obstaclesFolder,
+		})
+	end
 
-	-- Center cover monolith (huge 26-stud dodge lanes on both flanks)
-	createPart({
-		Name = "DodgePillar_02Center",
-		Size = Vector3.new(10, 7.5, 5),
-		CFrame = CFrame.new(O + Vector3.new(0, 3.75, 118)),
-		Color = Color3.fromRGB(95, 70, 98),
-		Parent = obstaclesFolder,
-	})
+	for idx, zCenter in { 290, 650 } do
+		createPart({
+			Name = string.format("DodgeCover_%02dCenter", idx),
+			Size = Vector3.new(10, 6.0, 5),
+			CFrame = CFrame.new(O + Vector3.new(0, 3.0, zCenter)),
+			Color = Color3.fromRGB(95, 70, 98),
+			Parent = obstaclesFolder,
+		})
+	end
 
-	-- Mid-track SpeedPad to build exhilarating chase momentum
-	local bossSpeedPad = createPart({
-		Name = "BossTrackSpeedPad",
-		Size = Vector3.new(18, 0.35, 14),
-		CFrame = CFrame.new(O + Vector3.new(0, 0.175, 148)),
-		Color = Color3.fromRGB(0, 225, 255),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = obstaclesFolder,
-	})
-	bossSpeedPad:SetAttribute("Multiplier", 1.35)
-	bossSpeedPad:SetAttribute("Duration", 2.0)
-	CollectionService:AddTag(bossSpeedPad, Registry.CollectionTags.SpeedPad)
+	for idx, zSpeed in { 190, 470, 740 } do
+		local bossSpeedPad = createPart({
+			Name = string.format("BossTrackSpeedPad_%02d", idx),
+			Size = Vector3.new(18, 0.35, 14),
+			CFrame = CFrame.new(O + Vector3.new(0, 0.175, zSpeed)),
+			Color = Color3.fromRGB(0, 225, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = obstaclesFolder,
+		})
+		bossSpeedPad:SetAttribute("Multiplier", 1.38)
+		bossSpeedPad:SetAttribute("Duration", 2.2)
+		CollectionService:AddTag(bossSpeedPad, Registry.CollectionTags.SpeedPad)
+	end
 
-	-- Low jump hurdle #2
-	createPart({
-		Name = "JumpHurdle_02",
-		Size = Vector3.new(TRACK_WIDTH - 10, 2.8, 2.4),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 184)),
-		Color = Color3.fromRGB(235, 90, 50),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = obstaclesFolder,
-	})
-
-	-- Staggered final dodge blocks before BossLoopEnd
-	createPart({
-		Name = "DodgePillar_03L",
-		Size = Vector3.new(8, 6.5, 4.5),
-		CFrame = CFrame.new(O + Vector3.new(-18, 3.25, 220)),
-		Color = Color3.fromRGB(85, 65, 92),
-		Parent = obstaclesFolder,
-	})
-	createPart({
-		Name = "DodgePillar_03R",
-		Size = Vector3.new(8, 6.5, 4.5),
-		CFrame = CFrame.new(O + Vector3.new(18, 3.25, 232)),
-		Color = Color3.fromRGB(85, 65, 92),
-		Parent = obstaclesFolder,
-	})
-
-	-- Bonus coins along boss track
+	-- Bonus coins spaced along the 900-stud boss straightaway
 	local coinPositions = {
-		Vector3.new(0, 4.5, 46),
-		Vector3.new(0, 3.2, 76),
-		Vector3.new(-9, 3.2, 108),
-		Vector3.new(9, 3.2, 108),
-		Vector3.new(0, 3.2, 134),
-		Vector3.new(0, 4.6, 162),
+		Vector3.new(0, 4.5, 84),
+		Vector3.new(0, 3.2, 160),
+		Vector3.new(-10, 3.2, 290),
+		Vector3.new(10, 3.2, 290),
+		Vector3.new(0, 4.5, 420),
+		Vector3.new(0, 3.2, 540),
+		Vector3.new(-10, 3.2, 650),
+		Vector3.new(10, 3.2, 650),
+		Vector3.new(0, 4.5, 780),
 	}
 	for idx, relPos in coinPositions do
 		local nodeId = string.format("W1Boss_Coin_%02d", idx)
@@ -408,11 +348,11 @@ local function buildWorld1BossTrack()
 		CollectionService:AddTag(coin, Registry.CollectionTags.Coin)
 	end
 
-	-- Bonus Golden Kapustochka hovering on the Boss Track straightaway
+	-- Bonus Golden Kapustochka hovering past BossLoopEnd
 	local bossCabbage = createPart({
 		Name = "W1_Kapustochka_07",
 		Size = Vector3.new(2.2, 2.0, 2.2),
-		CFrame = CFrame.new(O + Vector3.new(0, 3.8, 276)),
+		CFrame = CFrame.new(O + Vector3.new(0, 3.8, 916)),
 		Color = Color3.fromRGB(255, 215, 55),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -426,8 +366,8 @@ local function buildWorld1BossTrack()
 	bossCabbage:SetAttribute("Value", 3)
 	CollectionService:AddTag(bossCabbage, "Kapustochka")
 
-	-- Seamless World 2 Gate past BossLoopEnd (Z_rel = 294)
-	local gatePos = O + Vector3.new(0, 0, 294)
+	-- Seamless World 2 Gate past BossLoopEnd (Z_rel = 936)
+	local gatePos = O + Vector3.new(0, 0, 936)
 	createPart({
 		Name = "World2Gate_LeftPillar",
 		Size = Vector3.new(3, 15, 3.5),

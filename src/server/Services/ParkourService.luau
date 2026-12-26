@@ -57,6 +57,7 @@ local platformClock = 0
 local instanceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
 local bouncePadImpulseRemote: RemoteEvent? = nil
+local sonicLaunchImpulseRemote: RemoteEvent? = nil
 local collectibleCollectedRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
@@ -384,6 +385,54 @@ local function bindBouncePad(inst: Instance)
 	addInstanceConnection(inst, conn)
 end
 
+local function bindSonicLaunchRamp(inst: Instance)
+	local part = resolveTouchPart(inst)
+	if not part then
+		return
+	end
+
+	local conn = part.Touched:Connect(function(hit: BasePart)
+		local player = getPlayerFromHit(hit)
+		if not player then
+			return
+		end
+		if not checkDebounce(player, "SonicLaunchRamp", 0.55) then
+			return
+		end
+
+		local root = getCharacterRoot(player)
+		if not root then
+			return
+		end
+
+		local rawFwd = inst:GetAttribute("LaunchForward")
+		local launchFwd = if isFinitePositive(rawFwd)
+			then math.clamp(rawFwd :: number, 45, 160)
+			else 108
+		local rawUp = inst:GetAttribute("LaunchUp")
+		local launchUp = if isFinitePositive(rawUp)
+			then math.clamp(rawUp :: number, 30, 120)
+			else 68
+		local rawDir = inst:GetAttribute("LaunchDir")
+		local dir = if typeof(rawDir) == "Vector3" and (rawDir :: Vector3).Magnitude > 0.1
+			then Vector3.new((rawDir :: Vector3).X, 0, (rawDir :: Vector3).Z).Unit
+			else Vector3.new(0, 0, 1)
+
+		local launchVel = dir * launchFwd + Vector3.new(0, launchUp, 0)
+		root.AssemblyLinearVelocity = launchVel
+		StatService.ApplyTempBuff(player, "SonicBoost", 1.38, 1.0, 1.8)
+
+		if sonicLaunchImpulseRemote then
+			sonicLaunchImpulseRemote:FireClient(player, {
+				Velocity = launchVel,
+				PadPosition = part.Position,
+			})
+		end
+	end)
+
+	addInstanceConnection(inst, conn)
+end
+
 local function bindCoin(inst: Instance)
 	local part = resolveTouchPart(inst)
 	if not part then
@@ -483,6 +532,7 @@ end
 
 function ParkourService.Init()
 	bouncePadImpulseRemote = Registry.GetOrCreateEvent("BouncePadImpulse")
+	sonicLaunchImpulseRemote = Registry.GetOrCreateEvent("SonicLaunchImpulse")
 	collectibleCollectedRemote =
 		Registry.GetOrCreateEvent(Registry.RemoteNames.CollectibleCollected)
 	local collectCoinRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestCollectCoin)
@@ -582,6 +632,7 @@ function ParkourService.Start()
 	watchTag(tags.KillBrick, bindKillBrick)
 	watchTag(tags.SpeedPad, bindSpeedPad)
 	watchTag(tags.BouncePad, bindBouncePad)
+	watchTag("SonicLaunchRamp", bindSonicLaunchRamp)
 	watchTag(tags.Coin, bindCoin)
 	watchTag(tags.WorldPortal, bindWorldPortal)
 

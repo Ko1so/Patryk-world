@@ -73,33 +73,33 @@ local EXCLUDED_TAGS = {
 
 local WORLD_DIFFICULTY: { [string]: WorldDifficultyConfig } = {
 	World1 = table.freeze({
-		Count = 6,
+		Count = 8,
 		SpeedMultiplier = 1.0,
-		KnockbackPower = 48,
+		KnockbackPower = 118,
 		ColorA = Color3.fromRGB(235, 92, 48),
 		ColorB = Color3.fromRGB(255, 196, 56),
 		Material = Enum.Material.SmoothPlastic,
 	}),
 	World2 = table.freeze({
-		Count = 9,
+		Count = 11,
 		SpeedMultiplier = 1.35,
-		KnockbackPower = 58,
+		KnockbackPower = 128,
 		ColorA = Color3.fromRGB(255, 88, 62),
 		ColorB = Color3.fromRGB(255, 168, 42),
 		Material = Enum.Material.Metal,
 	}),
 	World3 = table.freeze({
-		Count = 12,
+		Count = 14,
 		SpeedMultiplier = 1.65,
-		KnockbackPower = 68,
+		KnockbackPower = 138,
 		ColorA = Color3.fromRGB(110, 255, 72),
 		ColorB = Color3.fromRGB(255, 62, 118),
 		Material = Enum.Material.Neon,
 	}),
 	World4 = table.freeze({
-		Count = 15,
+		Count = 17,
 		SpeedMultiplier = 2.0,
-		KnockbackPower = 78,
+		KnockbackPower = 148,
 		ColorA = Color3.fromRGB(245, 65, 255),
 		ColorB = Color3.fromRGB(56, 235, 255),
 		Material = Enum.Material.Neon,
@@ -246,23 +246,32 @@ local function onObstacleHit(obstacle: DynamicObstacle, hit: BasePart)
 		return
 	end
 
-	-- Reset Flow momentum so hitting hazards carries a real speedrun penalty
+	-- Reset Flow momentum & ricochet player violently sideways off the course!
 	FlowMomentumService.ResetMomentum(player)
 
-	local pushDir = root.Position - obstacle.Part.Position
+	local delta = root.Position - obstacle.OriginCFrame.Position
+	local trackRight = obstacle.OriginCFrame.RightVector
+	local sideDot = delta:Dot(trackRight)
+	local sideSign = if math.abs(sideDot) > 0.35
+		then (if sideDot >= 0 then 1 else -1)
+		else (if rng:NextNumber() < 0.5 then -1 else 1)
+
+	local pushDir = (trackRight * (sideSign * 0.92) - obstacle.OriginCFrame.LookVector * 0.38)
 	local flat = Vector3.new(pushDir.X, 0, pushDir.Z)
-	if flat.Magnitude < 0.2 then
-		flat = -root.CFrame.LookVector
+	if flat.Magnitude < 0.1 then
+		flat = Vector3.new(sideSign, 0, -0.35).Unit
 	else
 		flat = flat.Unit
 	end
 
-	local impulse = flat * obstacle.KnockbackPower + Vector3.new(0, 26, 0)
+	local impulse = flat * obstacle.KnockbackPower + Vector3.new(0, 48, 0)
+	root.AssemblyLinearVelocity = impulse
+
 	if disruptionRemote and player.Parent == Players then
 		local payload: Types.DisruptionPayload = {
 			Kind = "Knockback",
 			Impulse = impulse,
-			Duration = 0.35,
+			Duration = 0.85,
 		}
 		disruptionRemote:FireClient(player, payload)
 	end
