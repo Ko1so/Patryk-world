@@ -410,8 +410,87 @@ local function hideDefaultTemplateParts()
 	end
 end
 
+local function ensureCodesAndSkyboard(lobbyFolder: Instance, decorFolder: Instance)
+	if not lobbyFolder:FindFirstChild("CodesTitlesStand") then
+		-- CodesTitlesStand: Promo Codes & Unlockable Deadpan Titles Kiosk (S6-03)
+		local codesPos = LOBBY_ORIGIN + Vector3.new(-16, 0, 2)
+		local codesCf = CFrame.new(codesPos) * CFrame.Angles(0, math.rad(35), 0)
+		createPart({
+			Name = "CodesTitles_Base",
+			Size = Vector3.new(1.2, 8.8, 8.8),
+			CFrame = codesCf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(54, 62, 74),
+			Material = Enum.Material.Slate,
+			Shape = Enum.PartType.Cylinder,
+			Parent = decorFolder,
+		})
+		local codesStand = createPart({
+			Name = "CodesTitlesStand",
+			Size = Vector3.new(4.2, 3.6, 4.2),
+			CFrame = codesCf * CFrame.new(0, 3.0, 0),
+			Color = Color3.fromRGB(52, 205, 130),
+			Material = Enum.Material.SmoothPlastic,
+			Parent = lobbyFolder,
+		})
+		CollectionService:AddTag(codesStand, "CodesTitlesStand")
+
+		local codesEmblem = createPart({
+			Name = "CodesTitles_Emblem",
+			Size = Vector3.new(2.0, 2.0, 2.0),
+			CFrame = codesCf * CFrame.new(0, 6.3, 0) * CFrame.Angles(0, math.rad(45), math.rad(45)),
+			Color = Color3.fromRGB(95, 255, 140),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = decorFolder,
+		})
+		codesEmblem.CastShadow = false
+
+		local codesPrompt = Instance.new("ProximityPrompt")
+		codesPrompt.Name = "OpenCodesTitlesPrompt"
+		codesPrompt.ActionText = "Codes & Titles"
+		codesPrompt.ObjectText = "Promo Codes & Achievements"
+		codesPrompt.HoldDuration = 0
+		codesPrompt.MaxActivationDistance = 14
+		codesPrompt.RequiresLineOfSight = false
+		codesPrompt.Parent = codesStand
+
+		addBillboardSign(
+			codesStand,
+			"CODES & TITLES",
+			"Redeem Launch Codes · Equip Deadpan Titles · Flawless Streak",
+			Color3.fromRGB(95, 255, 145),
+			Vector3.new(0, 8.2, 0)
+		)
+	end
+
+	if not decorFolder:FindFirstChild("LiveEventSkyboard") then
+		-- Live Event Skyboard (overhead monument above Lobby Plaza)
+		local liveBoardPos = LOBBY_ORIGIN + Vector3.new(0, 19, -18)
+		local liveBoard = createPart({
+			Name = "LiveEventSkyboard",
+			Size = Vector3.new(20, 4.5, 1.4),
+			CFrame = CFrame.new(liveBoardPos),
+			Color = Color3.fromRGB(22, 26, 38),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = decorFolder,
+		})
+		CollectionService:AddTag(liveBoard, "LiveEventSkyboard")
+		addBillboardSign(
+			liveBoard,
+			"LIVE EVENTS: KAPUSTOCHKA RAIN & 2x PHONK FEVER",
+			"Server-wide events trigger every 8 min! Mystery Pet Eggs spawn in Worlds 1–4!",
+			Color3.fromRGB(255, 215, 72),
+			Vector3.new(0, 0.4, 0)
+		)
+	end
+end
+
 local function buildLobby()
-	if Workspace:FindFirstChild("Lobby") then
+	local existingLobby = Workspace:FindFirstChild("Lobby")
+	if existingLobby then
+		local existingDecor = existingLobby:FindFirstChild("Decor") or existingLobby
+		ensureCodesAndSkyboard(existingLobby, existingDecor)
 		return
 	end
 
@@ -921,6 +1000,8 @@ local function buildLobby()
 		Color3.fromRGB(255, 210, 75),
 		Vector3.new(0, 8.2, 0)
 	)
+
+	ensureCodesAndSkyboard(lobbyFolder, decorFolder)
 
 	-- Safety KillBrick catch plane under the lobby ocean
 	local safetyKill = createPart({
