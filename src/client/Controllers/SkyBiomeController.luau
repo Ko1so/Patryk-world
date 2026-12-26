@@ -8,11 +8,13 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
@@ -77,7 +79,10 @@ local rocketSparks: ParticleEmitter? = nil
 -- Plot-front Dance-Training Pad state & Motor6D animation cache (R15 + R6 compatible!)
 local isDanceTraining = false
 local dancePadCFrame: CFrame? = nil
-local dancePhase = 0
+local danceBeat = 0
+local activeDanceId = DanceConfig.DefaultId
+local danceRingToggle = false
+local danceMusicSound: Sound? = nil
 local savedMotorC0: { [Motor6D]: CFrame } = {}
 local danceMotors: { [string]: Motor6D } = {}
 
@@ -238,12 +243,62 @@ local function spawnTakeoffExplosion(pos: Vector3, timingLabel: string)
 	CameraEngine.TriggerShake(if timingLabel == "PERFECT!" then 1.2 else 0.75, 0.36)
 end
 
-local function restoreDanceMotors()
+local function getEquippedDanceDef(): DanceConfig.DanceDef
+	local attr = localPlayer:GetAttribute("EquippedDance")
+	if typeof(attr) == "string" then
+		local found = DanceConfig.GetById(attr)
+		if found then
+			return found
+		end
+	end
+	return DanceConfig.GetById(DanceConfig.DefaultId) :: DanceConfig.DanceDef
+end
+
+local function stopDanceMusic()
+	if danceMusicSound and danceMusicSound.IsPlaying then
+		danceMusicSound:Stop()
+	end
+end
+
+local function syncDanceMusic(danceDef: DanceConfig.DanceDef)
+	if not isDanceTraining then
+		stopDanceMusic()
+		return
+	end
+	local assetId = danceDef.MusicAssetId
+	if typeof(assetId) ~= "string" or #assetId == 0 then
+		stopDanceMusic()
+		return
+	end
+	if not danceMusicSound or not danceMusicSound.Parent then
+		local snd = Instance.new("Sound")
+		snd.Name = "PupuDancePadMusic"
+		snd.Looped = true
+		snd.Volume = 0.45
+		snd.Parent = SoundService
+		danceMusicSound = snd
+		globalJanitor:Add(snd)
+	end
+	local snd = danceMusicSound :: Sound
+	if snd.SoundId ~= assetId then
+		snd:Stop()
+		snd.SoundId = assetId
+	end
+	if not snd.IsPlaying then
+		snd:Play()
+	end
+end
+
+local function resetMotorsToRest()
 	for motor, origC0 in savedMotorC0 do
 		if motor.Parent then
 			motor.C0 = origC0
 		end
 	end
+end
+
+local function restoreDanceMotors()
+	resetMotorsToRest()
 	table.clear(savedMotorC0)
 	table.clear(danceMotors)
 end
@@ -264,6 +319,8 @@ local function captureDanceMotors(character: Model)
 				or n == "RightKnee"
 				or n == "LeftShoulder"
 				or n == "RightShoulder"
+				or n == "LeftElbow"
+				or n == "RightElbow"
 				or n == "Left Hip"
 				or n == "Right Hip"
 				or n == "Left Shoulder"
@@ -277,14 +334,18 @@ local function captureDanceMotors(character: Model)
 end
 
 local function spawnDanceBeatRing(pos: Vector3)
+	local danceDef = getEquippedDanceDef()
+	danceRingToggle = not danceRingToggle
+	local ringColor = if danceRingToggle then danceDef.RingColorA else danceDef.RingColorB
+
 	local ring = Instance.new("Part")
 	ring.Name = "DanceBeatRing"
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Size = Vector3.new(0.25, 4.0, 4.0)
 	ring.CFrame = CFrame.new(pos + Vector3.new(0, -2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Color = Color3.fromRGB(80, 255, 130)
+	ring.Color = ringColor
 	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.25
+	ring.Transparency = 0.22
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.CanQuery = false
@@ -303,6 +364,477 @@ local function spawnDanceBeatRing(pos: Vector3)
 	end)
 end
 
+local function setDanceMotor(name: string, offset: CFrame)
+	local m = danceMotors[name]
+	local orig = if m then savedMotorC0[m] else nil
+	if m and orig and m.Parent then
+		m.C0 = orig * offset
+	end
+end
+
+local function applyPadRootTransform(
+	root: BasePart,
+	offsetPos: Vector3,
+	yawRad: number,
+	pitchRad: number?,
+	rollRad: number?
+)
+	if dancePadCFrame then
+		root.CFrame = dancePadCFrame
+			* CFrame.new(offsetPos)
+			* CFrame.Angles(pitchRad or 0, yawRad, rollRad or 0)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+end
+
+local function stepBunnyBounce(root: BasePart, beatCount: number)
+	local phase = beatCount * math.pi
+	local beat = math.sin(phase)
+	local doubleBeat = math.abs(math.sin(phase))
+	local oppBeat = math.sin(phase + math.pi)
+
+	applyPadRootTransform(
+		root,
+		Vector3.new(beat * 0.55, doubleBeat * 0.55, 0),
+		math.sin(phase * 0.5) * math.rad(14)
+	)
+
+	local leftLift = math.max(0, beat)
+	local rightLift = math.max(0, oppBeat)
+
+	setDanceMotor(
+		"Root",
+		CFrame.new(0, doubleBeat * 0.32, 0) * CFrame.Angles(0, 0, beat * math.rad(8))
+	)
+	setDanceMotor(
+		"RootJoint",
+		CFrame.new(0, 0, doubleBeat * 0.3) * CFrame.Angles(0, beat * math.rad(8), 0)
+	)
+	setDanceMotor(
+		"Waist",
+		CFrame.Angles(
+			math.rad(-8) + doubleBeat * math.rad(10),
+			beat * math.rad(14),
+			-beat * math.rad(10)
+		)
+	)
+	setDanceMotor(
+		"Neck",
+		CFrame.Angles(doubleBeat * math.rad(12), -beat * math.rad(10), beat * math.rad(8))
+	)
+	setDanceMotor(
+		"LeftHip",
+		CFrame.Angles(
+			leftLift * math.rad(68) - rightLift * math.rad(18),
+			0,
+			math.rad(-8) * leftLift
+		)
+	)
+	setDanceMotor(
+		"RightHip",
+		CFrame.Angles(
+			rightLift * math.rad(68) - leftLift * math.rad(18),
+			0,
+			math.rad(8) * rightLift
+		)
+	)
+	setDanceMotor("LeftKnee", CFrame.Angles(-leftLift * math.rad(82), 0, 0))
+	setDanceMotor("RightKnee", CFrame.Angles(-rightLift * math.rad(82), 0, 0))
+	setDanceMotor(
+		"LeftShoulder",
+		CFrame.Angles(
+			math.rad(35) + rightLift * math.rad(65),
+			0,
+			math.rad(-18) - doubleBeat * math.rad(16)
+		)
+	)
+	setDanceMotor(
+		"RightShoulder",
+		CFrame.Angles(
+			math.rad(35) + leftLift * math.rad(65),
+			0,
+			math.rad(18) + doubleBeat * math.rad(16)
+		)
+	)
+	setDanceMotor("LeftElbow", CFrame.Angles(math.rad(32) + rightLift * math.rad(28), 0, 0))
+	setDanceMotor("RightElbow", CFrame.Angles(math.rad(32) + leftLift * math.rad(28), 0, 0))
+
+	-- R6 fallback
+	setDanceMotor("Left Hip", CFrame.Angles(0, 0, -leftLift * math.rad(55)))
+	setDanceMotor("Right Hip", CFrame.Angles(0, 0, rightLift * math.rad(55)))
+	setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-40) - rightLift * math.rad(45)))
+	setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(40) + leftLift * math.rad(45)))
+end
+
+-- Iconic 4-phase 16-beat JoJo Part 5 "Torture Dance" (Golden Wind Groove) choreography!
+local function stepGoldenWindDance(root: BasePart, beatCount: number)
+	local loopBeat = beatCount % 16
+	local phase = beatCount * math.pi
+	local s = math.sin(phase)
+	local c = math.cos(phase)
+	local pulse = math.abs(math.sin(phase))
+
+	if loopBeat < 4 then
+		-- Phase 1 (Beats 0..4): Signature Side-Step Lean & Double Arm Wave
+		local side = math.sin(loopBeat * math.pi * 0.5)
+		local dip = -0.35 + pulse * 0.42
+		applyPadRootTransform(
+			root,
+			Vector3.new(side * 1.15, math.max(0, dip + 0.25), 0),
+			side * math.rad(22)
+		)
+
+		setDanceMotor(
+			"Root",
+			CFrame.new(0, dip * 0.45, 0)
+				* CFrame.Angles(math.rad(8), side * math.rad(16), -side * math.rad(10))
+		)
+		setDanceMotor(
+			"Waist",
+			CFrame.Angles(
+				math.rad(12) + pulse * math.rad(6),
+				-side * math.rad(22),
+				side * math.rad(22)
+			)
+		)
+		setDanceMotor(
+			"Neck",
+			CFrame.Angles(math.rad(-10), side * math.rad(16), -side * math.rad(18))
+		)
+		-- Dramatic asymmetric JoJo wave arms
+		setDanceMotor(
+			"LeftShoulder",
+			CFrame.Angles(
+				math.rad(78) + s * math.rad(24),
+				math.rad(18),
+				math.rad(-32) - side * math.rad(24)
+			)
+		)
+		setDanceMotor("LeftElbow", CFrame.Angles(math.rad(72) + pulse * math.rad(18), 0, 0))
+		setDanceMotor(
+			"RightShoulder",
+			CFrame.Angles(
+				math.rad(18) - s * math.rad(36),
+				math.rad(-14),
+				math.rad(46) - side * math.rad(20)
+			)
+		)
+		setDanceMotor("RightElbow", CFrame.Angles(math.rad(42) + pulse * math.rad(26), 0, 0))
+
+		local lPop = math.max(0, side)
+		local rPop = math.max(0, -side)
+		setDanceMotor(
+			"LeftHip",
+			CFrame.Angles(math.rad(24) + lPop * math.rad(34), 0, math.rad(-16))
+		)
+		setDanceMotor(
+			"RightHip",
+			CFrame.Angles(math.rad(24) + rPop * math.rad(34), 0, math.rad(16))
+		)
+		setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-34) - lPop * math.rad(44), 0, 0))
+		setDanceMotor("RightKnee", CFrame.Angles(math.rad(-34) - rPop * math.rad(44), 0, 0))
+
+		setDanceMotor("Left Hip", CFrame.Angles(0, 0, -lPop * math.rad(46)))
+		setDanceMotor("Right Hip", CFrame.Angles(0, 0, rPop * math.rad(46)))
+		setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-95) - s * math.rad(25)))
+		setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(55) - s * math.rad(30)))
+	elseif loopBeat < 8 then
+		-- Phase 2 (Beats 4..8): Diagonal "Vocal Percussion" Arm Points + Alternating Knee Pops!
+		local snap = if math.floor(loopBeat) % 2 == 0 then 1 else -1
+		local bounce = math.sin((loopBeat % 1) * math.pi)
+		applyPadRootTransform(root, Vector3.new(snap * 0.7, bounce * 0.35, 0), snap * math.rad(26))
+
+		setDanceMotor(
+			"Root",
+			CFrame.new(0, bounce * 0.25, 0)
+				* CFrame.Angles(0, snap * math.rad(14), -snap * math.rad(12))
+		)
+		setDanceMotor(
+			"Waist",
+			CFrame.Angles(
+				math.rad(-10) + bounce * math.rad(14),
+				snap * math.rad(28),
+				-snap * math.rad(18)
+			)
+		)
+		setDanceMotor("Neck", CFrame.Angles(math.rad(8), -snap * math.rad(22), snap * math.rad(16)))
+
+		-- High diagonal arm punch vs low opposite slice!
+		if snap > 0 then
+			setDanceMotor("RightShoulder", CFrame.Angles(math.rad(126), 0, math.rad(38)))
+			setDanceMotor("RightElbow", CFrame.Angles(math.rad(18), 0, 0))
+			setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(-38), 0, math.rad(-32)))
+			setDanceMotor("LeftElbow", CFrame.Angles(math.rad(34), 0, 0))
+			setDanceMotor("LeftHip", CFrame.Angles(math.rad(72) * bounce, 0, math.rad(-14)))
+			setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-84) * bounce, 0, 0))
+			setDanceMotor("RightHip", CFrame.Angles(math.rad(-14), 0, math.rad(8)))
+			setDanceMotor("RightKnee", CFrame.Angles(math.rad(-16), 0, 0))
+		else
+			setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(126), 0, math.rad(-38)))
+			setDanceMotor("LeftElbow", CFrame.Angles(math.rad(18), 0, 0))
+			setDanceMotor("RightShoulder", CFrame.Angles(math.rad(-38), 0, math.rad(32)))
+			setDanceMotor("RightElbow", CFrame.Angles(math.rad(34), 0, 0))
+			setDanceMotor("RightHip", CFrame.Angles(math.rad(72) * bounce, 0, math.rad(14)))
+			setDanceMotor("RightKnee", CFrame.Angles(math.rad(-84) * bounce, 0, 0))
+			setDanceMotor("LeftHip", CFrame.Angles(math.rad(-14), 0, math.rad(-8)))
+			setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-16), 0, 0))
+		end
+
+		setDanceMotor(
+			"Left Hip",
+			CFrame.Angles(0, 0, if snap > 0 then -math.rad(54) * bounce else 0)
+		)
+		setDanceMotor(
+			"Right Hip",
+			CFrame.Angles(0, 0, if snap < 0 then math.rad(54) * bounce else 0)
+		)
+		setDanceMotor(
+			"Left Shoulder",
+			CFrame.Angles(0, 0, if snap < 0 then math.rad(-135) else math.rad(25))
+		)
+		setDanceMotor(
+			"Right Shoulder",
+			CFrame.Angles(0, 0, if snap > 0 then math.rad(135) else math.rad(-25))
+		)
+	elseif loopBeat < 12 then
+		-- Phase 3 (Beats 8..12): Low Groovy Squat Shimmy & Crossover Arm Sweep
+		local squat = -0.52 + pulse * 0.45
+		local shimmy = math.sin(phase * 2)
+		applyPadRootTransform(
+			root,
+			Vector3.new(s * 0.45, math.max(0, 0.25 + squat), 0),
+			shimmy * math.rad(14)
+		)
+
+		setDanceMotor(
+			"Root",
+			CFrame.new(0, squat * 0.6, 0) * CFrame.Angles(math.rad(-10), 0, shimmy * math.rad(8))
+		)
+		setDanceMotor(
+			"Waist",
+			CFrame.Angles(math.rad(-14), shimmy * math.rad(22), -shimmy * math.rad(12))
+		)
+		setDanceMotor(
+			"Neck",
+			CFrame.Angles(math.rad(16), -shimmy * math.rad(14), shimmy * math.rad(14))
+		)
+
+		local cross = math.max(0, c)
+		setDanceMotor(
+			"LeftShoulder",
+			CFrame.Angles(math.rad(68), math.rad(36) * cross, math.rad(-54) + cross * math.rad(74))
+		)
+		setDanceMotor("LeftElbow", CFrame.Angles(math.rad(78) * cross + math.rad(20), 0, 0))
+		setDanceMotor(
+			"RightShoulder",
+			CFrame.Angles(math.rad(68), math.rad(-36) * cross, math.rad(54) - cross * math.rad(74))
+		)
+		setDanceMotor("RightElbow", CFrame.Angles(math.rad(78) * cross + math.rad(20), 0, 0))
+
+		setDanceMotor(
+			"LeftHip",
+			CFrame.Angles(math.rad(46) - pulse * math.rad(16), math.rad(12), math.rad(-24))
+		)
+		setDanceMotor(
+			"RightHip",
+			CFrame.Angles(math.rad(46) - pulse * math.rad(16), math.rad(-12), math.rad(24))
+		)
+		setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-68) + pulse * math.rad(24), 0, 0))
+		setDanceMotor("RightKnee", CFrame.Angles(math.rad(-68) + pulse * math.rad(24), 0, 0))
+
+		setDanceMotor("Left Hip", CFrame.Angles(0, 0, -math.rad(28)))
+		setDanceMotor("Right Hip", CFrame.Angles(0, 0, math.rad(28)))
+		setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-75) + cross * math.rad(45)))
+		setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(75) - cross * math.rad(45)))
+	else
+		-- Phase 4 (Beats 12..16): 360 Spin Flourish -> Iconic JoJo Back-Arch Power Freeze!
+		local sub = loopBeat - 12
+		if sub < 1.8 then
+			local t = math.clamp(sub / 1.8, 0, 1)
+			local eased = 1 - math.pow(1 - t, 3)
+			local hop = math.sin(t * math.pi) * 0.9
+			applyPadRootTransform(root, Vector3.new(0, hop, 0), eased * math.pi * 2)
+
+			setDanceMotor("Root", CFrame.Angles(math.rad(-8), 0, 0))
+			setDanceMotor("Waist", CFrame.Angles(math.rad(6), 0, 0))
+			setDanceMotor("Neck", CFrame.Angles(0, 0, 0))
+			setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(40), 0, math.rad(-78)))
+			setDanceMotor("RightShoulder", CFrame.Angles(math.rad(40), 0, math.rad(78)))
+			setDanceMotor("LeftElbow", CFrame.Angles(math.rad(18), 0, 0))
+			setDanceMotor("RightElbow", CFrame.Angles(math.rad(18), 0, 0))
+			setDanceMotor("LeftHip", CFrame.Angles(math.rad(32), 0, math.rad(-14)))
+			setDanceMotor("RightHip", CFrame.Angles(math.rad(-22), 0, math.rad(14)))
+			setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-48), 0, 0))
+			setDanceMotor("RightKnee", CFrame.Angles(math.rad(-28), 0, 0))
+		else
+			-- Dramatic JoJo Power Freeze! (Hand framing face, torso arched back, knee popped!)
+			local vibe = math.sin(sub * math.pi * 2) * math.rad(3)
+			applyPadRootTransform(root, Vector3.new(0.35, 0.1, 0), math.rad(-22))
+
+			setDanceMotor(
+				"Root",
+				CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(10), math.rad(12), math.rad(-10))
+			)
+			setDanceMotor("Waist", CFrame.Angles(math.rad(24) + vibe, math.rad(-24), math.rad(-14)))
+			setDanceMotor("Neck", CFrame.Angles(math.rad(-18), math.rad(18), math.rad(22)))
+			setDanceMotor(
+				"RightShoulder",
+				CFrame.Angles(math.rad(132), math.rad(-24), math.rad(26))
+			)
+			setDanceMotor("RightElbow", CFrame.Angles(math.rad(108), 0, 0))
+			setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(48), 0, math.rad(-68)))
+			setDanceMotor("LeftElbow", CFrame.Angles(math.rad(22), 0, 0))
+			setDanceMotor("RightHip", CFrame.Angles(math.rad(48), 0, math.rad(14)))
+			setDanceMotor("RightKnee", CFrame.Angles(math.rad(-56), 0, 0))
+			setDanceMotor("LeftHip", CFrame.Angles(math.rad(-20), 0, math.rad(-12)))
+			setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-14), 0, 0))
+
+			setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(145)))
+			setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-75)))
+			setDanceMotor("Right Hip", CFrame.Angles(0, 0, math.rad(42)))
+			setDanceMotor("Left Hip", CFrame.Angles(0, 0, math.rad(12)))
+		end
+	end
+end
+
+local function stepCabbageShuffle(root: BasePart, beatCount: number)
+	local phase = beatCount * math.pi * 2
+	local s = math.sin(phase)
+	local c = math.cos(phase)
+	local hop = math.abs(math.sin(phase))
+
+	applyPadRootTransform(
+		root,
+		Vector3.new(math.sin(beatCount * math.pi * 0.5) * 1.1, hop * 0.36, 0),
+		c * math.rad(18)
+	)
+	setDanceMotor(
+		"Root",
+		CFrame.new(0, hop * 0.22, 0) * CFrame.Angles(math.rad(-8), s * math.rad(12), 0)
+	)
+	setDanceMotor("Waist", CFrame.Angles(math.rad(-6), -s * math.rad(18), s * math.rad(8)))
+	setDanceMotor("Neck", CFrame.Angles(hop * math.rad(14), 0, 0))
+
+	-- Rapid Melbourne Shuffle heel-toe stride!
+	setDanceMotor("LeftHip", CFrame.Angles(s * math.rad(56), 0, math.rad(-8)))
+	setDanceMotor("RightHip", CFrame.Angles(-s * math.rad(56), 0, math.rad(8)))
+	setDanceMotor("LeftKnee", CFrame.Angles(-math.max(0, -s) * math.rad(72) - math.rad(12), 0, 0))
+	setDanceMotor("RightKnee", CFrame.Angles(-math.max(0, s) * math.rad(72) - math.rad(12), 0, 0))
+
+	setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(42) - s * math.rad(48), 0, math.rad(-22)))
+	setDanceMotor("RightShoulder", CFrame.Angles(math.rad(42) + s * math.rad(48), 0, math.rad(22)))
+	setDanceMotor("LeftElbow", CFrame.Angles(math.rad(64), 0, 0))
+	setDanceMotor("RightElbow", CFrame.Angles(math.rad(64), 0, 0))
+
+	setDanceMotor("Left Hip", CFrame.Angles(0, 0, -s * math.rad(48)))
+	setDanceMotor("Right Hip", CFrame.Angles(0, 0, -s * math.rad(48)))
+	setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-45) + s * math.rad(40)))
+	setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(45) + s * math.rad(40)))
+end
+
+local function stepBreakSpin(root: BasePart, beatCount: number)
+	local loopBeat = beatCount % 8
+	if loopBeat < 4 then
+		-- Top-rock street kicks!
+		local phase = loopBeat * math.pi
+		local s = math.sin(phase)
+		local hop = math.abs(s)
+		applyPadRootTransform(root, Vector3.new(s * 0.9, hop * 0.48, 0), s * math.rad(28))
+
+		setDanceMotor("Root", CFrame.new(0, hop * 0.25, 0) * CFrame.Angles(0, 0, -s * math.rad(12)))
+		setDanceMotor("Waist", CFrame.Angles(math.rad(8), s * math.rad(22), s * math.rad(14)))
+		setDanceMotor("Neck", CFrame.Angles(math.rad(-6), -s * math.rad(16), 0))
+		setDanceMotor(
+			"LeftShoulder",
+			CFrame.Angles(math.rad(36), 0, math.rad(-54) - hop * math.rad(24))
+		)
+		setDanceMotor(
+			"RightShoulder",
+			CFrame.Angles(math.rad(36), 0, math.rad(54) + hop * math.rad(24))
+		)
+		setDanceMotor("LeftElbow", CFrame.Angles(math.rad(48), 0, 0))
+		setDanceMotor("RightElbow", CFrame.Angles(math.rad(48), 0, 0))
+		setDanceMotor("LeftHip", CFrame.Angles(math.max(0, s) * math.rad(78), 0, math.rad(-14)))
+		setDanceMotor("RightHip", CFrame.Angles(math.max(0, -s) * math.rad(78), 0, math.rad(14)))
+		setDanceMotor("LeftKnee", CFrame.Angles(-math.max(0, s) * math.rad(42), 0, 0))
+		setDanceMotor("RightKnee", CFrame.Angles(-math.max(0, -s) * math.rad(42), 0, 0))
+	else
+		-- High-speed 720 airborne windmill spin -> power pop!
+		local t = (loopBeat - 4) / 4
+		local spinYaw = t * math.pi * 4
+		local lift = math.sin(t * math.pi) * 1.35
+		applyPadRootTransform(
+			root,
+			Vector3.new(0, lift, 0),
+			spinYaw,
+			math.rad(-26) * math.sin(t * math.pi),
+			0
+		)
+
+		setDanceMotor("Root", CFrame.Angles(math.rad(24), 0, 0))
+		setDanceMotor("Waist", CFrame.Angles(math.rad(-18), 0, 0))
+		setDanceMotor("Neck", CFrame.Angles(math.rad(-10), 0, 0))
+		setDanceMotor("LeftShoulder", CFrame.Angles(math.rad(20), 0, math.rad(-82)))
+		setDanceMotor("RightShoulder", CFrame.Angles(math.rad(20), 0, math.rad(82)))
+		setDanceMotor("LeftElbow", CFrame.Angles(math.rad(24), 0, 0))
+		setDanceMotor("RightElbow", CFrame.Angles(math.rad(24), 0, 0))
+		setDanceMotor("LeftHip", CFrame.Angles(math.rad(24), 0, math.rad(-44)))
+		setDanceMotor("RightHip", CFrame.Angles(math.rad(-18), 0, math.rad(44)))
+		setDanceMotor("LeftKnee", CFrame.Angles(math.rad(-26), 0, 0))
+		setDanceMotor("RightKnee", CFrame.Angles(math.rad(-54), 0, 0))
+	end
+end
+
+local function stepSigmaMoonwalk(root: BasePart, beatCount: number)
+	local phase = beatCount * math.pi
+	local glideX = math.sin(beatCount * math.pi * 0.25) * 1.45
+	local glideZ = math.sin(beatCount * math.pi * 0.5) * 0.55
+	local step = math.sin(phase)
+	local pop = math.abs(math.cos(phase))
+
+	applyPadRootTransform(
+		root,
+		Vector3.new(glideX, 0.08 + pop * 0.14, glideZ),
+		math.rad(24) * math.cos(beatCount * math.pi * 0.25)
+	)
+
+	setDanceMotor("Root", CFrame.Angles(math.rad(-6), 0, math.rad(5) * step))
+	setDanceMotor("Waist", CFrame.Angles(math.rad(-8), math.rad(16) * step, math.rad(-8) * step))
+	-- Smooth sunglasses/hat tip & deadpan head tilt
+	setDanceMotor(
+		"Neck",
+		CFrame.Angles(math.rad(-10) + pop * math.rad(8), math.rad(-14), math.rad(10) * step)
+	)
+	setDanceMotor(
+		"RightShoulder",
+		CFrame.Angles(math.rad(118) + pop * math.rad(12), math.rad(-18), math.rad(16))
+	)
+	setDanceMotor("RightElbow", CFrame.Angles(math.rad(96), 0, 0))
+	setDanceMotor(
+		"LeftShoulder",
+		CFrame.Angles(math.rad(18) - step * math.rad(28), 0, math.rad(-26))
+	)
+	setDanceMotor("LeftElbow", CFrame.Angles(math.rad(32), 0, 0))
+
+	-- Silky moonwalk alternating knee pop & drag!
+	setDanceMotor(
+		"LeftHip",
+		CFrame.Angles(math.rad(26) * math.max(0, step) - math.rad(16) * math.max(0, -step), 0, 0)
+	)
+	setDanceMotor(
+		"RightHip",
+		CFrame.Angles(math.rad(26) * math.max(0, -step) - math.rad(16) * math.max(0, step), 0, 0)
+	)
+	setDanceMotor("LeftKnee", CFrame.Angles(-math.max(0, step) * math.rad(52), 0, 0))
+	setDanceMotor("RightKnee", CFrame.Angles(-math.max(0, -step) * math.rad(52), 0, 0))
+
+	setDanceMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(132)))
+	setDanceMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-28) - step * math.rad(22)))
+	setDanceMotor("Left Hip", CFrame.Angles(0, 0, -step * math.rad(24)))
+	setDanceMotor("Right Hip", CFrame.Angles(0, 0, -step * math.rad(24)))
+end
+
 local function stepLegDanceAnimation(dt: number)
 	if not isDanceTraining then
 		return
@@ -313,94 +845,27 @@ local function stepLegDanceAnimation(dt: number)
 		return
 	end
 
-	dancePhase += dt * 10.8
-	local beat = math.sin(dancePhase)
-	local doubleBeat = math.abs(math.sin(dancePhase))
-	local oppBeat = math.sin(dancePhase + math.pi)
-
-	-- Keep character planted & bouncing rhythmically on the center of their Plot Training Pad!
-	if dancePadCFrame then
-		local hopY = doubleBeat * 0.55
-		local swayX = beat * 0.55
-		local grooveYaw = math.sin(dancePhase * 0.5) * math.rad(14)
-		root.CFrame = dancePadCFrame * CFrame.new(swayX, hopY, 0) * CFrame.Angles(0, grooveYaw, 0)
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
+	local danceDef = getEquippedDanceDef()
+	if danceDef.Id ~= activeDanceId then
+		activeDanceId = danceDef.Id
+		danceBeat = 0
+		resetMotorsToRest()
+		syncDanceMusic(danceDef)
 	end
 
-	-- Energetic R15 Bunny Leg-Training Dance (high knees, calf pumps, hip groove & arm pumps!)
-	local function setMotor(name: string, offset: CFrame)
-		local m = danceMotors[name]
-		local orig = if m then savedMotorC0[m] else nil
-		if m and orig and m.Parent then
-			m.C0 = orig * offset
-		end
+	danceBeat += dt * (danceDef.Bpm / 60)
+
+	if danceDef.Id == "GoldenWind" then
+		stepGoldenWindDance(root, danceBeat)
+	elseif danceDef.Id == "CabbageShuffle" then
+		stepCabbageShuffle(root, danceBeat)
+	elseif danceDef.Id == "BreakSpin" then
+		stepBreakSpin(root, danceBeat)
+	elseif danceDef.Id == "SigmaMoonwalk" then
+		stepSigmaMoonwalk(root, danceBeat)
+	else
+		stepBunnyBounce(root, danceBeat)
 	end
-
-	local leftLift = math.max(0, beat)
-	local rightLift = math.max(0, oppBeat)
-
-	setMotor("Root", CFrame.new(0, doubleBeat * 0.32, 0) * CFrame.Angles(0, 0, beat * math.rad(8)))
-	setMotor(
-		"RootJoint",
-		CFrame.new(0, 0, doubleBeat * 0.3) * CFrame.Angles(0, beat * math.rad(8), 0)
-	)
-	setMotor(
-		"Waist",
-		CFrame.Angles(
-			math.rad(-8) + doubleBeat * math.rad(10),
-			beat * math.rad(14),
-			-beat * math.rad(10)
-		)
-	)
-	setMotor(
-		"Neck",
-		CFrame.Angles(doubleBeat * math.rad(12), -beat * math.rad(10), beat * math.rad(8))
-	)
-
-	-- Alternating high-knee leg kicks & deep knee bends (R15)
-	setMotor(
-		"LeftHip",
-		CFrame.Angles(
-			leftLift * math.rad(68) - rightLift * math.rad(18),
-			0,
-			math.rad(-8) * leftLift
-		)
-	)
-	setMotor(
-		"RightHip",
-		CFrame.Angles(
-			rightLift * math.rad(68) - leftLift * math.rad(18),
-			0,
-			math.rad(8) * rightLift
-		)
-	)
-	setMotor("LeftKnee", CFrame.Angles(-leftLift * math.rad(82), 0, 0))
-	setMotor("RightKnee", CFrame.Angles(-rightLift * math.rad(82), 0, 0))
-
-	-- Pumping arms synced to leg kicks (R15)
-	setMotor(
-		"LeftShoulder",
-		CFrame.Angles(
-			math.rad(35) + rightLift * math.rad(65),
-			0,
-			math.rad(-18) - doubleBeat * math.rad(16)
-		)
-	)
-	setMotor(
-		"RightShoulder",
-		CFrame.Angles(
-			math.rad(35) + leftLift * math.rad(65),
-			0,
-			math.rad(18) + doubleBeat * math.rad(16)
-		)
-	)
-
-	-- R6 fallback joints
-	setMotor("Left Hip", CFrame.Angles(0, 0, -leftLift * math.rad(55)))
-	setMotor("Right Hip", CFrame.Angles(0, 0, rightLift * math.rad(55)))
-	setMotor("Left Shoulder", CFrame.Angles(0, 0, math.rad(-40) - rightLift * math.rad(45)))
-	setMotor("Right Shoulder", CFrame.Angles(0, 0, math.rad(40) + leftLift * math.rad(45)))
 end
 
 local function bindCharacter(character: Model)
@@ -905,16 +1370,20 @@ function SkyBiomeController.Start()
 			end
 			if payload.Active == true then
 				isDanceTraining = true
-				dancePhase = 0
+				danceBeat = 0
+				local danceDef = getEquippedDanceDef()
+				activeDanceId = danceDef.Id
 				dancePadCFrame = if typeof(payload.PadCFrame) == "CFrame"
 					then payload.PadCFrame
 					else (if cachedRoot then cachedRoot.CFrame else nil)
 				if localPlayer.Character then
 					captureDanceMotors(localPlayer.Character)
 				end
+				syncDanceMusic(danceDef)
 			else
 				isDanceTraining = false
 				dancePadCFrame = nil
+				stopDanceMusic()
 				restoreDanceMotors()
 			end
 		end))
@@ -944,6 +1413,7 @@ function SkyBiomeController.Start()
 end
 
 function SkyBiomeController.Cleanup()
+	stopDanceMusic()
 	restoreDanceMotors()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()

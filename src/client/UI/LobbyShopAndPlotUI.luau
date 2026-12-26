@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
@@ -32,7 +33,7 @@ local DailyHubController =
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 
-type TabId = "Legs" | "Gear" | "Pets" | "Robux" | "Index" | "Home"
+type TabId = "Legs" | "Gear" | "Dances" | "Pets" | "Robux" | "Index" | "Home"
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
@@ -494,6 +495,13 @@ local function rebuildTabContent()
 			btn.TextColor3 = if isActive
 				then Color3.fromRGB(12, 24, 18)
 				else Color3.fromRGB(150, 255, 192)
+		elseif tabId == "Dances" then
+			btn.BackgroundColor3 = if isActive
+				then Color3.fromRGB(255, 92, 224)
+				else Color3.fromRGB(58, 30, 68)
+			btn.TextColor3 = if isActive
+				then Color3.fromRGB(18, 12, 24)
+				else Color3.fromRGB(255, 178, 244)
 		else
 			btn.BackgroundColor3 = if isActive
 				then Color3.fromRGB(92, 214, 255)
@@ -598,6 +606,50 @@ local function rebuildTabContent()
 							Kind = "Trail",
 							ItemId = trail.Id,
 						})
+					end
+				)
+			end
+		end
+	elseif activeTab == "Dances" then
+		local ownedDances = profile.OwnedDances or {}
+		local equippedDance = profile.EquippedDance or DanceConfig.DefaultId
+		local eqDef = DanceConfig.GetById(equippedDance)
+
+		local headerCard = makeRowCard(scrollList, 66, Color3.fromRGB(255, 86, 224))
+		addCardText(
+			headerCard,
+			"DANCE PAD COSMETICS — EQUIPPED: "
+				.. (if eqDef then string.upper(eqDef.DisplayName) else "BUNNY HIGH-KNEES"),
+			"Step on your Plot Dance Pad to perform your equipped choreography! (100% Cosmetic · Switch live!)",
+			Color3.fromRGB(255, 152, 240)
+		)
+
+		for _, dance in DanceConfig.List do
+			local owned = ownedDances[dance.Id] == true or dance.Cost == 0
+			local equipped = equippedDance == dance.Id
+			local card = makeRowCard(
+				scrollList,
+				82,
+				if equipped then Color3.fromRGB(74, 244, 132) else dance.AccentColor
+			)
+			local titleText =
+				string.format("%s  [%s · %d BPM]", dance.DisplayName, dance.Tag, dance.Bpm)
+			addCardText(card, titleText, dance.Description, dance.AccentColor)
+
+			if equipped then
+				makeActionButton(card, "EQUIPPED", Color3.fromRGB(52, 212, 108), function() end)
+			elseif owned then
+				makeActionButton(card, "EQUIP", Color3.fromRGB(232, 78, 214), function()
+					Remotes.GetEvent(Remotes.EventNames.RequestEquipDance):FireServer(dance.Id)
+				end)
+			else
+				local canAfford = profile.Cash >= dance.Cost
+				makeActionButton(
+					card,
+					"BUY " .. formatCash(dance.Cost),
+					if canAfford then Color3.fromRGB(246, 188, 42) else Color3.fromRGB(82, 92, 114),
+					function()
+						Remotes.GetEvent(Remotes.EventNames.RequestBuyDance):FireServer(dance.Id)
 					end
 				)
 			end
@@ -1353,8 +1405,9 @@ local function buildGui()
 	local tabs: { { Id: TabId, Label: string } } = {
 		{ Id = "Legs", Label = "LEGS" },
 		{ Id = "Gear", Label = "GEAR" },
+		{ Id = "Dances", Label = "DANCES" },
 		{ Id = "Pets", Label = "PETS" },
-		{ Id = "Robux", Label = "R$ ROBUX" },
+		{ Id = "Robux", Label = "ROBUX" },
 		{ Id = "Index", Label = "INDEX" },
 		{ Id = "Home", Label = "HOME" },
 	}
@@ -1362,13 +1415,13 @@ local function buildGui()
 		local btn = Instance.new("TextButton")
 		btn.Name = "Tab_" .. t.Id
 		btn.LayoutOrder = i
-		btn.Size = UDim2.new(1 / 6, -5, 1, 0)
+		btn.Size = UDim2.new(1 / 7, -5, 1, 0)
 		btn.BackgroundColor3 = Color3.fromRGB(30, 39, 60)
 		btn.BorderSizePixel = 0
 		btn.Font = Enum.Font.FredokaOne
 		btn.Text = t.Label
 		btn.TextColor3 = Color3.fromRGB(218, 230, 250)
-		btn.TextSize = 14
+		btn.TextSize = 13
 		btn.Parent = tabBar
 		addCorner(btn, 9)
 

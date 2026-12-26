@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
@@ -82,6 +83,10 @@ local function createDefaultProfile(): PupupomppuProfile
 		OwnedTrails = {
 			None = true,
 		},
+		EquippedDance = DanceConfig.DefaultId,
+		OwnedDances = {
+			[DanceConfig.DefaultId] = true,
+		},
 		EggInventory = {
 			Common = 0,
 			Rare = 0,
@@ -147,6 +152,16 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	end
 	if typeof(data.EquippedTrail) == "string" and base.OwnedTrails[data.EquippedTrail] then
 		base.EquippedTrail = data.EquippedTrail :: TrailId
+	end
+	if typeof(data.OwnedDances) == "table" then
+		for danceId, owned in data.OwnedDances do
+			if owned == true and DanceConfig.GetById(tostring(danceId)) then
+				base.OwnedDances[tostring(danceId)] = true
+			end
+		end
+	end
+	if typeof(data.EquippedDance) == "string" and base.OwnedDances[data.EquippedDance] then
+		base.EquippedDance = data.EquippedDance
 	end
 	if typeof(data.EggInventory) == "table" then
 		for _, rarity in EggConfig.Order do
@@ -542,6 +557,7 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("PupuCash", profile.Cash)
 	player:SetAttribute("EquippedLegs", profile.EquippedLegs)
 	player:SetAttribute("EquippedTrail", profile.EquippedTrail)
+	player:SetAttribute("EquippedDance", profile.EquippedDance)
 	player:SetAttribute("PlotIndex", plotIndexByPlayer[player] or 0)
 	player:SetAttribute("HeatExpiresAt", profile.HeatExpiresAt)
 	player:SetAttribute("DancePadLevel", profile.DancePadLevel)
@@ -986,6 +1002,44 @@ local function handleEquipTrail(player: Player, trailId: unknown)
 	syncPlayerProfile(player)
 end
 
+local function handleBuyDance(player: Player, danceId: unknown)
+	if not isActionAllowed(player) or typeof(danceId) ~= "string" then
+		return
+	end
+	local def = DanceConfig.GetById(danceId)
+	local profile = profiles[player]
+	if not def or not profile then
+		return
+	end
+	if profile.OwnedDances[def.Id] then
+		profile.EquippedDance = def.Id
+		dirtyPlayers[player] = true
+		syncPlayerProfile(player)
+		return
+	end
+	if profile.Cash < def.Cost then
+		return
+	end
+	profile.Cash -= def.Cost
+	profile.OwnedDances[def.Id] = true
+	profile.EquippedDance = def.Id
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+end
+
+local function handleEquipDance(player: Player, danceId: unknown)
+	if not isActionAllowed(player) or typeof(danceId) ~= "string" then
+		return
+	end
+	local profile = profiles[player]
+	if not profile or not profile.OwnedDances[danceId] then
+		return
+	end
+	profile.EquippedDance = danceId
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+end
+
 local function bindPlotPrompts()
 	for i = 1, GameConfig.PlotCount do
 		local plotModel = getPlotModel(i)
@@ -1077,6 +1131,13 @@ function PlotAndEconomyService.Init()
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestEquipTrail).OnServerEvent
 			:Connect(handleEquipTrail)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestBuyDance).OnServerEvent:Connect(handleBuyDance)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestEquipDance).OnServerEvent
+			:Connect(handleEquipDance)
 	)
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestUpgradeDancePad).OnServerEvent

@@ -1509,6 +1509,32 @@
       ],
       "spec": "Korjaa Dash- ja Slide-toimintojen maahan uppoaminen ja lisää selkeät, tyylikkäät proseduraaliset R15/R6-animaatiot:\n1) **Erota DASH (`Q`) ja SLIDE (`C` / `LeftControl`) puhtaasti:** `Dash` ei koskaan laske `HipHeight`-arvoa (nolla maahan uppoamista!), vaan antaa terävän eteenpäin syöksyn maassa ja ilmassa + FOV-potkun ja dash-renkaan/trailin. `Slide` laskee `HipHeight`-arvoa hallitusti (`~0.75`) samaan aikaan kun keho kallistuu taakse baseball-/parkour-liukuun (nolla jalkojen uppoamista lattian läpi, mahtuu silti puhtaasti `4.2`-stud `SlideGate`-porttien ali).\n2) **Proseduraaliset R15 & R6 Motor6D -animaatiot (`ParkourEngine/MovementController.luau`):**\n   - **Dash-pose:** etukeno syöksyasento, kädet virtaviivaisesti taakse, dynaaminen juoksuharppaus ja pehmeä palautus alkuperäiseen `C0`-asentoon.\n   - **Slide-pose:** tyylikäs matala parkour-liuku (ylävartalo kallistuu taakse, pää pysyy eteenpäin suunnattuna, etujalka ojentuu suoraksi ja takajalka koukistuu alle, kipinät lentävät kengän alta).\n   - Kunnioittaa `IsDanceTraining`- ja `SkyBiomeController`-tiloja (ei taistele muiden animaatioiden kanssa).\n3) **Kamera, VFX & HUD:** sulavampi `-1.2` stud slide-kamerapudotus (ei `-2.2` kuoppaan putoamisen tunnetta), `+8` FOV dash-potku, dash-shokkiaaltorengas `SpeedVFX`:ssä, erilliset modernit **`DASH [Q]`** & **`SLIDE [C]`** -napit `FlowParkourHudView`:ssa ja vanhan `Controllers/MovementController` Q-näppäimen eristys Pupupomppu-tilassa.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa että Q-Dash ei laske HipHeightia eikä upota hahmoa maahan, C-Slide näyttää selkeän matalan liukuasennon ja molemmat palauttavat Motor6D-liitokset puhtaasti 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-09",
+      "title": "Cosmetic Dance Pad Dances (Golden Wind / Torture Dance + 4 Dances, Shop Tab & Audio Hook)",
+      "milestone": "M10",
+      "wave": 32,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M10-04",
+        "M10-07"
+      ],
+      "files": [
+        "src/shared/Config/DanceConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lisää kosmeettiset Dance Pad -tanssit uutena keräily- ja tyyliulottuvuutena (--!strict, 0% P2W):\n1) **`DanceConfig.luau`:** 5 erilaista tanssia (`BunnyBounce` ilmainen oletus, `GoldenWind` — JoJo Osa 5 *Torture Dance* / *Canzoni Preferite* -inspiroitu 4-osainen 16-tahdin koreografia YouTube Shortsin pohjalta, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`). Jokaisessa tanssissa oma BPM, neon-rengasvärit ja 1-rivinen `MusicAssetId`-kenttä tekijänoikeusvapaalle/lisensoidulle Roblox-audiolle.\n2) **Server-persistenssi (`PupupomppuTypes`, `Remotes`, `PlotAndEconomyService`):** `OwnedDances`, `EquippedDance`, `RequestBuyDance` & `RequestEquipDance` Zero-Trust-validoinnilla + `EquippedDance`-attribuuttisynkka.\n3) **Proseduraalinen koreografiamoottori (`SkyBiomeController`):** R15 (sis. kyynärpäät `LeftElbow`/`RightElbow`) + R6 koreografiat kaikille 5 tanssille, dynaaminen live-vaihto padilla seistessä, tanssikohtaiset neon-rytmirenkaat ja siisti `Sound`-toisto jos `MusicAssetId` on asetettu.\n4) **Moderni UI (`LobbyShopAndPlotUI`):** uusi **`DANCES`**-välilehti Hub-modaalissa (ostaminen rahalla, välitön `EQUIP / EQUIPPED`, tyylitagit & BPM-tiedot).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa DANCES-välilehden, tanssien oston/equipin (GoldenWind jne.) ja kaikkien 5 tanssikoreografian sulavan pyörimisen Dance Padilla 0 konsolivirheellä."
     }
   ]
 }
