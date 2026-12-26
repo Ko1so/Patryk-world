@@ -1878,6 +1878,9 @@ function LobbyBuilder.Init()
 	if initialized then
 		return
 	end
+	if Workspace:FindFirstChild("World") then
+		return
+	end
 	initialized = true
 	buildLobby()
 end

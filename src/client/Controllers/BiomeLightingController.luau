@@ -148,6 +148,9 @@ function BiomeLightingController.SetBiome(worldOrBiomeId: string, instant: boole
 end
 
 function BiomeLightingController.Init()
+	if Workspace:FindFirstChild("World") then
+		return
+	end
 	local initialWorld = localPlayer:GetAttribute("CurrentWorldId")
 	local targetId = if typeof(initialWorld) == "string" and #initialWorld > 0
 		then initialWorld
@@ -156,6 +159,9 @@ function BiomeLightingController.Init()
 end
 
 function BiomeLightingController.Start()
+	if Workspace:FindFirstChild("World") then
+		return
+	end
 	table.insert(
 		connections,
 		localPlayer:GetAttributeChangedSignal("CurrentWorldId"):Connect(function()

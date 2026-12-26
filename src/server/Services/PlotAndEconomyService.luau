@@ -441,7 +441,11 @@ local function loadProfileAsync(userId: number): PupupomppuProfile
 		if ok then
 			return reconcileProfile(result)
 		end
-		if string.find(tostring(result), "StudioAccessToApisNotAllowed", 1, true) then
+		local errStr = tostring(result)
+		if
+			string.find(errStr, "StudioAccessToApisNotAllowed", 1, true)
+			or string.find(errStr, "Studio access to APIs is not allowed", 1, true)
+		then
 			useMemoryFallback = true
 			return reconcileProfile(memoryProfiles[userId])
 		end
@@ -474,7 +478,11 @@ local function saveProfileAsync(userId: number, profile: PupupomppuProfile): boo
 		if ok then
 			return true
 		end
-		if string.find(tostring(err), "StudioAccessToApisNotAllowed", 1, true) then
+		local errStr = tostring(err)
+		if
+			string.find(errStr, "StudioAccessToApisNotAllowed", 1, true)
+			or string.find(errStr, "Studio access to APIs is not allowed", 1, true)
+		then
 			useMemoryFallback = true
 			return true
 		end

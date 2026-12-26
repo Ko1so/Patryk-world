@@ -98,6 +98,9 @@ function LightingPresetService.Init()
 	if initialized then
 		return
 	end
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	initialized = true
 	applyStylizedLighting()
 end
