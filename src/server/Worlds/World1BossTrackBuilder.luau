@@ -101,26 +101,54 @@ local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: stri
 	local halfW = TRACK_WIDTH * 0.5 + 1.4
 	createPart({
 		Name = prefix .. "_LeftPillar",
-		Size = Vector3.new(2.8, 17, 3.2),
-		CFrame = CFrame.new(center + Vector3.new(-halfW, 8.5, 0)),
+		Size = Vector3.new(3.0, 18, 3.4),
+		CFrame = CFrame.new(center + Vector3.new(-halfW, 9.0, 0)),
 		Color = Color3.fromRGB(118, 126, 136),
 		Material = Enum.Material.Slate,
 		Parent = parent,
 	})
 	createPart({
 		Name = prefix .. "_RightPillar",
-		Size = Vector3.new(2.8, 17, 3.2),
-		CFrame = CFrame.new(center + Vector3.new(halfW, 8.5, 0)),
+		Size = Vector3.new(3.0, 18, 3.4),
+		CFrame = CFrame.new(center + Vector3.new(halfW, 9.0, 0)),
 		Color = Color3.fromRGB(118, 126, 136),
+		Material = Enum.Material.Slate,
+		Parent = parent,
+	})
+	-- Grounded arena lantern sconces (warm torchlight without neon terrain borders)
+	for _, side in { -1, 1 } do
+		local sconce = createPart({
+			Name = prefix .. (if side < 0 then "_LanternL" else "_LanternR"),
+			Size = Vector3.new(1.6, 2.2, 1.6),
+			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 1.8), 14.2, 0)),
+			Color = Color3.fromRGB(255, 206, 95),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = parent,
+		})
+		sconce.CastShadow = false
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 208, 115)
+		light.Brightness = 1.4
+		light.Range = 36
+		light.Shadows = false
+		light.Parent = sconce
+	end
+	createPart({
+		Name = prefix .. "_TopBeam",
+		Size = Vector3.new(TRACK_WIDTH + 6.4, 2.4, 3.6),
+		CFrame = CFrame.new(center + Vector3.new(0, 18.8, 0)),
+		Color = Color3.fromRGB(102, 110, 122),
 		Material = Enum.Material.Slate,
 		Parent = parent,
 	})
 	createPart({
 		Name = prefix .. "_TopStrip",
-		Size = Vector3.new(TRACK_WIDTH + 5.8, 2.2, 3.4),
-		CFrame = CFrame.new(center + Vector3.new(0, 17.6, 0)),
+		Size = Vector3.new(TRACK_WIDTH + 3.0, 0.7, 3.9),
+		CFrame = CFrame.new(center + Vector3.new(0, 18.8, 0)),
 		Color = Color3.fromRGB(95, 235, 110),
 		Material = Enum.Material.Neon,
+		CanCollide = false,
 		Parent = parent,
 	})
 end
@@ -164,7 +192,7 @@ local function buildWorld1BossTrack()
 
 	-- Main continuous grounded dragon boss runway matching GrassyKapustochkaHills (Z_rel = 0 .. 264)
 	local totalLen = 264
-	createPart({
+	local floor = createPart({
 		Name = "BossRunwayFloor",
 		Size = Vector3.new(TRACK_WIDTH + 0.6, 2.2, totalLen),
 		CFrame = CFrame.new(O + Vector3.new(0, -1.1, totalLen * 0.5)),
@@ -172,6 +200,8 @@ local function buildWorld1BossTrack()
 		Material = Enum.Material.Grass,
 		Parent = runwayFolder,
 	})
+	floor:SetAttribute("TrackWidth", TRACK_WIDTH)
+	floor:SetAttribute("KapustochkaRainZone", true)
 	-- Deep grounded cliff foundation plunging down into the turquoise water sea
 	createPart({
 		Name = "BossRunwayCliffUpper",
@@ -236,6 +266,7 @@ local function buildWorld1BossTrack()
 	})
 	loopStart:SetAttribute("WorldId", WORLD_ID)
 	loopStart:SetAttribute("BossId", BOSS_ID)
+	loopStart:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopStart, Registry.CollectionTags.BossLoopStart)
 
 	-- BossLoopEnd anchor (Z_rel = 228 — exact multiple of 36 arch spacing for seamless visual loop)
@@ -251,6 +282,7 @@ local function buildWorld1BossTrack()
 	})
 	loopEnd:SetAttribute("WorldId", WORLD_ID)
 	loopEnd:SetAttribute("BossId", BOSS_ID)
+	loopEnd:SetAttribute("TrackWidth", TRACK_WIDTH)
 	CollectionService:AddTag(loopEnd, Registry.CollectionTags.BossLoopEnd)
 
 	-- Dodgeable obstacles & low jump hurdles between Z_rel = 42 .. 198 (clear zones near loop anchors)
