@@ -183,6 +183,11 @@ local function updateDashButtonVisual()
 		return
 	end
 
+	if workspace:FindFirstChild("World") ~= nil then
+		dashButton.Visible = false
+		return
+	end
+
 	local show = hasAirDash()
 	dashButton.Visible = show
 	if not show then
@@ -202,6 +207,9 @@ local function updateDashButtonVisual()
 end
 
 local function triggerAirDash(): boolean
+	if workspace:FindFirstChild("World") ~= nil then
+		return false
+	end
 	if not hasAirDash() then
 		return false
 	end
@@ -246,6 +254,10 @@ local function buildDashButtonUi()
 	local existing = playerGui:FindFirstChild("MovementAbilityGui")
 	if existing then
 		existing:Destroy()
+	end
+	-- Pupupomppu uses FlowParkourHudView's modern DASH [Q] / SLIDE [C / CTRL] buttons (M10-17)
+	if workspace:FindFirstChild("World") ~= nil then
+		return
 	end
 
 	local gui = Instance.new("ScreenGui")
