@@ -983,128 +983,8 @@ local function buildGlobalMythicBoard(parent: Instance)
 	)
 end
 
-local function buildExtractionZone(worldRoot: Folder)
-	local existing = worldRoot:FindFirstChild("ExtractionZone")
-	if existing then
-		existing:Destroy()
-	end
-
-	local extFolder = Instance.new("Folder")
-	extFolder.Name = "ExtractionZone"
-	extFolder.Parent = worldRoot
-
-	local portalSpecs = {
-		{
-			Name = "ExtractionPortal_High",
-			Branch = "High",
-			Pos = Vector3.new(-28, 16, 2),
-			Label = "EXTRACTION — HIGH",
-			Sub = "Fastest Wall-Kick Route",
-		},
-		{
-			Name = "ExtractionPortal_Mid",
-			Branch = "Mid",
-			Pos = Vector3.new(0, 6, 2),
-			Label = "EXTRACTION — MID",
-			Sub = "Slide-Gate Route",
-		},
-		{
-			Name = "ExtractionPortal_Low",
-			Branch = "Low",
-			Pos = Vector3.new(28, 0, 2),
-			Label = "EXTRACTION — LOW",
-			Sub = "Wide Ramp (High Ambush Risk)",
-		},
-	}
-
-	for _, spec in portalSpecs do
-		local pModel = Instance.new("Model")
-		pModel.Name = spec.Name
-		pModel:SetAttribute("Branch", spec.Branch)
-		pModel.Parent = extFolder
-
-		local p = spec.Pos
-		local width, height = 14, 14
-
-		if p.Y > 0.1 then
-			makePart({
-				Name = "LandingDeck",
-				Size = Vector3.new(width + 6, 1.5, 10),
-				CFrame = CFrame.new(p + Vector3.new(0, -0.75, 2)),
-				Color = PALETTE.AwningWhite,
-				Parent = pModel,
-			})
-			makePart({
-				Name = "SupportColumn",
-				Size = Vector3.new(4, p.Y, 4),
-				CFrame = CFrame.new(p.X, p.Y * 0.5, p.Z + 3),
-				Color = PALETTE.CliffDirt,
-				Parent = pModel,
-			})
-		end
-
-		makePart({
-			Name = "PillarL",
-			Size = Vector3.new(2.4, height, 2.8),
-			CFrame = CFrame.new(p + Vector3.new(-(width * 0.5 + 1.2), height * 0.5, 0)),
-			Color = PALETTE.AwningWhite,
-			Parent = pModel,
-		})
-		makePart({
-			Name = "PillarR",
-			Size = Vector3.new(2.4, height, 2.8),
-			CFrame = CFrame.new(p + Vector3.new(width * 0.5 + 1.2, height * 0.5, 0)),
-			Color = PALETTE.AwningWhite,
-			Parent = pModel,
-		})
-		makePart({
-			Name = "TopArch",
-			Size = Vector3.new(width + 5.2, 2.6, 3.2),
-			CFrame = CFrame.new(p + Vector3.new(0, height + 1.3, 0)),
-			Color = PALETTE.GoldGlow,
-			Material = Enum.Material.Neon,
-			Parent = pModel,
-		})
-
-		local curtain = makePart({
-			Name = "PortalTrigger",
-			Size = Vector3.new(width, height, 3.2),
-			CFrame = CFrame.new(p + Vector3.new(0, height * 0.5, 0)),
-			Color = PALETTE.GoldGlow,
-			Material = Enum.Material.Neon,
-			Transparency = 0.38,
-			CanCollide = false,
-			Parent = pModel,
-		})
-		curtain:SetAttribute("Branch", spec.Branch)
-		curtain:SetAttribute("PortalName", spec.Name)
-		CollectionService:AddTag(curtain, "ExtractionPortal")
-		pModel.PrimaryPart = curtain
-
-		createFloatingTitle(
-			curtain,
-			"PortalSign",
-			Vector3.new(0, height * 0.5 + 4.8, 0),
-			spec.Label,
-			spec.Sub,
-			PALETTE.GoldGlow
-		)
-
-		local noCamp = makePart({
-			Name = spec.Name .. "_NoCampZone",
-			Size = Vector3.new(width + 6, 16, 22),
-			CFrame = CFrame.new(p + Vector3.new(0, 8, -12.6)),
-			Color = PALETTE.NoCampTint,
-			Material = Enum.Material.ForceField,
-			Transparency = 0.86,
-			CanCollide = false,
-			Parent = pModel,
-		})
-		noCamp:SetAttribute("PortalName", spec.Name)
-		noCamp:SetAttribute("Branch", spec.Branch)
-		CollectionService:AddTag(noCamp, "NoCampZone")
-	end
-end
+-- Note: Workspace/World/ExtractionZone (5 tiered risk-vs-reward portals along the 3,200-stud
+-- straight highway) is now built and owned by EscapeTrackWorldBuilder.luau!
 
 local LobbyWorldBuilder = {}
 
@@ -1249,9 +1129,6 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 
 	buildHeroBunnyMonument(lobbyFolder, Vector3.new(0, 0, 108))
 	buildGlobalMythicBoard(lobbyFolder)
-
-	-- 5. ExtractionZone (3 gold-white portals + 22-stud NoCampZones)
-	buildExtractionZone(worldRoot)
 end
 
 return table.freeze(LobbyWorldBuilder)
