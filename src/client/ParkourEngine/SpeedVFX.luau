@@ -8,6 +8,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -27,6 +29,9 @@ type WindLineEntry = {
 local WIND_LINE_POOL_SIZE = 16
 local WIND_SPEED_THRESHOLD = 48
 local WIND_MAX_SPEED = 74
+local DASH_RING_POOL_SIZE = 3
+local HIDDEN_RING_CF = CFrame.new(0, -10000, 0)
+local DASH_RING_TWEEN = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -34,6 +39,8 @@ local charJanitor = Janitor.new()
 
 local windGui: ScreenGui? = nil
 local windLines: { WindLineEntry } = {}
+local dashRings: { Part } = {}
+local dashRingCursor = 1
 
 local slideSparks: ParticleEmitter? = nil
 local flowAuraEmitter: ParticleEmitter? = nil
@@ -227,22 +234,77 @@ local function updateVfx(dt: number)
 		slideSparks.Enabled = isSliding
 	end
 
-	-- Toggle 3x Flow Aura (zero allocations!)
+	-- Toggle 3x Flow Aura / Dash Burst Trail (zero allocations!)
 	local hasFlow3x = activeInPupu and curState ~= "Lobby" and curFlowTier >= 3
 	if flowTrail then
-		flowTrail.Enabled = hasFlow3x or curState == "SkyDrop"
+		flowTrail.Enabled = hasFlow3x or curState == "SkyDrop" or curState == "Dash"
 	end
 	if flowAuraEmitter then
 		flowAuraEmitter.Enabled = hasFlow3x
 	end
 	if flowLight then
-		flowLight.Enabled = hasFlow3x
+		flowLight.Enabled = hasFlow3x or curState == "Dash"
 	end
+end
+
+local function buildDashRingPool()
+	local folder = Instance.new("Folder")
+	folder.Name = "PupuDashRingPool"
+	folder.Parent = Workspace
+	globalJanitor:Add(folder)
+
+	table.clear(dashRings)
+	for i = 1, DASH_RING_POOL_SIZE do
+		local ring = Instance.new("Part")
+		ring.Name = "DashRing_" .. tostring(i)
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanTouch = false
+		ring.CanQuery = false
+		ring.CastShadow = false
+		ring.Material = Enum.Material.Neon
+		ring.Color = Color3.fromRGB(64, 232, 255)
+		ring.Size = Vector3.new(0.35, 3.2, 3.2)
+		ring.Transparency = 1
+		ring.CFrame = HIDDEN_RING_CF
+		ring.Parent = folder
+		dashRings[i] = ring
+	end
+	dashRingCursor = 1
 end
 
 local SpeedVFX = {
 	Order = 53,
 }
+
+function SpeedVFX.TriggerDashBurst(origin: Vector3, direction: Vector3)
+	if #dashRings == 0 then
+		return
+	end
+	local ring = dashRings[dashRingCursor]
+	dashRingCursor = (dashRingCursor % #dashRings) + 1
+
+	local flatDir = Vector3.new(direction.X, 0, direction.Z)
+	local dir = if flatDir.Magnitude > 1e-3 then flatDir.Unit else Vector3.new(0, 0, -1)
+	local lookCf = CFrame.lookAt(origin - dir * 1.2, origin + dir * 4)
+	-- Align Cylinder X-axis with dash direction so the sonic ring opens cleanly behind the runner!
+	ring.CFrame = lookCf * CFrame.Angles(0, math.rad(90), 0)
+	ring.Size = Vector3.new(0.35, 3.0, 3.0)
+	ring.Transparency = 0.15
+
+	local tw = TweenService:Create(
+		ring,
+		DASH_RING_TWEEN,
+		{ Size = Vector3.new(0.18, 9.2, 9.2), Transparency = 1 }
+	)
+	tw.Completed:Once(function()
+		if ring.Transparency >= 0.98 then
+			ring.CFrame = HIDDEN_RING_CF
+		end
+	end)
+	tw:Play()
+end
 
 function SpeedVFX.SetTelemetry(
 	inPupuMode: boolean,
@@ -262,6 +324,7 @@ function SpeedVFX.Init()
 	end
 	initialized = true
 	buildWindLinePool()
+	buildDashRingPool()
 end
 
 function SpeedVFX.Start()
@@ -284,6 +347,7 @@ function SpeedVFX.Cleanup()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
 	table.clear(windLines)
+	table.clear(dashRings)
 end
 
 return table.freeze(SpeedVFX)

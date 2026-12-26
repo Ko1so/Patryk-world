@@ -27,7 +27,8 @@ local RENDER_STEP_NAME = "PupuTachyonCameraEngine"
 local BASE_FOV = 72
 local MAX_FOV = 104
 local WALL_RUN_TILT_DEG = 14
-local SLIDE_CAMERA_DROP = -2.2
+local SLIDE_CAMERA_DROP = -1.15
+local DASH_FOV_BONUS = 8
 local SKY_DROP_FOV_BONUS = 10
 
 local localPlayer = Players.LocalPlayer
@@ -84,6 +85,9 @@ local function onRenderStep(dt: number)
 	end
 	if targetState == "SkyDrop" or targetState == "InterceptLaunch" then
 		desiredFov = math.min(MAX_FOV, desiredFov + SKY_DROP_FOV_BONUS)
+	elseif targetState == "Dash" then
+		desiredFov =
+			math.min(MAX_FOV, math.max(BASE_FOV + DASH_FOV_BONUS, desiredFov + DASH_FOV_BONUS))
 	elseif targetState == "Lobby" then
 		desiredFov = BASE_FOV
 	end

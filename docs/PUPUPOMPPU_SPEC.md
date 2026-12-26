@@ -65,6 +65,6 @@
 ### Tasapainovakiot (`GameConfig.luau`)
 - Jahtaajat: `ChaserBaseSpeed = 52`, `ChaserMaxFlowSpeed = 72`.
 - Kantaja: `CarrierBaseSpeed = 46`, `CarrierMaxFlowSpeed = 70` (painorangaistus → Flow-ketjutus & kaistanvaihdot ratkaisevat!).
-- Parkour: `FlowDecayTime = 2.6`, `DropInSpeed = 58`, `DropInInvuln = 1.5`, `WallRunGravityScale = 0.14`, `WallStickForce = 35`, `WallKickCooldown = 0.25`, `SlideBoost = 15`, `SlideClearanceHeight = 3.2`.
+- Parkour: `FlowDecayTime = 2.6`, `DropInSpeed = 58`, `DropInInvuln = 1.5`, `WallRunGravityScale = 0.14`, `WallStickForce = 35`, `WallKickCooldown = 0.25`, `SlideBoost = 15`, `SlideClearanceHeight = 3.2`. Erotettu `DASH [Q]` (etukeno proseduraalinen R15/R6-syöksyanimaatio + shokkiaaltorengas, nolla `HipHeight`-pudotusta) ja `SLIDE [C / Ctrl]` (matala baseball/parkour-liukuanimaatio + kipinät, `4.2`-stud `SlideGate`-yhteensopiva).
 - Steal PvP: `CarrierShieldsDefault = 1`, `CarrierShieldsMythic = 2`, `HitIFrames = 0.65`, `EggDropPickupDelay = 0.45`, `StumbleDuration = 0.55`, `NoCampMaxSeconds = 3.0`.
 - AI-skaalaus: `SoloMaxPlayers = 2` (1–3 vartijaa), `MidMaxPlayers = 6` (1 vartija Epic+), `7+` = 0 vartijaa.

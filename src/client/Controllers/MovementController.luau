@@ -706,7 +706,7 @@ function MovementController.Start()
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-			if gameProcessed then
+			if gameProcessed or workspace:FindFirstChild("World") ~= nil then
 				return
 			end
 			if input.KeyCode == Enum.KeyCode.Q then

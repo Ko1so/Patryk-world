@@ -1483,6 +1483,32 @@
       ],
       "spec": "Palauta Daily Wheel Spin Pupupomppuun oikeilla Pupupomppu-palkinnoilla, toteuta Robux-kauppa Gamepasseilla ja päivitä pelin UI moderniksi 2026-tyyliseksi:\n1) **Gamepass-järjestelmä (`GamepassConfig.luau`, `GamepassService.luau` Order=13):** 6 reilua ja hauskaa Gamepassia (`VIP`, `DoubleCash`, `DoublePower`, `SuperLucky`, `ExtraPetSlots`, `InstantHatch`) `MarketplaceService:UserOwnsGamePassAsync` + `PromptGamePassPurchase` + `PromptGamePassPurchaseFinished` -tuella (sekä turvallisella Studio-dev-testitilalla kun `GamePassId == 0`, jotta passit voi testata heti Studiossa ennen Creator Hub ID:iden syöttämistä). Kytke kertoimet suoraan `PlotAndEconomyService`:iin (raha, 0.5x kuoriutuminen + Auto-Collect, +4 pettislottia) ja `BounceAndEggService`:iin (hyppyvoima + Space Jump Luck).\n2) **Daily Wheel Spin Pupupomppuun (`DailyRewards.luau`, `DailyWheelService.luau`, `DailyHubController.luau`, `DailyWheelView.luau`):** kun `Workspace.World` on aktiivinen, onnenpyörä antaa oikeita Pupupomppu-palkintoja (`+$250/$1,000 Cash`, `+25/+75 Jump Power`, `2x Heat 5m`, `Rare Emerald Egg`, `Epic Storm Egg`, `JACKPOT: Legendary Egg!`) ja lisäspinni maksaa `$250` Pupupomppu-rahaa. `DailyHubController` pitää vanhan `PatrykDailyDock`in piilossa mutta avaa modernisoidun `DailyWheelView`:n suoraan uuden HUDin **`Wheel`**-napista (vihreällä FREE-indikaattorilla).\n3) **Moderni 2026 UI-päivitys & Robux Store (`LobbyShopAndPlotUI.luau`, `DailyWheelView.luau`, `HeistHudView.luau`):** lasimaiset tummansiniset gradienttimodaalit (`UIGradient` + ohuet neon-reunukset), siisti 2-sarakkeinen vasemman reunan pikavalikko (`Shop`, `Pets`, `Wheel`, `Robux`, `Index`, `Home`), oma **ROBUX**-välilehti moderneilla 2-sarakkeisilla Gamepass-korteilla (`R$`-hintapillerit & `OWNED ✓`), modernit alavasemman stat-pillerit (`VIP`-merkki, `$Cash`, `UP`, `2x HEAT`), 100 % englanninkielinen UI ja `CoreUISafeInsets` PC+mobiiliturva.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Daily Wheel -spinnin Pupupomppu-palkinnoilla, Robux Gamepass -kaupan (Studio-testiavaus + oikea MarketplaceService-putki) ja modernisoidun UI:n 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-08",
+      "title": "Dash & Slide Physics Fix + Procedural R15/R6 Dash & Power-Slide Animations",
+      "milestone": "M10",
+      "wave": 31,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M10-05"
+      ],
+      "files": [
+        "src/shared/PupupomppuTypes.luau",
+        "src/server/Services/AntiCheatService.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/ParkourEngine/CameraEngine.luau",
+        "src/client/ParkourEngine/SpeedVFX.luau",
+        "src/client/Controllers/MovementController.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korjaa Dash- ja Slide-toimintojen maahan uppoaminen ja lisää selkeät, tyylikkäät proseduraaliset R15/R6-animaatiot:\n1) **Erota DASH (`Q`) ja SLIDE (`C` / `LeftControl`) puhtaasti:** `Dash` ei koskaan laske `HipHeight`-arvoa (nolla maahan uppoamista!), vaan antaa terävän eteenpäin syöksyn maassa ja ilmassa + FOV-potkun ja dash-renkaan/trailin. `Slide` laskee `HipHeight`-arvoa hallitusti (`~0.75`) samaan aikaan kun keho kallistuu taakse baseball-/parkour-liukuun (nolla jalkojen uppoamista lattian läpi, mahtuu silti puhtaasti `4.2`-stud `SlideGate`-porttien ali).\n2) **Proseduraaliset R15 & R6 Motor6D -animaatiot (`ParkourEngine/MovementController.luau`):**\n   - **Dash-pose:** etukeno syöksyasento, kädet virtaviivaisesti taakse, dynaaminen juoksuharppaus ja pehmeä palautus alkuperäiseen `C0`-asentoon.\n   - **Slide-pose:** tyylikäs matala parkour-liuku (ylävartalo kallistuu taakse, pää pysyy eteenpäin suunnattuna, etujalka ojentuu suoraksi ja takajalka koukistuu alle, kipinät lentävät kengän alta).\n   - Kunnioittaa `IsDanceTraining`- ja `SkyBiomeController`-tiloja (ei taistele muiden animaatioiden kanssa).\n3) **Kamera, VFX & HUD:** sulavampi `-1.2` stud slide-kamerapudotus (ei `-2.2` kuoppaan putoamisen tunnetta), `+8` FOV dash-potku, dash-shokkiaaltorengas `SpeedVFX`:ssä, erilliset modernit **`DASH [Q]`** & **`SLIDE [C]`** -napit `FlowParkourHudView`:ssa ja vanhan `Controllers/MovementController` Q-näppäimen eristys Pupupomppu-tilassa.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa että Q-Dash ei laske HipHeightia eikä upota hahmoa maahan, C-Slide näyttää selkeän matalan liukuasennon ja molemmat palauttavat Motor6D-liitokset puhtaasti 0 konsolivirheellä."
     }
   ]
 }

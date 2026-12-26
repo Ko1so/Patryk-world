@@ -1,16 +1,15 @@
 --!strict
--- Lane C (JUOKSU Client): Tachyon Flow MovementController (Order = 50)
--- Full 11-state 60 FPS parkour state machine:
+-- Lane C (JUOKSU Client): Tachyon Flow MovementController (Order = 50, updated M10-08)
+-- Full 12-state 60 FPS parkour state machine + procedural R15/R6 Dash & Power-Slide animations:
 --   Lobby | BounceCharging | AirBounce | SkyDrop | InterceptLaunch | AutoSprint |
---   Airborne | WallRun | Slide | Vault | Stumbled
+--   Airborne | WallRun | Dash | Slide | Vault | Stumbled
 -- Features:
---   - Auto-Sprint + 2-button control (Jump + Slide, PC & Mobile)
---   - Carrier weight penalty (46->70) vs Chaser speed (52->72) -> Flow chaining decides escapes!
---   - Cubic Bezier Sky-Drop (0.85s -> DropInSpeed 58) & ChaserInterceptLaunch arcs
---   - Curved 110-deg WallRun (PreSimulation): tangent = normal:Cross(Vector3.yAxis) + WallStickForce
---     + WallKick with 0.25s same-wall cooldown
---   - R15-safe Slide (< 3.2 stud clearance under 4.2-stud SlideGates) + 2.8-stud VaultBlock auto-vault
---   - Flow Combo (1x->2x->3x, 2.6s decay) + FallbackFloor reset + Stumbled reaction
+--   - Clean separation of DASH [Q] (zero HipHeight drop, never sinks underground!) vs SLIDE [C / Ctrl]
+--   - Smooth RunService.Stepped Motor6D.Transform procedural animations (R15 & R6):
+--       * Dash: aerodynamic forward lunge, arms swept back, explosive stride + shockwave ring
+--       * Slide: low parkour baseball-slide pose, head looking forward, lead leg extended, sparks!
+--   - Works smoothly in both Escape Highway & Safe Home Valley (respects IsDanceTraining)
+--   - Curved 110-deg WallRun, 4.2-stud SlideGate clearance, 2.8-stud Auto-Vault & Flow 1x->3x
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,14 +55,73 @@ type BezierArc = {
 }
 
 local LOBBY_WALK_SPEED = 26
+local LOBBY_DASH_SPEED = 56
+local LOBBY_SLIDE_SPEED = 42
+
+local DASH_DURATION = 0.26
+local DASH_COOLDOWN = 0.85
+local DASH_SPEED_BONUS = 24
+
 local SLIDE_DURATION = 0.68
 local SLIDE_COOLDOWN = 0.42
-local SLIDE_HIP_REDUCTION = 1.85
+-- Gentle HipHeight drop keeps the baseball-sliding avatar gliding ON TOP of the floor (zero sinking!)
+-- while the -56 deg lean-back lowers head clearance cleanly below 3.0 studs for 4.2-stud SlideGates!
+local SLIDE_HIP_REDUCTION = 1.15
+local SLIDE_MIN_HIP_HEIGHT = 0.8
+
 local VAULT_DURATION = 0.26
 local VAULT_COOLDOWN = 0.42
 local BOOST_COOLDOWN = 0.55
 local WALL_RUN_MAX_DURATION = 2.8
 local FLOW_SYNC_INTERVAL = 0.35
+
+-- Pre-computed procedural R15 Motor6D.Transform target poses (zero per-frame CFrame allocations!)
+local R15_DASH_POSE: { [string]: CFrame } = {
+	Root = CFrame.new(0, 0.16, -0.24) * CFrame.Angles(math.rad(-32), 0, 0),
+	Waist = CFrame.Angles(math.rad(-14), 0, 0),
+	Neck = CFrame.Angles(math.rad(38), 0, 0),
+	LeftShoulder = CFrame.Angles(math.rad(-62), 0, math.rad(-18)),
+	RightShoulder = CFrame.Angles(math.rad(-62), 0, math.rad(18)),
+	LeftElbow = CFrame.Angles(math.rad(28), 0, 0),
+	RightElbow = CFrame.Angles(math.rad(28), 0, 0),
+	RightHip = CFrame.Angles(math.rad(40), 0, math.rad(4)),
+	RightKnee = CFrame.Angles(math.rad(-44), 0, 0),
+	LeftHip = CFrame.Angles(math.rad(-48), 0, math.rad(-4)),
+	LeftKnee = CFrame.Angles(math.rad(-26), 0, 0),
+}
+
+local R15_SLIDE_POSE: { [string]: CFrame } = {
+	Root = CFrame.new(0, -0.35, 0.22) * CFrame.Angles(math.rad(56), math.rad(16), 0),
+	Waist = CFrame.Angles(math.rad(-18), math.rad(-10), 0),
+	Neck = CFrame.Angles(math.rad(-34), math.rad(-8), 0),
+	LeftShoulder = CFrame.Angles(math.rad(64), 0, math.rad(-18)),
+	LeftElbow = CFrame.Angles(math.rad(24), 0, 0),
+	RightShoulder = CFrame.Angles(math.rad(-54), 0, math.rad(26)),
+	RightElbow = CFrame.Angles(math.rad(16), 0, 0),
+	RightHip = CFrame.Angles(math.rad(30), 0, math.rad(6)),
+	RightKnee = CFrame.Angles(math.rad(-8), 0, 0),
+	LeftHip = CFrame.Angles(math.rad(-18), math.rad(-10), math.rad(-18)),
+	LeftKnee = CFrame.Angles(math.rad(-92), 0, 0),
+}
+
+-- Procedural R6 fallback Motor6D.Transform poses
+local R6_DASH_POSE: { [string]: CFrame } = {
+	RootJoint = CFrame.new(0, 0.14, 0) * CFrame.Angles(math.rad(-34), 0, 0),
+	Neck = CFrame.Angles(math.rad(30), 0, 0),
+	["Left Shoulder"] = CFrame.Angles(0, 0, math.rad(58)),
+	["Right Shoulder"] = CFrame.Angles(0, 0, math.rad(-58)),
+	["Right Hip"] = CFrame.Angles(0, 0, math.rad(38)),
+	["Left Hip"] = CFrame.Angles(0, 0, math.rad(42)),
+}
+
+local R6_SLIDE_POSE: { [string]: CFrame } = {
+	RootJoint = CFrame.new(0, -0.4, 0) * CFrame.Angles(math.rad(56), 0, math.rad(12)),
+	Neck = CFrame.Angles(math.rad(-38), 0, 0),
+	["Left Shoulder"] = CFrame.Angles(0, 0, math.rad(-56)),
+	["Right Shoulder"] = CFrame.Angles(0, 0, math.rad(-48)),
+	["Right Hip"] = CFrame.Angles(0, 0, math.rad(28)),
+	["Left Hip"] = CFrame.Angles(0, 0, math.rad(-42)),
+}
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -71,7 +129,13 @@ local charJanitor = Janitor.new()
 
 local cachedHum: Humanoid? = nil
 local cachedRoot: BasePart? = nil
+local cachedMotors: { [string]: Motor6D | AnimationConstraint } = {}
+local isR6Rig = false
 local origHipHeight = 2.0
+
+-- Smooth procedural animation blend weights (zero snapping, zero stuck joints!)
+local dashPoseWeight = 0
+local slidePoseWeight = 0
 
 -- State machine fields
 local state: ParkourState = "Lobby"
@@ -86,6 +150,10 @@ local wallSide = 0 -- -1 left, +1 right
 local wallRunStartedAt = 0
 local wallKickLockSide = 0
 local wallKickLockUntil = 0
+
+local dashEndsAt = 0
+local lastDashAt = -10
+local dashDir = Vector3.new(0, 0, -1)
 
 local slideEndsAt = 0
 local lastSlideAt = -10
@@ -135,6 +203,15 @@ local function isPlayerInRun(root: BasePart): boolean
 		or root.Position.Z < GameConfig.WorldCoordinates.RunEntryZ
 end
 
+local function getMoveOrLookFlat(hum: Humanoid, root: BasePart): Vector3
+	local moveDir = hum.MoveDirection
+	local flat = Vector3.new(moveDir.X, 0, moveDir.Z)
+	if flat.Magnitude < 0.1 then
+		flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	return if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+end
+
 local function computeTargetRunSpeed(now: number): number
 	local carrier = isPlayerCarrier()
 	local base = if carrier then GameConfig.CarrierBaseSpeed else GameConfig.ChaserBaseSpeed
@@ -181,18 +258,67 @@ local function restoreHipHeight()
 	end
 end
 
+local function canStartManeuver(): boolean
+	if localPlayer:GetAttribute("IsDanceTraining") == true then
+		return false
+	end
+	if
+		state == "SkyDrop"
+		or state == "InterceptLaunch"
+		or state == "AirBounce"
+		or state == "Stumbled"
+	then
+		return false
+	end
+	return true
+end
+
+local function enterDash(now: number)
+	local hum = cachedHum
+	local root = cachedRoot
+	if not hum or not root or not canStartManeuver() then
+		return
+	end
+	if state == "Dash" or (now - lastDashAt) < DASH_COOLDOWN then
+		return
+	end
+
+	-- Never lower HipHeight during Dash (fixes sinking into the ground completely!)
+	restoreHipHeight()
+
+	lastDashAt = now
+	state = "Dash"
+	dashEndsAt = now + DASH_DURATION
+	wallSide = 0
+	wallNormal = Vector3.zero
+
+	dashDir = getMoveOrLookFlat(hum, root)
+	-- Face the dash direction crisply without tilting the root part
+	local pos = root.Position
+	root.CFrame = CFrame.lookAt(pos, pos + dashDir)
+
+	local inRun = isPlayerInRun(root)
+	local burstSpeed = if inRun
+		then math.min(
+			GameConfig.ChaserMaxFlowSpeed + 22,
+			computeTargetRunSpeed(now) + DASH_SPEED_BONUS
+		)
+		else LOBBY_DASH_SPEED
+	local grounded = hum.FloorMaterial ~= Enum.Material.Air
+	local curVel = root.AssemblyLinearVelocity
+	local yVel = if grounded then math.max(curVel.Y, 0) else math.max(curVel.Y, 6)
+	root.AssemblyLinearVelocity = Vector3.new(dashDir.X * burstSpeed, yVel, dashDir.Z * burstSpeed)
+
+	if inRun then
+		refreshFlowTimer(now)
+	end
+	SpeedVFX.TriggerDashBurst(root.Position, dashDir)
+end
+
 local function enterSlide(now: number)
 	local hum = cachedHum
 	local root = cachedRoot
-	if not hum or not root then
-		return
-	end
-	if
-		state == "Lobby"
-		or state == "SkyDrop"
-		or state == "InterceptLaunch"
-		or state == "Stumbled"
-	then
+	if not hum or not root or not canStartManeuver() then
 		return
 	end
 	if state == "Slide" or (now - lastSlideAt) < SLIDE_COOLDOWN then
@@ -204,28 +330,32 @@ local function enterSlide(now: number)
 	slideEndsAt = now + SLIDE_DURATION
 	slidePassedGate = false
 	wallSide = 0
+	wallNormal = Vector3.zero
 
-	local moveDir = hum.MoveDirection
-	local flat = Vector3.new(moveDir.X, 0, moveDir.Z)
-	if flat.Magnitude < 0.1 then
-		flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-	end
-	slideDir = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+	slideDir = getMoveOrLookFlat(hum, root)
+	local pos = root.Position
+	root.CFrame = CFrame.lookAt(pos, pos + slideDir)
 
-	-- Drop HipHeight cleanly so R15 avatar clears < 3.2 studs under exact 4.2-stud SlideGates!
-	hum.HipHeight = math.max(0.2, origHipHeight - SLIDE_HIP_REDUCTION)
+	-- Gentle HipHeight drop paired with the -56 deg procedural baseball-slide pose:
+	-- clears < 3.0 studs under 4.2-stud SlideGates without burying legs underground!
+	hum.HipHeight = math.max(SLIDE_MIN_HIP_HEIGHT, origHipHeight - SLIDE_HIP_REDUCTION)
 
-	local burstSpeed = computeTargetRunSpeed(now) + GameConfig.SlideBoost
+	local inRun = isPlayerInRun(root)
+	local burstSpeed = if inRun
+		then computeTargetRunSpeed(now) + GameConfig.SlideBoost
+		else LOBBY_SLIDE_SPEED
 	local curVel = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity =
 		Vector3.new(slideDir.X * burstSpeed, math.min(curVel.Y, 0), slideDir.Z * burstSpeed)
 
-	-- Award Flow boost immediately if sliding beneath a SlideGate!
-	if SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil then
-		slidePassedGate = true
-		bumpFlowCombo(now)
-	else
-		refreshFlowTimer(now)
+	if inRun then
+		-- Award Flow boost immediately if sliding beneath a SlideGate!
+		if SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil then
+			slidePassedGate = true
+			bumpFlowCombo(now)
+		else
+			refreshFlowTimer(now)
+		end
 	end
 end
 
@@ -285,10 +415,23 @@ local function startBezierArc(
 	bumpFlowCombo(os.clock())
 end
 
+local function cacheCharacterMotors(character: Model)
+	table.clear(cachedMotors)
+	isR6Rig = character:FindFirstChild("Torso") ~= nil
+	for _, desc in character:GetDescendants() do
+		if desc:IsA("Motor6D") or desc:IsA("AnimationConstraint") then
+			cachedMotors[desc.Name] = desc
+		end
+	end
+end
+
 local function bindCharacter(character: Model)
 	charJanitor:Cleanup()
 	cachedHum = nil
 	cachedRoot = nil
+	table.clear(cachedMotors)
+	dashPoseWeight = 0
+	slidePoseWeight = 0
 	activeArc = nil
 	wallSide = 0
 	state = "Lobby"
@@ -302,13 +445,72 @@ local function bindCharacter(character: Model)
 	cachedHum = hum
 	cachedRoot = root
 	origHipHeight = math.max(1.5, hum.HipHeight)
+	cacheCharacterMotors(character)
 
 	charJanitor:Add(hum.Died:Connect(function()
 		activeArc = nil
 		wallSide = 0
+		dashPoseWeight = 0
+		slidePoseWeight = 0
 		state = "Lobby"
 		resetFlowCombo()
 	end))
+end
+
+-- Applies crisp procedural Dash & Power-Slide poses to Motor6D/AnimationConstraint.Transform
+-- during RunService.PreSimulation (official Roblox timing: right after Animator, before batch apply!).
+local function onPreSimulationPose(dt: number)
+	if not isPupuWorldActive() or not cachedHum or cachedHum.Health <= 0 then
+		dashPoseWeight = 0
+		slidePoseWeight = 0
+		return
+	end
+	if localPlayer:GetAttribute("IsDanceTraining") == true then
+		dashPoseWeight = 0
+		slidePoseWeight = 0
+		return
+	end
+
+	local clampedDt = math.min(dt, 0.05)
+	local wantDash = if state == "Dash" then 1 else 0
+	local wantSlide = if state == "Slide" then 1 else 0
+
+	local dashRate = if wantDash > dashPoseWeight then 24 else 14
+	local slideRate = if wantSlide > slidePoseWeight then 22 else 13
+	dashPoseWeight += (wantDash - dashPoseWeight) * (1 - math.exp(-dashRate * clampedDt))
+	slidePoseWeight += (wantSlide - slidePoseWeight) * (1 - math.exp(-slideRate * clampedDt))
+
+	if dashPoseWeight < 0.01 then
+		dashPoseWeight = 0
+	end
+	if slidePoseWeight < 0.01 then
+		slidePoseWeight = 0
+	end
+
+	if dashPoseWeight == 0 and slidePoseWeight == 0 then
+		return
+	end
+
+	local dashTable = if isR6Rig then R6_DASH_POSE else R15_DASH_POSE
+	local slideTable = if isR6Rig then R6_SLIDE_POSE else R15_SLIDE_POSE
+
+	if dashPoseWeight > 0 then
+		for jointName, targetCf in dashTable do
+			local joint = cachedMotors[jointName]
+			if joint and joint.Parent then
+				joint.Transform = joint.Transform:Lerp(targetCf, dashPoseWeight)
+			end
+		end
+	end
+
+	if slidePoseWeight > 0 then
+		for jointName, targetCf in slideTable do
+			local joint = cachedMotors[jointName]
+			if joint and joint.Parent then
+				joint.Transform = joint.Transform:Lerp(targetCf, slidePoseWeight)
+			end
+		end
+	end
 end
 
 local function onPreSimulation(dt: number)
@@ -355,8 +557,60 @@ local function onPreSimulation(dt: number)
 		return
 	end
 
-	-- 2. Safe Home Lobby check
 	local inRun = isPlayerInRun(root)
+	local vel = root.AssemblyLinearVelocity
+	local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+	local grounded = hum.FloorMaterial ~= Enum.Material.Air
+
+	-- 2. Active Dash State (works seamlessly in BOTH Lobby & Escape Highway, zero HipHeight drop!)
+	if state == "Dash" then
+		if now < dashEndsAt and localPlayer:GetAttribute("IsDanceTraining") ~= true then
+			local remainRatio = math.clamp((dashEndsAt - now) / DASH_DURATION, 0, 1)
+			local baseSpd = if inRun then computeTargetRunSpeed(now) else LOBBY_WALK_SPEED
+			local bonus = if inRun then DASH_SPEED_BONUS else (LOBBY_DASH_SPEED - LOBBY_WALK_SPEED)
+			local dSpeed = baseSpd + bonus * (0.45 + 0.55 * remainRatio)
+			local yVel = if grounded then math.min(vel.Y, 0) else math.max(vel.Y, -2)
+			root.AssemblyLinearVelocity = Vector3.new(dashDir.X * dSpeed, yVel, dashDir.Z * dSpeed)
+			currentSpeed = dSpeed
+			CameraEngine.SetTelemetry(true, "Dash", currentSpeed, flowTier, 0)
+			SpeedVFX.SetTelemetry(true, "Dash", currentSpeed, flowTier)
+			return
+		else
+			state = if not inRun then "Lobby" elseif grounded then "AutoSprint" else "Airborne"
+		end
+	end
+
+	-- 3. Active Slide State (works seamlessly in BOTH Lobby & Escape Highway, clears 4.2-stud SlideGates!)
+	if state == "Slide" then
+		local underGate = inRun and (SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil)
+		if underGate and not slidePassedGate then
+			slidePassedGate = true
+			bumpFlowCombo(now)
+		end
+
+		if
+			(now < slideEndsAt or underGate)
+			and localPlayer:GetAttribute("IsDanceTraining") ~= true
+		then
+			local remainRatio = math.clamp((slideEndsAt - now) / SLIDE_DURATION, 0, 1)
+			local baseSpd = if inRun then computeTargetRunSpeed(now) else LOBBY_WALK_SPEED
+			local bonus = if inRun
+				then GameConfig.SlideBoost
+				else (LOBBY_SLIDE_SPEED - LOBBY_WALK_SPEED)
+			local sSpeed = baseSpd + bonus * remainRatio
+			root.AssemblyLinearVelocity =
+				Vector3.new(slideDir.X * sSpeed, math.min(vel.Y, 0), slideDir.Z * sSpeed)
+			currentSpeed = sSpeed
+			CameraEngine.SetTelemetry(true, "Slide", currentSpeed, flowTier, 0)
+			SpeedVFX.SetTelemetry(true, "Slide", currentSpeed, flowTier)
+			return
+		else
+			restoreHipHeight()
+			state = if not inRun then "Lobby" elseif grounded then "AutoSprint" else "Airborne"
+		end
+	end
+
+	-- 4. Safe Home Lobby idle/walk check
 	if not inRun then
 		if state ~= "Lobby" then
 			restoreHipHeight()
@@ -366,33 +620,28 @@ local function onPreSimulation(dt: number)
 		end
 		local isDancing = localPlayer:GetAttribute("IsDanceTraining") == true
 		hum.WalkSpeed = if isDancing then 0 else LOBBY_WALK_SPEED
-		currentSpeed =
-			Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
+		currentSpeed = horizSpeed
 		CameraEngine.SetTelemetry(true, "Lobby", currentSpeed, 1, 0)
 		SpeedVFX.SetTelemetry(true, "Lobby", currentSpeed, 1)
 		return
 	end
 
-	-- 3. Stumbled (0.55s after taking a hit)
+	-- 5. Stumbled (0.55s after taking a hit)
 	if state == "Stumbled" then
 		restoreHipHeight()
 		hum.WalkSpeed = 18
 		if now >= stumbleEndsAt then
 			state = "AutoSprint"
 		end
-		currentSpeed =
-			Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
+		currentSpeed = horizSpeed
 		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
 		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
 		return
 	end
 
-	local vel = root.AssemblyLinearVelocity
-	local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
-	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	local targetRunSpeed = computeTargetRunSpeed(now)
 
-	-- 4. BoostRamp & FallbackFloor floor detection
+	-- 6. BoostRamp & FallbackFloor floor detection
 	if grounded then
 		if
 			(now - lastBoostAt) >= BOOST_COOLDOWN and SurfaceScanner.ScanBoostRamp(root.Position)
@@ -411,33 +660,14 @@ local function onPreSimulation(dt: number)
 				)
 			end
 		elseif SurfaceScanner.ScanFallbackFloor(root.Position) then
-			-- Forgiving Sector 3 FallbackFloor resets Flow combo cleanly without instant death
 			if flowTier > 1 then
 				resetFlowCombo()
 			end
 		end
 	end
 
-	-- 5. Active Slide State (stays crouched under 4.2-stud SlideGates!)
-	if state == "Slide" then
-		local underGate = SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil
-		if underGate and not slidePassedGate then
-			slidePassedGate = true
-			bumpFlowCombo(now)
-		end
-
-		if now < slideEndsAt or underGate then
-			local remainRatio = math.clamp((slideEndsAt - now) / SLIDE_DURATION, 0, 1)
-			local sSpeed = targetRunSpeed + GameConfig.SlideBoost * remainRatio
-			root.AssemblyLinearVelocity =
-				Vector3.new(slideDir.X * sSpeed, math.min(vel.Y, 0), slideDir.Z * sSpeed)
-			currentSpeed = sSpeed
-		else
-			restoreHipHeight()
-			state = if grounded then "AutoSprint" else "Airborne"
-		end
-	-- 6. Active Vault State (2.8-stud VaultBlock fluid hop)
-	elseif state == "Vault" then
+	-- 7. Active Vault State (2.8-stud VaultBlock fluid hop)
+	if state == "Vault" then
 		if now < vaultEndsAt then
 			local vSpeed = targetRunSpeed + 6
 			root.AssemblyLinearVelocity = Vector3.new(vaultDir.X * vSpeed, 18, vaultDir.Z * vSpeed)
@@ -445,7 +675,7 @@ local function onPreSimulation(dt: number)
 		else
 			state = if grounded then "AutoSprint" else "Airborne"
 		end
-	-- 7. Curved 110-degree WallRun State (PreSimulation tangent + WallStickForce!)
+	-- 8. Curved 110-degree WallRun State (PreSimulation tangent + WallStickForce!)
 	elseif state == "WallRun" then
 		local wallScan = SurfaceScanner.ScanWallRun(
 			root.Position,
@@ -483,20 +713,18 @@ local function onPreSimulation(dt: number)
 			wallNormal = Vector3.zero
 			state = if grounded then "AutoSprint" else "Airborne"
 		end
-	-- 8. Standard AutoSprint / Airborne / AirBounce
+	-- 9. Standard AutoSprint / Airborne / AirBounce
 	else
 		hum.WalkSpeed = targetRunSpeed
 		currentSpeed = math.max(horizSpeed, hum.MoveDirection.Magnitude * targetRunSpeed)
 
 		if not grounded then
-			-- Detect high altitude BouncePad flight vs track Airborne
 			if vel.Y > 75 or root.Position.Y > 110 then
 				state = "AirBounce"
 			else
 				state = "Airborne"
 			end
 
-			-- Seamless entry into WallRun when airborne alongside any WallRun wall (Sector 1, Sector 3 110° curve, Sector 4 High!)
 			if horizSpeed >= 18 and vel.Y > -65 and root.Position.Y < 115 then
 				local wallScan = SurfaceScanner.ScanWallRun(
 					root.Position,
@@ -517,7 +745,6 @@ local function onPreSimulation(dt: number)
 		else
 			state = "AutoSprint"
 
-			-- Auto-Vault crisp 2.8-stud VaultBlocks at speed!
 			if (now - lastVaultAt) >= VAULT_COOLDOWN and horizSpeed >= 16 then
 				local lookFlat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 				if lookFlat.Magnitude > 1e-3 then
@@ -538,7 +765,7 @@ local function onPreSimulation(dt: number)
 	CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, wallSide)
 	SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
 
-	-- Throttled state telemetry to server (only when state/flow changes or every 0.35s)
+	-- Throttled state telemetry to server
 	if
 		flowSyncRemote
 		and (
@@ -560,6 +787,10 @@ end
 local MovementController = {
 	Order = 50,
 }
+
+function MovementController.RequestDash()
+	enterDash(os.clock())
+end
 
 function MovementController.RequestSlide()
 	enterSlide(os.clock())
@@ -609,7 +840,6 @@ end
 function MovementController.Start()
 	flowSyncRemote = Remotes.WaitForEvent(Remotes.EventNames.FlowStateSync, 10)
 
-	-- Server-approved Cubic Bezier Sky-Drop straight onto DropInRamp (0, 95, -125)
 	local skyDropRemote = Remotes.WaitForEvent(Remotes.EventNames.SkyDropApproved, 10)
 	if skyDropRemote then
 		globalJanitor:Add(skyDropRemote.OnClientEvent:Connect(function(payload: any)
@@ -635,7 +865,6 @@ function MovementController.Start()
 		end))
 	end
 
-	-- Server-approved ChaserInterceptPad launch arc onto Sector 1 / Sector 3
 	local interceptRemote = Remotes.WaitForEvent(Remotes.EventNames.InterceptApproved, 10)
 	if interceptRemote then
 		globalJanitor:Add(interceptRemote.OnClientEvent:Connect(function(payload: any)
@@ -664,7 +893,6 @@ function MovementController.Start()
 		end))
 	end
 
-	-- Stumbled reaction when struck by CarrotBat / AI Guard
 	local combatRemote = Remotes.WaitForEvent(Remotes.EventNames.CombatFeedback, 10)
 	if combatRemote then
 		globalJanitor:Add(combatRemote.OnClientEvent:Connect(function(payload: any)
@@ -681,30 +909,37 @@ function MovementController.Start()
 		end))
 	end
 
-	-- 2-Button PC Controls: Jump (Space -> WallKick/Jump) + Dash/Slide (Q / C / LeftControl; Shift stays free for Shift Lock!)
+	-- Clean PC Controls: Q = DASH (zero ground sink!), C / LeftControl = POWER SLIDE, Space = Jump / WallKick / Slide-Jump!
 	globalJanitor:Add(
 		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 			if gameProcessed or not isPupuWorldActive() then
 				return
 			end
-			if
-				input.KeyCode == Enum.KeyCode.Q
-				or input.KeyCode == Enum.KeyCode.C
-				or input.KeyCode == Enum.KeyCode.LeftControl
-			then
+			if input.KeyCode == Enum.KeyCode.Q then
+				enterDash(os.clock())
+			elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
 				enterSlide(os.clock())
 			elseif input.KeyCode == Enum.KeyCode.Space then
 				if state == "WallRun" then
 					performWallKick(os.clock())
+				elseif state == "Slide" then
+					restoreHipHeight()
+					state = "Airborne"
 				end
 			end
 		end)
 	)
 
-	-- Mobile Jump button also triggers WallKick seamlessly!
+	-- Mobile Jump button also triggers WallKick / Slide-Jump seamlessly!
 	globalJanitor:Add(UserInputService.JumpRequest:Connect(function()
-		if isPupuWorldActive() and state == "WallRun" then
+		if not isPupuWorldActive() then
+			return
+		end
+		if state == "WallRun" then
 			performWallKick(os.clock())
+		elseif state == "Slide" then
+			restoreHipHeight()
+			state = "Airborne"
 		end
 	end))
 
@@ -713,6 +948,7 @@ function MovementController.Start()
 		charJanitor:Cleanup()
 		cachedHum = nil
 		cachedRoot = nil
+		table.clear(cachedMotors)
 		activeArc = nil
 	end))
 	if localPlayer.Character then
@@ -720,12 +956,14 @@ function MovementController.Start()
 	end
 
 	globalJanitor:Add(RunService.PreSimulation:Connect(onPreSimulation))
+	globalJanitor:Add(RunService.PreSimulation:Connect(onPreSimulationPose))
 end
 
 function MovementController.Cleanup()
 	restoreHipHeight()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
+	table.clear(cachedMotors)
 	activeArc = nil
 end
 
