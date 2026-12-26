@@ -69,20 +69,39 @@ local function refreshPortalCache()
 	end
 end
 
-local function getNearestExtractionDistance(pos: Vector3): number
-	if #cachedPortals == 0 then
-		return (pos - Vector3.new(0, 6, 2)).Magnitude
-	end
-	local best = math.huge
+local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Color3)
+	local bestAheadDist = math.huge
+	local bestLabel = "MYTHIC END GATE"
+	local bestMult = 5.0
+	local bestColor = GameConfig.Colors.ExtractionPortal
+
 	for _, portal in cachedPortals do
 		if portal.Parent then
-			local d = (pos - portal.Position).Magnitude
-			if d < best then
-				best = d
+			-- Highway runs straight toward -Z: portals with Z <= pos.Z + 12 are ahead of the player!
+			if portal.Position.Z <= pos.Z + 12 then
+				local d = math.max(0, pos.Z - portal.Position.Z)
+				if d < bestAheadDist then
+					bestAheadDist = d
+					local lbl = portal:GetAttribute("TierLabel")
+					local mult = portal:GetAttribute("QualityMultiplier")
+					local col = portal:GetAttribute("AccentColor")
+					bestLabel = if typeof(lbl) == "string" then lbl else "EXTRACTION GATE"
+					bestMult = if typeof(mult) == "number" then mult else 1.0
+					bestColor = if typeof(col) == "Color3"
+						then col
+						else GameConfig.Colors.ExtractionPortal
+				end
 			end
 		end
 	end
-	return if best < math.huge then best else (pos - Vector3.new(0, 6, 2)).Magnitude
+
+	if bestAheadDist < math.huge then
+		return bestAheadDist, bestLabel, bestMult, bestColor
+	end
+	return math.max(0, (pos - Vector3.new(0, 22, -3325)).Magnitude),
+		"MYTHIC END GATE",
+		5.0,
+		Color3.fromRGB(255, 88, 244)
 end
 
 local function buildHud()
@@ -103,7 +122,7 @@ local function buildHud()
 	local fCard = Instance.new("Frame")
 	fCard.Name = "FlowComboCard"
 	fCard.AnchorPoint = Vector2.new(0, 1)
-	fCard.Position = UDim2.new(0, 18, 1, -108)
+	fCard.Position = UDim2.new(0, 18, 1, -144)
 	fCard.Size = UDim2.fromOffset(224, 76)
 	fCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
 	fCard.BackgroundTransparency = 0.14
@@ -185,12 +204,12 @@ local function buildHud()
 	bfCorner.CornerRadius = UDim.new(0, 4)
 	bfCorner.Parent = bFill
 
-	-- 2. Top-Right Extraction Distance Tracker
+	-- 2. Top-Right Tiered Extraction Portal Distance Tracker
 	local dCard = Instance.new("Frame")
 	dCard.Name = "ExtractionDistanceCard"
 	dCard.AnchorPoint = Vector2.new(1, 0)
 	dCard.Position = UDim2.new(1, -18, 0, 18)
-	dCard.Size = UDim2.fromOffset(220, 48)
+	dCard.Size = UDim2.fromOffset(304, 52)
 	dCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
 	dCard.BackgroundTransparency = 0.14
 	dCard.BorderSizePixel = 0
@@ -210,19 +229,19 @@ local function buildHud()
 	local dLbl = Instance.new("TextLabel")
 	dLbl.Name = "DistanceLabel"
 	dLbl.Position = UDim2.fromOffset(12, 5)
-	dLbl.Size = UDim2.new(1, -24, 0, 22)
+	dLbl.Size = UDim2.new(1, -24, 0, 24)
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.FredokaOne
-	dLbl.Text = "EXTRACTION: 400 STUDS"
+	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 640m"
 	dLbl.TextColor3 = Color3.fromRGB(255, 228, 125)
-	dLbl.TextSize = 15
+	dLbl.TextScaled = true
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
 	dLbl.Parent = dCard
 	distLabel = dLbl
 
 	local dTrack = Instance.new("Frame")
-	dTrack.Position = UDim2.fromOffset(12, 32)
-	dTrack.Size = UDim2.new(1, -24, 0, 7)
+	dTrack.Position = UDim2.fromOffset(12, 34)
+	dTrack.Size = UDim2.new(1, -24, 0, 8)
 	dTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
 	dTrack.BorderSizePixel = 0
 	dTrack.Parent = dCard
@@ -337,13 +356,24 @@ local function updateHud()
 	local char = localPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
 	if root and root:IsA("BasePart") then
-		local dist = getNearestExtractionDistance(root.Position)
+		local dist, nextLabel, nextMult, nextColor = getNextAheadPortalInfo(root.Position)
+		local totalLen = GameConfig.WorldCoordinates.TrackTotalLengthStuds
+		local ranStuds =
+			math.clamp(GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z, 0, totalLen)
 		if distLabel then
-			distLabel.Text = string.format("EXTRACTION: %d STUDS", math.floor(dist + 0.5))
+			local shortName = string.gsub(nextLabel, " %b()", "")
+			distLabel.Text = string.format(
+				"NEXT: %s (%.2fx) · %dm",
+				shortName,
+				nextMult,
+				math.floor(dist + 0.5)
+			)
+			distLabel.TextColor3 = nextColor
 		end
 		if distFill then
-			local progress = math.clamp(1 - (dist / 420), 0.04, 1)
+			local progress = math.clamp(ranStuds / math.max(1, totalLen), 0.04, 1)
 			distFill.Size = UDim2.fromScale(progress, 1)
+			distFill.BackgroundColor3 = nextColor
 		end
 	end
 end

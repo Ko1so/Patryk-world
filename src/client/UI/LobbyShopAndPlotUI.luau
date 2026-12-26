@@ -847,14 +847,23 @@ function LobbyShopAndPlotUI.Start()
 			if typeof(raw) ~= "table" then
 				return
 			end
-			local payload = raw :: ExtractionResultPayload
-			if payload.Success and payload.Rarity then
+			local payload = raw :: { [string]: any }
+			if payload.Success and typeof(payload.Rarity) == "string" then
 				local def = EggConfig.GetByRarity(payload.Rarity)
 				local eggName = if def then def.DisplayName else payload.Rarity
-				local dest = if payload.PlacedInIncubator then "Incubator" else "Bag"
+				local portalLabel = if typeof(payload.PortalLabel) == "string"
+					then payload.PortalLabel
+					else "EXTRACTION"
+				local mult = if typeof(payload.QualityMultiplier) == "number"
+					then payload.QualityMultiplier
+					else 1.0
+				local accent = if typeof(payload.AccentColor) == "Color3"
+					then payload.AccentColor
+					elseif def then def.BeaconColor
+					else Color3.fromRGB(255, 215, 100)
 				showBanner(
-					string.format("EXTRACTED %s -> %s! (2x HEAT ACTIVE)", eggName, dest),
-					if def then def.BeaconColor else Color3.fromRGB(255, 215, 100)
+					string.format("%s! %s (%.2fx PET BONUS!)", portalLabel, eggName, mult),
+					accent
 				)
 			end
 		end))
