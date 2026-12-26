@@ -54,6 +54,7 @@ local bulkCFrames: { CFrame } = {}
 local platformClock = 0
 local instanceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
+local bouncePadImpulseRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
 	local model = hit.Parent
@@ -363,6 +364,13 @@ local function bindBouncePad(inst: Instance)
 
 		local curVel = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(curVel.X, bounceVel, curVel.Z)
+
+		if bouncePadImpulseRemote then
+			bouncePadImpulseRemote:FireClient(player, {
+				Velocity = bounceVel,
+				PadPosition = part.Position,
+			})
+		end
 	end)
 
 	addInstanceConnection(inst, conn)
@@ -456,6 +464,7 @@ local function onRequestCollectCoin(player: Player, payload: unknown)
 end
 
 function ParkourService.Init()
+	bouncePadImpulseRemote = Registry.GetOrCreateEvent("BouncePadImpulse")
 	local collectCoinRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestCollectCoin)
 	table.insert(globalConnections, collectCoinRemote.OnServerEvent:Connect(onRequestCollectCoin))
 end

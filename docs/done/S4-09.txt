@@ -1,0 +1,13 @@
+task_id: S4-09
+title: Sculta 3D Paketti 5: World 3 Titan-ase & Laavakengät + Loppu-QA
+milestone: M4
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:12:37Z
+git: haara=feat/S4-09-sculta-pack-5-qa, muutoksia=6
+note: validate_glb.py PASS 12/12 kaikille Kaista C malleille (0 varoitusta, world3_titan_weapon 1018t, world3_lava_shoes 584t), check.ps1 = 0 virhetta — KOKO KAISTA C M1-M4 100% VALMIS!
+files:
+  - assets/sculta/world3_titan_weapon.sculta
+  - assets/models/world3_titan_weapon.glb
+  - assets/sculta/world3_lava_shoes.sculta
+  - assets/models/world3_lava_shoes.glb

@@ -1,0 +1,54 @@
+# Patrik the Standing Wild Hare (Canonical Mascot — Patrik World)
+# Rigid upright-standing wild hare (~6.2 stud / 1.74 m tall including long ears!)
+# Instantly recognizable silhouette: tall black-tipped hare ears, lean upright torso,
+# stiff arms at sides, blank thousand-yard stare, golden VIP spotlight base.
+# Coordinates: Z-up in Sculta -> Y-up in glTF; front faces +Y (-Z in Roblox), z0 = 0.
+
+s = 0.28
+y_shift = 0.0
+
+# --- LONG HARE FEET, UPRIGHT LEGS, LEAN TORSO, STIFF ARMS & ANGULAR HEAD ---
+_foot_l = box(0.65 * s, 1.35 * s, 0.34 * s, z0=0) | bevel(vertical, 0.14 * s, segs=1) | move(-0.56 * s, 0.22 * s, 0)
+_foot_r = box(0.65 * s, 1.35 * s, 0.34 * s, z0=0) | bevel(vertical, 0.14 * s, segs=1) | move( 0.56 * s, 0.22 * s, 0)
+_leg_l = box(0.56 * s, 0.68 * s, 1.15 * s) | bevel(all, 0.10 * s, segs=1) | move(-0.56 * s, -0.05 * s, 0.85 * s)
+_leg_r = box(0.56 * s, 0.68 * s, 1.15 * s) | bevel(all, 0.10 * s, segs=1) | move( 0.56 * s, -0.05 * s, 0.85 * s)
+_torso = box(1.75 * s, 1.45 * s, 2.20 * s) | bevel(all, 0.26 * s, segs=1) | move(0, -0.05 * s, 2.35 * s)
+_arm_l = box(0.38 * s, 0.44 * s, 1.35 * s) | bevel(all, 0.08 * s, segs=1) | move(-1.02 * s, 0.05 * s, 2.25 * s)
+_arm_r = box(0.38 * s, 0.44 * s, 1.35 * s) | bevel(all, 0.08 * s, segs=1) | move( 1.02 * s, 0.05 * s, 2.25 * s)
+_head = box(1.38 * s, 1.56 * s, 1.24 * s) | bevel(all, 0.22 * s, segs=1) | move(0, 0.10 * s, 4.00 * s)
+_snout = box(0.76 * s, 0.56 * s, 0.54 * s) | bevel(all, 0.10 * s, segs=1) | move(0, 0.92 * s, 3.82 * s)
+_ear_l = box(0.34 * s, 0.24 * s, 1.95 * s) | bevel(all, 0.06 * s, segs=1) | rot(0, -6, 0) | move(-0.46 * s, -0.06 * s, 5.45 * s)
+_ear_r = box(0.34 * s, 0.24 * s, 1.95 * s) | bevel(all, 0.06 * s, segs=1) | rot(0,  6, 0) | move( 0.46 * s, -0.06 * s, 5.45 * s)
+_tail = sphere(0.34 * s, segs=10, rings=6) | move(0, -0.82 * s, 1.50 * s)
+
+fur_brown = union([_foot_l, _foot_r, _leg_l, _leg_r, _torso, _arm_l, _arm_r, _head, _snout, _ear_l, _ear_r, _tail])
+  | move(0, y_shift, 0)
+  | mat("hare_fur_brown", color=(0.56, 0.44, 0.34), metallic=0.04, roughness=0.72)
+
+# --- CREAM BELLY, INNER EARS & MUZZLE PATCH ---
+_belly = box(1.18 * s, 0.26 * s, 1.65 * s) | bevel(all, 0.08 * s, segs=1) | move(0, 0.62 * s, 2.28 * s)
+_ear_in_l = box(0.18 * s, 0.10 * s, 1.28 * s) | rot(0, -6, 0) | move(-0.44 * s, 0.04 * s, 5.32 * s)
+_ear_in_r = box(0.18 * s, 0.10 * s, 1.28 * s) | rot(0,  6, 0) | move( 0.44 * s, 0.04 * s, 5.32 * s)
+_cheek = box(0.86 * s, 0.26 * s, 0.32 * s) | move(0, 0.96 * s, 3.68 * s)
+
+fur_cream = union([_belly, _ear_in_l, _ear_in_r, _cheek])
+  | move(0, y_shift, 0)
+  | mat("hare_fur_cream", color=(0.90, 0.85, 0.76), metallic=0.02, roughness=0.76)
+
+# --- SIGNATURE DARK WILD-HARE EAR TIPS, NOSE & DEADPAN THOUSAND-YARD STARE EYES ---
+_tip_l = box(0.36 * s, 0.26 * s, 0.42 * s) | rot(0, -6, 0) | move(-0.56 * s, -0.06 * s, 6.26 * s)
+_tip_r = box(0.36 * s, 0.26 * s, 0.42 * s) | rot(0,  6, 0) | move( 0.56 * s, -0.06 * s, 6.26 * s)
+_eye_l = sphere(0.18 * s, segs=10, rings=6) | move(-0.54 * s, 0.78 * s, 4.18 * s)
+_eye_r = sphere(0.18 * s, segs=10, rings=6) | move( 0.54 * s, 0.78 * s, 4.18 * s)
+_nose = box(0.24 * s, 0.16 * s, 0.16 * s) | move(0, 1.20 * s, 3.92 * s)
+
+dark_accents = union([_tip_l, _tip_r, _eye_l, _eye_r, _nose])
+  | move(0, y_shift, 0)
+  | mat("hare_dark", color=(0.08, 0.08, 0.10), metallic=0.15, roughness=0.25)
+
+# --- GOLDEN MEME HALO RING BEHIND EARS (makes Patrik unmistakably standout!) ---
+_halo = torus(0.88 * s, 0.10 * s, segs=18, rings=6) | rot(85, 0, 0) | move(0, -0.10 * s, 5.25 * s)
+
+gold_halo = _halo
+  | move(0, y_shift, 0)
+  | mat("patrik_gold", color=(1.0, 0.84, 0.18), metallic=0.80, roughness=0.22, emissive=(0.45, 0.34, 0.04))

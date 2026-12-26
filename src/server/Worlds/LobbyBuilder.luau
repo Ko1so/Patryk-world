@@ -375,8 +375,8 @@ local function buildLobby()
 
 	addBillboardSign(
 		spawnLocation,
-		"PATRYK WORLD LOBBY",
-		"Parkour · PvP-häirintä · Boss Rush — Astu World 1 -portaaliin!",
+		"PATRIK WORLD LOBBY",
+		"Parkour · PvP · Boss Rush — Talk to Patrik or enter World 1!",
 		Color3.fromRGB(90, 220, 255),
 		Vector3.new(0, 9, 0)
 	)
@@ -408,7 +408,7 @@ local function buildLobby()
 
 	local world1Prompt = Instance.new("ProximityPrompt")
 	world1Prompt.Name = "EnterWorld1Prompt"
-	world1Prompt.ActionText = "Astu sisään"
+	world1Prompt.ActionText = "Enter"
 	world1Prompt.ObjectText = "World 1: Dragon Peak Parkour"
 	world1Prompt.HoldDuration = 0
 	world1Prompt.MaxActivationDistance = 14
@@ -418,7 +418,7 @@ local function buildLobby()
 	addBillboardSign(
 		world1Portal,
 		"WORLD 1: DRAGON PEAK",
-		"AVOINNA! Astu portaaliin aloittaaksesi parkour-radan",
+		"OPEN! Step inside to start the parkour run",
 		Color3.fromRGB(80, 255, 150),
 		Vector3.new(0, 10.8, 0)
 	)
@@ -432,10 +432,10 @@ local function buildLobby()
 		LOBBY_ORIGIN + Vector3.new(-28, 0, -10),
 		-90,
 		Color3.fromRGB(65, 175, 255),
-		"KENKÄKAUPPA",
-		"Osta & varusta kengät (Speed · Jump · Double Jump)",
-		"Avaa",
-		"Kenkäkauppa"
+		"SHOE SHOP",
+		"Buy & equip shoes (Speed · Jump · Double Jump)",
+		"Open",
+		"Shoe Shop"
 	)
 
 	buildShopKiosk(
@@ -446,10 +446,10 @@ local function buildLobby()
 		LOBBY_ORIGIN + Vector3.new(-28, 0, 12),
 		-90,
 		Color3.fromRGB(255, 110, 85),
-		"ASEKAUPPA",
-		"Blasterit, Boss-DPS & PvP-tönäisyaseet",
-		"Avaa",
-		"Asekauppa"
+		"WEAPON SHOP",
+		"Blasters, Boss DPS & PvP knockback gear",
+		"Open",
+		"Weapon Shop"
 	)
 
 	buildShopKiosk(
@@ -460,10 +460,10 @@ local function buildLobby()
 		LOBBY_ORIGIN + Vector3.new(28, 0, -10),
 		90,
 		Color3.fromRGB(255, 200, 65),
-		"PET-KAUPPA",
-		"Kerää & varusta max 3 pettiä (Kolikot + Boss-DPS)",
-		"Avaa",
-		"Pet-kauppa"
+		"PET SHOP",
+		"Collect & equip up to 3 pets (Coins + Boss DPS)",
+		"Open",
+		"Pet Shop"
 	)
 
 	-- World 2 Portal (tagged WorldPortal, TargetWorldId = "World2")
@@ -493,7 +493,7 @@ local function buildLobby()
 
 	local world2Prompt = Instance.new("ProximityPrompt")
 	world2Prompt.Name = "EnterWorld2Prompt"
-	world2Prompt.ActionText = "Astu sisään"
+	world2Prompt.ActionText = "Enter"
 	world2Prompt.ObjectText = "World 2: Cyber Neon Arena"
 	world2Prompt.HoldDuration = 0
 	world2Prompt.MaxActivationDistance = 14
@@ -503,7 +503,7 @@ local function buildLobby()
 	addBillboardSign(
 		world2Portal,
 		"WORLD 2: CYBER NEON",
-		"Aukeaa World 1 Lohikäärmebossin kaadosta!",
+		"Unlocks after defeating the World 1 Dragon Boss!",
 		Color3.fromRGB(0, 235, 255),
 		Vector3.new(0, 10.8, 0)
 	)
@@ -548,8 +548,8 @@ local function buildLobby()
 
 	local rushPrompt = Instance.new("ProximityPrompt")
 	rushPrompt.Name = "OpenBossRushPrompt"
-	rushPrompt.ActionText = "Avaa Boss Rush"
-	rushPrompt.ObjectText = "Boss Rush -areena"
+	rushPrompt.ActionText = "Open Boss Rush"
+	rushPrompt.ObjectText = "Boss Rush Arena"
 	rushPrompt.HoldDuration = 0
 	rushPrompt.MaxActivationDistance = 14
 	rushPrompt.RequiresLineOfSight = false
@@ -557,8 +557,8 @@ local function buildLobby()
 
 	addBillboardSign(
 		bossRushPortal,
-		"BOSS RUSH -PORTAALI",
-		"Gauntlet-putki & harvinaisten droppien farmi!",
+		"BOSS RUSH PORTAL",
+		"Gauntlet streak & rare boss drop farming!",
 		Color3.fromRGB(225, 110, 255),
 		Vector3.new(0, 10.8, 0)
 	)

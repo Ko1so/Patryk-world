@@ -2,9 +2,10 @@
 
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
+- `docs/PATRYK_STUDY.md` — **MANDATORY CHARACTER & TONE RULE:** Before creating any NPC dialogue, quest, world concept, UI copy, or audio trigger for Patrik World, always read `docs/PATRYK_STUDY.md` to stay 100% faithful to Patryk's character and meme tone.
 - `docs/GDD.md` — Game concept, core loop (Parkour + PvP Disruption + Instanced Running Boss Fights + Shoes/Weapons/Pets + Boss Rush), worlds, and MVP scope.
 - `docs/ARCHITECTURE.md` — Server Services, Client Controllers, Shared Types/Data, Remotes, `UseJumpPower = false` (`JumpHeight`) physics standard, and `CollectionService` workspace contracts.
-- `docs/ROADMAP.md` & `docs/tasks.json` — 3-lane parallel implementation plan (Vaihe 0 + Sprintit 1–3) and machine-readable TeamSync task queue.
+- `docs/ROADMAP.md` & `docs/tasks.json` — 3-lane parallel implementation plan (Vaihe 0 + Sprintit 1–4) and machine-readable TeamSync task queue.
 Keep these docs updated if architecture or MVP scope changes.
 
 ## Architecture & Rojo Map
