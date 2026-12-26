@@ -1749,6 +1749,26 @@
       ],
       "spec": "Toteuta 3 isoa kenttäsuunnitteluparannusta koko 6 400 studin 5-biomin pakoradalle (`tools/Builders/EscapeTrackWorldBuilder.luau`):\n1) **Pakolliset WallRun-kuilut (polku pätkäisty jokaisen WallRun-seinän alta):** lisää `addCurvedRibbon`:iin `gapRanges`-leikkaus ja `addCurvedWallRun` (5-osainen kaareva seinä joka seuraa tarkasti radan kaarretta + `BoostRamp`-lähtökiihdytys). Jokaisen 11 WallRun-seinän alta leikataan puhdas 56–76 studin kuilu (12–16 studin liittymä molemmissa päissä), joten pelaajan on oikeasti juostava seinää pitkin yli!\n2) **Jatkuva 5-biomin maailmanlattia koko 6 400 studin voidiin (`Y = -36`, `1 500` stud leveä, `CanCollide = false` jotta Void Fall toimii edelleen):**\n   - Zone 1: Vihreä nurmilaakso, porrastetut kumpuilevat niittykukkulat & sininen joki.\n   - Zone 2: Tumma suurkaupungin katutaso, hehkuvat risteysruudukot & matalammat kaupunkikorttelit pilvenpiirtäjien alla.\n   - Zone 3: **Laaja kultainen hiekka-aavikko & kerrostetut hiekkadyynit suoraan pyramidien alla** (pyramidit laskettu tukevasti hiekkamaisemaan, hiekkakiviharjanteet & keidasjoki).\n   - Zone 4: Leveä 1 500 studin hehkuva laavameri & basalttisaarekkeet obsidiaanipiikkien alla.\n   - Zone 5: Tumma matta-obsidiaani Cyber Grid -lattia hehkuvilla cyan/magenta-piirilevylinjoilla & maadoitetuilla cyber-torneilla.\n3) **Maadoitetut rakenteet:** pidennetään tornien, pilvenpiirtäjien, pyramidien ja monoliittien perustukset alas aina `Y = -36` maatasoon asti, jotta mikään ei leiju tyhjässä avaruudessa.",
       "acceptance": "selene tools/ & check.ps1 = 0 virhettä; uusi EscapeTrack rakennettu livenä Studioon, kuvakaappaukset vahvistavat katkaistut WallRun-kuilut, yhtenäisen 5-biomin maailmanlattian sekä hiekkaisen dyynimaiseman pyramidien alla, ja Playtest PASS 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-20",
+      "title": "Remove Floating Mid-Air Water Slabs (Z1A_CastleMoat & Z3A_OasisCanal) on Escape Highway",
+      "milestone": "M10",
+      "wave": 39,
+      "lane": "C",
+      "priority": 96,
+      "estimated_minutes": 10,
+      "depends_on": [
+        "M10-19"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Poista ilmassa `Y = +8` tasolla leijuvat vesilaatat (`Z1A_CastleMoat_1..8` ja `Z3A_OasisCanal_1..8`), jotka leikkasivat hyppykivien pilareiden läpi sen jälkeen kun yhtenäinen maadoitettu `Y = -36` maailmanlattia & jokiuomat lisättiin (`M10-19`). Pidennetään samalla `Z1A_MoatHops` (`underDepth = 66`) ja `Z3A_OasisMesas` (`underDepth = 68`) -pilareita niin, että ne uppoavat täydellisesti maadoitettuun `Y = -36` laakso-/keidasjokeen.",
+      "acceptance": "selene tools/ & check.ps1 = 0 virhettä; EscapeTrack rakennettu livenä Studioon, kuvakaappaus vahvistaa nolla ilmassa leijuvaa vesilaattaa ja Playtest PASS 0 konsolivirheellä."
     }
   ]
 }

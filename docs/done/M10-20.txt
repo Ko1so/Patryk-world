@@ -1,0 +1,13 @@
+task_id: M10-20
+title: Remove Floating Mid-Air Water Slabs (Z1A_CastleMoat & Z3A_OasisCanal) on Escape Highway
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T18:25:21Z
+git: haara=fix/M10-20-remove-floating-water-slabs, muutoksia=4
+note: Removed mid-air floating water slabs (Z1A_CastleMoat_1..8 and Z3A_OasisCanal_1..8) and extended stepping-stone piers down cleanly into the grounded Y=-36 Valley & Desert Oasis rivers. Rebuilt live in Studio (1,793 parts) and verified via selene tools/, check.ps1, visual screenshot & Playtest (0 errors).
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
