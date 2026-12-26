@@ -1689,6 +1689,26 @@
       ],
       "spec": "Toteuta näyttävä 3D-munankuoriutumisanimaatio ja uuden petin musta siluetti -paljastus incubaattorista kuoriutuessa (--!strict, 0 konfliktia M10-15:n kanssa):\n1) **Server Discovery Tracking & `EggHatched`-remote (`PupupomppuTypes`, `Remotes`, `PlotAndEconomyService`):** lisää profiiliin pysyvä `DiscoveredPetNames: { [string]: boolean }` (migroi vanhat petit automaattisesti). Kun pelaaja painaa Hatch incubaattorissa (3D-prompt tai Home-valikko), serveri tarkistaa onko petin nimi uusi (`IsNew`), tallentaa sen löydetyksi ja lähettää `Pupu_EggHatched`-eventin (`PetName`, `Rarity`, `CashPerSec`, `IsNew`, `AutoEquipped`, `SoldForOverflow`, `SellValue`).\n2) **3D Egg Hatch & Silhouette Reveal (`src/client/UI/EggHatchOverlayController.luau`, `Order = 62`):**\n   - Koko näytön moderni `ViewportFrame`-animaatio (`DisplayOrder = 30`, `ZIndexBehavior = Sibling`):\n   - **Vaihe 1 (Pop-in & kiihtyvä heiluminen):** 3D-muna ponnahtaa näytölle harvinaisuuden auringonsäteiden eteen ja heiluu 4 vaiheessa yhä kovempaa ja nopeammin säröjen hehkuessa kunnes pamahtaa auki välähdyksellä ja 28 konfettipalalla.\n   - **Vaihe 2 (Uuden petin musta siluetti → pyörähdyspaljastus):** jos `IsNew == true`, 3D-pettimalli ponnahtaa munasta ensin täysin **mustana siluettina (`???` + `NEW PET!`)**, pyörähtää dramaattisen 360°-kierroksen, minkä keskikohdassa värit, kruunut/aurinkolasit/hohto, **petin nimi** ja toinen konfettipurkaus pamahtavat esiin! Jos petti on jo ennestään avattu, 3D-malli paljastuu heti täysvärisenä pyörien.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat 3D-munan kiihtyvän heilumisen, pamahtamisen, uuden petin mustan siluetti-vaiheen, 360-pyörähdyspaljastuksen ja nimen ponnahtamisen 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-17",
+      "title": "Remove Duplicate Legacy Circular Dash UI (MovementAbilityGui) in Pupupomppu Mode",
+      "milestone": "M10",
+      "wave": 38,
+      "lane": "C",
+      "priority": 95,
+      "estimated_minutes": 10,
+      "depends_on": [
+        "M10-08"
+      ],
+      "files": [
+        "src/client/Controllers/MovementController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Poista vanhan pelin ylimääräinen pyöreä `DASH [Q]` -nappi (`MovementAbilityGui` / `AirDashButton` tiedostossa `src/client/Controllers/MovementController.luau`) Pupupomppu-tilassa (`workspace:FindFirstChild(\"World\") ~= nil`), jotta oikeassa alakulmassa näkyvät vain modernit `FlowParkourHudView`:n `DASH [Q]` ja `SLIDE [C / CTRL]` -painikkeet.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa ettei `MovementAbilityGui` enää luoda Pupupomppu-tilassa ja oikeassa alakulmassa näkyvät vain modernit `DASH [Q]` + `SLIDE [C / CTRL]` -napit 0 konsolivirheellä."
     }
   ]
 }

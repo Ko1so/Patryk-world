@@ -1,0 +1,13 @@
+task_id: M10-17
+title: Remove Duplicate Legacy Circular Dash UI (MovementAbilityGui) in Pupupomppu Mode
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T18:00:43Z
+git: haara=fix/M10-17-remove-legacy-circular-dash-ui, muutoksia=4
+note: Removed duplicate legacy circular Dash UI (MovementAbilityGui) in Pupupomppu mode inside Controllers/MovementController.luau. Verified via check.ps1 (0 errors) + Studio Playtest (legacyDashGuiExists = false, 0 console errors).
+files:
+  - src/client/Controllers/MovementController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
