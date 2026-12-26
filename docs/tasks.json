@@ -1604,6 +1604,26 @@
       ],
       "spec": "Tuo ikoninen seisova Patrik-jänis takaisin Pupupomppu Valley -lobbyn keskelle mustan pupupatsaan tilalle ja spawnaa kerättäviä Kapustochka-salaatteja (Lettuce) dynaamisesti juoksualueelle (0 tiedostokonfliktia M10-10:n kanssa!):\n1) **`tools/Builders/LobbyWorldBuilder.luau` + Studio Rebuild:** korvaa keskusaukion musta `HeroBunnyMonument`-kuutiopupu seisovalla kanonisella **Patrik**-jäniksellä (`PATRYK_STUDY.md`: villijäniksen ruskea turkki, kermanvärinen vatsa, pitkät tummakärkiset korvat, deadpan-tuijotus, kultainen halo & hohtava Kapustochka vieressä).\n2) **`src/server/Worlds/PatrikNpcService.luau`:** aktivoi vuorovaikutteinen Patrik myös Pupupomppu-tilassa (`Workspace.World.Lobby.HeroBunnyMonument`): `Offer Lettuce (Kapustochka)` -prompt, deadpan-korvannykäisy, neon-shokkiaaltorengas, partikkelipurkaus, deadpan-repliikit ja kerättyjen salaattien palautus (`+$50 Cash` + `+5 Jump Power` / salaatti).\n3) **`src/server/Services/KapustochkaService.luau`:** spawnaa kerättäviä 3D-salaatteja (`RunLettuces`, monilehtinen vihreä + joka 5. kultainen Golden Lettuce) dynaamisesti `Workspace.World.TrackWaypoints`-reitin varrelle (toimii automaattisesti sekä 128- että tulevalla 256-solmun radalla!). Poiminta antaa heti Pupupomppu-rahaa & Jump Poweria (`+$35/$125 Cash`, `+2/+6 Power`), kasvattaa `KapustochkaCount`-saldoa ja despawnaa/respawnaa `25 s` syklillä.",
       "acceptance": "check.ps1 & selene tools/ = 0 virhettä; Studio Edit & Playtest vahvistavat seisovan Patrikin lobbyn keskellä mustan pupun tilalla, dynaamisesti spawnaavat salaatit juoksuradalla, salaatin poiminnan ja Patrik-palautuksen 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-13",
+      "title": "Isolate Legacy Floating Following Pets in Pupupomppu Mode (PetVisualController)",
+      "milestone": "M10",
+      "wave": 35,
+      "lane": "A",
+      "priority": 95,
+      "estimated_minutes": 10,
+      "depends_on": [
+        "M10-06"
+      ],
+      "files": [
+        "src/client/Controllers/PetVisualController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Eristä vanhan version pelaajan takana leijuvat kuutiopetit (`PetVisualController.luau`) Pupupomppu-tilassa (`if workspace:FindFirstChild(\"World\") ~= nil then return end`), jotta Pupupomppussa vain pelaajan oman tontin `PetEnclosure`-aitauksessa harhailevat 3D-petit (`PlotPetMeadowController`) näkyvät.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa ettei ClientPetVisuals-kansiota eikä vanhoja leijuvia kuutiopettejä spawnaa pelaajan taakse 0 konsolivirheellä."
     }
   ]
 }

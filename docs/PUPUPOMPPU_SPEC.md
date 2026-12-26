@@ -22,7 +22,7 @@
 ## 2. Brownfield-suojaus & olemassa olevan projektin auditointi
 - **Argon/Rojo-suojaus:** `default.project.json` sisältää `"Workspace": { "$className": "Workspace", "$ignoreUnknownInstances": true }`, joten synkronointi ei koskaan poista MCP:n tai tiimin 3D-maailmaa.
 - **Asset-säilytys:** Kaikki valmiit Blender/Sculta `.glb`-mallit (`assets/models/test_sigma_patrik_pet.glb` + muut validoidut mallit) sekä ladattu Roblox-asset (`SigmaPatrikTestPet`, Asset ID `113839585520240`) säilytetään koskemattomina.
-- **Legacy-eristys (`L1-01`):** Kaikki vanhat Patrik World 1–4 -rakentajat ja vanhat HUD-kontrollerit sisältävät `if workspace:FindFirstChild("World") then return end` -suojan, joten ne eivät koskaan vuoda Pupupomppu-tilaan.
+- **Legacy-eristys (`L1-01`, `M10-13`):** Kaikki vanhat Patrik World 1–4 -rakentajat, vanhat HUD-kontrollerit ja vanhat pelaajan takana leijuvat kuutiopetit (`PetVisualController`) sisältävät `if workspace:FindFirstChild("World") then return end` -suojan, joten ne eivät koskaan vuoda Pupupomppu-tilaan.
 
 ---
 

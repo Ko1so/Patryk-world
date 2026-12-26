@@ -1,0 +1,13 @@
+task_id: M10-13
+title: Isolate Legacy Floating Following Pets in Pupupomppu Mode (PetVisualController)
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T17:39:26Z
+git: haara=fix/M10-13-remove-legacy-floating-pets, muutoksia=4
+note: Isolated legacy PetVisualController floating cube pets behind player when Workspace.World is active. check.ps1 (0 errors) + Studio Playtest PASS (legacyPetsRemoved = true).
+files:
+  - src/client/Controllers/PetVisualController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
