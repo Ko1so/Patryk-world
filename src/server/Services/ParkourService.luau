@@ -406,11 +406,7 @@ local function bindWorldPortal(inst: Instance)
 		return
 	end
 
-	local conn = part.Touched:Connect(function(hit: BasePart)
-		local player = getPlayerFromHit(hit)
-		if not player then
-			return
-		end
+	local function triggerPortalForPlayer(player: Player)
 		if not checkDebounce(player, "WorldPortal", PORTAL_DEBOUNCE_SECONDS) then
 			return
 		end
@@ -424,9 +420,23 @@ local function bindWorldPortal(inst: Instance)
 			ParkourService.ResetCheckpoints(player)
 		end
 		PlayerStateManager.TeleportPlayerTo(player, targetWorld)
-	end)
+	end
 
+	local conn = part.Touched:Connect(function(hit: BasePart)
+		local player = getPlayerFromHit(hit)
+		if not player then
+			return
+		end
+		triggerPortalForPlayer(player)
+	end)
 	addInstanceConnection(inst, conn)
+
+	local prompt = part:FindFirstChildOfClass("ProximityPrompt")
+		or inst:FindFirstChildOfClass("ProximityPrompt")
+	if prompt then
+		local promptConn = prompt.Triggered:Connect(triggerPortalForPlayer)
+		addInstanceConnection(inst, promptConn)
+	end
 end
 
 local function watchTag(tagName: string, binder: (Instance) -> ())
