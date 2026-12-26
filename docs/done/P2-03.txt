@@ -1,0 +1,11 @@
+task_id: P2-03
+title: JUOKSU Server: Fysiikkavapaa CFrame-AI (ThreatDirectorService) & AntiCheatService
+milestone: M8
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:28:46Z
+git: haara=feat/P2-03-threat-director-and-anticheat, muutoksia=2
+note: ThreatDirectorService (physics-free CFrame AI, 0 Humanoids/Pathfinding, 1-2/3-6/7+ player scaling, 18 Hz UnreliableRemoteEvent snapshots, DirectChase + CarrotBat hit) & AntiCheatService (LegUpgrade height check, ExtractionTime check, SkyDrop/Intercept exemption windows); check.ps1 & Studio Playtest PASS (41 modules, 0 errors)
+files:
+  - src/server/Services/ThreatDirectorService.luau
+  - src/server/Services/AntiCheatService.luau
