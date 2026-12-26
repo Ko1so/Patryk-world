@@ -1535,6 +1535,29 @@
       ],
       "spec": "Lisää kosmeettiset Dance Pad -tanssit uutena keräily- ja tyyliulottuvuutena (--!strict, 0% P2W):\n1) **`DanceConfig.luau`:** 5 erilaista tanssia (`BunnyBounce` ilmainen oletus, `GoldenWind` — JoJo Osa 5 *Torture Dance* / *Canzoni Preferite* -inspiroitu 4-osainen 16-tahdin koreografia YouTube Shortsin pohjalta, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`). Jokaisessa tanssissa oma BPM, neon-rengasvärit ja 1-rivinen `MusicAssetId`-kenttä tekijänoikeusvapaalle/lisensoidulle Roblox-audiolle.\n2) **Server-persistenssi (`PupupomppuTypes`, `Remotes`, `PlotAndEconomyService`):** `OwnedDances`, `EquippedDance`, `RequestBuyDance` & `RequestEquipDance` Zero-Trust-validoinnilla + `EquippedDance`-attribuuttisynkka.\n3) **Proseduraalinen koreografiamoottori (`SkyBiomeController`):** R15 (sis. kyynärpäät `LeftElbow`/`RightElbow`) + R6 koreografiat kaikille 5 tanssille, dynaaminen live-vaihto padilla seistessä, tanssikohtaiset neon-rytmirenkaat ja siisti `Sound`-toisto jos `MusicAssetId` on asetettu.\n4) **Moderni UI (`LobbyShopAndPlotUI`):** uusi **`DANCES`**-välilehti Hub-modaalissa (ostaminen rahalla, välitön `EQUIP / EQUIPPED`, tyylitagit & BPM-tiedot).",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa DANCES-välilehden, tanssien oston/equipin (GoldenWind jne.) ja kaikkien 5 tanssikoreografian sulavan pyörimisen Dance Padilla 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-11",
+      "title": "Anti-Spawn-Kill AI Guard Tuning (Further Back + Slow Ramp) & Non-Bouncing Space Jump Pad",
+      "milestone": "M10",
+      "wave": 33,
+      "lane": "B",
+      "priority": 99,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M10-01",
+        "P2-03"
+      ],
+      "files": [
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/server/Services/ParkourService.luau",
+        "src/client/Controllers/SpeedLinesAndJuiceController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korjaa kaksi live-pelitestistä tullutta pelituntumaparannusta ilman tiedostokonfliktia M10-10:n kanssa:\n1) **AI Guard anti-spawn-kill (`ThreatDirectorService.luau`):** siirrä vartijan spawn 65 stud taaemmaksi lähtösolmun taakse (+28 stud per lisävartija), nosta spawn-viive `3.2 s`:ään (`+1.6 s` porrastus) ja lisää pehmeä `6.5 s` nopeuskiihdytys (`0.55x -> 1.0x`, ei rubber-bandia alkuikkunassa, `2.2 s` alku-attack-cooldown), jotta pelaaja ehtii laskeutua Sky-Dropista ja lähteä pakoon ilman spawn-killaamista.\n2) **Rauhallinen Space Jump Pad (`ParkourService.luau` + `SpeedLinesAndJuiceController.luau`):** eristä vanhan pelin fyysinen `BouncePad`-pomppu (`AssemblyLinearVelocity.Y = 85` & `BouncePadImpulse`) Pupupomppu-tilassa (`Workspace.World`), jotta pelaaja voi seistä rauhallisesti Space Jump Padilla ajoittamassa hyppyminipeliä ja pelkkä ajoitettu avaruushyppyanimaatio käynnistyy.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa että Space Jump Pad ei pomputa pelaajaa kosketuksesta (vain ajoitettu Space Launch käynnistää animaation) ja AI Guard spawnaa taaemmas hitaalla alkukiihdytyksellä 0 konsolivirheellä."
     }
   ]
 }

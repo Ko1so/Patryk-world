@@ -204,6 +204,10 @@ local function bindClientSonicRamp(inst: Instance)
 end
 
 local function bindClientBouncePad(inst: Instance)
+	-- Never physically bounce players on Pupupomppu's Space Jump Launch Pad (timed minigame only!)
+	if workspace:FindFirstChild("World") ~= nil then
+		return
+	end
 	if bouncePadConnections[inst] then
 		return
 	end
@@ -218,6 +222,9 @@ local function bindClientBouncePad(inst: Instance)
 	end
 
 	bouncePadConnections[inst] = part.Touched:Connect(function(hit: BasePart)
+		if workspace:FindFirstChild("World") ~= nil then
+			return
+		end
 		local char = localPlayer.Character
 		if not char or not hit:IsDescendantOf(char) then
 			return
@@ -487,7 +494,7 @@ function SpeedLinesAndJuiceController.Start()
 			table.insert(
 				connections,
 				bounceRemote.OnClientEvent:Connect(function(payload: unknown)
-					if typeof(payload) ~= "table" then
+					if workspace:FindFirstChild("World") ~= nil or typeof(payload) ~= "table" then
 						return
 					end
 					local data = payload :: { [string]: unknown }
