@@ -82,14 +82,29 @@ local PATRIK_SPOTS: { PatrikSpotConfig } = {
 		ParentPath = { "Worlds", "World3" },
 		Position = Vector3.new(6.5, 94, 1934),
 		YawDegrees = 0,
-		AccentColor = Color3.fromRGB(255, 155, 55),
-		Subtitle = "Lava everywhere. Unbothered.",
+		AccentColor = Color3.fromRGB(105, 255, 78),
+		Subtitle = "Acid below. Unbothered.",
 		GrantsWelcomeGift = false,
 		Lines = {
-			"Lava everywhere. My feet are fine.",
-			"Cosmic Titan ahead. Bring back crunchy kapustochka.",
-			"*slow blink* You survived the lava. Good enough.",
-			"Defeat the Titan. Then bring more kapustochka.",
+			"Glowing green acid. My feet are fine.",
+			"Industrial catwalks ahead. Bring back crunchy kapustochka.",
+			"*slow blink* You survived the factory. Good enough.",
+			"Clear the stage. Then bring more kapustochka.",
+		},
+	},
+	{
+		SpotId = "World4",
+		ParentPath = { "Worlds", "World4" },
+		Position = Vector3.new(-552, 46, 1564),
+		YawDegrees = 0,
+		AccentColor = Color3.fromRGB(0, 240, 255),
+		Subtitle = "Dark void. Pure bass.",
+		GrantsWelcomeGift = false,
+		Lines = {
+			"*blank stare* Pitch black void. Peak kapustochka.",
+			"Run fast. Mirror Patrik is watching.",
+			"Zero panic. Maximum bass.",
+			"*ear twitch* ...Acceptable speed.",
 		},
 	},
 }
@@ -260,7 +275,14 @@ local function spawnStandingPatrik(spot: PatrikSpotConfig)
 		return
 	end
 
-	local baseCf = CFrame.new(spot.Position) * CFrame.Angles(0, math.rad(spot.YawDegrees), 0)
+	-- Snap automatically to SpeedRunMapBuilder's Start Zone PatrikAnchor when present!
+	local spawnPos = spot.Position
+	local baseCf = CFrame.new(spawnPos) * CFrame.Angles(0, math.rad(spot.YawDegrees), 0)
+	local anchor = parentInst:FindFirstChild("PatrikAnchor")
+	if anchor and anchor:IsA("BasePart") then
+		spawnPos = anchor.Position
+		baseCf = anchor.CFrame
+	end
 
 	local patrikModel = Instance.new("Model")
 	patrikModel.Name = modelName
@@ -588,7 +610,7 @@ local function spawnStandingPatrik(spot: PatrikSpotConfig)
 		end)
 
 		-- 2) Expanding neon shockwave ring from beneath Patrik's pedestal
-		spawnShockwaveRing(spot.Position, spot.AccentColor)
+		spawnShockwaveRing(spawnPos, spot.AccentColor)
 
 		-- 3) Kapustochka particle fountain burst + light flash + bouncy cabbage pop
 		sparkles:Emit(36)
@@ -607,7 +629,7 @@ local function spawnStandingPatrik(spot: PatrikSpotConfig)
 		):Play()
 
 		-- 4) Floating meme popup text above Patrik
-		spawnFloatingPopup(spot.Position + Vector3.new(0, 9.2, 0), chosenPopup, spot.AccentColor)
+		spawnFloatingPopup(spawnPos + Vector3.new(0, 9.2, 0), chosenPopup, spot.AccentColor)
 
 		-- 5) Notify client audio/meme banner listeners (S5-03 / S5-06)
 		memeEvent:FireClient(player, {
