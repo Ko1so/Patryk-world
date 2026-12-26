@@ -69,6 +69,11 @@ local EXCLUDED_TAGS = {
 	"ItemBox",
 	"Kapustochka",
 	"PatrikNpc",
+	"ParkourWallRun",
+	"ParkourVault",
+	"ParkourSwingBar",
+	"ParkourSlideGate",
+	"SonicLaunchRamp",
 }
 
 local WORLD_DIFFICULTY: { [string]: WorldDifficultyConfig } = {
