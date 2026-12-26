@@ -102,7 +102,7 @@ local GadgetVisuals: { [Types.GadgetId]: GadgetVisualDef } = table.freeze({
 		AccentColor = Color3.fromRGB(56, 212, 255),
 	}),
 	BananaPeel = table.freeze({
-		ShortLabel = "Banaaninkuori",
+		ShortLabel = "Banana Peel",
 		BadgeText = "🍌",
 		AccentColor = Color3.fromRGB(255, 224, 68),
 	}),
@@ -112,17 +112,17 @@ local GadgetVisuals: { [Types.GadgetId]: GadgetVisualDef } = table.freeze({
 		AccentColor = Color3.fromRGB(255, 132, 56),
 	}),
 	Shield = table.freeze({
-		ShortLabel = "Suojakilpi",
+		ShortLabel = "Shield",
 		BadgeText = "◆",
 		AccentColor = Color3.fromRGB(96, 232, 168),
 	}),
 	CoinMagnet = table.freeze({
-		ShortLabel = "Magneetti",
+		ShortLabel = "Coin Magnet",
 		BadgeText = "U",
 		AccentColor = Color3.fromRGB(255, 196, 48),
 	}),
 	SmokeBomb = table.freeze({
-		ShortLabel = "Savupommi",
+		ShortLabel = "Smoke Bomb",
 		BadgeText = "☁",
 		AccentColor = Color3.fromRGB(178, 128, 255),
 	}),
@@ -143,6 +143,17 @@ local Sfx: { [string]: SfxDef } = table.freeze({
 	ToastReward = table.freeze({ SoundId = "", Volume = 0.5, PlaybackSpeed = 1.08 }),
 	ToastUnlock = table.freeze({ SoundId = "", Volume = 0.65, PlaybackSpeed = 1.0 }),
 	ToastError = table.freeze({ SoundId = "", Volume = 0.5, PlaybackSpeed = 0.9 }),
+
+	-- Phonk / Brazilian Funk soundtrack & beat-synced meme cues (PATRYK_STUDY.md §4)
+	MusicLobby = table.freeze({ SoundId = "", Volume = 0.38, PlaybackSpeed = 1.0 }),
+	MusicParkour = table.freeze({ SoundId = "", Volume = 0.42, PlaybackSpeed = 1.0 }),
+	MusicBoss = table.freeze({ SoundId = "", Volume = 0.44, PlaybackSpeed = 1.0 }),
+	CuePortalDrop = table.freeze({ SoundId = "", Volume = 0.72, PlaybackSpeed = 1.0 }),
+	CueTurboStutter = table.freeze({ SoundId = "", Volume = 0.75, PlaybackSpeed = 1.0 }),
+	CueKapustochka = table.freeze({ SoundId = "", Volume = 0.75, PlaybackSpeed = 1.0 }),
+	CuePvpScratch = table.freeze({ SoundId = "", Volume = 0.7, PlaybackSpeed = 1.0 }),
+	CueBossPhase = table.freeze({ SoundId = "", Volume = 0.8, PlaybackSpeed = 1.0 }),
+	CueBossDefeat = table.freeze({ SoundId = "", Volume = 0.85, PlaybackSpeed = 1.0 }),
 })
 
 local UIConfig = {

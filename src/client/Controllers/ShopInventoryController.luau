@@ -54,7 +54,7 @@ local function handleBuy(category: Types.GearCategory, itemId: string)
 	if StateController.IsMockStateEnabled() then
 		StateController.PushLocalToast(
 			"Info",
-			string.format("Mock: Osto (%s: %s)", category, itemId)
+			string.format("Mock: Buy (%s: %s)", category, itemId)
 		)
 		return
 	end
@@ -76,7 +76,7 @@ local function handleEquip(category: Types.GearCategory, itemIdOrInstanceId: str
 	if StateController.IsMockStateEnabled() then
 		StateController.PushLocalToast(
 			"Info",
-			string.format("Mock: Varustaminen (%s: %s)", category, itemIdOrInstanceId)
+			string.format("Mock: Equip (%s: %s)", category, itemIdOrInstanceId)
 		)
 		return
 	end
@@ -123,9 +123,6 @@ local function attachHudGearButton()
 		return
 	end
 
-	-- Expand cluster cleanly to accommodate the Gear button alongside Aim & Lobby
-	topRight.Size = UDim2.fromOffset(396, 44)
-
 	local existing = topRight:FindFirstChild("GearShopButton")
 	if existing then
 		existing:Destroy()
@@ -133,14 +130,14 @@ local function attachHudGearButton()
 
 	local btn = Instance.new("TextButton")
 	btn.Name = "GearShopButton"
-	btn.Size = UDim2.fromOffset(118, 42)
+	btn.Size = UDim2.fromOffset(96, 42)
 	btn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	btn.BackgroundTransparency = 0.08
 	btn.AutoButtonColor = true
 	btn.Font = UIConfig.Fonts.Heading
-	btn.Text = "VARUSTEET"
+	btn.Text = "GEAR"
 	btn.TextColor3 = UIConfig.Colors.AccentGold
-	btn.TextSize = 14
+	btn.TextSize = 13
 	btn.LayoutOrder = 0
 	btn.Parent = topRight
 

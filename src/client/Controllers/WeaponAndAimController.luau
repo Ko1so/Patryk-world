@@ -236,7 +236,7 @@ local function buildAimUi()
 	fireBtn.BackgroundTransparency = 0.08
 	fireBtn.AutoButtonColor = true
 	fireBtn.Font = UIConfig.Fonts.Title
-	fireBtn.Text = "AMMU"
+	fireBtn.Text = "FIRE"
 	fireBtn.TextColor3 = UIConfig.Colors.AccentOrange
 	fireBtn.TextSize = 18
 	fireBtn.Visible = false

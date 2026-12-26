@@ -88,7 +88,7 @@ local TAB_META: { [LeaderboardTab]: { Label: string, ShortTitle: string, Accent:
 		}),
 		BossRush = table.freeze({
 			Label = "BOSS RUSH TOP 10",
-			ShortTitle = "TOP 10 • BOSS RUSH AALLOT",
+			ShortTitle = "TOP 10 • BOSS RUSH WAVES",
 			Accent = UIConfig.Colors.AccentGold,
 		}),
 	})
@@ -172,7 +172,7 @@ function LeaderboardView.UpdateSurfaceBoard(
 				)
 				rowLabel.TextColor3 = RANK_COLORS[rank] or Color3.fromRGB(232, 240, 255)
 			else
-				rowLabel.Text = string.format("  #%d   —   Avoin paikka", rank)
+				rowLabel.Text = string.format("  #%d   —   Open Spot", rank)
 				rowLabel.TextColor3 = Color3.fromRGB(130, 145, 175)
 			end
 		end
@@ -228,7 +228,7 @@ function LeaderboardView.new(
 	subtitleLabel.Size = UDim2.new(1, -210, 0, 18)
 	subtitleLabel.BackgroundTransparency = 1
 	subtitleLabel.Font = UIConfig.Fonts.Body
-	subtitleLabel.Text = "World 1 Speedrun — nopeimmat juoksuajat"
+	subtitleLabel.Text = "World 1 Speedrun — fastest clear times"
 	subtitleLabel.TextColor3 = UIConfig.Colors.TextSecondary
 	subtitleLabel.TextSize = 12
 	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -243,7 +243,7 @@ function LeaderboardView.new(
 	refreshBtn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	refreshBtn.AutoButtonColor = true
 	refreshBtn.Font = UIConfig.Fonts.Heading
-	refreshBtn.Text = "PÄIVITÄ"
+	refreshBtn.Text = "REFRESH"
 	refreshBtn.TextColor3 = UIConfig.Colors.AccentCyan
 	refreshBtn.TextSize = 13
 	refreshBtn.ZIndex = 44
@@ -406,7 +406,7 @@ function LeaderboardView.new(
 	emptyLabel.Size = UDim2.new(1, -40, 0, 48)
 	emptyLabel.BackgroundTransparency = 1
 	emptyLabel.Font = UIConfig.Fonts.Heading
-	emptyLabel.Text = "Ei tuloksia vielä — juokse rata tai Boss Rush ja tee ennätys!"
+	emptyLabel.Text = "No records yet — run a course or Boss Rush to set the pace!"
 	emptyLabel.TextColor3 = UIConfig.Colors.TextMuted
 	emptyLabel.TextSize = 15
 	emptyLabel.TextWrapped = true
@@ -515,11 +515,11 @@ function LeaderboardView.Render(
 	end
 
 	if tab == "W1Best" then
-		self._subtitleLabel.Text = "World 1 Speedrun — nopeimmat juoksuajat"
+		self._subtitleLabel.Text = "World 1 Speedrun — fastest clear times"
 	elseif tab == "W2Best" then
-		self._subtitleLabel.Text = "World 2 Speedrun — nopeimmat juoksuajat"
+		self._subtitleLabel.Text = "World 2 Speedrun — fastest clear times"
 	else
-		self._subtitleLabel.Text = "Boss Rush Top 10 — korkeimmat saavutetut aallot"
+		self._subtitleLabel.Text = "Boss Rush Top 10 — highest waves cleared"
 	end
 
 	local entries = getEntriesForTab(snapshot, tab)
@@ -536,7 +536,7 @@ function LeaderboardView.Render(
 			rowWidgets.RankLabel.Text = string.format("#%d", entry.Rank)
 			rowWidgets.RankLabel.TextColor3 = RANK_COLORS[rank] or UIConfig.Colors.TextSecondary
 			rowWidgets.NameLabel.Text = if isMe
-				then entry.DisplayName .. " (Sinä)"
+				then entry.DisplayName .. " (You)"
 				else entry.DisplayName
 			rowWidgets.NameLabel.TextColor3 = if isMe
 				then UIConfig.Colors.AccentCyan

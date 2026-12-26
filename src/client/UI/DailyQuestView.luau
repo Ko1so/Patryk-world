@@ -80,7 +80,7 @@ function DailyQuestView.Init()
 	title.Position = UDim2.fromOffset(20, 10)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
-	title.Text = "PÄIVÄN TEHTÄVÄT"
+	title.Text = "DAILY QUESTS"
 	title.TextColor3 = Color3.fromRGB(95, 245, 165)
 	title.TextSize = 26
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -144,7 +144,7 @@ function DailyQuestView.Init()
 		descLbl.Position = UDim2.fromOffset(14, 34)
 		descLbl.BackgroundTransparency = 1
 		descLbl.Font = Enum.Font.Gotham
-		descLbl.Text = string.format("%s  (+%d kolikkoa)", def.Description, def.RewardCoins)
+		descLbl.Text = string.format("%s  (+%d Coins)", def.Description, def.RewardCoins)
 		descLbl.TextColor3 = Color3.fromRGB(185, 200, 225)
 		descLbl.TextSize = 13
 		descLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -183,7 +183,7 @@ function DailyQuestView.Init()
 		claimBtn.Size = UDim2.fromOffset(106, 44)
 		claimBtn.BackgroundColor3 = Color3.fromRGB(65, 72, 92)
 		claimBtn.Font = Enum.Font.FredokaOne
-		claimBtn.Text = "Kesken"
+		claimBtn.Text = "In Progress"
 		claimBtn.TextColor3 = Color3.fromRGB(210, 215, 230)
 		claimBtn.TextSize = 16
 		claimBtn.Parent = row
@@ -221,17 +221,17 @@ function DailyQuestView.Update(state: ClientDailyState)
 
 		if claimed then
 			row.ClaimButton.Active = false
-			row.ClaimButton.Text = "Lunastettu"
+			row.ClaimButton.Text = "Claimed"
 			row.ClaimButton.BackgroundColor3 = Color3.fromRGB(36, 95, 78)
 			row.ClaimButton.TextColor3 = Color3.fromRGB(190, 245, 225)
 		elseif progress >= row.Def.Goal then
 			row.ClaimButton.Active = true
-			row.ClaimButton.Text = "LUNASTA!"
+			row.ClaimButton.Text = "CLAIM!"
 			row.ClaimButton.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 			row.ClaimButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 		else
 			row.ClaimButton.Active = false
-			row.ClaimButton.Text = "Kesken"
+			row.ClaimButton.Text = "In Progress"
 			row.ClaimButton.BackgroundColor3 = Color3.fromRGB(65, 72, 92)
 			row.ClaimButton.TextColor3 = Color3.fromRGB(195, 202, 220)
 		end

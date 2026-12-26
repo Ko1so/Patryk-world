@@ -53,7 +53,7 @@ local function handleStartGauntlet()
 	end
 
 	if StateController.IsMockStateEnabled() then
-		StateController.PushLocalToast("Info", "Mock: Boss Rush Gauntlet aloitettu!")
+		StateController.PushLocalToast("Info", "Mock: Boss Rush Gauntlet started!")
 		return
 	end
 
@@ -136,7 +136,7 @@ local function onBossStateSync(raw: unknown)
 		end
 
 		local bossDef = if bossId then BossesData.GetById(bossId) else nil
-		local bossName = if bossDef then bossDef.DisplayName else (bossId or "Bossi")
+		local bossName = if bossDef then bossDef.DisplayName else (bossId or "Boss")
 		if rushView then
 			if rushView:IsMenuOpen() then
 				rushView:CloseMenu()

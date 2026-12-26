@@ -45,13 +45,13 @@ type ShopViewInternal = ShopInventoryViewInstance & {
 }
 
 local TAB_ORDER: { { Key: Types.GearCategory, Label: string } } = {
-	{ Key = "Shoe", Label = "KENGÄT" },
-	{ Key = "Weapon", Label = "ASEET" },
-	{ Key = "Pet", Label = "PETIT" },
+	{ Key = "Shoe", Label = "SHOES" },
+	{ Key = "Weapon", Label = "WEAPONS" },
+	{ Key = "Pet", Label = "PETS" },
 }
 
 local ABILITY_LABELS: { [Types.ShoeAbility]: string } = {
-	None = "Perusliike",
+	None = "Standard Run",
 	DoubleJump = "Double Jump",
 	DoubleJumpAirDash = "Double Jump + Air Dash",
 }
@@ -257,7 +257,7 @@ local function renderShoesTab(internal: ShopViewInternal, profile: Types.PlayerP
 	local baseJump = if equippedDef then equippedDef.JumpHeightBonus else 0
 
 	internal._summaryLabel.Text = string.format(
-		"Varustettu: %s (+%d Speed, +%.1f Jump)",
+		"Equipped: %s (+%d Speed, +%.1f Jump)",
 		if equippedDef then equippedDef.DisplayName else profile.EquippedShoe,
 		baseSpeed,
 		baseJump
@@ -271,15 +271,15 @@ local function renderShoesTab(internal: ShopViewInternal, profile: Types.PlayerP
 		local speedDiff = formatSignedDiff(def.WalkSpeedBonus - baseSpeed, 0)
 		local jumpDiff = formatSignedDiff(def.JumpHeightBonus - baseJump, 1)
 		local statsText = string.format(
-			"Nopeus +%d%s  •  Hyppy +%.1f%s",
+			"Speed +%d%s  •  Jump +%.1f%s",
 			def.WalkSpeedBonus,
 			speedDiff,
 			def.JumpHeightBonus,
 			jumpDiff
 		)
-		local subText = "Kyky: " .. (ABILITY_LABELS[def.Ability] or def.Ability)
+		local subText = "Ability: " .. (ABILITY_LABELS[def.Ability] or def.Ability)
 
-		local btnText = "OSTA · " .. formatNumber(def.Cost) .. " C"
+		local btnText = "BUY · " .. formatNumber(def.Cost) .. " C"
 		local btnBg = UIConfig.Colors.PanelBgDark
 		local btnTxtColor = UIConfig.Colors.AccentGold
 		local btnBorder = UIConfig.Colors.AccentGold
@@ -287,13 +287,13 @@ local function renderShoesTab(internal: ShopViewInternal, profile: Types.PlayerP
 		local onClick: (() -> ())? = nil
 
 		if equipped then
-			btnText = "VARUSTETTU"
+			btnText = "EQUIPPED"
 			btnBg = Color3.fromRGB(24, 58, 42)
 			btnTxtColor = UIConfig.Colors.AccentGreen
 			btnBorder = UIConfig.Colors.AccentGreen
 			btnEnabled = false
 		elseif owned then
-			btnText = "VARUSTA"
+			btnText = "EQUIP"
 			btnBg = Color3.fromRGB(22, 48, 68)
 			btnTxtColor = UIConfig.Colors.AccentCyan
 			btnBorder = UIConfig.Colors.AccentCyan
@@ -301,7 +301,7 @@ local function renderShoesTab(internal: ShopViewInternal, profile: Types.PlayerP
 				internal._callbacks.OnEquip("Shoe", def.Id, true)
 			end
 		elseif def.BossDropOnly then
-			btnText = "BOSS-DROP"
+			btnText = "BOSS DROP"
 			btnTxtColor = UIConfig.Colors.AccentPurple
 			btnBorder = UIConfig.Colors.AccentPurple
 			btnEnabled = false
@@ -338,7 +338,7 @@ local function renderWeaponsTab(internal: ShopViewInternal, profile: Types.Playe
 	local baseRate = if equippedDef then equippedDef.FireRate else 1
 
 	internal._summaryLabel.Text = string.format(
-		"Varustettu: %s (%d DMG, %.1f/s)",
+		"Equipped: %s (%d DMG, %.1f/s)",
 		if equippedDef then equippedDef.DisplayName else profile.EquippedWeapon,
 		baseDmg,
 		baseRate
@@ -352,19 +352,19 @@ local function renderWeaponsTab(internal: ShopViewInternal, profile: Types.Playe
 		local dmgDiff = formatSignedDiff(def.BossDamage - baseDmg, 0)
 		local rateDiff = formatSignedDiff(def.FireRate - baseRate, 1)
 		local statsText = string.format(
-			"Boss DMG %d%s  •  Tulinopeus %.1f/s%s",
+			"Boss DMG %d%s  •  Fire Rate %.1f/s%s",
 			def.BossDamage,
 			dmgDiff,
 			def.FireRate,
 			rateDiff
 		)
 		local subText = string.format(
-			"PvP-tönäisy: %d  •  Kantama: %d stud",
+			"PvP Knockback: %d  •  Range: %d studs",
 			def.PvpKnockback,
 			def.RangeStuds
 		)
 
-		local btnText = "OSTA · " .. formatNumber(def.Cost) .. " C"
+		local btnText = "BUY · " .. formatNumber(def.Cost) .. " C"
 		local btnBg = UIConfig.Colors.PanelBgDark
 		local btnTxtColor = UIConfig.Colors.AccentGold
 		local btnBorder = UIConfig.Colors.AccentGold
@@ -372,13 +372,13 @@ local function renderWeaponsTab(internal: ShopViewInternal, profile: Types.Playe
 		local onClick: (() -> ())? = nil
 
 		if equipped then
-			btnText = "VARUSTETTU"
+			btnText = "EQUIPPED"
 			btnBg = Color3.fromRGB(24, 58, 42)
 			btnTxtColor = UIConfig.Colors.AccentGreen
 			btnBorder = UIConfig.Colors.AccentGreen
 			btnEnabled = false
 		elseif owned then
-			btnText = "VARUSTA"
+			btnText = "EQUIP"
 			btnBg = Color3.fromRGB(22, 48, 68)
 			btnTxtColor = UIConfig.Colors.AccentCyan
 			btnBorder = UIConfig.Colors.AccentCyan
@@ -386,7 +386,7 @@ local function renderWeaponsTab(internal: ShopViewInternal, profile: Types.Playe
 				internal._callbacks.OnEquip("Weapon", def.Id, true)
 			end
 		elseif def.BossDropOnly then
-			btnText = "BOSS-DROP"
+			btnText = "BOSS DROP"
 			btnTxtColor = UIConfig.Colors.AccentPurple
 			btnBorder = UIConfig.Colors.AccentPurple
 			btnEnabled = false
@@ -425,7 +425,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 	end
 
 	internal._summaryLabel.Text = string.format(
-		"Varustetut petit: %d / %d  •  Omistettuja: %d",
+		"Equipped Pets: %d / %d  •  Owned: %d",
 		equippedCount,
 		Config.MaxEquippedPets,
 		#profile.OwnedPets
@@ -433,7 +433,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 
 	local order = 1
 	if #profile.OwnedPets > 0 then
-		createSectionHeader(internal._scrollFrame, "OMAT PETIT", order)
+		createSectionHeader(internal._scrollFrame, "MY PETS", order)
 		order += 1
 
 		for _, petInst in profile.OwnedPets do
@@ -443,7 +443,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 			end
 
 			local statsText = string.format(
-				"+%d%% Kolikot  •  +%d Boss DPS  •  +%.1f Nopeus",
+				"+%d%% Coins  •  +%d Boss DPS  •  +%.1f Speed",
 				math.round(def.CoinMultiplierBonus * 100),
 				def.BossDpsBonus,
 				def.SpeedBonus
@@ -451,7 +451,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 			local equipped = petInst.Equipped
 			local canEquipMore = equippedCount < Config.MaxEquippedPets
 
-			local btnText = if equipped then "POISTA KÄYTÖSTÄ" else "VARUSTA"
+			local btnText = if equipped then "UNEQUIP" else "EQUIP"
 			local btnBg = if equipped
 				then Color3.fromRGB(64, 28, 36)
 				else Color3.fromRGB(22, 48, 68)
@@ -473,7 +473,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 				Title = def.DisplayName,
 				Rarity = def.Rarity,
 				StatsText = statsText,
-				SubText = if equipped then "Aktiivinen mukana" else "Repussa",
+				SubText = if equipped then "Active companion" else "In backpack",
 				ButtonText = btnText,
 				ButtonBg = btnBg,
 				ButtonTextColor = btnTxtColor,
@@ -487,19 +487,19 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 		end
 	end
 
-	createSectionHeader(internal._scrollFrame, "PET-KAUPPA", order)
+	createSectionHeader(internal._scrollFrame, "PET SHOP", order)
 	order += 1
 
 	for _, def in PetsData.List do
 		local affordable = profile.Coins >= def.Cost
 		local statsText = string.format(
-			"+%d%% Kolikot  •  +%d Boss DPS  •  +%.1f Nopeus",
+			"+%d%% Coins  •  +%d Boss DPS  •  +%.1f Speed",
 			math.round(def.CoinMultiplierBonus * 100),
 			def.BossDpsBonus,
 			def.SpeedBonus
 		)
 
-		local btnText = "OSTA · " .. formatNumber(def.Cost) .. " C"
+		local btnText = "BUY · " .. formatNumber(def.Cost) .. " C"
 		local btnBg = UIConfig.Colors.PanelBgDark
 		local btnTxtColor = if affordable
 			then UIConfig.Colors.AccentGold
@@ -511,7 +511,7 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 		local onClick: (() -> ())? = nil
 
 		if def.BossDropOnly then
-			btnText = "W2 BOSS-DROP"
+			btnText = "BOSS DROP"
 			btnTxtColor = UIConfig.Colors.AccentPurple
 			btnBorder = UIConfig.Colors.AccentPurple
 			btnEnabled = false
@@ -528,8 +528,8 @@ local function renderPetsTab(internal: ShopViewInternal, profile: Types.PlayerPr
 			Rarity = def.Rarity,
 			StatsText = statsText,
 			SubText = if def.BossDropOnly
-				then "Harvinainen pudotus World 2 Bossilta"
-				else "Varustuu automaattisesti jos tilaa (< 3)",
+				then "Rare drop from Boss Fights"
+				else "Auto-equips if a slot is open (< 3)",
 			ButtonText = btnText,
 			ButtonBg = btnBg,
 			ButtonTextColor = btnTxtColor,
@@ -601,7 +601,7 @@ function ShopInventoryView.new(
 	title.Size = UDim2.fromScale(0.55, 1)
 	title.BackgroundTransparency = 1
 	title.Font = UIConfig.Fonts.Title
-	title.Text = "VARUSTEET & KAUPPA"
+	title.Text = "GEAR & SHOP"
 	title.TextColor3 = UIConfig.Colors.TextPrimary
 	title.TextSize = 24
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -638,7 +638,7 @@ function ShopInventoryView.new(
 	createCorner(closeBtn, UIConfig.CornerRadius.Small)
 	createStroke(closeBtn, UIConfig.Colors.AccentRed, UIConfig.StrokeThickness.Thin)
 
-	-- Tab Bar (3 tabs: Kengät, Aseet, Petit)
+	-- Tab Bar (3 tabs: Shoes, Weapons, Pets)
 	local tabBar = Instance.new("Frame")
 	tabBar.Name = "TabBar"
 	tabBar.Position = UDim2.fromOffset(18, 58)

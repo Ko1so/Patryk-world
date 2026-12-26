@@ -52,7 +52,7 @@ local function parseEntryList(rawList: unknown): { LeaderboardView.LeaderboardEn
 			local userId = if typeof(row.UserId) == "number" then row.UserId else 0
 			local displayName = if typeof(row.DisplayName) == "string"
 				then row.DisplayName
-				else "Pelaaja"
+				else "Player"
 			local value = if typeof(row.Value) == "number" then row.Value else 0
 			local formatted = if typeof(row.Formatted) == "string"
 				then row.Formatted

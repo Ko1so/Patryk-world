@@ -65,23 +65,23 @@ local function updateButtons()
 	local remaining = lastNextFreeAt - os.time()
 	if isSpinning then
 		fBtn.Active = false
-		fBtn.Text = "Pyörii..."
+		fBtn.Text = "Spinning..."
 		fBtn.BackgroundColor3 = Color3.fromRGB(70, 75, 90)
 		pBtn.Active = false
 		pBtn.BackgroundColor3 = Color3.fromRGB(70, 75, 90)
 	elseif remaining > 0 then
 		fBtn.Active = false
-		fBtn.Text = "Ilmainen: " .. formatCountdown(remaining)
+		fBtn.Text = "Free: " .. formatCountdown(remaining)
 		fBtn.BackgroundColor3 = Color3.fromRGB(60, 66, 82)
 		pBtn.Active = true
-		pBtn.Text = string.format("LISÄSPINNI (%d)", DailyRewards.PaidSpinCost)
+		pBtn.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
 		pBtn.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
 	else
 		fBtn.Active = true
-		fBtn.Text = "ILMAINEN SPINNI!"
+		fBtn.Text = "FREE SPIN!"
 		fBtn.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 		pBtn.Active = true
-		pBtn.Text = string.format("LISÄSPINNI (%d)", DailyRewards.PaidSpinCost)
+		pBtn.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
 		pBtn.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
 	end
 end
@@ -155,7 +155,7 @@ function DailyWheelView.Init()
 	title.Position = UDim2.fromOffset(20, 10)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
-	title.Text = "PÄIVÄN ONNENPYÖRÄ"
+	title.Text = "DAILY WHEEL"
 	title.TextColor3 = Color3.fromRGB(255, 224, 90)
 	title.TextSize = 26
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -266,7 +266,7 @@ function DailyWheelView.Init()
 	resLbl.Position = UDim2.fromOffset(18, 368)
 	resLbl.BackgroundColor3 = Color3.fromRGB(30, 36, 54)
 	resLbl.Font = Enum.Font.GothamBold
-	resLbl.Text = "Pyöräytä ja nappaa palkinto!"
+	resLbl.Text = "Spin for loot. Patrik is watching."
 	resLbl.TextColor3 = Color3.fromRGB(220, 232, 255)
 	resLbl.TextSize = 15
 	resLbl.Parent = card
@@ -280,7 +280,7 @@ function DailyWheelView.Init()
 	freeButton.Position = UDim2.new(0, 18, 1, -68)
 	freeButton.BackgroundColor3 = Color3.fromRGB(34, 197, 94)
 	freeButton.Font = Enum.Font.FredokaOne
-	freeButton.Text = "ILMAINEN SPINNI!"
+	freeButton.Text = "FREE SPIN!"
 	freeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 	freeButton.TextSize = 18
 	freeButton.Parent = card
@@ -305,7 +305,7 @@ function DailyWheelView.Init()
 	paidButton.Position = UDim2.new(0.5, 6, 1, -68)
 	paidButton.BackgroundColor3 = Color3.fromRGB(235, 165, 35)
 	paidButton.Font = Enum.Font.FredokaOne
-	paidButton.Text = string.format("LISÄSPINNI (%d)", DailyRewards.PaidSpinCost)
+	paidButton.Text = string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
 	paidButton.TextColor3 = Color3.fromRGB(20, 22, 32)
 	paidButton.TextSize = 18
 	paidButton.Parent = card
@@ -393,7 +393,7 @@ function DailyWheelView.PlaySpinResult(
 	isSpinning = true
 	updateButtons()
 	if resultLabel then
-		resultLabel.Text = "Pyörä pyörii..."
+		resultLabel.Text = "Spinning..."
 		resultLabel.TextColor3 = Color3.fromRGB(255, 224, 90)
 	end
 
@@ -423,7 +423,7 @@ function DailyWheelView.PlaySpinResult(
 
 		if playbackState == Enum.PlaybackState.Completed then
 			if resultLabel then
-				resultLabel.Text = "VOITIT: " .. rewardLabel .. "!"
+				resultLabel.Text = "WON: " .. rewardLabel .. "!"
 				resultLabel.TextColor3 = Color3.fromRGB(90, 245, 145)
 			end
 			playConfettiBurst()

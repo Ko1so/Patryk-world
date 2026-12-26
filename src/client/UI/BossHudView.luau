@@ -102,7 +102,7 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	nameLabel.Size = UDim2.fromScale(0.62, 1)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = UIConfig.Fonts.Title
-	nameLabel.Text = "BOSSI"
+	nameLabel.Text = "BOSS"
 	nameLabel.TextColor3 = UIConfig.Colors.TextPrimary
 	nameLabel.TextSize = 20
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -116,7 +116,7 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	phaseBadge.Size = UDim2.fromOffset(82, 22)
 	phaseBadge.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	phaseBadge.Font = UIConfig.Fonts.Heading
-	phaseBadge.Text = "VAIHE 1"
+	phaseBadge.Text = "PHASE 1"
 	phaseBadge.TextColor3 = UIConfig.Colors.AccentOrange
 	phaseBadge.TextSize = 12
 	phaseBadge.ZIndex = 22
@@ -198,7 +198,7 @@ function BossHudView.new(parent: Instance): BossHudViewInstance
 	heartsLabel.Size = UDim2.fromOffset(92, 22)
 	heartsLabel.BackgroundTransparency = 1
 	heartsLabel.Font = UIConfig.Fonts.Heading
-	heartsLabel.Text = "SYDÄMET:"
+	heartsLabel.Text = "HEARTS:"
 	heartsLabel.TextColor3 = UIConfig.Colors.TextSecondary
 	heartsLabel.TextSize = 12
 	heartsLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -270,14 +270,6 @@ function BossHudView.SetVisible(self: BossHudViewInstance, visible: boolean)
 	internal._root.Visible = visible
 end
 
-local function upperFinnish(text: string): string
-	local out = string.upper(text)
-	out = string.gsub(out, "ä", "Ä")
-	out = string.gsub(out, "ö", "Ö")
-	out = string.gsub(out, "å", "Å")
-	return out
-end
-
 function BossHudView.Update(
 	self: BossHudViewInstance,
 	payload: Types.BossStatePayload,
@@ -295,7 +287,7 @@ function BossHudView.Update(
 		return
 	end
 
-	internal._nameLabel.Text = upperFinnish(displayName)
+	internal._nameLabel.Text = string.upper(displayName)
 
 	local maxHp = math.max(1, payload.MaxHp)
 	local hp = math.clamp(payload.Hp, 0, maxHp)
@@ -324,7 +316,7 @@ function BossHudView.Update(
 
 	-- Phase indicator
 	local phase = math.max(1, math.floor(payload.Phase))
-	internal._phaseBadge.Text = string.format("VAIHE %d", phase)
+	internal._phaseBadge.Text = string.format("PHASE %d", phase)
 	if phase >= 2 then
 		internal._phaseBadge.TextColor3 = UIConfig.Colors.AccentRed
 		internal._phaseStroke.Color = UIConfig.Colors.AccentRed
@@ -339,7 +331,7 @@ function BossHudView.Update(
 	-- Optional Boss Rush wave / loot multiplier badge
 	if payload.Wave ~= nil then
 		local mult = payload.LootMultiplier or 1.0
-		internal._waveBadge.Text = string.format("AALTO %d • %.2fx", payload.Wave, mult)
+		internal._waveBadge.Text = string.format("WAVE %d • %.2fx", payload.Wave, mult)
 		internal._waveBadge.Visible = true
 	else
 		internal._waveBadge.Visible = false

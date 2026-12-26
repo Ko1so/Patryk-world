@@ -452,10 +452,10 @@ function StateController.SetMockStateEnabled(enabled: boolean)
 	if enabled then
 		initDefaultMockState()
 		notifyStateListeners()
-		emitToast("Info", "MockState aktivoitu (UI-testitila)")
+		emitToast("Info", "MockState enabled (UI test mode)")
 	else
 		notifyStateListeners()
-		emitToast("Info", "Live-palvelintila aktivoitu")
+		emitToast("Info", "Live server mode enabled")
 	end
 end
 

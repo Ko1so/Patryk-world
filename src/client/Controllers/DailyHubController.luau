@@ -136,9 +136,9 @@ local function buildQuickDock()
 	layout.Parent = frame
 
 	local wBtn, wDot =
-		makeDockButton(frame, "WheelQuickBtn", "ONNENPYÖRÄ", Color3.fromRGB(235, 145, 30), 1)
+		makeDockButton(frame, "WheelQuickBtn", "DAILY WHEEL", Color3.fromRGB(235, 145, 30), 1)
 	local qBtn, qDot =
-		makeDockButton(frame, "QuestQuickBtn", "TEHTÄVÄT", Color3.fromRGB(45, 155, 225), 2)
+		makeDockButton(frame, "QuestQuickBtn", "QUESTS", Color3.fromRGB(45, 155, 225), 2)
 	wheelDot = wDot
 	questDot = qDot
 
@@ -272,7 +272,7 @@ function DailyHubController.Start()
 						else 1
 					local label = if typeof(data.RewardLabel) == "string"
 						then data.RewardLabel :: string
-						else "Palkinto!"
+						else "Reward!"
 					if typeof(data.NextFreeSpinAt) == "number" then
 						nextFreeSpinAt = data.NextFreeSpinAt :: number
 					end

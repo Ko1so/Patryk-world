@@ -50,6 +50,8 @@ local aimToggleButton: TextButton? = nil
 local aimToggleStroke: UIStroke? = nil
 local lobbyButton: TextButton? = nil
 local lobbyButtonStroke: UIStroke? = nil
+local audioMuteButton: TextButton? = nil
+local audioMuteStroke: UIStroke? = nil
 local gadgetButton: TextButton? = nil
 local gadgetStroke: UIStroke? = nil
 local gadgetBadgeLabel: TextLabel? = nil
@@ -58,6 +60,7 @@ local gadgetHintLabel: TextLabel? = nil
 
 local requestTeleportRemote: RemoteEvent? = nil
 local requestUseGadgetRemote: RemoteEvent? = nil
+local audioMuteCallback: (() -> ())? = nil
 
 local lastDisplayedCoins = -1
 local lastTeleportClickAt = 0
@@ -287,7 +290,7 @@ local function renderSnapshot(snapshot: StateController.StateSnapshot)
 		and gadgetHintLabel
 	then
 		local activeId = gameState.ActiveGadget
-		local touchHint = if UserInputService.TouchEnabled then "NAPAUTA" else "[E] KÄYTÄ"
+		local touchHint = if UserInputService.TouchEnabled then "TAP TO USE" else "[E] USE"
 
 		if activeId then
 			local visual = UIConfig.GadgetVisuals[activeId]
@@ -299,7 +302,10 @@ local function renderSnapshot(snapshot: StateController.StateSnapshot)
 			gadgetBadgeLabel.BackgroundColor3 = accent
 			gadgetBadgeLabel.Text = if visual then visual.BadgeText else "★"
 			gadgetBadgeLabel.TextColor3 = UIConfig.Colors.TextDark
-			gadgetNameLabel.Text = if def then def.DisplayName else activeId
+			gadgetNameLabel.Text = if visual
+				then visual.ShortLabel
+				elseif def then def.DisplayName
+				else activeId
 			gadgetNameLabel.TextColor3 = UIConfig.Colors.TextPrimary
 			gadgetHintLabel.Text = touchHint
 			gadgetHintLabel.TextColor3 = accent
@@ -309,9 +315,9 @@ local function renderSnapshot(snapshot: StateController.StateSnapshot)
 			gadgetBadgeLabel.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 			gadgetBadgeLabel.Text = "—"
 			gadgetBadgeLabel.TextColor3 = UIConfig.Colors.TextMuted
-			gadgetNameLabel.Text = "Ei gadgettia"
+			gadgetNameLabel.Text = "No Gadget"
 			gadgetNameLabel.TextColor3 = UIConfig.Colors.TextMuted
-			gadgetHintLabel.Text = "Kerää ItemBox"
+			gadgetHintLabel.Text = "Grab an ItemBox"
 			gadgetHintLabel.TextColor3 = UIConfig.Colors.TextMuted
 		end
 	end
@@ -333,20 +339,20 @@ local function handleLobbyButtonActivated()
 				ActiveGadget = "TurboBoost",
 				ResetRunTimer = true,
 			})
-			StateController.PushLocalToast("Info", "Mock: Siirrytty World 1 Parkour -tilaan")
+			StateController.PushLocalToast("Info", "Mock: Entered World 1 Parkour")
 		else
 			StateController.UpdateMockState({
 				State = "Lobby",
 				WorldId = "Lobby",
 				ClearGadget = true,
 			})
-			StateController.PushLocalToast("Info", "Mock: Palattu Lobbyyn")
+			StateController.PushLocalToast("Info", "Mock: Returned to Lobby")
 		end
 		return
 	end
 
 	if gameState.State == "Lobby" then
-		StateController.PushLocalToast("Info", "Olet jo Lobbyssa!")
+		StateController.PushLocalToast("Info", "Already in Lobby.")
 		return
 	end
 
@@ -374,7 +380,7 @@ local function handleUseGadgetActivated()
 		local def = GadgetsData.GetById(gameState.ActiveGadget)
 		local name = if def then def.DisplayName else gameState.ActiveGadget
 		StateController.UpdateMockState({ ClearGadget = true })
-		StateController.PushLocalToast("Reward", string.format("Mock: Käytetty %s!", name))
+		StateController.PushLocalToast("Reward", string.format("Mock: Used %s!", name))
 		return
 	end
 
@@ -387,7 +393,7 @@ end
 local function handleAimToggleActivated()
 	local nextMode = StateController.ToggleAimMode()
 	local label = if nextMode == "Auto" then "Auto-Aim" else "Free Aim"
-	StateController.PushLocalToast("Info", string.format("Tähtäystila: %s", label))
+	StateController.PushLocalToast("Info", string.format("Aim Mode: %s", label))
 end
 
 local function buildHud()
@@ -533,12 +539,13 @@ local function buildHud()
 	timerVal.Parent = timer
 	timerValueLabel = timerVal
 
-	-- 3) Top-Right: Aim Mode Toggle + Lobby Quick Button
+	-- 3) Top-Right: Gear (attached by Shop), Aim Mode Toggle, Lobby Quick Button, Audio Mute Toggle
 	local topRight = Instance.new("Frame")
 	topRight.Name = "TopRightCluster"
 	topRight.AnchorPoint = Vector2.new(1, 0)
 	topRight.Position = UDim2.new(1, -pad, 0, pad)
-	topRight.Size = UDim2.fromOffset(260, 44)
+	topRight.Size = UDim2.fromOffset(0, 44)
+	topRight.AutomaticSize = Enum.AutomaticSize.X
 	topRight.BackgroundTransparency = 1
 	topRight.Parent = rootFrame
 
@@ -546,20 +553,20 @@ local function buildHud()
 	topRightLayout.FillDirection = Enum.FillDirection.Horizontal
 	topRightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	topRightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	topRightLayout.Padding = UDim.new(0, 10)
+	topRightLayout.Padding = UDim.new(0, 8)
 	topRightLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	topRightLayout.Parent = topRight
 
 	local aimBtn = Instance.new("TextButton")
 	aimBtn.Name = "AimModeToggle"
-	aimBtn.Size = UDim2.fromOffset(122, 42)
+	aimBtn.Size = UDim2.fromOffset(112, 42)
 	aimBtn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
 	aimBtn.BackgroundTransparency = 0.08
 	aimBtn.AutoButtonColor = true
 	aimBtn.Font = UIConfig.Fonts.Heading
 	aimBtn.Text = "AUTO AIM"
 	aimBtn.TextColor3 = UIConfig.Colors.AccentCyan
-	aimBtn.TextSize = 14
+	aimBtn.TextSize = 13
 	aimBtn.LayoutOrder = 1
 	aimBtn.Parent = topRight
 	createCorner(aimBtn, UIConfig.CornerRadius.Medium)
@@ -569,20 +576,37 @@ local function buildHud()
 
 	local lobbyBtn = Instance.new("TextButton")
 	lobbyBtn.Name = "LobbyQuickButton"
-	lobbyBtn.Size = UDim2.fromOffset(108, 42)
+	lobbyBtn.Size = UDim2.fromOffset(96, 42)
 	lobbyBtn.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	lobbyBtn.BackgroundTransparency = 0.08
 	lobbyBtn.AutoButtonColor = true
 	lobbyBtn.Font = UIConfig.Fonts.Heading
 	lobbyBtn.Text = "LOBBY"
 	lobbyBtn.TextColor3 = UIConfig.Colors.TextMuted
-	lobbyBtn.TextSize = 14
+	lobbyBtn.TextSize = 13
 	lobbyBtn.LayoutOrder = 2
 	lobbyBtn.Parent = topRight
 	createCorner(lobbyBtn, UIConfig.CornerRadius.Medium)
 	lobbyButtonStroke =
 		createStroke(lobbyBtn, UIConfig.Colors.PanelStroke, UIConfig.StrokeThickness.Medium)
 	lobbyButton = lobbyBtn
+
+	local muteBtn = Instance.new("TextButton")
+	muteBtn.Name = "AudioMuteButton"
+	muteBtn.Size = UDim2.fromOffset(76, 42)
+	muteBtn.BackgroundColor3 = UIConfig.Colors.PanelBgLight
+	muteBtn.BackgroundTransparency = 0.08
+	muteBtn.AutoButtonColor = true
+	muteBtn.Font = UIConfig.Fonts.Heading
+	muteBtn.Text = "♪ ON"
+	muteBtn.TextColor3 = UIConfig.Colors.AccentGreen
+	muteBtn.TextSize = 13
+	muteBtn.LayoutOrder = 3
+	muteBtn.Parent = topRight
+	createCorner(muteBtn, UIConfig.CornerRadius.Medium)
+	audioMuteStroke =
+		createStroke(muteBtn, UIConfig.Colors.AccentGreen, UIConfig.StrokeThickness.Medium)
+	audioMuteButton = muteBtn
 
 	-- 4) Bottom-Center: Active Gadget Slot + Touch Button (clear of mobile thumbstick & jump button)
 	local gadgetBtn = Instance.new("TextButton")
@@ -620,7 +644,7 @@ local function buildHud()
 	gName.Size = UDim2.new(1, -72, 0, 22)
 	gName.BackgroundTransparency = 1
 	gName.Font = UIConfig.Fonts.Heading
-	gName.Text = "Ei gadgettia"
+	gName.Text = "No Gadget"
 	gName.TextColor3 = UIConfig.Colors.TextMuted
 	gName.TextSize = 15
 	gName.TextXAlignment = Enum.TextXAlignment.Left
@@ -633,7 +657,7 @@ local function buildHud()
 	gHint.Size = UDim2.new(1, -72, 0, 18)
 	gHint.BackgroundTransparency = 1
 	gHint.Font = UIConfig.Fonts.Body
-	gHint.Text = "Kerää ItemBox"
+	gHint.Text = "Grab an ItemBox"
 	gHint.TextColor3 = UIConfig.Colors.TextMuted
 	gHint.TextSize = 12
 	gHint.TextXAlignment = Enum.TextXAlignment.Left
@@ -647,6 +671,14 @@ local function buildHud()
 	table.insert(connections, aimBtn.Activated:Connect(handleAimToggleActivated))
 	table.insert(connections, lobbyBtn.Activated:Connect(handleLobbyButtonActivated))
 	table.insert(connections, gadgetBtn.Activated:Connect(handleUseGadgetActivated))
+	table.insert(
+		connections,
+		muteBtn.Activated:Connect(function()
+			if audioMuteCallback then
+				audioMuteCallback()
+			end
+		end)
+	)
 
 	-- Responsive viewport scaling
 	local function bindCameraViewport()
@@ -688,6 +720,37 @@ end
 
 function HudController.TriggerUseGadget()
 	handleUseGadgetActivated()
+end
+
+function HudController.BindAudioMuteToggle(callback: () -> ()): () -> ()
+	audioMuteCallback = callback
+	return function()
+		if audioMuteCallback == callback then
+			audioMuteCallback = nil
+		end
+	end
+end
+
+function HudController.SetAudioMuteMode(mode: "On" | "MusicOff" | "Muted")
+	if not audioMuteButton or not audioMuteStroke then
+		return
+	end
+	if mode == "On" then
+		audioMuteButton.Text = "♪ ON"
+		audioMuteButton.BackgroundColor3 = UIConfig.Colors.PanelBgLight
+		audioMuteButton.TextColor3 = UIConfig.Colors.AccentGreen
+		audioMuteStroke.Color = UIConfig.Colors.AccentGreen
+	elseif mode == "MusicOff" then
+		audioMuteButton.Text = "SFX ONLY"
+		audioMuteButton.BackgroundColor3 = UIConfig.Colors.PanelBgLight
+		audioMuteButton.TextColor3 = UIConfig.Colors.AccentGold
+		audioMuteStroke.Color = UIConfig.Colors.AccentGold
+	else
+		audioMuteButton.Text = "♪ MUTE"
+		audioMuteButton.BackgroundColor3 = UIConfig.Colors.PanelBgDark
+		audioMuteButton.TextColor3 = UIConfig.Colors.AccentRed
+		audioMuteStroke.Color = UIConfig.Colors.AccentRed
+	end
 end
 
 function HudController.Init()

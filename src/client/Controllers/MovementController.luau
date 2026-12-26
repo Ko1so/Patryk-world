@@ -419,7 +419,7 @@ local function ensureSmokeOverlay(): Frame?
 	label.Size = UDim2.fromOffset(300, 40)
 	label.BackgroundTransparency = 1
 	label.Font = UIConfig.Fonts.Title
-	label.Text = "SAVUPOMMI!"
+	label.Text = "SMOKE BOMB!"
 	label.TextColor3 = UIConfig.Colors.TextSecondary
 	label.TextSize = 26
 	label.TextTransparency = 0.25

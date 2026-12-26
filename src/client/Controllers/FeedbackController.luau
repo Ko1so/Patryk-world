@@ -141,6 +141,10 @@ local function playSfxInternal(sfxKey: string)
 	lastPlayedSfxKey = sfxKey
 	localPlayer:SetAttribute("LastFeedbackSfx", sfxKey)
 
+	if localPlayer:GetAttribute("SfxMuted") == true then
+		return
+	end
+
 	-- Skip playback cleanly until Asphalt SoundId assets are assigned (avoids invalid ContentId warnings)
 	if def.SoundId == "" or #sfxPool == 0 then
 		return

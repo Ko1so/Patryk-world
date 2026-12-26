@@ -1,0 +1,26 @@
+task_id: S5-03
+title: Phonk/Funk AudioController, Beat-Synced Drops & 100% English UI Sweep
+milestone: M5
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:50:00Z
+git: haara=feat/S5-03-phonk-audio-english-ui
+note: PhonkAudioController (Order 69, Lobby/Parkour/Boss dynamic Phonk/Funk music layers, beat clock + bass pulse, gameplay-synced drops & vocal stutter cues with 1.6-2.5s cooldowns, HUD audio mute toggle + M shortcut) & 100% English UI sweep across all client views, controllers, and UIConfig. Selene & StyLua PASS (0 errors).
+files:
+  - src/client/Controllers/PhonkAudioController.luau
+  - src/shared/Config/UIConfig.luau
+  - src/client/Controllers/HudController.luau
+  - src/client/UI/DailyWheelView.luau
+  - src/client/UI/DailyQuestView.luau
+  - src/client/UI/ShopInventoryView.luau
+  - src/client/UI/BossRushView.luau
+  - src/client/UI/BossHudView.luau
+  - src/client/UI/LeaderboardView.luau
+  - src/client/Controllers/DailyHubController.luau
+  - src/client/Controllers/ShopInventoryController.luau
+  - src/client/Controllers/BossRushController.luau
+  - src/client/Controllers/LeaderboardController.luau
+  - src/client/Controllers/StateController.luau
+  - src/client/Controllers/WeaponAndAimController.luau
+  - src/client/Controllers/MovementController.luau
+  - src/client/Controllers/FeedbackController.luau

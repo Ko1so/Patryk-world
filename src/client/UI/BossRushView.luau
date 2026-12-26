@@ -147,7 +147,7 @@ local function buildBossCard(
 	info.BackgroundTransparency = 1
 	info.Font = UIConfig.Fonts.Body
 	info.Text = string.format(
-		"HP: %s  •  Palkinto: %s C  •  Kaadettu: %dx",
+		"HP: %s  •  Reward: %s C  •  Defeated: %dx",
 		formatNumber(def.MaxHp),
 		formatNumber(def.CoinReward),
 		defeatCount
@@ -169,7 +169,7 @@ local function buildBossCard(
 	btn.AutoButtonColor = unlocked
 	btn.Active = unlocked
 	btn.Font = UIConfig.Fonts.Heading
-	btn.Text = if unlocked then "FARMAA (1.15x)" else "LUKITTU"
+	btn.Text = if unlocked then "FARM (1.15x)" else "LOCKED"
 	btn.TextColor3 = if unlocked then UIConfig.Colors.AccentGold else UIConfig.Colors.TextMuted
 	btn.TextSize = 13
 	btn.ZIndex = 44
@@ -244,7 +244,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	bestWaveBadge.Size = UDim2.fromOffset(168, 30)
 	bestWaveBadge.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	bestWaveBadge.Font = UIConfig.Fonts.Heading
-	bestWaveBadge.Text = "ENNÄTYS: AALTO 0"
+	bestWaveBadge.Text = "BEST: WAVE 0"
 	bestWaveBadge.TextColor3 = UIConfig.Colors.AccentGold
 	bestWaveBadge.TextSize = 13
 	bestWaveBadge.ZIndex = 42
@@ -285,7 +285,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	gTitle.Size = UDim2.new(1, -200, 0, 24)
 	gTitle.BackgroundTransparency = 1
 	gTitle.Font = UIConfig.Fonts.Title
-	gTitle.Text = "GAUNTLET-PUTKI"
+	gTitle.Text = "GAUNTLET STREAK"
 	gTitle.TextColor3 = UIConfig.Colors.AccentGold
 	gTitle.TextSize = 20
 	gTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -299,7 +299,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	gDesc.BackgroundTransparency = 1
 	gDesc.Font = UIConfig.Fonts.Body
 	gDesc.Text =
-		"Kaikki avatut bossit peräkkäin!\nKasvava loottikerroin: 1.0x → 1.35x → 1.75x → 2.25x → 2.8x"
+		"All unlocked bosses back-to-back!\nRising loot multiplier: 1.0x → 1.35x → 1.75x → 2.25x → 2.8x"
 	gDesc.TextColor3 = UIConfig.Colors.TextSecondary
 	gDesc.TextSize = 13
 	gDesc.TextWrapped = true
@@ -315,7 +315,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	gauntletBtn.Size = UDim2.fromOffset(166, 52)
 	gauntletBtn.BackgroundColor3 = Color3.fromRGB(64, 44, 18)
 	gauntletBtn.Font = UIConfig.Fonts.Heading
-	gauntletBtn.Text = "ALOITA GAUNTLET"
+	gauntletBtn.Text = "START GAUNTLET"
 	gauntletBtn.TextColor3 = UIConfig.Colors.AccentGold
 	gauntletBtn.TextSize = 14
 	gauntletBtn.ZIndex = 43
@@ -331,7 +331,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	sectionLabel.Size = UDim2.new(1, -36, 0, 22)
 	sectionLabel.BackgroundTransparency = 1
 	sectionLabel.Font = UIConfig.Fonts.Heading
-	sectionLabel.Text = "YKSITTÄISEN BOSSIN FARMAUS"
+	sectionLabel.Text = "SINGLE BOSS FARM"
 	sectionLabel.TextColor3 = UIConfig.Colors.TextSecondary
 	sectionLabel.TextSize = 13
 	sectionLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -387,7 +387,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	waveTitle.Size = UDim2.new(1, -24, 0, 22)
 	waveTitle.BackgroundTransparency = 1
 	waveTitle.Font = UIConfig.Fonts.Title
-	waveTitle.Text = "AALTO 1"
+	waveTitle.Text = "WAVE 1"
 	waveTitle.TextColor3 = UIConfig.Colors.AccentPurple
 	waveTitle.TextSize = 18
 	waveTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -400,7 +400,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	waveMult.Size = UDim2.new(1, -24, 0, 18)
 	waveMult.BackgroundTransparency = 1
 	waveMult.Font = UIConfig.Fonts.Heading
-	waveMult.Text = "LOOTTIKERROIN: 1.00x"
+	waveMult.Text = "LOOT MULT: 1.00x"
 	waveMult.TextColor3 = UIConfig.Colors.AccentGold
 	waveMult.TextSize = 13
 	waveMult.TextXAlignment = Enum.TextXAlignment.Left
@@ -450,7 +450,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	rTitle.Size = UDim2.new(1, -36, 0, 34)
 	rTitle.BackgroundTransparency = 1
 	rTitle.Font = UIConfig.Fonts.Title
-	rTitle.Text = "BOSS RUSH PALKINNOT"
+	rTitle.Text = "BOSS RUSH REWARDS"
 	rTitle.TextColor3 = UIConfig.Colors.AccentGold
 	rTitle.TextSize = 24
 	rTitle.ZIndex = 47
@@ -484,7 +484,7 @@ function BossRushView.new(parent: Instance, callbacks: BossRushCallbacks): BossR
 	rewardCloseBtn.Size = UDim2.fromOffset(180, 44)
 	rewardCloseBtn.BackgroundColor3 = Color3.fromRGB(28, 62, 48)
 	rewardCloseBtn.Font = UIConfig.Fonts.Heading
-	rewardCloseBtn.Text = "JATKA"
+	rewardCloseBtn.Text = "CONTINUE"
 	rewardCloseBtn.TextColor3 = UIConfig.Colors.AccentGreen
 	rewardCloseBtn.TextSize = 16
 	rewardCloseBtn.ZIndex = 47
@@ -541,7 +541,7 @@ function BossRushView.RenderMenu(self: BossRushViewInstance, profile: Types.Play
 		return
 	end
 
-	internal._bestWaveBadge.Text = string.format("ENNÄTYS: AALTO %d", profile.BestBossRushWave)
+	internal._bestWaveBadge.Text = string.format("BEST: WAVE %d", profile.BestBossRushWave)
 
 	local unlockedCount = 0
 	for _, def in BossesData.List do
@@ -554,11 +554,11 @@ function BossRushView.RenderMenu(self: BossRushViewInstance, profile: Types.Play
 	internal._gauntletButton.Active = gauntletReady
 	internal._gauntletButton.AutoButtonColor = gauntletReady
 	if gauntletReady then
-		internal._gauntletButton.Text = "ALOITA GAUNTLET"
+		internal._gauntletButton.Text = "START GAUNTLET"
 		internal._gauntletButton.TextColor3 = UIConfig.Colors.AccentGold
 		internal._gauntletStroke.Color = UIConfig.Colors.AccentGold
 	else
-		internal._gauntletButton.Text = "KAADA 1 BOSSI"
+		internal._gauntletButton.Text = "DEFEAT 1 BOSS"
 		internal._gauntletButton.TextColor3 = UIConfig.Colors.TextMuted
 		internal._gauntletStroke.Color = UIConfig.Colors.PanelStroke
 	end
@@ -612,9 +612,8 @@ function BossRushView.UpdateWaveBanner(
 		return
 	end
 
-	internal._waveTitleLabel.Text = string.format("BOSS RUSH • AALTO %d", math.max(1, wave))
-	internal._waveMultLabel.Text =
-		string.format("LOOTTIKERROIN: %.2fx", math.max(1, lootMultiplier))
+	internal._waveTitleLabel.Text = string.format("BOSS RUSH • WAVE %d", math.max(1, wave))
+	internal._waveMultLabel.Text = string.format("LOOT MULT: %.2fx", math.max(1, lootMultiplier))
 	internal._waveBossLabel.Text = bossName
 end
 
@@ -625,13 +624,15 @@ function BossRushView.ShowRewards(self: BossRushViewInstance, summary: RushRewar
 	end
 
 	internal._rewardWaveValue.Text =
-		string.format("Saavutettu aalto: Aalto %d", math.max(1, summary.WavesReached))
+		string.format("Wave Reached: Wave %d", math.max(1, summary.WavesReached))
 	internal._rewardMultValue.Text =
-		string.format("Huippu-loottikerroin: %.2fx", math.max(1, summary.PeakMultiplier))
+		string.format("Peak Loot Multiplier: %.2fx", math.max(1, summary.PeakMultiplier))
 	internal._rewardCoinsValue.Text =
-		string.format("Ansaitut kolikot: +%s C", formatNumber(summary.CoinsEarned))
-	internal._rewardBestValue.Text =
-		string.format("Ennätysaaltosi: Aalto %d", math.max(summary.BestWave, summary.WavesReached))
+		string.format("Coins Earned: +%s C", formatNumber(summary.CoinsEarned))
+	internal._rewardBestValue.Text = string.format(
+		"Personal Best Wave: Wave %d",
+		math.max(summary.BestWave, summary.WavesReached)
+	)
 	internal._rewardBackdrop.Visible = true
 end
 
