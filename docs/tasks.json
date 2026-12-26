@@ -979,7 +979,7 @@
       "files": [
         "default.project.json",
         "src/shared/Utils/Janitor.luau",
-        "src/shared/Types/PupupomppuTypes.luau",
+        "src/shared/PupupomppuTypes.luau",
         "src/shared/Config/GameConfig.luau",
         "src/shared/Config/EggConfig.luau",
         "src/shared/Config/LegUpgradeConfig.luau",

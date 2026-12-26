@@ -13,38 +13,43 @@ type LoadedController = {
 }
 
 local DEFAULT_ORDER = 100
+local SCAN_FOLDERS = { "Controllers", "ParkourEngine", "AI", "Performance", "UI" }
 
 local function collectControllers(): { LoadedController }
 	local loaded: { LoadedController } = {}
-	local controllersFolder = script:FindFirstChild("Controllers")
-	if not controllersFolder then
-		return loaded
-	end
 
-	for _, child in controllersFolder:GetChildren() do
-		if not child:IsA("ModuleScript") then
+	for _, folderName in SCAN_FOLDERS do
+		local folder = script:FindFirstChild(folderName)
+		if not folder then
 			continue
 		end
 
-		local required = (require :: any)(child)
-		if typeof(required) ~= "table" then
-			warn(
-				string.format(
-					"[Client] Skipped 'Controllers.%s' (did not return a table)",
-					child.Name
-				)
-			)
-			continue
+		for _, child in folder:GetChildren() do
+			if not child:IsA("ModuleScript") then
+				continue
+			end
+
+			local required = (require :: any)(child)
+			if typeof(required) ~= "table" then
+				continue
+			end
+
+			local lifecycle = required :: Types.ModuleLifecycle
+			-- Pure helper/view libraries inside UI/ParkourEngine without Init/Start are skipped cleanly
+			if folderName ~= "Controllers" and lifecycle.Init == nil and lifecycle.Start == nil then
+				continue
+			end
+
+			local order = if typeof(lifecycle.Order) == "number"
+				then lifecycle.Order
+				else DEFAULT_ORDER
+
+			table.insert(loaded, {
+				Name = string.format("%s.%s", folderName, child.Name),
+				Order = order,
+				Module = lifecycle,
+			})
 		end
-
-		local lifecycle = required :: Types.ModuleLifecycle
-		local order = if typeof(lifecycle.Order) == "number" then lifecycle.Order else DEFAULT_ORDER
-
-		table.insert(loaded, {
-			Name = child.Name,
-			Order = order,
-			Module = lifecycle,
-		})
 	end
 
 	table.sort(loaded, function(a: LoadedController, b: LoadedController): boolean

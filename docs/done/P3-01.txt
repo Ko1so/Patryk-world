@@ -1,0 +1,5 @@
+Task: P3-01
+Title: LOBBY Client: Kauppa/Tontti/EggIndex-UI & ZoneVisibilityController (60 FPS LOD)
+Lane: A
+CompletedAt: 2026-12-26
+Notes: LobbyShopAndPlotUI (Bunny Legs 0% run-speed P2W, Gear & Trails, Egg Index, Safe Home Incubator/CashCollector view, Extraction & NoCamp banners) + ZoneVisibilityController (event-driven Client LOD disabling Lobby plot particles/beams when Z < -2).
