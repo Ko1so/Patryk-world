@@ -46,7 +46,7 @@
 - `Workspace/World/BorderAndJumpZone` (`X = -180..+180`, `Z = -85..0`, `Y = 0`) & `Workspace/World/SkyRings` (`X = 0, Z = -45`) — Kaista B (`P1-02`, `M10-01`, `M10-05`)
   - `Z = 0`: Keltapunainen rajaviiva + `45` stud `OneWayReturnWall`
   - Siistitty hyppyalue: 1 iso keskitetty kultainen **Space Jump Launch Pad** (`X = 0, Z = -45`), 2× `EmptyReturnPad` (`X = ±105, Z = -18`), 2× `ChaserInterceptPad` (`X = ±76, Z = -68`), 8 avaruusbiomia dynaamisella `Sky` + `ClientSpaceBiomeBackdrop` -taustalla (*Sunny Meadow* → *The Multiverse*)
-- `Workspace/World/EscapeTrack` (`Z = -125..-6 525`, 6 400 stud, 5 teemabiomia, 3–4 punottua kaistaa) & `Workspace/World/TrackWaypoints` (`Node_1..Node_256`) & `Workspace/World/ExtractionZone` (5 Tiered Portals, `1 280 m` välein) — Kaista C (`M10-02`, `M10-03`, `M10-10`)
+- `Workspace/World/EscapeTrack` (`Z = -125..-6 525`, 6 400 stud, 5 teemabiomia, 3–4 leveästi erotettua kaistaa `±48..54` stud ilmavälillä & `74–80` stud aukioilla, `M10-18`) & `Workspace/World/TrackWaypoints` (`Node_1..Node_256`) & `Workspace/World/ExtractionZone` (5 Tiered Portals, `1 280 m` välein) — Kaista C (`M10-02`, `M10-03`, `M10-10`, `M10-15`, `M10-18`)
   - Drop-In (`0, 95, -125` → `0, 22, -245`) → Castle Entry Courtyard (`Z = -275`)
   - Zone 1 **Castle Meadows** (`Z = -305..-1 405`): Castle Keep Hub (`Z = -840`), Ramparts, Grassy Hills, Watchtowers → **Bronze Gate Plaza (`Z = -1 405`)**
   - Zone 2 **Metro Skyline Rooftops** (`Z = -1 405..-2 685`): Grounded Skyscraper Rooftops, Glass Skywalk (`Y = 36`), Helipad Sky-Plaza (`Z = -2 045`), Crane Bridges → **Silver Gate Plaza (`Z = -2 685`)**

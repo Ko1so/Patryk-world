@@ -184,7 +184,7 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 		BiomeName = "CASTLE MEADOWS",
 		NextBiomeNote = "ENTERING: METRO ROOFTOPS (CITY)!",
 		DistanceStuds = 1280,
-		PlazaHalfWidth = 28,
+		PlazaHalfWidth = 37,
 		PlazaColor = PALETTE.CastleStone,
 		PlazaMaterial = Enum.Material.Cobblestone,
 		QualityMultiplier = 1.0,
@@ -202,7 +202,7 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 		BiomeName = "METRO ROOFTOPS",
 		NextBiomeNote = "ENTERING: GOLDEN DESERT CANYON!",
 		DistanceStuds = 2560,
-		PlazaHalfWidth = 30,
+		PlazaHalfWidth = 38,
 		PlazaColor = PALETTE.RoofConcrete,
 		PlazaMaterial = Enum.Material.Concrete,
 		QualityMultiplier = 1.5,
@@ -220,7 +220,7 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 		BiomeName = "DESERT CANYON",
 		NextBiomeNote = "ENTERING: VOLCANIC OBSIDIAN CITADEL!",
 		DistanceStuds = 3840,
-		PlazaHalfWidth = 30,
+		PlazaHalfWidth = 38,
 		PlazaColor = PALETTE.DesertTemple,
 		PlazaMaterial = Enum.Material.Sandstone,
 		QualityMultiplier = 2.25,
@@ -238,7 +238,7 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 		BiomeName = "VOLCANIC CITADEL",
 		NextBiomeNote = "ENTERING: CYBER NEON OVERDRIVE!",
 		DistanceStuds = 5120,
-		PlazaHalfWidth = 30,
+		PlazaHalfWidth = 38,
 		PlazaColor = PALETTE.BasaltDeck,
 		PlazaMaterial = Enum.Material.Slate,
 		QualityMultiplier = 3.5,
@@ -256,7 +256,7 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 		BiomeName = "CYBER OVERDRIVE",
 		NextBiomeNote = "GRAND FINALE!",
 		DistanceStuds = 6400,
-		PlazaHalfWidth = 34,
+		PlazaHalfWidth = 40,
 		PlazaColor = PALETTE.CyberDeck,
 		PlazaMaterial = Enum.Material.SmoothPlastic,
 		QualityMultiplier = 5.0,
@@ -1106,16 +1106,30 @@ local function buildTieredExtractionPortal(
 	CollectionService:AddTag(noCamp, "NoCampZone")
 end
 
--- Helper: smooth side-split lateral offset that separates cleanly from spine and merges back at endpoints!
+-- Helper: smooth flat-topped side-split lateral offset (M10-18) so parallel lanes exit wide plazas
+-- already cleanly separated (+-26 studs, zero overlap with center spine!) and sweep out to +-48..54 studs
+-- for ~36..42 studs of crisp open-sky breathing room across the middle 72% of every split!
 local function makeSplitOffsetFn(
 	zStart: number,
 	zEnd: number,
 	maxOffset: number
 ): (z: number) -> number
+	local sign = if maxOffset >= 0 then 1 else -1
+	local absMax = math.abs(maxOffset)
+	local plazaEdgeOffset = math.min(27, absMax * 0.52)
 	return function(z: number): number
 		local u = math.clamp((zStart - z) / math.max(1, zStart - zEnd), 0, 1)
-		local env = math.sin(u * math.pi)
-		return maxOffset * env
+		local ramp: number
+		if u < 0.14 then
+			local t = u / 0.14
+			ramp = t * t * (3 - 2 * t)
+		elseif u > 0.86 then
+			local t = (1 - u) / 0.14
+			ramp = t * t * (3 - 2 * t)
+		else
+			ramp = 1
+		end
+		return sign * (plazaEdgeOffset + (absMax - plazaEdgeOffset) * ramp)
 	end
 end
 
@@ -1179,15 +1193,15 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		0,
 		HIGHWAY_Y,
 		-270,
-		54,
+		76,
 		50,
 		PALETTE.CastleStone,
 		Enum.Material.Cobblestone,
 		PALETTE.CastleDirt,
 		nil
 	)
-	addCastleWatchtower(trackFolder, Vector3.new(-32, HIGHWAY_Y, -270), 34)
-	addCastleWatchtower(trackFolder, Vector3.new(32, HIGHWAY_Y, -270), 34)
+	addCastleWatchtower(trackFolder, Vector3.new(-44, HIGHWAY_Y, -270), 34)
+	addCastleWatchtower(trackFolder, Vector3.new(44, HIGHWAY_Y, -270), 34)
 	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -275), 24, 10)
 
 	-- =========================================================================
@@ -1201,19 +1215,19 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		z1HubX,
 		z1HubY,
 		-840,
-		54,
+		76,
 		48,
 		PALETTE.CastleStone,
 		Enum.Material.Cobblestone,
 		PALETTE.CastleDirt,
 		nil
 	)
-	addCastleWatchtower(trackFolder, Vector3.new(z1HubX - 32, z1HubY, -840), 40)
-	addCastleWatchtower(trackFolder, Vector3.new(z1HubX + 32, z1HubY, -840), 40)
+	addCastleWatchtower(trackFolder, Vector3.new(z1HubX - 44, z1HubY, -840), 40)
+	addCastleWatchtower(trackFolder, Vector3.new(z1HubX + 44, z1HubY, -840), 40)
 	addSpeedArchAtCF(
 		trackFolder,
 		CFrame.new(z1HubX, z1HubY, -840),
-		52,
+		74,
 		22,
 		PALETTE.CastleStone,
 		PALETTE.CastleBrick,
@@ -1251,8 +1265,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addBoostAtCF(trackFolder, getSpineCFrame(-1310), 26, 9)
 
 	-- Zone 1A West Split: Staggered Stepping-Stone Moat Hops over a blue castle moat!
-	local z1AWestOff = makeSplitOffsetFn(-295, -816, -24)
-	addSteppingChain(trackFolder, "Z1A_MoatHops", -330, -785, 7, 12, 10, function(z, idx)
+	local z1AWestOff = makeSplitOffsetFn(-295, -816, -50)
+	addSteppingChain(trackFolder, "Z1A_MoatHops", -312, -802, 7, 12, 10.5, function(z, idx)
 		local sx = getSpineXY(z)
 		local zig = if idx % 2 == 0 then -3.5 else 3.5
 		return sx + z1AWestOff(z) + zig
@@ -1260,21 +1274,27 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local _, sy = getSpineXY(z)
 		return sy + (if idx % 2 == 0 then 3.5 else 0.5)
 	end, PALETTE.CastleStone, Enum.Material.Brick, PALETTE.CastleBrick, 56, true, false, nil)
-	-- Shimmering blue Castle Moat strip below the Stepping-Stone hops
-	local moatMidX = getSpineXY(-555) - 24
-	makePart({
-		Name = "Z1A_CastleMoat",
-		Size = Vector3.new(34, 1.5, 450),
-		CFrame = CFrame.new(moatMidX, HIGHWAY_Y - 14, -555),
-		Color = PALETTE.MoatBlue,
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = trackFolder,
-	})
+	-- Shimmering blue Castle Moat curving cleanly right underneath the Stepping-Stone hops!
+	for i = 0, 7 do
+		local zA = -312 - i * (490 / 8)
+		local zB = -312 - (i + 1) * (490 / 8)
+		local pA = Vector3.new(getSpineXY(zA) + z1AWestOff(zA), HIGHWAY_Y - 14, zA)
+		local pB = Vector3.new(getSpineXY(zB) + z1AWestOff(zB), HIGHWAY_Y - 14, zB)
+		local mid = (pA + pB) * 0.5
+		makePart({
+			Name = "Z1A_CastleMoat_" .. tostring(i + 1),
+			Size = Vector3.new(26, 1.5, (pB - pA).Magnitude + 3.0),
+			CFrame = CFrame.lookAt(mid, pB),
+			Color = PALETTE.MoatBlue,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = trackFolder,
+		})
+	end
 
 	-- Zone 1A East Split: Slim Winding Grassy Slalom Meadow with Trees & Hurdles!
-	local z1AEastOff = makeSplitOffsetFn(-295, -816, 24)
+	local z1AEastOff = makeSplitOffsetFn(-295, -816, 50)
 	addCurvedRibbon(trackFolder, "Z1A_EastMeadow", -295, -816, 44, 11, function(z)
 		local sx = getSpineXY(z)
 		return sx + z1AEastOff(z)
@@ -1284,14 +1304,15 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, PALETTE.CastleGrass, Enum.Material.Grass, PALETTE.CastleDirt, 68, nil)
 	for _, zTree in { -405, -545, -695 } do
 		local tx, ty = getSpineXY(zTree)
-		addMeadowTree(trackFolder, Vector3.new(tx + z1AEastOff(zTree) + 9, ty, zTree))
+		addMeadowTree(trackFolder, Vector3.new(tx + z1AEastOff(zTree) + 4.2, ty, zTree))
 	end
 	local z1CrossX, z1CrossY = getSpineXY(-560)
+	local z1CrossEndX, z1CrossEndY = getSpineXY(-595)
 	addFlushSegment(
 		trackFolder,
 		"Z1A_WoodCross",
-		Vector3.new(z1CrossX + 5, z1CrossY, -560),
-		Vector3.new(z1CrossX + z1AEastOff(-585), z1CrossY, -585),
+		Vector3.new(z1CrossX + 6, z1CrossY, -560),
+		Vector3.new(z1CrossEndX + z1AEastOff(-595) - 4, z1CrossEndY, -595),
 		10,
 		PALETTE.CastleWood,
 		Enum.Material.WoodPlanks,
@@ -1302,8 +1323,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	)
 
 	-- Zone 1B Splits: West Elevated Grassy Ridge (+9 studs) & East Slim Stone Aqueduct (9.5 studs)
-	local z1BWestOff = makeSplitOffsetFn(-864, -1380, -24)
-	local z1BEastOff = makeSplitOffsetFn(-864, -1380, 23)
+	local z1BWestOff = makeSplitOffsetFn(-864, -1380, -50)
+	local z1BEastOff = makeSplitOffsetFn(-864, -1380, 48)
 	addCurvedRibbon(trackFolder, "Z1B_GrassRidge", -864, -1380, 44, 11, function(z)
 		local sx = getSpineXY(z)
 		return sx + z1BWestOff(z)
@@ -1321,7 +1342,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, PALETTE.CastleStone, Enum.Material.Cobblestone, PALETTE.CastleBrick, 72, nil)
 	for _, zTree in { -990, -1135, -1260 } do
 		local tx, ty = getSpineXY(zTree)
-		addMeadowTree(trackFolder, Vector3.new(tx + z1BWestOff(zTree) - 9, ty + 7, zTree))
+		local uTree = math.clamp((-864 - zTree) / 516, 0, 1)
+		local ridgeY = ty + 9.5 * math.sin(uTree * math.pi)
+		addMeadowTree(trackFolder, Vector3.new(tx + z1BWestOff(zTree) - 4.2, ridgeY, zTree))
 	end
 
 	-- =========================================================================
@@ -1335,7 +1358,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		z2HubX,
 		z2HubY,
 		-2045,
-		56,
+		78,
 		52,
 		PALETTE.RoofTar,
 		Enum.Material.Concrete,
@@ -1362,7 +1385,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	})
 	addBoostAtCF(trackFolder, CFrame.new(z2HubX, z2HubY + 0.16, -2045), 22, 12)
 
-	-- Flanking Skyline Skyscrapers curving along the city corridor!
+	-- Flanking Skyline Skyscrapers curving cleanly outside the wide +-52 corridor!
 	for idx, zSky in { -1590, -1780, -2010, -2210, -2430, -2560 } do
 		local sx = getSpineXY(zSky)
 		local side = if idx % 2 == 0 then 1 else -1
@@ -1370,7 +1393,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 			then PALETTE.BldgFacadeA
 			elseif idx % 3 == 1 then PALETTE.BldgFacadeB
 			else PALETTE.BldgFacadeC
-		addBackgroundSkyscraper(trackFolder, sx + side * 68, zSky, 30, 58 + (idx % 3) * 14, col)
+		addBackgroundSkyscraper(trackFolder, sx + side * 102, zSky, 30, 58 + (idx % 3) * 14, col)
 	end
 
 	-- Slim 13-stud Winding Rooftop Spine!
@@ -1389,14 +1412,14 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		return y
 	end, PALETTE.RoofTar, Enum.Material.Concrete, PALETTE.BldgFacadeC, 105, nil)
 
-	-- Curved Glass Skywalk (9 studs slim!) soaring directly above Z2A Rooftop Spine!
+	-- Curved Glass Skywalk (9 studs slim!) soaring high (+18 studs) above Z2A Rooftop Spine!
 	addCurvedRibbon(trackFolder, "Z2A_GlassSkywalk", -1485, -1965, 48, 9, function(z)
 		local x = getSpineXY(z)
 		return x
 	end, function(z)
 		local _, y = getSpineXY(z)
 		local u = math.clamp((-1485 - z) / 480, 0, 1)
-		return y + 13 * math.sin(u * math.pi)
+		return y + 18 * math.sin(u * math.pi)
 	end, PALETTE.SkywalkGlass, Enum.Material.Glass, nil, nil, PALETTE.SilverAccent)
 
 	-- Curve-aligned rooftop obstacles (AC units, billboard WallRuns, SlideGates)
@@ -1412,9 +1435,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addVaultAtCF(trackFolder, getSpineCFrame(-2495), 11, PALETTE.RoofConcrete)
 	addBoostAtCF(trackFolder, getSpineCFrame(-2575), 26, 9)
 
-	-- Zone 2A West Split: Stepped Skyscraper Rooftop Jumps (6 distinct buildings with lit windows & 13-stud gaps!)
-	local z2AWestOff = makeSplitOffsetFn(-1433, -2019, -25)
-	addSteppingChain(trackFolder, "Z2A_SkyscraperHops", -1470, -1985, 6, 13, 11, function(z, idx)
+	-- Zone 2A West Split: Stepped Skyscraper Rooftop Jumps (6 distinct buildings with lit windows & wide separation!)
+	local z2AWestOff = makeSplitOffsetFn(-1433, -2019, -52)
+	addSteppingChain(trackFolder, "Z2A_SkyscraperHops", -1448, -2004, 6, 13, 11.5, function(z, idx)
 		local sx = getSpineXY(z)
 		return sx + z2AWestOff(z) + (if idx % 2 == 0 then -2.5 else 2.5)
 	end, function(z, idx)
@@ -1423,8 +1446,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		return sy + (stepH[idx] or 6)
 	end, PALETTE.RoofTar, Enum.Material.Concrete, PALETTE.BldgFacadeA, 110, true, true, nil)
 
-	-- Zone 2A East & Zone 2B Splits: Slim Steel Crane Catwalks (9 studs!) & Diagonal Crossovers
-	local z2AEastOff = makeSplitOffsetFn(-1433, -2019, 25)
+	-- Zone 2A East & Zone 2B Splits: Slim Steel Crane Catwalks (9.5 studs!) & Wide Separated Rooftop Lanes
+	local z2AEastOff = makeSplitOffsetFn(-1433, -2019, 52)
 	addCurvedRibbon(trackFolder, "Z2A_EastCatwalk", -1433, -2019, 48, 9.5, function(z)
 		local sx = getSpineXY(z)
 		return sx + z2AEastOff(z)
@@ -1432,9 +1455,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local _, sy = getSpineXY(z)
 		return sy
 	end, PALETTE.SteelBeam, Enum.Material.Metal, PALETTE.BldgFacadeC, 100, nil)
-	local z2BWestOff = makeSplitOffsetFn(-2071, -2657, -24)
-	local z2BEastOff = makeSplitOffsetFn(-2071, -2657, 24)
-	addSteppingChain(trackFolder, "Z2B_EastRoofHops", -2110, -2615, 6, 13, 10.5, function(z)
+	local z2BWestOff = makeSplitOffsetFn(-2071, -2657, -50)
+	local z2BEastOff = makeSplitOffsetFn(-2071, -2657, 50)
+	addSteppingChain(trackFolder, "Z2B_EastRoofHops", -2086, -2642, 6, 13, 11, function(z)
 		local sx = getSpineXY(z)
 		return sx + z2BEastOff(z)
 	end, function(z, idx)
@@ -1448,13 +1471,14 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local _, sy = getSpineXY(z)
 		return sy
 	end, PALETTE.RoofConcrete, Enum.Material.Concrete, PALETTE.BldgFacadeB, 105, nil)
-	local c2X, c2Y = getSpineXY(-2365)
+	local c2X, c2Y = getSpineXY(-2355)
+	local c2EndX, c2EndY = getSpineXY(-2405)
 	addFlushSegment(
 		trackFolder,
 		"Z2B_CraneCrossWC",
-		Vector3.new(c2X + z2BWestOff(-2365), c2Y, -2365),
-		Vector3.new(c2X - 5, c2Y, -2405),
-		9,
+		Vector3.new(c2X + z2BWestOff(-2355) + 4, c2Y, -2355),
+		Vector3.new(c2EndX - 6, c2EndY, -2405),
+		9.5,
 		PALETTE.SteelBeam,
 		Enum.Material.Metal,
 		nil,
@@ -1474,7 +1498,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		z3HubX,
 		z3HubY,
 		-3325,
-		56,
+		78,
 		50,
 		PALETTE.DesertTemple,
 		Enum.Material.Sandstone,
@@ -1484,7 +1508,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addSpeedArchAtCF(
 		trackFolder,
 		CFrame.new(z3HubX, z3HubY, -3325),
-		54,
+		76,
 		24,
 		PALETTE.DesertStone,
 		PALETTE.DesertSand,
@@ -1496,7 +1520,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	for idx, zPyr in { -2960, -3325, -3690 } do
 		local px = getSpineXY(zPyr)
 		local side = if idx % 2 == 1 then -1 else 1
-		addDesertPyramid(trackFolder, Vector3.new(px + side * 86, HIGHWAY_Y - 12, zPyr), 64)
+		addDesertPyramid(trackFolder, Vector3.new(px + side * 130, HIGHWAY_Y - 12, zPyr), 64)
 	end
 
 	-- Slim 13-stud Winding Sandstone Slot-Canyon Spine
@@ -1526,7 +1550,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addBoostAtCF(trackFolder, getSpineCFrame(-3845), 26, 9)
 
 	-- Zone 3A West: Rolling Double-Wave Sand Dune Coaster (10 studs wide!)
-	local z3AWestOff = makeSplitOffsetFn(-2713, -3300, -25)
+	local z3AWestOff = makeSplitOffsetFn(-2713, -3300, -52)
 	addCurvedRibbon(trackFolder, "Z3A_DuneCoaster", -2713, -3300, 42, 10, function(z)
 		local sx = getSpineXY(z)
 		return sx + z3AWestOff(z)
@@ -1537,29 +1561,35 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, PALETTE.DesertSand, Enum.Material.Sand, PALETTE.DesertCliff, 82, nil)
 
 	-- Zone 3A East: Zig-Zag Stepping Mesas across a Turquoise Oasis Canal!
-	local z3AEastOff = makeSplitOffsetFn(-2713, -3300, 26)
-	addSteppingChain(trackFolder, "Z3A_OasisMesas", -2755, -3265, 7, 13, 9.5, function(z, idx)
+	local z3AEastOff = makeSplitOffsetFn(-2713, -3300, 52)
+	addSteppingChain(trackFolder, "Z3A_OasisMesas", -2728, -3285, 7, 13, 10, function(z, idx)
 		local sx = getSpineXY(z)
 		return sx + z3AEastOff(z) + (if idx % 2 == 0 then 4.0 else -4.0)
 	end, function(z)
 		local _, sy = getSpineXY(z)
 		return sy + 2
 	end, PALETTE.DesertStone, Enum.Material.Sandstone, PALETTE.DesertCliff, 60, true, false, nil)
-	local oasisX = getSpineXY(-3010) + 26
-	makePart({
-		Name = "Z3A_OasisCanal",
-		Size = Vector3.new(38, 1.5, 510),
-		CFrame = CFrame.new(oasisX, HIGHWAY_Y - 14, -3010),
-		Color = PALETTE.OasisWater,
-		Material = Enum.Material.SmoothPlastic,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = trackFolder,
-	})
+	for i = 0, 7 do
+		local zA = -2728 - i * (557 / 8)
+		local zB = -2728 - (i + 1) * (557 / 8)
+		local pA = Vector3.new(getSpineXY(zA) + z3AEastOff(zA), HIGHWAY_Y - 14, zA)
+		local pB = Vector3.new(getSpineXY(zB) + z3AEastOff(zB), HIGHWAY_Y - 14, zB)
+		local mid = (pA + pB) * 0.5
+		makePart({
+			Name = "Z3A_OasisCanal_" .. tostring(i + 1),
+			Size = Vector3.new(28, 1.5, (pB - pA).Magnitude + 3.0),
+			CFrame = CFrame.lookAt(mid, pB),
+			Color = PALETTE.OasisWater,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = trackFolder,
+		})
+	end
 
 	-- Zone 3B Outer Twin Winding Canyon Rim Mesas (9.5 studs wide, elevated +10 studs!)
-	local z3BWestOff = makeSplitOffsetFn(-3350, -3937, -25)
-	local z3BEastOff = makeSplitOffsetFn(-3350, -3937, 25)
+	local z3BWestOff = makeSplitOffsetFn(-3350, -3937, -52)
+	local z3BEastOff = makeSplitOffsetFn(-3350, -3937, 52)
 	for _, spec in
 		{ { Name = "Z3B_WestRim", Off = z3BWestOff }, { Name = "Z3B_EastRim", Off = z3BEastOff } }
 	do
@@ -1588,7 +1618,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		z4HubX,
 		z4HubY,
 		-4605,
-		56,
+		78,
 		50,
 		PALETTE.BasaltDeck,
 		Enum.Material.Slate,
@@ -1600,11 +1630,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	for idx, zSpire in { -4180, -4450, -4605, -4840, -5090 } do
 		local sx = getSpineXY(zSpire)
 		local side = if idx % 2 == 0 then 1 else -1
-		addObsidianSpire(trackFolder, Vector3.new(sx + side * 52, HIGHWAY_Y, zSpire), 46)
+		addObsidianSpire(trackFolder, Vector3.new(sx + side * 94, HIGHWAY_Y, zSpire), 46)
 	end
 	makePart({
 		Name = "Z4_LavaRiverBackdrop",
-		Size = Vector3.new(230, 2, 1260),
+		Size = Vector3.new(340, 2, 1260),
 		CFrame = CFrame.new(0, HIGHWAY_Y - 46, -4605),
 		Color = PALETTE.LavaGlow,
 		Material = Enum.Material.Neon,
@@ -1659,15 +1689,15 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addBoostAtCF(trackFolder, getSpineCFrame(-5125), 28, 9)
 
 	-- Zone 4A West: Stepped Magma Pillar Leaps!
-	local z4AWestOff = makeSplitOffsetFn(-3993, -4580, -25)
+	local z4AWestOff = makeSplitOffsetFn(-3993, -4580, -52)
 	addSteppingChain(
 		trackFolder,
 		"Z4A_MagmaPillars",
-		-4030,
-		-4545,
+		-4008,
+		-4565,
 		7,
 		13,
-		9.5,
+		10,
 		function(z, idx)
 			local sx = getSpineXY(z)
 			return sx + z4AWestOff(z) + (if idx % 2 == 0 then -3 else 3)
@@ -1686,9 +1716,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		PALETTE.EmberOrange
 	)
 
-	-- Zone 4A East: Curving Twin Narrow Forged-Iron Lava Beams (6.5 studs!) + Safe Rock Fallback!
-	local z4AEastOff = makeSplitOffsetFn(-3993, -4580, 26)
-	for _, bOff in { -4.5, 4.5 } do
+	-- Zone 4A East: Curving Twin Narrow Forged-Iron Lava Beams (6.5 studs, cleanly spaced!) + Safe Rock Fallback!
+	local z4AEastOff = makeSplitOffsetFn(-3993, -4580, 54)
+	for _, bOff in { -7.0, 7.0 } do
 		addCurvedRibbon(
 			trackFolder,
 			if bOff < 0 then "Z4A_IronBeamL" else "Z4A_IronBeamR",
@@ -1711,7 +1741,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 			PALETTE.LavaGlow
 		)
 	end
-	addCurvedRibbon(trackFolder, "Z4A_SafeFallback", -4020, -4555, 54, 18, function(z)
+	addCurvedRibbon(trackFolder, "Z4A_SafeFallback", -4020, -4555, 54, 24, function(z)
 		local sx = getSpineXY(z)
 		return sx + z4AEastOff(z)
 	end, function(z)
@@ -1720,8 +1750,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, PALETTE.ObsidianRock, Enum.Material.Slate, nil, nil, nil)
 
 	-- Zone 4B Splits: Curving Forged-Iron Express Lanes + Diagonal X-Crossover!
-	local z4BWestOff = makeSplitOffsetFn(-4630, -5217, -24)
-	local z4BEastOff = makeSplitOffsetFn(-4630, -5217, 24)
+	local z4BWestOff = makeSplitOffsetFn(-4630, -5217, -50)
+	local z4BEastOff = makeSplitOffsetFn(-4630, -5217, 50)
 	addCurvedRibbon(trackFolder, "Z4B_WestForge", -4630, -5217, 46, 9.5, function(z)
 		local sx = getSpineXY(z)
 		return sx + z4BWestOff(z)
@@ -1737,12 +1767,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		return sy
 	end, PALETTE.BasaltDeck, Enum.Material.Slate, PALETTE.ObsidianRock, 60, PALETTE.EmberOrange)
 	local c4X, c4Y = getSpineXY(-4915)
+	local c4WEndX, c4WEndY = getSpineXY(-4965)
 	addFlushSegment(
 		trackFolder,
 		"Z4B_SteelCrossWC",
-		Vector3.new(c4X + z4BWestOff(-4915), c4Y, -4915),
-		Vector3.new(c4X - 5, c4Y, -4955),
-		9,
+		Vector3.new(c4X + z4BWestOff(-4915) + 4, c4Y, -4915),
+		Vector3.new(c4WEndX - 6, c4WEndY, -4965),
+		9.5,
 		PALETTE.ForgeIron,
 		Enum.Material.Metal,
 		nil,
@@ -1750,12 +1781,14 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		PALETTE.LavaGlow,
 		0
 	)
+	local c4EX, c4EY = getSpineXY(-4885)
+	local c4EEndX, c4EEndY = getSpineXY(-4935)
 	addFlushSegment(
 		trackFolder,
 		"Z4B_SteelCrossCE",
-		Vector3.new(c4X + 5, c4Y, -4885),
-		Vector3.new(c4X + z4BEastOff(-4925), c4Y, -4925),
-		9,
+		Vector3.new(c4EX + 6, c4EY, -4885),
+		Vector3.new(c4EEndX + z4BEastOff(-4935) - 4, c4EEndY, -4935),
+		9.5,
 		PALETTE.ForgeIron,
 		Enum.Material.Metal,
 		nil,
@@ -1775,7 +1808,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		z5HubX,
 		z5HubY,
 		-5885,
-		60,
+		80,
 		56,
 		PALETTE.CyberDeck,
 		Enum.Material.SmoothPlastic,
@@ -1786,7 +1819,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		addSpeedArchAtCF(
 			trackFolder,
 			CFrame.new(z5HubX, z5HubY, -5885 + zOff),
-			58,
+			78,
 			26,
 			PALETTE.CyberMatte,
 			if zOff == 0 then PALETTE.MythicAccent else PALETTE.CyberCyan,
@@ -1800,7 +1833,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local side = if idx % 2 == 1 then -1 else 1
 		addCyberMonolith(
 			trackFolder,
-			Vector3.new(mx + side * 56, HIGHWAY_Y, zMon),
+			Vector3.new(mx + side * 96, HIGHWAY_Y, zMon),
 			56 + (idx % 2) * 12,
 			if idx % 2 == 1 then PALETTE.CyberCyan else PALETTE.MythicAccent
 		)
@@ -1866,8 +1899,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 
 	-- Corkscrew Alternating High/Low Cyber Side Ribbons (9.5 studs wide!)
 	-- Half A: West soars +15 studs while East hugs low; Half B: East soars +15 studs while West runs slim skill beams!
-	local z5AWestOff = makeSplitOffsetFn(-5273, -5857, -25)
-	local z5AEastOff = makeSplitOffsetFn(-5273, -5857, 25)
+	local z5AWestOff = makeSplitOffsetFn(-5273, -5857, -52)
+	local z5AEastOff = makeSplitOffsetFn(-5273, -5857, 52)
 	addCurvedRibbon(trackFolder, "Z5A_CyberHighWest", -5273, -5857, 46, 9.5, function(z)
 		local sx = getSpineXY(z)
 		return sx + z5AWestOff(z)
@@ -1898,8 +1931,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		PALETTE.MythicAccent
 	)
 
-	local z5BWestOff = makeSplitOffsetFn(-5913, -6495, -24)
-	local z5BEastOff = makeSplitOffsetFn(-5913, -6495, 25)
+	local z5BWestOff = makeSplitOffsetFn(-5913, -6495, -50)
+	local z5BEastOff = makeSplitOffsetFn(-5913, -6495, 52)
 	addCurvedRibbon(
 		trackFolder,
 		"Z5B_CyberHighEast",

@@ -1,0 +1,13 @@
+task_id: M10-18
+title: Widen Parallel Lane Spacing & Plazas on 6,400m 5-Biome Escape Highway (Zero Cramped Overlap)
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T18:11:22Z
+git: haara=fix/M10-18-wide-lane-spacing-5biome-highway, muutoksia=4
+note: Widened all 5-biome EscapeTrack parallel lane spacing from +-24 to +-48..54 studs with flat-topped split curves (zero overlap even at plazas), widened Hub/Gate plazas (74-80 studs), curved Moat & Oasis canals, grounded meadow trees, pushed flanking skyscrapers/pyramids/spires/monoliths outward, and rebuilt live in Studio (1,423 parts, 256 waypoints, 5 portals). Verified via selene tools/, check.ps1, overhead Zone 1A/2B screenshots & Studio Playtest (0 errors).
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
