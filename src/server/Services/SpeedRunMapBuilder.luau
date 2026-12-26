@@ -395,87 +395,161 @@ local function spawnSlalomObstacle(cursor: CourseCursor, basePos: Vector3, idx: 
 	local pal = biome.Palette
 
 	if biome.Id == "GrassyKapustochkaHills" then
-		-- Classic Speed Run 4 blocky green tree standing on the wide grass meadow!
-		local trunkH = 9.5 + (idx % 2) * 2.5
+		-- Handcrafted multi-tier stylized conifer pine with flared wooden roots & layered foliage
+		local trunkH = 10.5 + (idx % 2) * 2.5
+		local darkLeaf = pal.PropSecondaryColor:Lerp(Color3.fromRGB(18, 48, 28), 0.32)
+		local brightLeaf = pal.TopColor:Lerp(Color3.fromRGB(165, 232, 138), 0.25)
+
 		createPart({
 			Name = "MeadowTreeTrunk_" .. tostring(idx),
-			Size = Vector3.new(2.4, trunkH, 2.4),
+			Size = Vector3.new(2.5, trunkH, 2.5),
 			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH * 0.5, 0)),
 			Color = pal.PropPrimaryColor,
 			Material = Enum.Material.Wood,
 			Parent = cursor.PropsFolder,
 		})
 		createPart({
-			Name = "MeadowTreeCanopyA_" .. tostring(idx),
-			Size = Vector3.new(10.5, 5.2, 10.5),
-			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH + 1.8, 0)),
-			Color = pal.PropSecondaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Name = "MeadowTreeBaseRoot_" .. tostring(idx),
+			Size = Vector3.new(4.2, 1.8, 4.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 0.9, 0))
+				* CFrame.Angles(0, math.rad(35 + idx * 17), 0),
+			Color = pal.PropPrimaryColor:Lerp(Color3.fromRGB(58, 38, 22), 0.2),
+			Material = Enum.Material.Wood,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cursor.PropsFolder,
 		})
-		createPart({
-			Name = "MeadowTreeCanopyB_" .. tostring(idx),
-			Size = Vector3.new(6.8, 4.4, 6.8),
-			CFrame = CFrame.new(basePos + Vector3.new(0, trunkH + 6.0, 0)),
-			Color = pal.TopColor,
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = cursor.PropsFolder,
-		})
+		local tiers = {
+			{ Y = trunkH * 0.65, W = 12.2, H = 4.0, Yaw = 12 + idx * 11, Col = darkLeaf },
+			{
+				Y = trunkH * 0.96,
+				W = 9.4,
+				H = 3.8,
+				Yaw = 46 + idx * 11,
+				Col = pal.PropSecondaryColor,
+			},
+			{ Y = trunkH * 1.24, W = 6.6, H = 3.4, Yaw = 20 + idx * 11, Col = pal.TopColor },
+			{ Y = trunkH * 1.48, W = 3.6, H = 3.0, Yaw = 52 + idx * 11, Col = brightLeaf },
+		}
+		for tIdx, tier in tiers do
+			createPart({
+				Name = string.format("MeadowTreeTier_%d_%d", idx, tIdx),
+				Size = Vector3.new(tier.W, tier.H, tier.W),
+				CFrame = CFrame.new(basePos + Vector3.new(0, tier.Y, 0))
+					* CFrame.Angles(0, math.rad(tier.Yaw), 0),
+				Color = tier.Col,
+				Material = Enum.Material.LeafyGrass,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+		end
 	elseif biome.Id == "SlavicDesertCanyon" then
-		-- Iconic Speed Run 4 Level 2 Western Desert Cactus right on the wide sand runway!
+		-- Sculpted multi-arm desert saguaro cactus with warm desert flower cap & sandstone boulders
 		local armSide = if (idx % 2) == 0 then 1 else -1
+		createPart({
+			Name = "CactusRockBase_" .. tostring(idx),
+			Size = Vector3.new(4.6, 1.5, 4.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0.4, 0.75, 0))
+				* CFrame.Angles(0, math.rad(22 * idx), 0),
+			Color = pal.CliffColor,
+			Material = Enum.Material.Sandstone,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.PropsFolder,
+		})
 		local cactus = createPart({
 			Name = "DesertCactus_" .. tostring(idx),
-			Size = Vector3.new(2.2, 9.5, 2.2),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 4.75, 0)),
+			Size = Vector3.new(2.4, 10.2, 2.4),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 5.1, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			Parent = cursor.CourseFolder,
 		})
 		createPart({
 			Name = "CactusArmH",
-			Size = Vector3.new(3.6, 1.5, 1.5),
-			CFrame = CFrame.new(basePos + Vector3.new(armSide * 2.2, 5.2, 0)),
+			Size = Vector3.new(3.8, 1.6, 1.6),
+			CFrame = CFrame.new(basePos + Vector3.new(armSide * 2.3, 5.4, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cactus,
 		})
 		createPart({
 			Name = "CactusArmV",
-			Size = Vector3.new(1.5, 3.8, 1.5),
-			CFrame = CFrame.new(basePos + Vector3.new(armSide * 3.4, 6.8, 0)),
+			Size = Vector3.new(1.6, 4.2, 1.6),
+			CFrame = CFrame.new(basePos + Vector3.new(armSide * 3.5, 7.2, 0)),
 			Color = pal.PropPrimaryColor,
-			Material = Enum.Material.SmoothPlastic,
+			Material = Enum.Material.Grass,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cactus,
 		})
+		createPart({
+			Name = "CactusArm2H",
+			Size = Vector3.new(3.2, 1.4, 1.4),
+			CFrame = CFrame.new(basePos + Vector3.new(-armSide * 2.0, 3.8, 0.2)),
+			Color = pal.PropPrimaryColor,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		createPart({
+			Name = "CactusArm2V",
+			Size = Vector3.new(1.4, 3.0, 1.4),
+			CFrame = CFrame.new(basePos + Vector3.new(-armSide * 3.1, 5.1, 0.2)),
+			Color = pal.PropPrimaryColor,
+			Material = Enum.Material.Grass,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		-- Warm golden desert bloom bud on top
+		local bloomBud = createPart({
+			Name = "CactusFlower",
+			Size = Vector3.new(1.2, 0.9, 1.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 10.55, 0)),
+			Color = Color3.fromRGB(255, 198, 72),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cactus,
+		})
+		bloomBud.CastShadow = false
 	elseif biome.Id == "CabbageAcidFactory" then
-		-- Industrial concrete machinery block & glowing acid vat on the factory floor
+		-- Riveted industrial steel machinery crate with hazard collar & glowing acid core
 		createPart({
 			Name = "FactoryCrate_" .. tostring(idx),
-			Size = Vector3.new(6.5, 7.5, 6.5),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 3.75, 0)),
-			Color = Color3.fromRGB(72, 78, 86),
-			Material = Enum.Material.Concrete,
+			Size = Vector3.new(6.8, 7.8, 6.8),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 3.9, 0)),
+			Color = Color3.fromRGB(68, 74, 84),
+			Material = Enum.Material.DiamondPlate,
 			Parent = cursor.CourseFolder,
 		})
 		createPart({
+			Name = "FactoryHazardTrim_" .. tostring(idx),
+			Size = Vector3.new(7.2, 0.85, 7.2),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 1.2, 0)),
+			Color = Color3.fromRGB(224, 172, 42),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = cursor.PropsFolder,
+		})
+		local acidCore = createPart({
 			Name = "FactoryAcidCore_" .. tostring(idx),
-			Size = Vector3.new(4.2, 1.2, 4.2),
-			CFrame = CFrame.new(basePos + Vector3.new(0, 8.1, 0)),
+			Size = Vector3.new(4.4, 1.6, 4.4),
+			CFrame = CFrame.new(basePos + Vector3.new(0, 8.5, 0)),
 			Color = pal.AccentColor,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 			CanQuery = false,
 			Parent = cursor.PropsFolder,
 		})
+		acidCore.CastShadow = false
 	elseif biome.Id == "PatrikDarkVoid" then
 		-- Sleek pitch-black wireframe monolith pillar with bright white/cyan outline
 		local pillar = createPart({
@@ -552,6 +626,50 @@ local function buildStartPlaza(cursor: CourseCursor)
 		Color3.fromRGB(90, 210, 255),
 		Vector3.new(0, 7.2, 0)
 	)
+
+	-- Warm handcrafted lantern posts framing the Start Line gate (high readability & cozy atmosphere)
+	if not cursor.Biome.Palette.UseOutlineSelectionBox then
+		for _, side in { -1, 1 } do
+			local postPos = Vector3.new(O.X + side * (startW * 0.5 - 3.5), O.Y, O.Z + startL - 4.0)
+			createPart({
+				Name = "StartLanternPlinth",
+				Size = Vector3.new(2.8, 1.5, 2.8),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 0.75, 0)),
+				Color = cursor.Biome.Palette.ArchColor,
+				Material = Enum.Material.Cobblestone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			createPart({
+				Name = "StartLanternPost",
+				Size = Vector3.new(1.1, 11.5, 1.1),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 6.6, 0)),
+				Color = Color3.fromRGB(82, 54, 34),
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			local lantern = createPart({
+				Name = "StartLanternGlow",
+				Size = Vector3.new(1.7, 2.1, 1.7),
+				CFrame = CFrame.new(postPos + Vector3.new(-side * 1.6, 11.2, 0)),
+				Color = Color3.fromRGB(255, 208, 115),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			lantern.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 208, 122)
+			pl.Brightness = 1.9
+			pl.Range = 36
+			pl.Shadows = false
+			pl.Parent = lantern
+		end
+	end
 
 	-- Standing Patrik Anchor on the right side of the Start Plaza overlooking the entire valley!
 	local patrikAnchor = createPart({
@@ -1124,6 +1242,39 @@ local function buildFinishPlateau(cursor: CourseCursor)
 	addOutlineIfVoid(archR, cursor.Biome, Color3.fromRGB(255, 255, 255))
 	addOutlineIfVoid(archTop, cursor.Biome, Color3.fromRGB(0, 240, 255))
 
+	-- Stepped stone plinths & warm glowing lantern sconces on the Finish Archway
+	if not pal.UseOutlineSelectionBox then
+		for _, side in { -1, 1 } do
+			createPart({
+				Name = "FinishArch_Plinth",
+				Size = Vector3.new(7.4, 3.2, 7.6),
+				CFrame = CFrame.new(archPos + Vector3.new(side * 13, 1.6, 0)),
+				Color = pal.ArchColor:Lerp(Color3.fromRGB(48, 52, 62), 0.2),
+				Material = Enum.Material.Cobblestone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			local finishLantern = createPart({
+				Name = "FinishArch_Lantern",
+				Size = Vector3.new(2.0, 2.6, 2.0),
+				CFrame = CFrame.new(archPos + Vector3.new(side * 10.2, 16.5, -2.2)),
+				Color = Color3.fromRGB(255, 212, 118),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = cursor.PropsFolder,
+			})
+			finishLantern.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 208, 120)
+			pl.Brightness = 2.0
+			pl.Range = 42
+			pl.Shadows = false
+			pl.Parent = finishLantern
+		end
+	end
+
 	local finishPortal = createPart({
 		Name = "BossTrigger",
 		Size = Vector3.new(21, 21, 4.5),
@@ -1205,10 +1356,23 @@ local function buildBiomeValleyEnclosure(cursor: CourseCursor)
 					CanQuery = false,
 					Parent = props,
 				})
-				-- Stylized trees perched high along the valley cliff ridges
+				-- Stylized trees perched high along the valley cliff ridges + distant alpine spires
 				if (i % 2) == 0 then
 					local treeTop = Vector3.new(xPos - side * 12, cursor.BottomY + h + 3.0, zMid)
 					spawnSlalomObstacle(cursor, treeTop, 900 + i * 2 + (if side > 0 then 1 else 0))
+				end
+				if (i % 3) == 1 then
+					local peakH = 115 + (i % 3) * 28
+					local peakX = xPos + side * 66
+					createWedge({
+						Name = "AlpineSpire_" .. tostring(i),
+						Size = Vector3.new(46, peakH, 58),
+						CFrame = CFrame.new(peakX, cursor.BottomY + peakH * 0.5, zMid)
+							* CFrame.Angles(0, if side > 0 then math.rad(90) else math.rad(-90), 0),
+						Color = Color3.fromRGB(98, 114, 148),
+						Material = Enum.Material.Slate,
+						Parent = props,
+					})
 				end
 			end
 		elseif biome.Id == "SlavicDesertCanyon" then
