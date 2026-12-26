@@ -832,7 +832,7 @@ local World1ParkourBuilder: Types.ModuleLifecycle = {
 }
 
 function World1ParkourBuilder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

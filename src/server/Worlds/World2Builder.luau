@@ -987,7 +987,7 @@ local World2Builder: Types.ModuleLifecycle = {
 }
 
 function World2Builder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

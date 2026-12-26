@@ -442,7 +442,7 @@ local World1BossTrackBuilder: Types.ModuleLifecycle = {
 }
 
 function World1BossTrackBuilder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

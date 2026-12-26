@@ -669,7 +669,7 @@ local PatrikNpcService: Types.ModuleLifecycle = {
 }
 
 function PatrikNpcService.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true

@@ -1,0 +1,11 @@
+task_id: L1-02
+title: LOBBY 3D Overhaul: Avara Steal-an-Egg Laakso (2.5x tila), Ruutunurmi, Astinkivet & Kanjonirinteet
+milestone: M9
+lane: A
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T12:33:27Z
+git: haara=main, muutoksia=24
+note: 2.5x spacious Steal-an-Egg Valley Lobby (520x240 checkered lime/emerald grass, stepping-stone trails, terraced canyon hills, trees & Hero Sigma Bunny monument) built live in Studio.
+files:
+  - tools/Builders/LobbyWorldBuilder.luau
+  - src/shared/Config/GameConfig.luau

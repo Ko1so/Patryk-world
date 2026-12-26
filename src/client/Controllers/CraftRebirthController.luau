@@ -364,6 +364,9 @@ function CraftRebirthController.GetState(): CraftRebirthView.CraftRebirthState
 end
 
 function CraftRebirthController.Init()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	PatrikMemeBannerView.Init()
 
 	local screenGui = HudController.GetScreenGui()
@@ -381,6 +384,9 @@ function CraftRebirthController.Init()
 end
 
 function CraftRebirthController.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	PatrikMemeBannerView.Start()
 	hydrateFromAttributes()
 

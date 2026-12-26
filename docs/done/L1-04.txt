@@ -1,0 +1,11 @@
+task_id: L1-04
+title: LOBBY Kaupat & UI: Raitakatoskioskit, 3D-kelluvat otsikot & Puhdas Steal-an-Egg Simulator HUD
+milestone: M9
+lane: A
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T12:33:29Z
+git: haara=main, muutoksia=26
+note: Striped-awning market booths (Legs, Trails & Gear, Egg Index) with floating 3D titles + chunky Steal-an-Egg Simulator HUD (Shop/Index/Home + Bounce Power + Cash) verified in live Playtest (0 errors).
+files:
+  - tools/Builders/LobbyWorldBuilder.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau

@@ -820,7 +820,7 @@ local TestLabBuilder: Types.ModuleLifecycle = {
 }
 
 function TestLabBuilder.Init()
-	if initialized then
+	if initialized or workspace:FindFirstChild("World") then
 		return
 	end
 	initialized = true
@@ -828,6 +828,9 @@ function TestLabBuilder.Init()
 end
 
 function TestLabBuilder.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	if not heartbeatConn then
 		heartbeatConn = RunService.Heartbeat:Connect(onHeartbeat)
 	end

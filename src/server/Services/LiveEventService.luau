@@ -292,6 +292,9 @@ local function onRequestLiveEventState(player: Player, _payload: unknown)
 end
 
 function LiveEventService.Init()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	liveEventSyncRemote = Registry.GetOrCreateEvent("LiveEventSync")
 	memeEventRemote = Registry.GetOrCreateEvent("PatrikMemeEvent")
 
@@ -312,6 +315,9 @@ function LiveEventService.Init()
 end
 
 function LiveEventService.Start()
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	nextScheduledAt = os.clock() + INITIAL_DELAY_SECONDS
 	syncWorkspaceAttributes()
 

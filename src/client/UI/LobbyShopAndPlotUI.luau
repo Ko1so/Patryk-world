@@ -1,6 +1,8 @@
 --!strict
--- Lane A (LOBBY Client): Safe Home Shop, Egg Index, Plot Status & Extraction Celebration UI.
--- Mobile + PC safe (CoreUISafeInsets), Janitor-cleaned, zero leaks on respawn.
+-- Lane A (LOBBY Client): Clean Steal-an-Egg Simulator HUD + Safe Home Shop / Index / Plot Modal (L1-04).
+-- Left-side chunky cartoon buttons (Green Shop, Blue Index with badge, Gold Home),
+-- Bottom-left bold cartoon Leg Bounce Power + $Cash stack + 2x Heat pill.
+-- Mobile + PC safe (CoreUISafeInsets), Janitor-cleaned, zero leaks.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -35,7 +37,9 @@ local isModalOpen = false
 local modalFrame: Frame? = nil
 local scrollList: ScrollingFrame? = nil
 local cashLabel: TextLabel? = nil
-local heatLabel: TextLabel? = nil
+local bounceLabel: TextLabel? = nil
+local heatBadge: TextLabel? = nil
+local indexBadge: TextLabel? = nil
 local bannerFrame: Frame? = nil
 local bannerText: TextLabel? = nil
 local tabButtons: { [TabId]: TextButton } = {}
@@ -95,12 +99,12 @@ local function makeRowCard(parent: Instance, height: number, accent: Color3): Fr
 	card.Parent = parent
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
+	corner.CornerRadius = UDim.new(0, 12)
 	corner.Parent = card
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = accent
-	stroke.Thickness = 2
+	stroke.Thickness = 2.5
 	stroke.Parent = card
 
 	return card
@@ -113,20 +117,27 @@ local function makeActionButton(
 	onClick: () -> ()
 ): TextButton
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.fromOffset(132, 40)
+	btn.Size = UDim2.fromOffset(132, 42)
 	btn.AnchorPoint = Vector2.new(1, 0.5)
 	btn.Position = UDim2.new(1, -12, 0.5, 0)
 	btn.BackgroundColor3 = bgColor
 	btn.BorderSizePixel = 0
 	btn.Font = Enum.Font.FredokaOne
 	btn.Text = text
-	btn.TextColor3 = Color3.fromRGB(16, 20, 30)
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextStrokeColor3 = Color3.fromRGB(16, 20, 30)
+	btn.TextStrokeTransparency = 0.1
 	btn.TextScaled = true
 	btn.Parent = parent
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
+	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = btn
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(16, 20, 30)
+	stroke.Thickness = 2.2
+	stroke.Parent = btn
 
 	btn.MouseButton1Click:Connect(onClick)
 	return btn
@@ -150,7 +161,7 @@ local function addCardText(parent: Instance, title: string, desc: string, titleC
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.GothamMedium
 	dLbl.Text = desc
-	dLbl.TextColor3 = Color3.fromRGB(220, 230, 245)
+	dLbl.TextColor3 = Color3.fromRGB(224, 234, 248)
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
 	dLbl.TextWrapped = true
 	dLbl.TextSize = 13
@@ -165,17 +176,31 @@ local function refreshStatusBar()
 	if cashLabel then
 		cashLabel.Text = formatCash(profile.Cash)
 	end
-	if heatLabel then
+	if bounceLabel then
+		local legDef = LegUpgradeConfig.GetById(profile.EquippedLegs)
+		local imp = if legDef then legDef.BounceImpulse else 195
+		bounceLabel.Text = tostring(imp)
+	end
+	if heatBadge then
 		local rem = math.max(0, profile.HeatExpiresAt - os.time())
 		if rem > 0 then
 			local m = math.floor(rem / 60)
 			local s = rem % 60
-			heatLabel.Text = string.format("2x HEAT %02d:%02d", m, s)
-			heatLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
+			heatBadge.Visible = true
+			heatBadge.Text = string.format("2x HEAT  %02d:%02d", m, s)
 		else
-			heatLabel.Text = "1x RATE (Run for 2x)"
-			heatLabel.TextColor3 = Color3.fromRGB(185, 200, 222)
+			heatBadge.Visible = false
 		end
+	end
+	if indexBadge then
+		local count = 0
+		for _, r in EggConfig.Order do
+			if profile.DiscoveredRarities[r] then
+				count += 1
+			end
+		end
+		indexBadge.Text = tostring(count)
+		indexBadge.Visible = count > 0
 	end
 end
 
@@ -187,7 +212,7 @@ local function rebuildTabContent()
 
 	for tabId, btn in tabButtons do
 		btn.BackgroundColor3 = if tabId == activeTab
-			then Color3.fromRGB(255, 212, 84)
+			then Color3.fromRGB(255, 212, 68)
 			else Color3.fromRGB(40, 48, 68)
 		btn.TextColor3 = if tabId == activeTab
 			then Color3.fromRGB(18, 22, 32)
@@ -217,9 +242,9 @@ local function rebuildTabContent()
 			addCardText(card, leg.DisplayName, statsLine, Color3.fromRGB(145, 240, 205))
 
 			if equipped then
-				makeActionButton(card, "EQUIPPED", Color3.fromRGB(95, 235, 135), function() end)
+				makeActionButton(card, "EQUIPPED", Color3.fromRGB(68, 214, 96), function() end)
 			elseif owned then
-				makeActionButton(card, "EQUIP", Color3.fromRGB(125, 210, 255), function()
+				makeActionButton(card, "EQUIP", Color3.fromRGB(58, 174, 255), function()
 					Remotes.GetEvent(Remotes.EventNames.RequestEquipLegUpgrade):FireServer(leg.Id)
 				end)
 			else
@@ -228,8 +253,8 @@ local function rebuildTabContent()
 					card,
 					"BUY " .. formatCash(leg.Cost),
 					if canAfford
-						then Color3.fromRGB(255, 212, 82)
-						else Color3.fromRGB(110, 118, 135),
+						then Color3.fromRGB(246, 192, 42)
+						else Color3.fromRGB(102, 110, 128),
 					function()
 						Remotes.GetEvent(Remotes.EventNames.RequestBuyLegUpgrade):FireServer(leg.Id)
 					end
@@ -246,15 +271,15 @@ local function rebuildTabContent()
 			local card = makeRowCard(scrollList, 78, Color3.fromRGB(255, 165, 110))
 			addCardText(card, tool.DisplayName, tool.Description, Color3.fromRGB(255, 190, 120))
 			if owned then
-				makeActionButton(card, "OWNED", Color3.fromRGB(95, 235, 135), function() end)
+				makeActionButton(card, "OWNED", Color3.fromRGB(68, 214, 96), function() end)
 			else
 				local canAfford = profile.Cash >= tool.Cost
 				makeActionButton(
 					card,
 					"BUY " .. formatCash(tool.Cost),
 					if canAfford
-						then Color3.fromRGB(255, 212, 82)
-						else Color3.fromRGB(110, 118, 135),
+						then Color3.fromRGB(246, 192, 42)
+						else Color3.fromRGB(102, 110, 128),
 					function()
 						Remotes.GetEvent(Remotes.EventNames.RequestBuyGear):FireServer({
 							Kind = "Tool",
@@ -271,9 +296,9 @@ local function rebuildTabContent()
 			local card = makeRowCard(scrollList, 72, trail.Color)
 			addCardText(card, trail.DisplayName, "Cosmetic Tachyon Flow Trail", trail.Color)
 			if equipped then
-				makeActionButton(card, "EQUIPPED", Color3.fromRGB(95, 235, 135), function() end)
+				makeActionButton(card, "EQUIPPED", Color3.fromRGB(68, 214, 96), function() end)
 			elseif owned then
-				makeActionButton(card, "EQUIP", Color3.fromRGB(125, 210, 255), function()
+				makeActionButton(card, "EQUIP", Color3.fromRGB(58, 174, 255), function()
 					Remotes.GetEvent(Remotes.EventNames.RequestEquipTrail):FireServer(trail.Id)
 				end)
 			else
@@ -282,8 +307,8 @@ local function rebuildTabContent()
 					card,
 					"BUY " .. formatCash(trail.Cost),
 					if canAfford
-						then Color3.fromRGB(255, 212, 82)
-						else Color3.fromRGB(110, 118, 135),
+						then Color3.fromRGB(246, 192, 42)
+						else Color3.fromRGB(102, 110, 128),
 					function()
 						Remotes.GetEvent(Remotes.EventNames.RequestBuyGear):FireServer({
 							Kind = "Trail",
@@ -318,8 +343,8 @@ local function rebuildTabContent()
 			)
 			makeActionButton(
 				card,
-				if discovered then "DISCOVERED" else "UNDISCOVERED",
-				if discovered then Color3.fromRGB(95, 235, 135) else Color3.fromRGB(85, 92, 112),
+				if discovered then "FOUND" else "LOCKED",
+				if discovered then Color3.fromRGB(68, 214, 96) else Color3.fromRGB(85, 92, 112),
 				function() end
 			)
 		end
@@ -336,7 +361,7 @@ local function rebuildTabContent()
 			),
 			Color3.fromRGB(255, 220, 100)
 		)
-		makeActionButton(cashCard, "COLLECT", Color3.fromRGB(95, 235, 135), function()
+		makeActionButton(cashCard, "COLLECT", Color3.fromRGB(68, 214, 96), function()
 			Remotes.GetEvent(Remotes.EventNames.RequestCollectCash):FireServer()
 		end)
 
@@ -350,14 +375,14 @@ local function rebuildTabContent()
 					card,
 					string.format("INCUBATOR #%d — %s EGG", slot, string.upper(inc.Rarity)),
 					if rem <= 0
-						then "Ready to hatch into your Safe Pet Enclosure!"
+						then "Ready to hatch into your Safe Pet Meadow!"
 						else string.format("Hatching... %ds remaining", rem),
 					Color3.fromRGB(145, 240, 210)
 				)
 				makeActionButton(
 					card,
 					if rem <= 0 then "HATCH!" else string.format("%ds", rem),
-					if rem <= 0 then Color3.fromRGB(95, 245, 135) else Color3.fromRGB(95, 106, 128),
+					if rem <= 0 then Color3.fromRGB(68, 214, 96) else Color3.fromRGB(95, 106, 128),
 					function()
 						if rem <= 0 then
 							Remotes.GetEvent(Remotes.EventNames.RequestClaimIncubator)
@@ -372,7 +397,7 @@ local function rebuildTabContent()
 					"Place highest-rarity egg from your bag into this incubator.",
 					Color3.fromRGB(200, 215, 235)
 				)
-				makeActionButton(card, "PLACE EGG", Color3.fromRGB(125, 210, 255), function()
+				makeActionButton(card, "PLACE EGG", Color3.fromRGB(58, 174, 255), function()
 					Remotes.GetEvent(Remotes.EventNames.RequestPlaceEggInIncubator):FireServer({
 						SlotIndex = slot,
 					})
@@ -395,6 +420,47 @@ local function setModalOpen(open: boolean, tab: TabId?)
 	end
 end
 
+-- Chunky cartoon Steal-an-Egg side button helper
+local function makeSimulatorSideButton(
+	parent: Instance,
+	name: string,
+	label: string,
+	bgColor: Color3,
+	onClick: () -> ()
+): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Name = name
+	btn.Size = UDim2.fromOffset(146, 50)
+	btn.BackgroundColor3 = bgColor
+	btn.BorderSizePixel = 0
+	btn.Font = Enum.Font.FredokaOne
+	btn.Text = label
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.TextStrokeColor3 = Color3.fromRGB(18, 22, 28)
+	btn.TextStrokeTransparency = 0
+	btn.TextScaled = true
+	btn.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = btn
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(18, 22, 28)
+	stroke.Thickness = 3.2
+	stroke.Parent = btn
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.PaddingBottom = UDim.new(0, 6)
+	pad.Parent = btn
+
+	janitor:Add(btn.MouseButton1Click:Connect(onClick))
+	return btn
+end
+
 local function buildGui()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
@@ -406,71 +472,178 @@ local function buildGui()
 	gui.Parent = playerGui
 	janitor:Add(gui)
 
-	-- Compact Safe Home Cash + 2x Heat Pill + Quick Menu Button (Top-Left)
-	local hudPill = Instance.new("Frame")
-	hudPill.Name = "SafeHomePill"
-	hudPill.Size = UDim2.fromOffset(230, 62)
-	hudPill.Position = UDim2.fromOffset(14, 14)
-	hudPill.BackgroundColor3 = Color3.fromRGB(20, 26, 40)
-	hudPill.BackgroundTransparency = 0.12
-	hudPill.BorderSizePixel = 0
-	hudPill.Parent = gui
+	-- 1. Left-side Chunky Steal-an-Egg Cartoon Action Stack (Green Shop, Blue Index + Badge, Gold Home)
+	local leftDock = Instance.new("Frame")
+	leftDock.Name = "SimulatorLeftDock"
+	leftDock.Size = UDim2.fromOffset(156, 174)
+	leftDock.AnchorPoint = Vector2.new(0, 0.5)
+	leftDock.Position = UDim2.new(0, 14, 0.52, 0)
+	leftDock.BackgroundTransparency = 1
+	leftDock.Parent = gui
 
-	local pillCorner = Instance.new("UICorner")
-	pillCorner.CornerRadius = UDim.new(0, 12)
-	pillCorner.Parent = hudPill
+	local dockLayout = Instance.new("UIListLayout")
+	dockLayout.Padding = UDim.new(0, 10)
+	dockLayout.Parent = leftDock
 
-	local pillStroke = Instance.new("UIStroke")
-	pillStroke.Color = Color3.fromRGB(255, 215, 100)
-	pillStroke.Thickness = 2
-	pillStroke.Parent = hudPill
+	makeSimulatorSideButton(leftDock, "ShopBtn", "Shop", Color3.fromRGB(78, 214, 48), function()
+		setModalOpen(not (isModalOpen and activeTab == "Legs"), "Legs")
+	end)
+
+	local idxBtn = makeSimulatorSideButton(
+		leftDock,
+		"IndexBtn",
+		"Index",
+		Color3.fromRGB(48, 174, 255),
+		function()
+			setModalOpen(not (isModalOpen and activeTab == "Index"), "Index")
+		end
+	)
+	local badge = Instance.new("TextLabel")
+	badge.Name = "IndexBadge"
+	badge.Size = UDim2.fromOffset(26, 26)
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.new(1, -2, 0, 2)
+	badge.BackgroundColor3 = Color3.fromRGB(240, 48, 56)
+	badge.Font = Enum.Font.FredokaOne
+	badge.Text = "0"
+	badge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	badge.TextScaled = true
+	badge.Visible = false
+	badge.Parent = idxBtn
+	indexBadge = badge
+
+	local badgeCorner = Instance.new("UICorner")
+	badgeCorner.CornerRadius = UDim.new(1, 0)
+	badgeCorner.Parent = badge
+
+	local badgeStroke = Instance.new("UIStroke")
+	badgeStroke.Color = Color3.fromRGB(18, 22, 28)
+	badgeStroke.Thickness = 2.2
+	badgeStroke.Parent = badge
+
+	makeSimulatorSideButton(leftDock, "HomeBtn", "Home", Color3.fromRGB(255, 198, 42), function()
+		setModalOpen(not (isModalOpen and activeTab == "Home"), "Home")
+	end)
+
+	-- 2. Bottom-Left Bold Cartoon Stat Stack (Bounce Power + $Cash + 2x Heat Pill — exact reference style!)
+	local statsStack = Instance.new("Frame")
+	statsStack.Name = "SimulatorStatsStack"
+	statsStack.Size = UDim2.fromOffset(230, 134)
+	statsStack.AnchorPoint = Vector2.new(0, 1)
+	statsStack.Position = UDim2.new(0, 16, 1, -16)
+	statsStack.BackgroundTransparency = 1
+	statsStack.Parent = gui
+
+	local hBadge = Instance.new("TextLabel")
+	hBadge.Name = "HeatBadge"
+	hBadge.Size = UDim2.fromOffset(180, 28)
+	hBadge.Position = UDim2.fromOffset(0, 0)
+	hBadge.BackgroundColor3 = Color3.fromRGB(255, 138, 36)
+	hBadge.Font = Enum.Font.FredokaOne
+	hBadge.Text = "2x HEAT 05:00"
+	hBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	hBadge.TextStrokeColor3 = Color3.fromRGB(24, 18, 12)
+	hBadge.TextStrokeTransparency = 0
+	hBadge.TextScaled = true
+	hBadge.Visible = false
+	hBadge.Parent = statsStack
+	heatBadge = hBadge
+
+	local hbCorner = Instance.new("UICorner")
+	hbCorner.CornerRadius = UDim.new(0, 8)
+	hbCorner.Parent = hBadge
+
+	local hbStroke = Instance.new("UIStroke")
+	hbStroke.Color = Color3.fromRGB(24, 18, 12)
+	hbStroke.Thickness = 2.4
+	hbStroke.Parent = hBadge
+
+	-- Bounce Power Row
+	local bounceRow = Instance.new("Frame")
+	bounceRow.Size = UDim2.fromOffset(210, 44)
+	bounceRow.Position = UDim2.fromOffset(0, 34)
+	bounceRow.BackgroundTransparency = 1
+	bounceRow.Parent = statsStack
+
+	local legIcon = Instance.new("TextLabel")
+	legIcon.Size = UDim2.fromOffset(42, 42)
+	legIcon.BackgroundColor3 = Color3.fromRGB(58, 178, 255)
+	legIcon.Font = Enum.Font.FredokaOne
+	legIcon.Text = "UP"
+	legIcon.TextColor3 = Color3.fromRGB(255, 255, 255)
+	legIcon.TextStrokeColor3 = Color3.fromRGB(18, 22, 28)
+	legIcon.TextStrokeTransparency = 0
+	legIcon.TextScaled = true
+	legIcon.Parent = bounceRow
+
+	local liCorner = Instance.new("UICorner")
+	liCorner.CornerRadius = UDim.new(0, 10)
+	liCorner.Parent = legIcon
+
+	local liStroke = Instance.new("UIStroke")
+	liStroke.Color = Color3.fromRGB(18, 22, 28)
+	liStroke.Thickness = 2.8
+	liStroke.Parent = legIcon
+
+	local bLbl = Instance.new("TextLabel")
+	bLbl.Name = "BounceValue"
+	bLbl.Size = UDim2.new(1, -54, 1, 0)
+	bLbl.Position = UDim2.fromOffset(52, 0)
+	bLbl.BackgroundTransparency = 1
+	bLbl.Font = Enum.Font.FredokaOne
+	bLbl.Text = "195"
+	bLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	bLbl.TextStrokeColor3 = Color3.fromRGB(18, 22, 28)
+	bLbl.TextStrokeTransparency = 0
+	bLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bLbl.TextScaled = true
+	bLbl.Parent = bounceRow
+	bounceLabel = bLbl
+
+	-- Cash Row
+	local cashRow = Instance.new("Frame")
+	cashRow.Size = UDim2.fromOffset(220, 48)
+	cashRow.Position = UDim2.fromOffset(0, 84)
+	cashRow.BackgroundTransparency = 1
+	cashRow.Parent = statsStack
+
+	local cashIcon = Instance.new("TextLabel")
+	cashIcon.Size = UDim2.fromOffset(42, 42)
+	cashIcon.Position = UDim2.fromOffset(0, 3)
+	cashIcon.BackgroundColor3 = Color3.fromRGB(76, 212, 62)
+	cashIcon.Font = Enum.Font.FredokaOne
+	cashIcon.Text = "$"
+	cashIcon.TextColor3 = Color3.fromRGB(255, 255, 255)
+	cashIcon.TextStrokeColor3 = Color3.fromRGB(18, 22, 28)
+	cashIcon.TextStrokeTransparency = 0
+	cashIcon.TextScaled = true
+	cashIcon.Parent = cashRow
+
+	local ciCorner = Instance.new("UICorner")
+	ciCorner.CornerRadius = UDim.new(0, 10)
+	ciCorner.Parent = cashIcon
+
+	local ciStroke = Instance.new("UIStroke")
+	ciStroke.Color = Color3.fromRGB(18, 22, 28)
+	ciStroke.Thickness = 2.8
+	ciStroke.Parent = cashIcon
 
 	local cLbl = Instance.new("TextLabel")
-	cLbl.Size = UDim2.new(1, -92, 0, 30)
-	cLbl.Position = UDim2.fromOffset(12, 4)
+	cLbl.Name = "CashValue"
+	cLbl.Size = UDim2.new(1, -54, 1, 0)
+	cLbl.Position = UDim2.fromOffset(52, 0)
 	cLbl.BackgroundTransparency = 1
 	cLbl.Font = Enum.Font.FredokaOne
 	cLbl.Text = "$100"
-	cLbl.TextColor3 = Color3.fromRGB(255, 220, 88)
+	cLbl.TextColor3 = Color3.fromRGB(92, 242, 74)
+	cLbl.TextStrokeColor3 = Color3.fromRGB(16, 24, 16)
+	cLbl.TextStrokeTransparency = 0
 	cLbl.TextXAlignment = Enum.TextXAlignment.Left
 	cLbl.TextScaled = true
-	cLbl.Parent = hudPill
+	cLbl.Parent = cashRow
 	cashLabel = cLbl
 
-	local hLbl = Instance.new("TextLabel")
-	hLbl.Size = UDim2.new(1, -92, 0, 20)
-	hLbl.Position = UDim2.fromOffset(12, 36)
-	hLbl.BackgroundTransparency = 1
-	hLbl.Font = Enum.Font.GothamBold
-	hLbl.Text = "1x RATE (Run for 2x)"
-	hLbl.TextColor3 = Color3.fromRGB(185, 200, 222)
-	hLbl.TextXAlignment = Enum.TextXAlignment.Left
-	hLbl.TextScaled = true
-	hLbl.Parent = hudPill
-	heatLabel = hLbl
-
-	local openBtn = Instance.new("TextButton")
-	openBtn.Name = "OpenLobbyMenuBtn"
-	openBtn.Size = UDim2.fromOffset(72, 42)
-	openBtn.AnchorPoint = Vector2.new(1, 0.5)
-	openBtn.Position = UDim2.new(1, -10, 0.5, 0)
-	openBtn.BackgroundColor3 = Color3.fromRGB(132, 236, 198)
-	openBtn.BorderSizePixel = 0
-	openBtn.Font = Enum.Font.FredokaOne
-	openBtn.Text = "HOME"
-	openBtn.TextColor3 = Color3.fromRGB(18, 24, 36)
-	openBtn.TextScaled = true
-	openBtn.Parent = hudPill
-
-	local openCorner = Instance.new("UICorner")
-	openCorner.CornerRadius = UDim.new(0, 8)
-	openCorner.Parent = openBtn
-
-	janitor:Add(openBtn.MouseButton1Click:Connect(function()
-		setModalOpen(not isModalOpen, "Home")
-	end))
-
-	-- Top Center Toast Banner (Extraction celebration / NoCamp relocate notice)
+	-- 3. Top Center Celebration / Alert Banner
 	local bFrame = Instance.new("Frame")
 	bFrame.Name = "LobbyBanner"
 	bFrame.Size = UDim2.fromOffset(440, 48)
@@ -502,7 +675,7 @@ local function buildGui()
 	bText.Parent = bFrame
 	bannerText = bText
 
-	-- Main Modal Frame (Shops, Egg Index, Safe Home)
+	-- 4. Main Modal Frame (Shops, Egg Index, Safe Home)
 	local modal = Instance.new("Frame")
 	modal.Name = "LobbyModal"
 	modal.Size = UDim2.fromOffset(560, 420)
@@ -515,12 +688,12 @@ local function buildGui()
 	modalFrame = modal
 
 	local mCorner = Instance.new("UICorner")
-	mCorner.CornerRadius = UDim.new(0, 14)
+	mCorner.CornerRadius = UDim.new(0, 16)
 	mCorner.Parent = modal
 
 	local mStroke = Instance.new("UIStroke")
-	mStroke.Color = Color3.fromRGB(255, 215, 100)
-	mStroke.Thickness = 2.5
+	mStroke.Color = Color3.fromRGB(255, 215, 84)
+	mStroke.Thickness = 3
 	mStroke.Parent = modal
 
 	local header = Instance.new("TextLabel")
@@ -529,7 +702,7 @@ local function buildGui()
 	header.BackgroundTransparency = 1
 	header.Font = Enum.Font.FredokaOne
 	header.Text = "PUPUPOMPPU — SAFE HOME & SHOPS"
-	header.TextColor3 = Color3.fromRGB(255, 220, 96)
+	header.TextColor3 = Color3.fromRGB(255, 220, 88)
 	header.TextXAlignment = Enum.TextXAlignment.Left
 	header.TextScaled = true
 	header.Parent = modal
@@ -538,7 +711,7 @@ local function buildGui()
 	closeBtn.Size = UDim2.fromOffset(36, 36)
 	closeBtn.AnchorPoint = Vector2.new(1, 0)
 	closeBtn.Position = UDim2.new(1, -12, 0, 10)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(235, 78, 86)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(235, 72, 82)
 	closeBtn.BorderSizePixel = 0
 	closeBtn.Font = Enum.Font.FredokaOne
 	closeBtn.Text = "X"
@@ -554,7 +727,6 @@ local function buildGui()
 		setModalOpen(false, nil)
 	end))
 
-	-- Tab Bar
 	local tabBar = Instance.new("Frame")
 	tabBar.Size = UDim2.new(1, -24, 0, 36)
 	tabBar.Position = UDim2.fromOffset(12, 54)
@@ -568,7 +740,7 @@ local function buildGui()
 
 	local tabs: { { Id: TabId, Label: string } } = {
 		{ Id = "Legs", Label = "BUNNY LEGS" },
-		{ Id = "Gear", Label = "GEAR & TRAILS" },
+		{ Id = "Gear", Label = "TRAILS & GEAR" },
 		{ Id = "Index", Label = "EGG INDEX" },
 		{ Id = "Home", Label = "SAFE HOME" },
 	}
@@ -594,7 +766,6 @@ local function buildGui()
 		end))
 	end
 
-	-- Scrollable Content Area
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Size = UDim2.new(1, -24, 1, -108)
 	scroll.Position = UDim2.fromOffset(12, 98)
@@ -682,7 +853,7 @@ function LobbyShopAndPlotUI.Start()
 				local eggName = if def then def.DisplayName else payload.Rarity
 				local dest = if payload.PlacedInIncubator then "Incubator" else "Bag"
 				showBanner(
-					string.format("EXTRACTED %s → %s! (2x HEAT ACTIVE)", eggName, dest),
+					string.format("EXTRACTED %s -> %s! (2x HEAT ACTIVE)", eggName, dest),
 					if def then def.BeaconColor else Color3.fromRGB(255, 215, 100)
 				)
 			end
@@ -700,7 +871,6 @@ function LobbyShopAndPlotUI.Start()
 		end))
 	end
 
-	-- Fetch initial state snapshot cleanly
 	task.spawn(function()
 		local initFn = Remotes.GetFunction(Remotes.FunctionNames.RequestInitialState)
 		local ok, res = pcall(function()
@@ -715,7 +885,6 @@ function LobbyShopAndPlotUI.Start()
 		end
 	end)
 
-	-- 1 Hz lightweight timer refresh for 2x Heat countdown & open Home tab
 	janitor:Add(task.spawn(function()
 		while true do
 			task.wait(1)

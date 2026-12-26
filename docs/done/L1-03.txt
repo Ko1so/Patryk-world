@@ -1,0 +1,10 @@
+task_id: L1-03
+title: LOBBY 3D Tontit: Avarat 56×56 Ranch-tontit, X-ristikkoaidat & Hehkuva Pet-niittykehä
+milestone: M9
+lane: A
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T12:33:28Z
+git: haara=main, muutoksia=25
+note: 8 spacious 56x56 U-courtyard Ranch Plots with warm cedar X-braced fences, glowing circular Safe Pet Meadows, glass-dome incubators & cash chests verified in Studio.
+files:
+  - tools/Builders/LobbyWorldBuilder.luau

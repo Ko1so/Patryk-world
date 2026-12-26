@@ -1,0 +1,23 @@
+task_id: L1-01
+title: LOBBY Cleanup: Piilota vanhat Patrik World 1–4 -rakenteet & vanha HUD Pupupomppu-tilassa
+milestone: M9
+lane: A
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T12:33:26Z
+git: haara=main, muutoksia=23
+note: Legacy World 1-4, SpeedRunMapBuilder & old Patrik HUDs cleanly guarded when Workspace.World exists; Studio Playtest 0 errors.
+files:
+  - src/server/Worlds/World1ParkourBuilder.luau
+  - src/server/Worlds/World1BossTrackBuilder.luau
+  - src/server/Worlds/World2Builder.luau
+  - src/server/Worlds/World3Builder.luau
+  - src/server/Worlds/World4Builder.luau
+  - src/server/Worlds/TestLabBuilder.luau
+  - src/server/Worlds/PatrikNpcService.luau
+  - src/server/Worlds/WorldVisualPolishService.luau
+  - src/server/Services/LiveEventService.luau
+  - src/client/Controllers/HudController.luau
+  - src/client/Controllers/DailyHubController.luau
+  - src/client/Controllers/LeaderboardController.luau
+  - src/client/Controllers/CraftRebirthController.luau
+  - src/client/Controllers/LiveOpsController.luau
