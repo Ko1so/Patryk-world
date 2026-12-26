@@ -21,6 +21,8 @@ local CollectionService = game:GetService("CollectionService")
 local START_Z = -125
 local DROPIN_LEN = 120 -- Z = -125 .. -245 (Y = 95 -> 22)
 local HIGHWAY_Y = 22
+local WORLD_FLOOR_Y = -36 -- Continuous grounded 5-biome landscape floor well above VoidFallY (-80)
+local WORLD_FLOOR_WIDTH = 1500
 local ZONE_LEN = 1280
 local TOTAL_LENGTH = ZONE_LEN * 5 -- 6,400 studs
 local DECK_THICKNESS = 2.6
@@ -406,6 +408,8 @@ local function addFlushSegment(
 end
 
 -- Builds a smooth, winding curved ribbon along any parametric (xFn(z), yFn(z)) path!
+-- Optional gapRanges ({{ zGapStart, zGapEnd }, ...} with zGapStart > zGapEnd) cuts clean chasms
+-- right underneath mandatory WallRun walls so players MUST ride the walls across!
 local function addCurvedRibbon(
 	parent: Instance,
 	namePrefix: string,
@@ -419,34 +423,58 @@ local function addCurvedRibbon(
 	topMat: Enum.Material,
 	underColor: Color3?,
 	underDepth: number?,
-	neonRailColor: Color3?
+	neonRailColor: Color3?,
+	gapRanges: { { number } }?
 )
-	local totalZ = math.abs(zFrom - zTo)
-	local steps = math.max(1, math.round(totalZ / stepLen))
-	local dz = (zTo - zFrom) / steps
+	local spans: { { number } } = {}
+	if gapRanges and #gapRanges > 0 then
+		local curStart = zFrom
+		for _, gap in gapRanges do
+			local gStart = math.min(curStart, gap[1])
+			local gEnd = math.max(zTo, gap[2])
+			if curStart - gStart > 2 then
+				table.insert(spans, { curStart, gStart })
+			end
+			curStart = math.min(curStart, gEnd)
+		end
+		if curStart - zTo > 2 then
+			table.insert(spans, { curStart, zTo })
+		end
+	else
+		table.insert(spans, { zFrom, zTo })
+	end
 
-	for i = 0, steps - 1 do
-		local zA = zFrom + dz * i
-		local zB = zFrom + dz * (i + 1)
-		local pA = Vector3.new(xFn(zA), yFn(zA), zA)
-		local pB = Vector3.new(xFn(zB), yFn(zB), zB)
-		-- Alternate tiny 0.006-stud micro-Y offset to guarantee zero Z-fighting across overlaps!
-		local microY = if i % 2 == 0 then 0 else 0.006
-		-- Put grounded bases on every 2nd chord (or all chords for city buildings) to stay lean
-		local segUnder = if underColor and (underDepth or 0) > 0 then underColor else nil
-		addFlushSegment(
-			parent,
-			string.format("%s_%02d", namePrefix, i + 1),
-			pA,
-			pB,
-			width,
-			topColor,
-			topMat,
-			segUnder,
-			underDepth,
-			neonRailColor,
-			microY
-		)
+	local segIndex = 0
+	for _, span in spans do
+		local sFrom = span[1]
+		local sTo = span[2]
+		local totalZ = math.abs(sFrom - sTo)
+		local steps = math.max(1, math.round(totalZ / stepLen))
+		local dz = (sTo - sFrom) / steps
+
+		for i = 0, steps - 1 do
+			segIndex += 1
+			local zA = sFrom + dz * i
+			local zB = sFrom + dz * (i + 1)
+			local pA = Vector3.new(xFn(zA), yFn(zA), zA)
+			local pB = Vector3.new(xFn(zB), yFn(zB), zB)
+			-- Alternate tiny 0.006-stud micro-Y offset to guarantee zero Z-fighting across overlaps!
+			local microY = if segIndex % 2 == 0 then 0 else 0.006
+			local segUnder = if underColor and (underDepth or 0) > 0 then underColor else nil
+			addFlushSegment(
+				parent,
+				string.format("%s_%02d", namePrefix, segIndex),
+				pA,
+				pB,
+				width,
+				topColor,
+				topMat,
+				segUnder,
+				underDepth,
+				neonRailColor,
+				microY
+			)
+		end
 	end
 end
 
@@ -543,39 +571,71 @@ local function addBoostAtCF(parent: Instance, cf: CFrame, length: number, width:
 	CollectionService:AddTag(boost, "BoostRamp")
 end
 
-local function addWallRunAtCF(
+-- Curved mandatory WallRun wall hugging the exact winding spine curve across a chasm gap!
+-- Extends +18 studs before the gap and -18 studs past the gap with a grounded support pier & Boost launch!
+local function addCurvedWallRun(
 	parent: Instance,
-	cf: CFrame,
-	length: number,
+	zGapStart: number,
+	zGapEnd: number,
 	height: number,
 	sideSign: number,
 	laneHalfWidth: number,
 	bodyColor: Color3?,
 	stripeColor: Color3?
 )
-	local wallOffset = sideSign * (laneHalfWidth + 1.2)
-	local wall = makePart({
-		Name = if sideSign < 0 then "WallRunLeft" else "WallRunRight",
-		Size = Vector3.new(2.2, height, length),
-		CFrame = cf * CFrame.new(wallOffset, height * 0.5, 0),
-		Color = bodyColor or PALETTE.WallRunBack,
-		Parent = parent,
-	})
-	CollectionService:AddTag(wall, "WallRun")
+	-- Launch boost right before the chasm edge so players always enter the WallRun at full momentum!
+	addBoostAtCF(parent, getSpineCFrame(zGapStart + 14), 22, math.max(8, laneHalfWidth * 1.35))
 
+	local zStart = zGapStart + 18
+	local zEnd = zGapEnd - 18
+	local segments = 5
+	local dz = (zEnd - zStart) / segments
+	local wallOffset = sideSign * (laneHalfWidth + 1.0)
 	local innerX = wallOffset - sideSign * 1.18
-	for _, yRatio in { 0.20, 0.52, 0.84 } do
-		makePart({
-			Name = "WallRunStripe",
-			Size = Vector3.new(0.18, 0.95, length - 1.5),
-			CFrame = cf * CFrame.new(innerX, height * yRatio, 0),
-			Color = stripeColor or PALETTE.WallRunCyan,
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-			CanQuery = false,
-			CastShadow = false,
+
+	for i = 0, segments - 1 do
+		local zA = zStart + dz * i
+		local zB = zStart + dz * (i + 1)
+		local pA = getSpinePoint(zA)
+		local pB = getSpinePoint(zB)
+		local segLen = (pB - pA).Magnitude + 1.4
+		local mid = (pA + pB) * 0.5
+		local cf = CFrame.lookAt(mid, pB)
+
+		local wall = makePart({
+			Name = if sideSign < 0 then "WallRunLeft" else "WallRunRight",
+			Size = Vector3.new(2.2, height, segLen),
+			CFrame = cf * CFrame.new(wallOffset, height * 0.5 - 1.0, 0),
+			Color = bodyColor or PALETTE.WallRunBack,
 			Parent = parent,
 		})
+		CollectionService:AddTag(wall, "WallRun")
+
+		-- Grounded structural pier anchoring the WallRun wall down into the biome world floor
+		local pierDepth = math.max(12, mid.Y - WORLD_FLOOR_Y + 4)
+		makePart({
+			Name = "WallRunSupportPier",
+			Size = Vector3.new(2.6, pierDepth, segLen - 0.6),
+			CFrame = cf * CFrame.new(wallOffset, -1.0 - pierDepth * 0.5, 0),
+			Color = bodyColor or PALETTE.WallRunBack,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+
+		for _, yRatio in { 0.20, 0.52, 0.84 } do
+			makePart({
+				Name = "WallRunStripe",
+				Size = Vector3.new(0.18, 0.95, segLen - 0.6),
+				CFrame = cf * CFrame.new(innerX, height * yRatio - 1.0, 0),
+				Color = stripeColor or PALETTE.WallRunCyan,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
 	end
 end
 
@@ -734,13 +794,26 @@ local function addBackgroundSkyscraper(
 	})
 end
 
+-- Monumental 6-tier Stepped Desert Pyramid anchored solidly into the sandy desert floor + dune skirt!
 local function addDesertPyramid(parent: Instance, pos: Vector3, baseWidth: number)
-	for t = 1, 4 do
-		local w = baseWidth * (1 - (t - 1) * 0.22)
+	-- Wide golden sand dune skirt grounding the pyramid base seamlessly into the desert
+	makePart({
+		Name = "PyramidSandDuneBase",
+		Size = Vector3.new(baseWidth + 56, 10, baseWidth + 56),
+		CFrame = CFrame.new(pos.X, pos.Y + 3, pos.Z),
+		Color = PALETTE.DesertSand,
+		Material = Enum.Material.Sand,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	local tierH = 15
+	for t = 1, 6 do
+		local w = baseWidth * (1 - (t - 1) * 0.16)
 		makePart({
 			Name = "DesertPyramid_" .. tostring(t),
-			Size = Vector3.new(w, 12, w),
-			CFrame = CFrame.new(pos.X, pos.Y + (t - 0.5) * 12, pos.Z),
+			Size = Vector3.new(w, tierH, w),
+			CFrame = CFrame.new(pos.X, pos.Y + (t - 0.5) * tierH, pos.Z),
 			Color = if t % 2 == 0 then PALETTE.DesertSand else PALETTE.DesertStone,
 			Material = Enum.Material.Sandstone,
 			CanCollide = false,
@@ -1133,6 +1206,273 @@ local function makeSplitOffsetFn(
 	end
 end
 
+-- =============================================================================
+-- CONTINUOUS 5-BIOME GROUNDED WORLD FLOOR & HORIZON LANDSCAPE (M10-19)
+-- Spans Z = -20..-6,760, Width = 1,500 studs at Y = -36 (CanCollide=false so VoidFallY=-80 works!)
+-- Ensures NOTHING floats in empty sky void across all 5 biomes!
+-- =============================================================================
+local function buildBiomeWorldFloor(parent: Instance)
+	local floorFolder = Instance.new("Folder")
+	floorFolder.Name = "BiomeWorldFloors"
+	floorFolder.Parent = parent
+
+	-- 1. ZONE 1 (Castle Meadows, Z = -20..-1,405): Emerald Grass Valley + Hills + Valley River
+	makePart({
+		Name = "Z1_ValleyGrassFloor",
+		Size = Vector3.new(WORLD_FLOOR_WIDTH, 4, 1390),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y - 2, -715),
+		Color = PALETTE.CastleGrass,
+		Material = Enum.Material.Grass,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	makePart({
+		Name = "Z1_ValleyRiver",
+		Size = Vector3.new(120, 0.8, 1380),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y + 0.3, -715),
+		Color = PALETTE.MoatBlue,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	for i, zHill in { -220, -480, -760, -1040, -1290 } do
+		for _, side in { -1, 1 } do
+			local h = 18 + ((i + (if side > 0 then 1 else 0)) % 3) * 10
+			local hx = side * (280 + (i % 2) * 90)
+			makePart({
+				Name = "Z1_MeadowHill",
+				Size = Vector3.new(240, h, 280),
+				CFrame = CFrame.new(hx, WORLD_FLOOR_Y + h * 0.5 - 2, zHill),
+				Color = if i % 2 == 0 then PALETTE.CastleGrass else PALETTE.TreeLeaf,
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = floorFolder,
+			})
+		end
+	end
+
+	-- 2. ZONE 2 (Metro Skyline, Z = -1,405..-2,685): Dark City Street Grid + Downtown Blocks
+	makePart({
+		Name = "Z2_MetroStreetFloor",
+		Size = Vector3.new(WORLD_FLOOR_WIDTH, 4, 1286),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y - 2, -2045),
+		Color = Color3.fromRGB(36, 40, 50),
+		Material = Enum.Material.Concrete,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	for _, xAve in { -360, -180, 0, 180, 360 } do
+		makePart({
+			Name = "Z2_MetroAvenueGlow",
+			Size = Vector3.new(4, 0.6, 1270),
+			CFrame = CFrame.new(xAve, WORLD_FLOOR_Y + 0.3, -2045),
+			Color = if xAve == 0 then PALETTE.WindowWarm else PALETTE.WindowLit,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = floorFolder,
+		})
+	end
+	for i, zBlk in { -1520, -1720, -1920, -2140, -2340, -2540 } do
+		makePart({
+			Name = "Z2_CrossStreetGlow",
+			Size = Vector3.new(1100, 0.6, 3.5),
+			CFrame = CFrame.new(0, WORLD_FLOOR_Y + 0.3, zBlk),
+			Color = PALETTE.WindowWarm,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = floorFolder,
+		})
+		for _, side in { -1, 1 } do
+			for tier = 1, 2 do
+				local bx = side * (165 + tier * 110 + (i % 2) * 28)
+				local bh = 28 + ((i * 3 + tier) % 4) * 14
+				local bw = 54 + (tier % 2) * 18
+				local bCol = if (i + tier) % 3 == 0
+					then PALETTE.BldgFacadeA
+					elseif (i + tier) % 3 == 1 then PALETTE.BldgFacadeB
+					else PALETTE.BldgFacadeC
+				makePart({
+					Name = "Z2_DowntownBlock",
+					Size = Vector3.new(bw, bh, bw + 14),
+					CFrame = CFrame.new(bx, WORLD_FLOOR_Y + bh * 0.5 - 2, zBlk + side * 24),
+					Color = bCol,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = floorFolder,
+				})
+				makePart({
+					Name = "Z2_DowntownWinBand",
+					Size = Vector3.new(bw + 0.8, 3.0, bw + 14.8),
+					CFrame = CFrame.new(bx, WORLD_FLOOR_Y + bh - 8, zBlk + side * 24),
+					Color = if tier == 1 then PALETTE.WindowLit else PALETTE.WindowWarm,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					CanQuery = false,
+					CastShadow = false,
+					Parent = floorFolder,
+				})
+			end
+		end
+	end
+
+	-- 3. ZONE 3 (Golden Desert Canyon & Pyramids, Z = -2,685..-3,965): Vast Golden Sandy Floor + Rolling Dunes!
+	makePart({
+		Name = "Z3_DesertSandFloor",
+		Size = Vector3.new(WORLD_FLOOR_WIDTH, 4, 1286),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y - 2, -3325),
+		Color = PALETTE.DesertSand,
+		Material = Enum.Material.Sand,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	makePart({
+		Name = "Z3_DesertOasisRiver",
+		Size = Vector3.new(74, 0.8, 1270),
+		CFrame = CFrame.new(54, WORLD_FLOOR_Y + 0.3, -3325),
+		Color = PALETTE.OasisWater,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	-- Rolling golden sand dunes & sandstone mesas across the desert landscape & beneath pyramids
+	for i, zDune in { -2780, -2960, -3140, -3325, -3510, -3690, -3860 } do
+		for _, side in { -1, 1 } do
+			local dH = 12 + ((i + (if side > 0 then 2 else 0)) % 3) * 7
+			local dX = side * (210 + (i % 3) * 85)
+			makePart({
+				Name = "Z3_SandDune",
+				Size = Vector3.new(250, dH, 230),
+				CFrame = CFrame.new(dX, WORLD_FLOOR_Y + dH * 0.5 - 2, zDune)
+					* CFrame.Angles(0, math.rad(side * 12), 0),
+				Color = if i % 2 == 0 then PALETTE.DesertSand else PALETTE.DesertTemple,
+				Material = Enum.Material.Sand,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = floorFolder,
+			})
+			makePart({
+				Name = "Z3_CanyonMesa",
+				Size = Vector3.new(180, dH + 20, 200),
+				CFrame = CFrame.new(side * 520, WORLD_FLOOR_Y + (dH + 20) * 0.5 - 2, zDune),
+				Color = PALETTE.DesertCliff,
+				Material = Enum.Material.Sandstone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = floorFolder,
+			})
+		end
+	end
+	-- Distant monumental horizon pyramids sitting right on the golden desert sand!
+	addDesertPyramid(floorFolder, Vector3.new(-330, WORLD_FLOOR_Y, -3120), 140)
+	addDesertPyramid(floorFolder, Vector3.new(340, WORLD_FLOOR_Y, -3540), 148)
+
+	-- 4. ZONE 4 (Volcanic Obsidian Citadel, Z = -3,965..-5,245): Massive Lava Sea + Basalt Caldera Islands
+	makePart({
+		Name = "Z4_LavaSeaFloor",
+		Size = Vector3.new(WORLD_FLOOR_WIDTH, 4, 1286),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y - 2, -4605),
+		Color = PALETTE.LavaGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = floorFolder,
+	})
+	for i, zIsl in { -4090, -4290, -4510, -4720, -4930, -5140 } do
+		for _, side in { -1, 1 } do
+			local iH = 14 + (i % 3) * 10
+			makePart({
+				Name = "Z4_BasaltCalderaIsland",
+				Size = Vector3.new(210, iH, 210),
+				CFrame = CFrame.new(
+					side * (240 + (i % 2) * 110),
+					WORLD_FLOOR_Y + iH * 0.5 - 2,
+					zIsl
+				) * CFrame.Angles(0, math.rad(side * 18), 0),
+				Color = if i % 2 == 0 then PALETTE.ObsidianRock else PALETTE.BasaltDeck,
+				Material = Enum.Material.Slate,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = floorFolder,
+			})
+		end
+	end
+
+	-- 5. ZONE 5 (Cyber Neon Overdrive, Z = -5,245..-6,760): Matte-Obsidian Cyber Grid + Glowing Circuits!
+	makePart({
+		Name = "Z5_CyberHorizonFloor",
+		Size = Vector3.new(WORLD_FLOOR_WIDTH, 4, 1520),
+		CFrame = CFrame.new(0, WORLD_FLOOR_Y - 2, -6005),
+		Color = PALETTE.CyberTower,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = floorFolder,
+	})
+	for idx, xLine in { -480, -320, -160, 0, 160, 320, 480 } do
+		makePart({
+			Name = "Z5_CyberGridLong",
+			Size = Vector3.new(3.2, 0.7, 1500),
+			CFrame = CFrame.new(xLine, WORLD_FLOOR_Y + 0.35, -6005),
+			Color = if idx % 2 == 0 then PALETTE.MythicAccent else PALETTE.CyberCyan,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = floorFolder,
+		})
+	end
+	for i = 0, 9 do
+		local zLine = -5320 - i * 150
+		makePart({
+			Name = "Z5_CyberGridCross",
+			Size = Vector3.new(1320, 0.7, 3.2),
+			CFrame = CFrame.new(0, WORLD_FLOOR_Y + 0.35, zLine),
+			Color = if i % 2 == 0 then PALETTE.CyberCyan else PALETTE.MythicAccent,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = floorFolder,
+		})
+		if i % 2 == 0 then
+			for _, side in { -1, 1 } do
+				local tH = 34 + (i % 3) * 16
+				makePart({
+					Name = "Z5_CyberDataTower",
+					Size = Vector3.new(34, tH, 34),
+					CFrame = CFrame.new(side * 270, WORLD_FLOOR_Y + tH * 0.5 - 2, zLine),
+					Color = PALETTE.CyberMatte,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = floorFolder,
+				})
+				makePart({
+					Name = "Z5_CyberDataStrip",
+					Size = Vector3.new(35, 2.2, 35),
+					CFrame = CFrame.new(side * 270, WORLD_FLOOR_Y + tH - 6, zLine),
+					Color = if side > 0 then PALETTE.MythicAccent else PALETTE.CyberCyan,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					CanQuery = false,
+					CastShadow = false,
+					Parent = floorFolder,
+				})
+			end
+		end
+	end
+end
+
 local EscapeTrackWorldBuilder = {}
 
 function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
@@ -1146,6 +1486,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	local trackFolder = Instance.new("Folder")
 	trackFolder.Name = "EscapeTrack"
 	trackFolder.Parent = worldRoot
+
+	-- Continuous 5-biome grounded landscape & void floor across the entire 6,400-stud highway!
+	buildBiomeWorldFloor(trackFolder)
 
 	local waypointsFolder = Instance.new("Folder")
 	waypointsFolder.Name = "TrackWaypoints"
@@ -1235,31 +1578,66 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	)
 	addBoostAtCF(trackFolder, CFrame.new(z1HubX, z1HubY, -840), 26, 12)
 
-	-- Slim 13-stud Winding Castle Spine across both halves!
-	addCurvedRibbon(trackFolder, "Z1A_Spine", -295, -816, 44, 13, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.CastleStone, Enum.Material.Cobblestone, PALETTE.CastleDirt, 68, nil)
-	addCurvedRibbon(trackFolder, "Z1B_Spine", -864, -1380, 44, 13, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.CastleWood, Enum.Material.WoodPlanks, PALETTE.CastleDirt, 64, nil)
+	-- Slim 13-stud Winding Castle Spine with mandatory WallRun chasm gaps cut underneath!
+	addCurvedRibbon(
+		trackFolder,
+		"Z1A_Spine",
+		-295,
+		-816,
+		44,
+		13,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.CastleStone,
+		Enum.Material.Cobblestone,
+		PALETTE.CastleDirt,
+		68,
+		nil,
+		{
+			{ -400, -456 },
+			{ -492, -548 },
+		}
+	)
+	addCurvedRibbon(
+		trackFolder,
+		"Z1B_Spine",
+		-864,
+		-1380,
+		44,
+		13,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.CastleWood,
+		Enum.Material.WoodPlanks,
+		PALETTE.CastleDirt,
+		64,
+		nil,
+		{
+			{ -1025, -1085 },
+		}
+	)
 
-	-- Curve-aligned obstacles on Zone 1 Spine
-	addWallRunAtCF(trackFolder, getSpineCFrame(-430), 92, 24, -1, 6.5, PALETTE.CastleBrick, nil)
-	addWallRunAtCF(trackFolder, getSpineCFrame(-520), 92, 24, 1, 6.5, PALETTE.CastleBrick, nil)
+	-- Mandatory curved WallRuns spanning open chasms + curve-aligned obstacles on Zone 1 Spine
+	addCurvedWallRun(trackFolder, -400, -456, 24, -1, 6.5, PALETTE.CastleBrick, nil)
+	addCurvedWallRun(trackFolder, -492, -548, 24, 1, 6.5, PALETTE.CastleBrick, nil)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-635), 13, PALETTE.CastleWood)
 	addVaultAtCF(trackFolder, getSpineCFrame(-680), 11, PALETTE.CastleWood)
 	addBoostAtCF(trackFolder, getSpineCFrame(-755), 24, 9)
 
 	addBoostAtCF(trackFolder, getSpineCFrame(-930), 24, 9)
-	addWallRunAtCF(trackFolder, getSpineCFrame(-1055), 100, 24, 1, 6.5, PALETTE.CastleBrick, nil)
+	addCurvedWallRun(trackFolder, -1025, -1085, 24, 1, 6.5, PALETTE.CastleBrick, nil)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-1185), 13, PALETTE.CastleWood)
 	addVaultAtCF(trackFolder, getSpineCFrame(-1230), 11, PALETTE.CastleWood)
 	addBoostAtCF(trackFolder, getSpineCFrame(-1310), 26, 9)
@@ -1404,13 +1782,31 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local _, y = getSpineXY(z)
 		return y
 	end, PALETTE.RoofTar, Enum.Material.Concrete, PALETTE.BldgFacadeB, 105, nil)
-	addCurvedRibbon(trackFolder, "Z2B_RoofSpine", -2071, -2657, 46, 13, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.RoofTar, Enum.Material.Concrete, PALETTE.BldgFacadeC, 105, nil)
+	addCurvedRibbon(
+		trackFolder,
+		"Z2B_RoofSpine",
+		-2071,
+		-2657,
+		46,
+		13,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.RoofTar,
+		Enum.Material.Concrete,
+		PALETTE.BldgFacadeC,
+		105,
+		nil,
+		{
+			{ -2180, -2242 },
+			{ -2278, -2340 },
+		}
+	)
 
 	-- Curved Glass Skywalk (9 studs slim!) soaring high (+18 studs) above Z2A Rooftop Spine!
 	addCurvedRibbon(trackFolder, "Z2A_GlassSkywalk", -1485, -1965, 48, 9, function(z)
@@ -1429,8 +1825,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-1860), 13, PALETTE.SteelBeam)
 	addVaultAtCF(trackFolder, getSpineCFrame(-1905), 11, PALETTE.RoofConcrete)
 
-	addWallRunAtCF(trackFolder, getSpineCFrame(-2210), 105, 26, -1, 6.5, PALETTE.WallRunBack, nil)
-	addWallRunAtCF(trackFolder, getSpineCFrame(-2310), 105, 26, 1, 6.5, PALETTE.WallRunBack, nil)
+	addCurvedWallRun(trackFolder, -2180, -2242, 26, -1, 6.5, PALETTE.WallRunBack, nil)
+	addCurvedWallRun(trackFolder, -2278, -2340, 26, 1, 6.5, PALETTE.WallRunBack, nil)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-2450), 13, PALETTE.SteelBeam)
 	addVaultAtCF(trackFolder, getSpineCFrame(-2495), 11, PALETTE.RoofConcrete)
 	addBoostAtCF(trackFolder, getSpineCFrame(-2575), 26, 9)
@@ -1516,35 +1912,69 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	)
 	addBoostAtCF(trackFolder, CFrame.new(z3HubX, z3HubY, -3325), 28, 12)
 
-	-- Flanking Stepped Pyramids!
+	-- Flanking Monumental Stepped Pyramids anchored solidly on the golden sandy desert floor!
 	for idx, zPyr in { -2960, -3325, -3690 } do
 		local px = getSpineXY(zPyr)
 		local side = if idx % 2 == 1 then -1 else 1
-		addDesertPyramid(trackFolder, Vector3.new(px + side * 130, HIGHWAY_Y - 12, zPyr), 64)
+		addDesertPyramid(trackFolder, Vector3.new(px + side * 138, WORLD_FLOOR_Y, zPyr), 112)
 	end
 
-	-- Slim 13-stud Winding Sandstone Slot-Canyon Spine
-	addCurvedRibbon(trackFolder, "Z3A_SandSpine", -2713, -3300, 46, 13, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.DesertSand, Enum.Material.Sand, PALETTE.DesertCliff, 72, nil)
-	addCurvedRibbon(trackFolder, "Z3B_SandSpine", -3350, -3937, 46, 13, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.DesertTemple, Enum.Material.Sandstone, PALETTE.DesertCliff, 72, nil)
+	-- Slim 13-stud Winding Sandstone Slot-Canyon Spine with mandatory WallRun chasm gaps!
+	addCurvedRibbon(
+		trackFolder,
+		"Z3A_SandSpine",
+		-2713,
+		-3300,
+		46,
+		13,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.DesertSand,
+		Enum.Material.Sand,
+		PALETTE.DesertCliff,
+		72,
+		nil,
+		{
+			{ -3048, -3112 },
+		}
+	)
+	addCurvedRibbon(
+		trackFolder,
+		"Z3B_SandSpine",
+		-3350,
+		-3937,
+		46,
+		13,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.DesertTemple,
+		Enum.Material.Sandstone,
+		PALETTE.DesertCliff,
+		72,
+		nil,
+		{
+			{ -3478, -3542 },
+		}
+	)
 
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-2885), 13, PALETTE.DesertStone)
 	addVaultAtCF(trackFolder, getSpineCFrame(-2935), 11, PALETTE.DesertStone)
-	addWallRunAtCF(trackFolder, getSpineCFrame(-3080), 105, 26, -1, 6.5, PALETTE.DesertStone, nil)
+	addCurvedWallRun(trackFolder, -3048, -3112, 26, -1, 6.5, PALETTE.DesertStone, nil)
 	addBoostAtCF(trackFolder, getSpineCFrame(-3210), 26, 9)
 
-	addWallRunAtCF(trackFolder, getSpineCFrame(-3510), 105, 26, 1, 6.5, PALETTE.DesertStone, nil)
+	addCurvedWallRun(trackFolder, -3478, -3542, 26, 1, 6.5, PALETTE.DesertStone, nil)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-3675), 13, PALETTE.DesertStone)
 	addVaultAtCF(trackFolder, getSpineCFrame(-3725), 11, PALETTE.DesertStone)
 	addBoostAtCF(trackFolder, getSpineCFrame(-3845), 26, 9)
@@ -1632,41 +2062,60 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		local side = if idx % 2 == 0 then 1 else -1
 		addObsidianSpire(trackFolder, Vector3.new(sx + side * 94, HIGHWAY_Y, zSpire), 46)
 	end
-	makePart({
-		Name = "Z4_LavaRiverBackdrop",
-		Size = Vector3.new(340, 2, 1260),
-		CFrame = CFrame.new(0, HIGHWAY_Y - 46, -4605),
-		Color = PALETTE.LavaGlow,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		CanQuery = false,
-		CastShadow = false,
-		Parent = trackFolder,
-	})
 
-	-- Slim 12-stud Winding Volcanic Basalt Spine!
-	addCurvedRibbon(trackFolder, "Z4A_BasaltSpine", -3993, -4580, 46, 12, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.BasaltDeck, Enum.Material.Slate, PALETTE.ObsidianRock, 60, PALETTE.EmberOrange)
-	addCurvedRibbon(trackFolder, "Z4B_BasaltSpine", -4630, -5217, 46, 12, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.BasaltDeck, Enum.Material.Slate, PALETTE.ObsidianRock, 60, PALETTE.DiamondAccent)
+	-- Slim 12-stud Winding Volcanic Basalt Spine with mandatory WallRun chasm gaps over the Lava Sea!
+	addCurvedRibbon(
+		trackFolder,
+		"Z4A_BasaltSpine",
+		-3993,
+		-4580,
+		46,
+		12,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		64,
+		PALETTE.EmberOrange,
+		{ { -4376, -4444 } }
+	)
+	addCurvedRibbon(
+		trackFolder,
+		"Z4B_BasaltSpine",
+		-4630,
+		-5217,
+		46,
+		12,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.BasaltDeck,
+		Enum.Material.Slate,
+		PALETTE.ObsidianRock,
+		64,
+		PALETTE.DiamondAccent,
+		{ { -4756, -4824 } }
+	)
 
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-4155), 12, PALETTE.ObsidianRock)
 	addVaultAtCF(trackFolder, getSpineCFrame(-4200), 10, PALETTE.ForgeIron)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-4255), 12, PALETTE.ObsidianRock)
-	addWallRunAtCF(
+	addCurvedWallRun(
 		trackFolder,
-		getSpineCFrame(-4410),
-		110,
+		-4376,
+		-4444,
 		28,
 		-1,
 		6,
@@ -1674,10 +2123,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		PALETTE.EmberOrange
 	)
 
-	addWallRunAtCF(
+	addCurvedWallRun(
 		trackFolder,
-		getSpineCFrame(-4790),
-		110,
+		-4756,
+		-4824,
 		28,
 		1,
 		6,
@@ -1839,7 +2288,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		)
 	end
 
-	-- Slim 12-stud Winding Matte-Obsidian Cyber Hyper-Ribbon!
+	-- Slim 12-stud Winding Matte-Obsidian Cyber Hyper-Ribbon with mandatory WallRun chasm gaps!
 	addCurvedRibbon(
 		trackFolder,
 		"Z5A_CyberSpine",
@@ -1859,40 +2308,38 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		Enum.Material.SmoothPlastic,
 		PALETTE.CyberTower,
 		68,
-		PALETTE.MythicAccent
+		PALETTE.MythicAccent,
+		{ { -5664, -5736 } }
 	)
-	addCurvedRibbon(trackFolder, "Z5B_CyberSpine", -5913, -6495, 46, 12, function(z)
-		local x = getSpineXY(z)
-		return x
-	end, function(z)
-		local _, y = getSpineXY(z)
-		return y
-	end, PALETTE.CyberMatte, Enum.Material.SmoothPlastic, PALETTE.CyberTower, 68, PALETTE.CyberCyan)
+	addCurvedRibbon(
+		trackFolder,
+		"Z5B_CyberSpine",
+		-5913,
+		-6495,
+		46,
+		12,
+		function(z)
+			local x = getSpineXY(z)
+			return x
+		end,
+		function(z)
+			local _, y = getSpineXY(z)
+			return y
+		end,
+		PALETTE.CyberMatte,
+		Enum.Material.SmoothPlastic,
+		PALETTE.CyberTower,
+		68,
+		PALETTE.CyberCyan,
+		{ { -6024, -6096 } }
+	)
 
 	addBoostAtCF(trackFolder, getSpineCFrame(-5365), 28, 9)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-5515), 12, PALETTE.CyberTower)
 	addVaultAtCF(trackFolder, getSpineCFrame(-5560), 10, PALETTE.CyberDeck)
-	addWallRunAtCF(
-		trackFolder,
-		getSpineCFrame(-5700),
-		115,
-		30,
-		-1,
-		6,
-		PALETTE.CyberTower,
-		PALETTE.CyberCyan
-	)
+	addCurvedWallRun(trackFolder, -5664, -5736, 30, -1, 6, PALETTE.CyberTower, PALETTE.CyberCyan)
 
-	addWallRunAtCF(
-		trackFolder,
-		getSpineCFrame(-6060),
-		115,
-		30,
-		1,
-		6,
-		PALETTE.CyberTower,
-		PALETTE.MythicAccent
-	)
+	addCurvedWallRun(trackFolder, -6024, -6096, 30, 1, 6, PALETTE.CyberTower, PALETTE.MythicAccent)
 	addSlideGateAtCF(trackFolder, getSpineCFrame(-6215), 12, PALETTE.CyberTower)
 	addVaultAtCF(trackFolder, getSpineCFrame(-6260), 10, PALETTE.CyberDeck)
 	addBoostAtCF(trackFolder, getSpineCFrame(-6395), 48, 10)

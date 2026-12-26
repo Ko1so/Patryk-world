@@ -1,0 +1,13 @@
+task_id: M10-19
+title: Mandatory WallRun Chasm Gaps + Grounded 5-Biome Void Floor & Sandy Desert Landscape under Pyramids
+milestone: M10
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T18:18:47Z
+git: haara=feat/M10-19-wallrun-gaps-and-biome-world-floors, muutoksia=4
+note: Cut mandatory chasm gaps directly underneath all 11 curved WallRun walls (+ BoostRamp launch strips & grounded piers) and added a continuous 1,500-stud-wide grounded 5-biome world floor across the entire 6,400-stud void (emerald hills/river, metro street grid + downtown blocks, golden desert sand dunes + 6-tier grounded pyramids, magma sea + basalt islands, cyber neon circuit grid + data towers). Rebuilt live in Studio (1,809 parts, 256 waypoints, 5 portals) and verified with selene tools/, check.ps1, visual screenshots & Playtest (0 errors).
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
