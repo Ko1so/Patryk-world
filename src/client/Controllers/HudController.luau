@@ -35,6 +35,7 @@ local STATE_LABELS: { [Types.PlayerGameState]: string } = {
 }
 
 local screenGui: ScreenGui? = nil
+local hudRoot: Frame? = nil
 local hudScale: UIScale? = nil
 local toastView: ToastView.ToastViewInstance? = nil
 
@@ -107,6 +108,33 @@ local function createStroke(parent: Instance, color: Color3, thickness: number):
 	return stroke
 end
 
+local function applyLayoutForViewport(viewportSize: Vector2, isTouch: boolean)
+	local isCompact = isTouch
+		or (viewportSize.X > 0 and viewportSize.X < UIConfig.Layout.MobileBreakpointWidth)
+
+	-- Keep ActiveGadgetButton strictly clear of left mobile thumbstick & right bottom Jump button
+	if gadgetButton then
+		if isCompact then
+			gadgetButton.Position = UDim2.new(0.5, 0, 1, -14)
+			gadgetButton.Size = UDim2.fromOffset(196, 54)
+		else
+			gadgetButton.Position = UDim2.new(0.5, 0, 1, -18)
+			gadgetButton.Size = UDim2.fromOffset(232, 62)
+		end
+	end
+end
+
+local function applyScaleToRoot(scale: number)
+	local clamped = math.clamp(scale, 0.5, 1.25)
+	if hudScale then
+		hudScale.Scale = clamped
+	end
+	if hudRoot then
+		local inv = 1 / clamped
+		hudRoot.Size = UDim2.fromScale(inv, inv)
+	end
+end
+
 local function updateResponsiveScale()
 	if not hudScale then
 		return
@@ -118,11 +146,19 @@ local function updateResponsiveScale()
 	end
 
 	local width = camera.ViewportSize.X
-	if width > 0 and width < UIConfig.Layout.MobileBreakpointWidth then
-		hudScale.Scale = UIConfig.Layout.MobileScale
-	else
-		hudScale.Scale = UIConfig.Layout.DesktopScale
+	local height = camera.ViewportSize.Y
+	local isTouch = UserInputService.TouchEnabled
+	local scale = UIConfig.Layout.DesktopScale
+	if width > 0 and (width < 720 or height < 410) then
+		scale = 0.72
+	elseif width > 0 and (width < UIConfig.Layout.MobileBreakpointWidth or height < 520) then
+		scale = 0.82
+	elseif width > 0 and (width < 1150 or (isTouch and width < 1280)) then
+		scale = 0.90
 	end
+
+	applyScaleToRoot(scale)
+	applyLayoutForViewport(camera.ViewportSize, isTouch)
 end
 
 local function stopTimerLoop()
@@ -378,6 +414,7 @@ local function buildHud()
 	rootFrame.BackgroundTransparency = 1
 	rootFrame.BorderSizePixel = 0
 	rootFrame.Parent = gui
+	hudRoot = rootFrame
 
 	local scaleObj = Instance.new("UIScale")
 	scaleObj.Name = "HudScale"
@@ -447,7 +484,7 @@ local function buildHud()
 
 	local stateBadge = Instance.new("Frame")
 	stateBadge.Name = "StateBadge"
-	stateBadge.Size = UDim2.fromOffset(180, 28)
+	stateBadge.Size = UDim2.fromOffset(204, 28)
 	stateBadge.BackgroundColor3 = UIConfig.Colors.PanelBgDark
 	stateBadge.BackgroundTransparency = 0.15
 	stateBadge.BorderSizePixel = 0
@@ -459,12 +496,14 @@ local function buildHud()
 
 	local stateLabel = Instance.new("TextLabel")
 	stateLabel.Name = "StateText"
-	stateLabel.Size = UDim2.fromScale(1, 1)
+	stateLabel.Position = UDim2.fromOffset(6, 0)
+	stateLabel.Size = UDim2.new(1, -12, 1, 0)
 	stateLabel.BackgroundTransparency = 1
 	stateLabel.Font = UIConfig.Fonts.Heading
 	stateLabel.Text = "LOBBY"
 	stateLabel.TextColor3 = UIConfig.Colors.TextSecondary
-	stateLabel.TextSize = 13
+	stateLabel.TextSize = 12
+	stateLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	stateLabel.Parent = stateBadge
 	stateBadgeLabel = stateLabel
 
@@ -640,6 +679,11 @@ end
 
 function HudController.GetHudScale(): UIScale?
 	return hudScale
+end
+
+function HudController.SetResponsiveScale(scale: number, viewportSize: Vector2, isTouch: boolean)
+	applyScaleToRoot(scale)
+	applyLayoutForViewport(viewportSize, isTouch)
 end
 
 function HudController.TriggerUseGadget()

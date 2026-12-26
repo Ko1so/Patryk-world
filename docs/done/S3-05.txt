@@ -1,0 +1,12 @@
+task_id: S3-05
+title: FeedbackController (FOV/SFX/VFX) & Mobiiliskaalaus-QA
+milestone: M3
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:27:27Z
+git: haara=feat/S3-05-feedback-mobile-qa, muutoksia=3
+note: VfxPool (10 esivarattua ankkuria) + FeedbackController (Order 65, dynaaminen 70->84 FOV, SFX-pooli, UIScale-mobiiliskaalaus) + HudController mobiiliasettelu valmis. check.ps1 & Studio Playtest OK.
+files:
+  - src/client/UI/VfxPool.luau
+  - src/client/Controllers/FeedbackController.luau
+  - src/client/Controllers/HudController.luau
