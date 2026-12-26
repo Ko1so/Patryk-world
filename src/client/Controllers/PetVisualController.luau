@@ -310,10 +310,16 @@ function PetVisualController.GetRenderedPetCount(userId: number): number
 end
 
 function PetVisualController.Init()
+	if workspace:FindFirstChild("World") ~= nil then
+		return
+	end
 	ensureVisualsFolder()
 end
 
 function PetVisualController.Start()
+	if workspace:FindFirstChild("World") ~= nil then
+		return
+	end
 	local syncRemote = Registry.WaitForEvent(Registry.RemoteNames.EquippedGearSync, 10)
 	if syncRemote then
 		table.insert(connections, syncRemote.OnClientEvent:Connect(onEquippedGearSync))
