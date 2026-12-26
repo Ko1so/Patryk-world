@@ -13,8 +13,9 @@ local SKY_CENTER_X = 0
 local SKY_CENTER_Z = -45
 
 local PALETTE = {
-	JumpSurface = Color3.fromRGB(236, 228, 210),
-	JumpAccent = Color3.fromRGB(214, 200, 174),
+	JumpSurface = Color3.fromRGB(196, 188, 172),
+	JumpAccent = Color3.fromRGB(172, 162, 144),
+	JumpWalkway = Color3.fromRGB(220, 212, 196),
 	CliffUpper = Color3.fromRGB(220, 194, 160),
 	CliffDeep = Color3.fromRGB(178, 154, 128),
 	BorderSafe = Color3.fromRGB(255, 215, 0),
@@ -168,11 +169,21 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 		Parent = zoneFolder,
 	})
 
-	-- Decorative circular arena inlay directly beneath the SkyRings center (X = 0, Z = -45)
+	-- Decorative circular arena inlay + clean sunlit walkway leading from Border to Center Launch Pad
+	makePart({
+		Name = "CenterLaunchWalkway",
+		Size = Vector3.new(18, 0.14, 44),
+		CFrame = CFrame.new(0, 0.07, -22),
+		Color = PALETTE.JumpWalkway,
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = zoneFolder,
+	})
 	makePart({
 		Name = "SkyTargetInlayOuter",
-		Size = Vector3.new(0.14, 118, 118),
-		CFrame = CFrame.new(SKY_CENTER_X, 0.07, SKY_CENTER_Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.16, 62, 62),
+		CFrame = CFrame.new(SKY_CENTER_X, 0.08, SKY_CENTER_Z) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.JumpAccent,
 		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
@@ -182,9 +193,9 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 	})
 	makePart({
 		Name = "SkyTargetInlayInner",
-		Size = Vector3.new(0.18, 64, 64),
-		CFrame = CFrame.new(SKY_CENTER_X, 0.09, SKY_CENTER_Z) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.CloudWhite,
+		Size = Vector3.new(0.20, 38, 38),
+		CFrame = CFrame.new(SKY_CENTER_X, 0.10, SKY_CENTER_Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.JumpWalkway,
 		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
@@ -281,74 +292,78 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 		2.5
 	)
 
-	-- 3. 8 Golden BouncePads (Z = -75..-12, X = -105..+105)
+	-- 3. ONE Iconic Centerpiece GOLDEN SPACE-LAUNCH PAD directly under the Sky Biome Tower (X=0, Z=-45)
+	-- Replaces the 8 cluttered yellow pads & obsolete Jump-Zone gyms (players now train on their Plot Dance Pad!)
 	local bounceFolder = Instance.new("Folder")
 	bounceFolder.Name = "BouncePads"
 	bounceFolder.Parent = zoneFolder
 
-	local bounceCoords = {
-		Vector3.new(-82, 0, -24),
-		Vector3.new(-34, 0, -22),
-		Vector3.new(34, 0, -22),
-		Vector3.new(82, 0, -24),
-		Vector3.new(-66, 0, -56),
-		Vector3.new(-22, 0, -48),
-		Vector3.new(22, 0, -48),
-		Vector3.new(66, 0, -56),
-	}
-	for idx, pos in bounceCoords do
-		local padModel = Instance.new("Model")
-		padModel.Name = string.format("BouncePad_%d", idx)
-		padModel.Parent = bounceFolder
+	local launchCenter = Vector3.new(SKY_CENTER_X, 0, SKY_CENTER_Z)
+	local padModel = Instance.new("Model")
+	padModel.Name = "SpaceLaunchPad"
+	padModel.Parent = bounceFolder
 
-		makePart({
-			Name = "PadBase",
-			Size = Vector3.new(1.1, 13.4, 13.4),
-			CFrame = CFrame.new(pos + Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = PALETTE.BounceRim,
-			Material = Enum.Material.Metal,
-			Shape = Enum.PartType.Cylinder,
-			Parent = padModel,
-		})
-		local padTop = makePart({
-			Name = "BouncePad",
-			Size = Vector3.new(0.7, 11.2, 11.2),
-			CFrame = CFrame.new(pos + Vector3.new(0, 1.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = PALETTE.BounceGold,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Cylinder,
-			CastShadow = false,
-			Parent = padModel,
-		})
-		padTop:SetAttribute("PadIndex", idx)
-		CollectionService:AddTag(padTop, "BouncePad")
-		padModel.PrimaryPart = padTop
+	-- Multi-tiered metallic rocket launch platform with glowing cyan & golden rings
+	makePart({
+		Name = "LaunchOuterRim",
+		Size = Vector3.new(0.9, 28, 28),
+		CFrame = CFrame.new(launchCenter + Vector3.new(0, 0.45, 0))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(40, 48, 64),
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = padModel,
+	})
+	makePart({
+		Name = "LaunchCyanRing",
+		Size = Vector3.new(0.45, 24.5, 24.5),
+		CFrame = CFrame.new(launchCenter + Vector3.new(0, 0.95, 0))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.TierCommon,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = padModel,
+	})
+	local padTop = makePart({
+		Name = "BouncePad",
+		Size = Vector3.new(0.85, 21.0, 21.0),
+		CFrame = CFrame.new(launchCenter + Vector3.new(0, 1.25, 0))
+			* CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.BounceGold,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CastShadow = false,
+		Parent = padModel,
+	})
+	padTop:SetAttribute("PadIndex", 1)
+	CollectionService:AddTag(padTop, "BouncePad")
+	padModel.PrimaryPart = padTop
 
-		local pl = Instance.new("PointLight")
-		pl.Color = PALETTE.BounceGold
-		pl.Brightness = 1.4
-		pl.Range = 22
-		pl.Shadows = false
-		pl.Parent = padTop
+	local pl = Instance.new("PointLight")
+	pl.Color = PALETTE.BounceGold
+	pl.Brightness = 1.6
+	pl.Range = 36
+	pl.Shadows = false
+	pl.Parent = padTop
 
-		if idx == 2 or idx == 3 then
-			addPadSign(
-				padTop,
-				"SKY BOUNCE PAD",
-				"Step on & time Space for Max Altitude!",
-				PALETTE.BounceGold,
-				5.2
-			)
-		end
-	end
+	addPadSign(
+		padTop,
+		"SPACE JUMP LAUNCH PAD",
+		"Step On & Hit [SPACE] in the Green Zone to Blast Into Space!",
+		PALETTE.BounceGold,
+		7.8
+	)
 
-	-- 4. 2 Blue EmptyReturnPads (X = +-95, Z = -20) — returns non-carriers safely to Lobby
+	-- 4. 2 Clean, Zero-Overlap Blue EmptyReturnPads (X = +-105, Z = -18)
 	local returnFolder = Instance.new("Folder")
 	returnFolder.Name = "EmptyReturnPads"
 	returnFolder.Parent = zoneFolder
 
-	for idx, xPos in { -95, 95 } do
-		local pos = Vector3.new(xPos, 0, -20)
+	for idx, xPos in { -105, 105 } do
+		local pos = Vector3.new(xPos, 0, -18)
 		makePart({
 			Name = string.format("EmptyReturnBase_%d", idx),
 			Size = Vector3.new(1.0, 12.2, 12.2),
@@ -373,22 +388,21 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 
 		addPadSign(
 			retPad,
-			"EMPTY RETURN PAD",
-			"Return to Safe Home (No Egg Carried!)",
+			"RETURN TO LOBBY",
+			"Safe Return (No Egg Carried)",
 			PALETTE.ReturnBlue,
 			5.4
 		)
 	end
 
-	-- 5. 3 Orange ChaserInterceptPads (RGB 255, 130, 30; TargetSector = 1 or 3)
+	-- 5. 2 Clean Symmetrical Orange ChaserInterceptPads (X = +-76, Z = -68)
 	local interceptFolder = Instance.new("Folder")
 	interceptFolder.Name = "ChaserInterceptPads"
 	interceptFolder.Parent = zoneFolder
 
 	local interceptSpecs = {
-		{ Pos = Vector3.new(-62, 0, -72), TargetSector = 1, Label = "SECTOR 1" },
-		{ Pos = Vector3.new(0, 0, -74), TargetSector = 1, Label = "SECTOR 1" },
-		{ Pos = Vector3.new(62, 0, -72), TargetSector = 3, Label = "SECTOR 3" },
+		{ Pos = Vector3.new(-76, 0, -68), TargetSector = 1, Label = "SECTOR 1" },
+		{ Pos = Vector3.new(76, 0, -68), TargetSector = 3, Label = "SECTOR 3" },
 	}
 	for idx, spec in interceptSpecs do
 		makePart({
@@ -415,87 +429,9 @@ local function buildBorderAndJumpZone(worldRoot: Folder)
 		addPadSign(
 			pad,
 			"INTERCEPT -> " .. spec.Label,
-			"Chasers Only (No Egg) · Cut Off Carriers!",
+			"Chasers Only · Cut Off Carriers!",
 			PALETTE.InterceptOrange,
 			5.6
-		)
-	end
-
-	-- 6. 2 Glowing Leg Power Gym Stations (X = +-54, Z = -16) — 2x Jump Power Training!
-	local gymFolder = Instance.new("Folder")
-	gymFolder.Name = "LegTrainingStations"
-	gymFolder.Parent = zoneFolder
-
-	for idx, xPos in { -54, 54 } do
-		local pos = Vector3.new(xPos, 0, -16)
-		local gymModel = Instance.new("Model")
-		gymModel.Name = string.format("LegTrainingStation_%d", idx)
-		gymModel.Parent = gymFolder
-
-		makePart({
-			Name = "GymBase",
-			Size = Vector3.new(1.1, 15.0, 15.0),
-			CFrame = CFrame.new(pos + Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = Color3.fromRGB(36, 48, 56),
-			Material = Enum.Material.Metal,
-			Shape = Enum.PartType.Cylinder,
-			Parent = gymModel,
-		})
-		local pad = makePart({
-			Name = string.format("LegTrainingPad_%d", idx),
-			Size = Vector3.new(0.65, 12.6, 12.6),
-			CFrame = CFrame.new(pos + Vector3.new(0, 1.22, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = PALETTE.GymLime,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Cylinder,
-			CastShadow = false,
-			Parent = gymModel,
-		})
-		pad:SetAttribute("GymIndex", idx)
-		CollectionService:AddTag(pad, "LegTrainingPad")
-		gymModel.PrimaryPart = pad
-
-		-- Stylized spring-squat rack & golden bunny barbell prop behind the pad
-		for _, ox in { -4.4, 4.4 } do
-			makePart({
-				Name = "RackPost",
-				Size = Vector3.new(0.85, 7.2, 0.85),
-				CFrame = CFrame.new(pos + Vector3.new(ox, 4.2, 4.2)),
-				Color = Color3.fromRGB(62, 70, 84),
-				Material = Enum.Material.Metal,
-				CanCollide = false,
-				Parent = gymModel,
-			})
-		end
-		makePart({
-			Name = "BarbellShaft",
-			Size = Vector3.new(11.4, 0.45, 0.45),
-			CFrame = CFrame.new(pos + Vector3.new(0, 5.4, 4.2)),
-			Color = Color3.fromRGB(220, 228, 240),
-			Material = Enum.Material.Metal,
-			CanCollide = false,
-			Parent = gymModel,
-		})
-		for _, ox in { -5.3, 5.3 } do
-			makePart({
-				Name = "BarbellPlate",
-				Size = Vector3.new(1.2, 3.0, 3.0),
-				CFrame = CFrame.new(pos + Vector3.new(ox, 5.4, 4.2)),
-				Color = PALETTE.BounceGold,
-				Material = Enum.Material.Neon,
-				Shape = Enum.PartType.Cylinder,
-				CanCollide = false,
-				CastShadow = false,
-				Parent = gymModel,
-			})
-		end
-
-		addPadSign(
-			pad,
-			"LEG POWER GYM (2x)",
-			"Stand Here & Tap [E] / Train to Reach Space Biomes!",
-			PALETTE.GymLime,
-			7.8
 		)
 	end
 end

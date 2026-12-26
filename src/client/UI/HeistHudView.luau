@@ -29,7 +29,7 @@ local SkyBiomeController = require(
 	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SkyBiomeController") :: ModuleScript
 )
 
-local BOUNCE_PAD_DETECT_RADIUS = 13.5
+local BOUNCE_PAD_DETECT_RADIUS = 18.5
 local CHARGE_SWEEP_SPEED = 2.6
 
 local localPlayer = Players.LocalPlayer
@@ -55,16 +55,22 @@ local combatContainer: Frame? = nil
 local batSubLabel: TextLabel? = nil
 local cabbageSubLabel: TextLabel? = nil
 
--- Jump Power Passive Pill & Big Red STOP Sign (M10-04 Plot Dance-Training Pad)
+-- Jump Power Passive Pill, Upgradeable Dance Pad & Big Red STOP Sign (M10-04 + M10-05)
 local trainDock: Frame? = nil
 local trainPowerLabel: TextLabel? = nil
 local trainBestLabel: TextLabel? = nil
+local passiveUpgradeLabel: TextLabel? = nil
+local passiveUpgradeStroke: UIStroke? = nil
 
 local stopPanel: Frame? = nil
 local stopPowerLabel: TextLabel? = nil
+local danceUpgradeLabel: TextLabel? = nil
+local danceUpgradeStroke: UIStroke? = nil
 local lastManualTrainAt = 0
 
--- Live Space-Jump Altitude & Changing Biome HUD
+-- Live Space-Jump Altitude, Full-Screen Biome Wash & Changing Biome HUD
+local biomeVignette: Frame? = nil
+local biomeVignetteStroke: UIStroke? = nil
 local ascentPanel: Frame? = nil
 local ascentStroke: UIStroke? = nil
 local ascentAltLabel: TextLabel? = nil
@@ -80,6 +86,7 @@ local cabbageReadyAt = 0
 local requestBounceRemote: RemoteEvent? = nil
 local requestTrainRemote: RemoteEvent? = nil
 local requestStopTrainRemote: RemoteEvent? = nil
+local requestUpgradePadRemote: RemoteEvent? = nil
 local requestUseToolRemote: RemoteEvent? = nil
 
 local function getCurrentChargeAlpha(): number
@@ -126,6 +133,13 @@ local function triggerStopTraining()
 		return
 	end
 	requestStopTrainRemote:FireServer()
+end
+
+local function triggerUpgradeDancePad()
+	if not requestUpgradePadRemote then
+		return
+	end
+	requestUpgradePadRemote:FireServer()
 end
 
 local function triggerCarrotBat()
@@ -441,12 +455,12 @@ local function buildUi()
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
 
-	-- 5a. Clean Passive Jump Power Pill (Bottom-Center when NOT dancing or carrying egg)
+	-- 5a. Clean Passive Jump Power Pill + Quick Dance Pad Upgrade Button (Bottom-Center)
 	local tDock = Instance.new("Frame")
 	tDock.Name = "LegTrainingDock"
 	tDock.AnchorPoint = Vector2.new(0.5, 1)
 	tDock.Position = UDim2.new(0.5, 0, 1, -18)
-	tDock.Size = UDim2.fromOffset(290, 52)
+	tDock.Size = UDim2.fromOffset(320, 82)
 	tDock.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
 	tDock.BackgroundTransparency = 0.14
 	tDock.BorderSizePixel = 0
@@ -488,8 +502,8 @@ local function buildUi()
 	trainBestLabel = tbLbl
 
 	local tHint = Instance.new("TextLabel")
-	tHint.Position = UDim2.fromOffset(12, 28)
-	tHint.Size = UDim2.new(1, -24, 0, 18)
+	tHint.Position = UDim2.fromOffset(12, 26)
+	tHint.Size = UDim2.new(1, -24, 0, 16)
 	tHint.BackgroundTransparency = 1
 	tHint.Font = Enum.Font.GothamBold
 	tHint.Text = "Step on your Plot's LEG DANCE PAD to Train!"
@@ -498,12 +512,40 @@ local function buildUi()
 	tHint.TextXAlignment = Enum.TextXAlignment.Center
 	tHint.Parent = tDock
 
-	-- 5b. BIG ICONIC RED STOP SIGN PANEL (Only shown while Dance-Training on your Plot Pad!)
+	local pUpBtn = Instance.new("TextButton")
+	pUpBtn.Name = "UpgradePadPassiveBtn"
+	pUpBtn.Position = UDim2.fromOffset(12, 46)
+	pUpBtn.Size = UDim2.new(1, -24, 0, 28)
+	pUpBtn.BackgroundColor3 = Color3.fromRGB(26, 38, 58)
+	pUpBtn.Text = ""
+	pUpBtn.AutoButtonColor = true
+	pUpBtn.Parent = tDock
+	local puCorner = Instance.new("UICorner")
+	puCorner.CornerRadius = UDim.new(0, 8)
+	puCorner.Parent = pUpBtn
+	local puStroke = Instance.new("UIStroke")
+	puStroke.Color = Color3.fromRGB(255, 215, 70)
+	puStroke.Thickness = 1.8
+	puStroke.Parent = pUpBtn
+	passiveUpgradeStroke = puStroke
+
+	local puLbl = Instance.new("TextLabel")
+	puLbl.Size = UDim2.fromScale(1, 1)
+	puLbl.BackgroundTransparency = 1
+	puLbl.Font = Enum.Font.FredokaOne
+	puLbl.Text = "UPGRADE DANCE PAD LV.2 ($250 · 1.75x)"
+	puLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
+	puLbl.TextSize = 13
+	puLbl.Parent = pUpBtn
+	passiveUpgradeLabel = puLbl
+	globalJanitor:Add(pUpBtn.Activated:Connect(triggerUpgradeDancePad))
+
+	-- 5b. BIG ICONIC RED STOP SIGN + IN-DANCE UPGRADE PANEL (Shown while Dance-Training!)
 	local sPanel = Instance.new("Frame")
 	sPanel.Name = "StopTrainingPanel"
 	sPanel.AnchorPoint = Vector2.new(0.5, 1)
-	sPanel.Position = UDim2.new(0.5, 0, 1, -22)
-	sPanel.Size = UDim2.fromOffset(260, 134)
+	sPanel.Position = UDim2.new(0.5, 0, 1, -20)
+	sPanel.Size = UDim2.fromOffset(396, 134)
 	sPanel.BackgroundTransparency = 1
 	sPanel.Visible = false
 	sPanel.Parent = gui
@@ -512,7 +554,7 @@ local function buildUi()
 	local spHeader = Instance.new("Frame")
 	spHeader.AnchorPoint = Vector2.new(0.5, 0)
 	spHeader.Position = UDim2.fromScale(0.5, 0)
-	spHeader.Size = UDim2.fromOffset(252, 34)
+	spHeader.Size = UDim2.fromOffset(340, 34)
 	spHeader.BackgroundColor3 = Color3.fromRGB(16, 24, 38)
 	spHeader.BackgroundTransparency = 0.1
 	spHeader.BorderSizePixel = 0
@@ -536,12 +578,12 @@ local function buildUi()
 	spLbl.Parent = spHeader
 	stopPowerLabel = spLbl
 
-	-- Big Red STOP Sign Button (high-contrast red stop plaque with crisp double white border!)
+	-- Big Red STOP Sign Button (left-center)
 	local stopBtn = Instance.new("TextButton")
 	stopBtn.Name = "StopTrainingButton"
-	stopBtn.AnchorPoint = Vector2.new(0.5, 1)
-	stopBtn.Position = UDim2.fromScale(0.5, 1)
-	stopBtn.Size = UDim2.fromOffset(228, 90)
+	stopBtn.AnchorPoint = Vector2.new(0, 1)
+	stopBtn.Position = UDim2.fromScale(0, 1)
+	stopBtn.Size = UDim2.fromOffset(216, 90)
 	stopBtn.BackgroundColor3 = Color3.fromRGB(224, 28, 36)
 	stopBtn.Text = ""
 	stopBtn.AutoButtonColor = true
@@ -587,12 +629,63 @@ local function buildUi()
 	stopSub.Size = UDim2.new(1, 0, 0, 20)
 	stopSub.BackgroundTransparency = 1
 	stopSub.Font = Enum.Font.GothamBlack
-	stopSub.Text = "CLICK TO LEAVE DANCE PAD"
+	stopSub.Text = "CLICK TO LEAVE PAD"
 	stopSub.TextColor3 = Color3.fromRGB(255, 235, 235)
 	stopSub.TextSize = 11
 	stopSub.Parent = stopBtn
 
 	globalJanitor:Add(stopBtn.Activated:Connect(triggerStopTraining))
+
+	-- Instant Mid-Dance Pad Upgrade Button right next to STOP!
+	local dUpBtn = Instance.new("TextButton")
+	dUpBtn.Name = "UpgradePadDanceBtn"
+	dUpBtn.AnchorPoint = Vector2.new(1, 1)
+	dUpBtn.Position = UDim2.fromScale(1, 1)
+	dUpBtn.Size = UDim2.fromOffset(168, 90)
+	dUpBtn.BackgroundColor3 = Color3.fromRGB(22, 34, 54)
+	dUpBtn.Text = ""
+	dUpBtn.AutoButtonColor = true
+	dUpBtn.Parent = sPanel
+	local duCorner = Instance.new("UICorner")
+	duCorner.CornerRadius = UDim.new(0, 16)
+	duCorner.Parent = dUpBtn
+	local duStroke = Instance.new("UIStroke")
+	duStroke.Color = Color3.fromRGB(255, 215, 70)
+	duStroke.Thickness = 3.2
+	duStroke.Parent = dUpBtn
+	danceUpgradeStroke = duStroke
+
+	local duLbl = Instance.new("TextLabel")
+	duLbl.Position = UDim2.fromOffset(8, 8)
+	duLbl.Size = UDim2.new(1, -16, 1, -16)
+	duLbl.BackgroundTransparency = 1
+	duLbl.Font = Enum.Font.FredokaOne
+	duLbl.Text = "UPGRADE PAD\nLV.2 ($250)\n1.75x POWER"
+	duLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
+	duLbl.TextWrapped = true
+	duLbl.TextSize = 15
+	duLbl.Parent = dUpBtn
+	danceUpgradeLabel = duLbl
+	globalJanitor:Add(dUpBtn.Activated:Connect(triggerUpgradeDancePad))
+
+	-- 6a. Full-Screen Biome Background Vignette Wash (showcases active Space Biome around screen edge!)
+	local bVig = Instance.new("Frame")
+	bVig.Name = "SpaceBiomeVignette"
+	bVig.Size = UDim2.fromScale(1, 1)
+	bVig.BackgroundColor3 = Color3.fromRGB(75, 225, 255)
+	bVig.BackgroundTransparency = 0.90
+	bVig.BorderSizePixel = 0
+	bVig.Visible = false
+	bVig.ZIndex = 0
+	bVig.Parent = gui
+	biomeVignette = bVig
+
+	local bvStroke = Instance.new("UIStroke")
+	bvStroke.Color = Color3.fromRGB(75, 225, 255)
+	bvStroke.Thickness = 14
+	bvStroke.Transparency = 0.35
+	bvStroke.Parent = bVig
+	biomeVignetteStroke = bvStroke
 
 	-- 6. Live Space-Jump Altitude & Changing Biome HUD (Top-Center during rocket climb!)
 	local aPanel = Instance.new("Frame")
@@ -769,20 +862,31 @@ local function stepHud(dt: number)
 		chargeNeedle.Position = UDim2.fromScale(posX, 0.5)
 	end
 
-	-- 4. Plot-Front Dance-Training STOP Sign vs Passive Jump Power Pill
+	-- 4. Plot-Front Dance-Training STOP Sign + Upgradeable Dance Pad + Passive Power Pill
 	local isDancing = SkyBiomeController.IsDanceTraining()
 		or localPlayer:GetAttribute("IsDanceTraining") == true
 	local inPupuWorld = workspace:FindFirstChild("World") ~= nil
 	local jp = localPlayer:GetAttribute("JumpPower")
 	local bestAlt = localPlayer:GetAttribute("BestAltitude")
+	local rawPadLvl = localPlayer:GetAttribute("DancePadLevel")
+	local rawCash = localPlayer:GetAttribute("PupuCash")
 	local jpNum = if typeof(jp) == "number" then jp else SkyBiomeConfig.StartingJumpPower
 	local bestNum = if typeof(bestAlt) == "number" then bestAlt else 0
+	local padLvl = if typeof(rawPadLvl) == "number" then rawPadLvl else 1
+	local cashNum = if typeof(rawCash) == "number" then rawCash else 0
+	local curPadDef = SkyBiomeConfig.GetDancePadUpgrade(padLvl)
+	local nextPadDef = SkyBiomeConfig.GetNextDancePadUpgrade(padLvl)
 
 	if stopPanel then
 		stopPanel.Visible = inPupuWorld and isDancing and not launchTel.IsLaunching
 	end
 	if isDancing and stopPowerLabel then
-		stopPowerLabel.Text = string.format("DANCING! JUMP POWER: %d", jpNum)
+		stopPowerLabel.Text = string.format(
+			"LV.%d (%.2fx) · JUMP POWER: %d",
+			curPadDef.Level,
+			curPadDef.Multiplier,
+			jpNum
+		)
 	end
 
 	local showPassivePill = inPupuWorld
@@ -801,9 +905,62 @@ local function stepHud(dt: number)
 		end
 	end
 
-	-- 5. Live Space-Jump Altitude & Changing Biome HUD
+	-- Update both Dance Pad Upgrade buttons with live affordability highlight
+	if showPassivePill or isDancing then
+		if nextPadDef then
+			local canAfford = cashNum >= nextPadDef.Cost
+			local col = if canAfford
+				then Color3.fromRGB(80, 255, 130)
+				else Color3.fromRGB(190, 200, 220)
+			if passiveUpgradeLabel and passiveUpgradeStroke then
+				passiveUpgradeLabel.Text = string.format(
+					"UPGRADE PAD LV.%d ($%d · %.2fx)",
+					nextPadDef.Level,
+					nextPadDef.Cost,
+					nextPadDef.Multiplier
+				)
+				passiveUpgradeLabel.TextColor3 = col
+				passiveUpgradeStroke.Color = col
+			end
+			if danceUpgradeLabel and danceUpgradeStroke then
+				danceUpgradeLabel.Text = string.format(
+					"UPGRADE PAD\nLV.%d ($%d)\n%.2fx POWER",
+					nextPadDef.Level,
+					nextPadDef.Cost,
+					nextPadDef.Multiplier
+				)
+				danceUpgradeLabel.TextColor3 = col
+				danceUpgradeStroke.Color = col
+			end
+		else
+			local maxCol = Color3.fromRGB(255, 95, 245)
+			if passiveUpgradeLabel and passiveUpgradeStroke then
+				passiveUpgradeLabel.Text = "DANCE PAD MAXED! (LV.6 · 20.0x)"
+				passiveUpgradeLabel.TextColor3 = maxCol
+				passiveUpgradeStroke.Color = maxCol
+			end
+			if danceUpgradeLabel and danceUpgradeStroke then
+				danceUpgradeLabel.Text = "DANCE PAD\nMAX LEVEL!\n20.0x POWER"
+				danceUpgradeLabel.TextColor3 = maxCol
+				danceUpgradeStroke.Color = maxCol
+			end
+		end
+	end
+
+	-- 5. Live Space-Jump Altitude, Screen Biome Vignette & Changing Biome HUD
 	if ascentPanel then
 		ascentPanel.Visible = launchTel.IsLaunching
+	end
+	if biomeVignette then
+		biomeVignette.Visible = launchTel.IsLaunching
+		if launchTel.IsLaunching then
+			local bCol = launchTel.Biome.AccentColor
+			biomeVignette.BackgroundColor3 = launchTel.Biome.SkyColor
+			biomeVignette.BackgroundTransparency = if launchTel.Biome.Order >= 4 then 0.84 else 0.90
+			if biomeVignetteStroke then
+				biomeVignetteStroke.Color = bCol
+			end
+		end
 	end
 	if launchTel.IsLaunching then
 		local biome = launchTel.Biome
@@ -882,6 +1039,7 @@ function HeistHudView.Start()
 	requestBounceRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestBounceLaunch, 10)
 	requestTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestTrainPower, 10)
 	requestStopTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestStopTraining, 10)
+	requestUpgradePadRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUpgradeDancePad, 10)
 	requestUseToolRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUseTool, 10)
 
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)

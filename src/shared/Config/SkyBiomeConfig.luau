@@ -9,6 +9,58 @@ local PupupomppuTypes =
 
 type EggRarity = PupupomppuTypes.EggRarity
 type SkyBiomeDef = PupupomppuTypes.SkyBiomeDef
+type DancePadUpgradeDef = PupupomppuTypes.DancePadUpgradeDef
+
+local DANCE_PAD_UPGRADES: { DancePadUpgradeDef } = table.freeze({
+	table.freeze({
+		Level = 1,
+		DisplayName = "Meadow Dance Mat",
+		Cost = 0,
+		Multiplier = 1.0,
+		PadColor = Color3.fromRGB(80, 255, 130),
+		RingColor = Color3.fromRGB(255, 222, 85),
+	}),
+	table.freeze({
+		Level = 2,
+		DisplayName = "Spring Beat Pad",
+		Cost = 250,
+		Multiplier = 1.75,
+		PadColor = Color3.fromRGB(55, 230, 255),
+		RingColor = Color3.fromRGB(165, 255, 255),
+	}),
+	table.freeze({
+		Level = 3,
+		DisplayName = "Disco Groove Stage",
+		Cost = 1200,
+		Multiplier = 3.0,
+		PadColor = Color3.fromRGB(255, 210, 55),
+		RingColor = Color3.fromRGB(255, 130, 45),
+	}),
+	table.freeze({
+		Level = 4,
+		DisplayName = "Starlight Rave Deck",
+		Cost = 5500,
+		Multiplier = 5.5,
+		PadColor = Color3.fromRGB(175, 95, 255),
+		RingColor = Color3.fromRGB(95, 225, 255),
+	}),
+	table.freeze({
+		Level = 5,
+		DisplayName = "Solar Supernova Floor",
+		Cost = 22000,
+		Multiplier = 10.0,
+		PadColor = Color3.fromRGB(255, 120, 45),
+		RingColor = Color3.fromRGB(255, 235, 90),
+	}),
+	table.freeze({
+		Level = 6,
+		DisplayName = "Multiverse Prismatic Stage",
+		Cost = 90000,
+		Multiplier = 20.0,
+		PadColor = Color3.fromRGB(255, 85, 245),
+		RingColor = Color3.fromRGB(80, 255, 245),
+	}),
+})
 
 local BIOMES: { SkyBiomeDef } = table.freeze({
 	table.freeze({
@@ -183,6 +235,8 @@ local LEG_ALTITUDE_BONUS: { [string]: number } = table.freeze({
 
 local SkyBiomeConfig = {
 	Biomes = BIOMES,
+	DancePadUpgrades = DANCE_PAD_UPGRADES,
+	MaxDancePadLevel = #DANCE_PAD_UPGRADES,
 	StartingJumpPower = 10,
 	MaxJumpPower = 50000,
 	TrainCooldownSeconds = 0.34,
@@ -194,11 +248,30 @@ local SkyBiomeConfig = {
 	MaxVisualApexY = 2600,
 }
 
-function SkyBiomeConfig.GetGainPerRep(legId: string, petCount: number, onGymPad: boolean): number
+function SkyBiomeConfig.GetDancePadUpgrade(level: number): DancePadUpgradeDef
+	local idx = math.clamp(math.floor(level), 1, #DANCE_PAD_UPGRADES)
+	return DANCE_PAD_UPGRADES[idx]
+end
+
+function SkyBiomeConfig.GetNextDancePadUpgrade(level: number): DancePadUpgradeDef?
+	local nextIdx = math.floor(level) + 1
+	if nextIdx >= 1 and nextIdx <= #DANCE_PAD_UPGRADES then
+		return DANCE_PAD_UPGRADES[nextIdx]
+	end
+	return nil
+end
+
+function SkyBiomeConfig.GetGainPerRep(
+	legId: string,
+	petCount: number,
+	onGymPad: boolean,
+	dancePadLevel: number?
+): number
 	local base = LEG_POWER_GAIN[legId] or 2
 	local petMult = 1 + math.min(petCount, 12) * SkyBiomeConfig.PetPowerBonusPerPet
 	local gymMult = if onGymPad then SkyBiomeConfig.GymPadMultiplier else 1.0
-	return math.max(1, math.floor(base * petMult * gymMult + 0.5))
+	local padDef = SkyBiomeConfig.GetDancePadUpgrade(dancePadLevel or 1)
+	return math.max(1, math.floor(base * petMult * gymMult * padDef.Multiplier + 0.5))
 end
 
 -- Classifies timing bar accuracy (0..1) into GOOD (0.95x), GREAT (1.15x), or PERFECT (1.35x)

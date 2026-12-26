@@ -1396,6 +1396,36 @@
       ],
       "spec": "Päivitä hyppyvoiman treenausmekaniikka Throw-Egg-Into-Space -videon mukaiseksi tonttikohtaiseksi tanssipadiksi:\n1) `tools/Builders/LobbyWorldBuilder.luau`: rakenna jokaisen pelaajatontin (`Plot_1..Plot_8`) etuportin eteen (`local Z = -(half + 10.5)`) hehkuva ympyränmuotoinen `PlotTrainingPad` (`CollectionService`-tagit `PlotTrainingPad` + `LegTrainingPad`, attribuutti `PlotIndex = plotIndex`, 3D-otsikko `LEG DANCE PAD`).\n2) `src/shared/Net/Remotes.luau` + `src/server/Services/BounceAndEggService.luau`: kun pelaaja astuu oman tonttinsa `PlotTrainingPad`:ille (100 % owner-locked!), serveri lukitsee hahmon padille (`WalkSpeed = 0, JumpHeight = 0`, `IsDanceTraining = true`), lähettää `TrainingSessionChanged` ja kasvattaa `JumpPower`ia automaattisesti `0.55 s` syklillä (2x pad-bonuksella + klikkausbuustilla). Padilta pääsee pois VAIN painamalla isoa punaista STOP-merkkiä (`RequestStopTraining`), joka vapauttaa hahmon, siirtää 6.5 stud eteenpäin pihalle ja antaa 1.8 s exit-cooldownin.\n3) `src/client/Controllers/SkyBiomeController.luau`: pyörittää energistä, rytmikästä R15/R6 Motor6D -jalkatanssianimaatiota (vuorottelevat polvinostot, kyykkyhypyt, lantion keinunta, käsien pumppaus + sykkivä neon-rytmirengas jalkojen alla + `+X JUMP POWER!` popupit) 0 asset-virheellä ja palauttaa alkuperäiset Motor6D-liitokset täsmälleen STOP-painalluksella.\n4) `src/client/UI/HeistHudView.luau`: näyttää padilla ollessa ison ikonisen punaisen **STOP**-merkin (`StopTrainingButton`) ja live Jump Power -laskurin, ja padin ulkopuolella siistin kompaktin `JUMP POWER · BEST` -palkin.\n5) Päivitä `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/M10-04.txt`.",
       "acceptance": "check.ps1 & selene tools/ = 0 virhettä; kaikilla 8 tontilla on oma PlotTrainingPad, padille astuminen käynnistää jalkatanssin ja JumpPower-kasvun, ja iso punainen STOP-merkki vapauttaa hahmon puhtaasti 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-05",
+      "title": "HYPPY & UX Polish: Päivitettävä Tanssipadi (Lv 1–6), Siistitty Hyppyalue, Avaruushyppy-VFX/Taustabiomit & Q-Dash",
+      "milestone": "M10",
+      "wave": 28,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-04"
+      ],
+      "files": [
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "tools/Builders/JumpAndSkyWorldBuilder.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/Controllers/MovementController.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Pelaajapalautteen 4 isoa parannusta + täysi roadmap-synkka:\n1) **Päivitettävä Tanssipadi (`DancePadLevel` 1–6):** `SkyBiomeConfig.DancePadUpgrades` (Lv.1 Free 1.0x -> Lv.6 $90,000 20.0x), tallennettu `PlotAndEconomyService`:iin (`RequestUpgradeDancePad`), päivittää livenä tontin 3D-tanssipadin värin & kyltin sekä lisää `UPGRADE PAD` -napin suoraan STOP-paneeliin ja Jump Power -palkkiin.\n2) **Siistitty Hyppyalue (`JumpAndSkyWorldBuilder`):** poista 8 hajallaan olevaa päällekkäistä keltaista padia ja vanhat hyppyalueen `LegTrainingStations`-telineet -> korvaa YHDELLE näyttävällä keskitetyllä **SPACE JUMP LAUNCH PAD**illa (`X=0, Z=-45`) + 2 siistillä `EmptyReturnPad`illa (`X=±105, Z=-18`) + 2 symmetrisellä `ChaserInterceptPad`illa (`X=±76, Z=-68`) ja pehmeämmällä lämpimällä kivikannella (ei häikäisevää valkoista bloomia).\n3) **Näyttävämpi Avaruushyppy-animaatio & Vaihtuva Biomitausta (`SkyBiomeController` + `HeistHudView`):** lähtö-sonic-boom, toistuvat mach-shokkiaaltorenkaat biomin värissä, supersankari-rakettiasento + kaksoisspiraalit, huipun 3D-munan paljastus-VFX, dynaaminen `Sky` (tähdet, Kuu, Aurinko) + lokaali `ClientSpaceBiomeBackdrop` -biomitaustakupoli + näytön reunan biomiväriväripesu.\n4) **Dash/Slide sidottu `Q`-näppäimeen (ei `Shift`, jotta Shift Lock toimii vapaasti!):** päivitetty `ParkourEngine/MovementController`, `Controllers/MovementController` ja `FlowParkourHudView`.",
+      "acceptance": "check.ps1 & selene tools/ = 0 virhettä; DancePad Lv 1->6 päivitys toimii serverillä & 3D-tontilla, hyppyalue on siistitty, avaruushyppy-VFX/biomitaustat toimivat ja Dash/Slide käyttää Q-näppäintä ilman Shift-konfliktia (0 konsolivirhettä)."
     }
   ]
 }

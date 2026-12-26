@@ -289,7 +289,7 @@ local function buildHud()
 	sbTitle.Size = UDim2.new(1, 0, 0, 26)
 	sbTitle.BackgroundTransparency = 1
 	sbTitle.Font = Enum.Font.FredokaOne
-	sbTitle.Text = "SLIDE"
+	sbTitle.Text = "DASH"
 	sbTitle.TextColor3 = GameConfig.Colors.SlideGate
 	sbTitle.TextSize = 22
 	sbTitle.Parent = sBtn
@@ -299,7 +299,7 @@ local function buildHud()
 	sbSub.Size = UDim2.new(1, 0, 0, 18)
 	sbSub.BackgroundTransparency = 1
 	sbSub.Font = Enum.Font.GothamBold
-	sbSub.Text = "[C / TAP]"
+	sbSub.Text = "[Q / C]"
 	sbSub.TextColor3 = Color3.fromRGB(225, 236, 255)
 	sbSub.TextSize = 11
 	sbSub.Parent = sBtn

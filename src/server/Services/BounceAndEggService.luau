@@ -60,7 +60,7 @@ type DanceTrainingSession = {
 }
 
 local BOUNCE_COOLDOWN_SECONDS = 0.45
-local PAD_MAX_DIST_STUDS = 22
+local PAD_MAX_DIST_STUDS = 26
 local EGG_PICKUP_MAX_DIST_STUDS = 26
 local MYTHIC_SYNC_INTERVAL = 1.0
 
@@ -679,8 +679,9 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
 	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
 	local petCount = if profile then #profile.Pets else 0
+	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
-	local gain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad)
+	local gain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
 	local newPower = PlotAndEconomyService.AddJumpPower(player, gain)
 
 	if powerTrainedRemote and player.Parent == Players then

@@ -103,6 +103,7 @@ local function createDefaultProfile(): PupupomppuProfile
 		TotalSteals = 0,
 		JumpPower = SkyBiomeConfig.StartingJumpPower,
 		BestAltitude = 0,
+		DancePadLevel = 1,
 	}
 end
 
@@ -232,6 +233,14 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 		and data.BestAltitude >= 0
 	then
 		base.BestAltitude = math.floor(data.BestAltitude)
+	end
+	if
+		typeof(data.DancePadLevel) == "number"
+		and data.DancePadLevel == data.DancePadLevel
+		and data.DancePadLevel >= 1
+	then
+		base.DancePadLevel =
+			math.clamp(math.floor(data.DancePadLevel), 1, SkyBiomeConfig.MaxDancePadLevel)
 	end
 
 	base.LastCollectorTickAt = os.time()
@@ -389,6 +398,37 @@ local function updatePlotWorldVisuals(plotIndex: number)
 			end
 		end
 	end
+
+	-- Update Plot-Front Leg Dance-Training Pad tier visuals (M10-05)
+	local dancePadModel = plotModel:FindFirstChild("PlotTrainingPad")
+	if dancePadModel then
+		local padLvl = if profile then profile.DancePadLevel else 1
+		local padDef = SkyBiomeConfig.GetDancePadUpgrade(padLvl)
+		local disc = dancePadModel:FindFirstChild("DancePadTrigger")
+		if disc and disc:IsA("BasePart") then
+			disc.Color = padDef.PadColor
+			local sign = disc:FindFirstChild("DancePadSign")
+			local padCard = if sign then sign:FindFirstChild("Card") else nil
+			local st = if padCard then padCard:FindFirstChildOfClass("UIStroke") else nil
+			local ttl = if padCard then padCard:FindFirstChild("TitleLabel") else nil
+			local sub = if padCard then padCard:FindFirstChild("SubLabel") else nil
+			if st then
+				st.Color = padDef.PadColor
+			end
+			if ttl and ttl:IsA("TextLabel") then
+				ttl.Text = string.format("LV.%d %s", padDef.Level, string.upper(padDef.DisplayName))
+				ttl.TextColor3 = padDef.PadColor
+			end
+			if sub and sub:IsA("TextLabel") then
+				sub.Text =
+					string.format("%.2fx Power · Step On to Dance & Train!", padDef.Multiplier)
+			end
+		end
+		local inner = dancePadModel:FindFirstChild("DanceInnerRing")
+		if inner and inner:IsA("BasePart") then
+			inner.Color = padDef.RingColor
+		end
+	end
 end
 
 local function buildPlotSummaries(): { PlotSummary }
@@ -437,6 +477,7 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("EquippedTrail", profile.EquippedTrail)
 	player:SetAttribute("PlotIndex", plotIndexByPlayer[player] or 0)
 	player:SetAttribute("HeatExpiresAt", profile.HeatExpiresAt)
+	player:SetAttribute("DancePadLevel", profile.DancePadLevel)
 
 	if profileSyncRemote then
 		profileSyncRemote:FireClient(player, profile)
@@ -956,6 +997,12 @@ function PlotAndEconomyService.Init()
 		Remotes.GetEvent(Remotes.EventNames.RequestEquipTrail).OnServerEvent
 			:Connect(handleEquipTrail)
 	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestUpgradeDancePad).OnServerEvent
+			:Connect(function(player: Player)
+				PlotAndEconomyService.TryUpgradeDancePad(player)
+			end)
+	)
 
 	local initFn = Remotes.GetFunction(Remotes.FunctionNames.RequestInitialState)
 	initFn.OnServerInvoke = function(player: Player)
@@ -1062,6 +1109,42 @@ function PlotAndEconomyService.GetJumpPower(player: Player): number
 		return profile.JumpPower
 	end
 	return SkyBiomeConfig.StartingJumpPower
+end
+
+function PlotAndEconomyService.GetDancePadLevel(player: Player): number
+	local profile = profiles[player]
+	if profile then
+		return profile.DancePadLevel
+	end
+	return 1
+end
+
+function PlotAndEconomyService.TryUpgradeDancePad(player: Player): boolean
+	if not isActionAllowed(player) then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local nextDef = SkyBiomeConfig.GetNextDancePadUpgrade(profile.DancePadLevel)
+	if not nextDef then
+		return false
+	end
+	if profile.Cash < nextDef.Cost then
+		return false
+	end
+
+	profile.Cash -= nextDef.Cost
+	profile.DancePadLevel = nextDef.Level
+	dirtyPlayers[player] = true
+	player:SetAttribute("DancePadLevel", profile.DancePadLevel)
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	return true
 end
 
 function PlotAndEconomyService.AddJumpPower(player: Player, amount: number): number
