@@ -1,0 +1,11 @@
+task_id: S4-04
+title: LeaderboardService (OrderedDataStore) & GrappleHook / PositionSwap
+milestone: M4
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:06:53Z
+git: haara=feat/S4-04-leaderboards-special-gadgets, muutoksia=2
+note: check.ps1 = 0 virhetta, Studio Playtest: LeaderboardService Top-10 fallback OK, GrappleHook (29.4 stud + VFX) & PositionSwap OK
+files:
+  - src/server/Services/LeaderboardService.luau
+  - src/server/Services/PvpSpecialGadgetsService.luau
