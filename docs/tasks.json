@@ -903,6 +903,66 @@
       ],
       "spec": "Lue `docs/SPEEDRUN_WORLD_DESIGN.md` ja `docs/PATRYK_STUDY.md`! Viimeistele boss-areenoiden tunnelma ja varmista kaikkien Speed Run 4 -maailmojen keräiltävä-/bossi-ankkurit (--!strict):\n1) `World1BossTrackBuilder.luau` & `World4Builder.luau`: päivitä boss-areenojen maadoitetut pylväät, valoheittimet, Bass Dimension -subwoofer-kehät ja `KapustochkaRain`-pudotusalueet ilman kelluvia neon-reunuksia.\n2) `SpeedRunMapBuilder.luau`: varmista että jokaisessa Speed Run 4 -maailmassa (1–4) on ehjät, helposti löydettävät `Kapustochka`-keräiltävät (myös Golden-oikoreitit), seisova `PatrikNpc`-tarkkailupiste ja toimiva `BossTrigger` + `BossTrack`-yhteys 0 varoituksella.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä kaikki 4 maailmaa ja boss-areenat generoituvat oikeilla tageilla 0 konsolivirheellä.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa päivitetyt boss-areenat sekä World 1–4 Kapustochka/Patrik/BossTrigger-ankkurit."
+    },
+    {
+      "id": "S7-01",
+      "title": "Random World Pet Egg Spawner & Dynamic Harder Obstacles Service",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "A",
+      "priority": 30,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S6-04"
+      ],
+      "files": [
+        "src/shared/Data/PetEggs.luau",
+        "src/server/Services/PetEggSpawnService.luau",
+        "src/server/Services/RandomObstacleService.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md` ja `docs/SPEEDRUN_WORLD_DESIGN.md`! Toteuta maailmoihin satunnaisesti ilmestyvät Pet Egg -munat sekä dynaamisesti vaikeutuvat satunnaisesteet World 1–4 -radoille 100 % englanniksi (--!strict, 0 tiedostokonfliktia Kaista B/C kanssa):\n1) `src/shared/Data/PetEggs.luau`: määrittele 4 kerättävää Pet Egg -tyyppiä (`MeadowEgg`, `NeonEgg`, `CosmicEgg`, harvinainen `GoldenKapustochkaEgg`) väreineen, maailmakohtaisine todennäköisyyksineen ja painotettuine pet-loottitaulukoineen.\n2) `src/server/Services/PetEggSpawnService.luau` (`Order = 39`): spawnaa satunnaisesti hehkuvia, pyöriviä 3D Pet Egg -munia `Workspace.Worlds.World1..4` -tasojen päälle (`MAX_EGGS_PER_WORLD = 3`, uusi kierto 35–50 s välein, `BillboardGui` + `ProximityPrompt` + kosketuspoiminta Zero-Trust etäisyysvalidoinnilla `<= 18 stud` & `RateLimitGuard`). Kuoriutuessa arpoo petin serverillä, myöntää sen `ShopService.GrantBossDrop(player, \"Pet\", petId)`:lla, lähettää `PetEggHatched`-remoten, `PatrikMemeEvent`:n ja englanninkielisen toastin.\n3) `src/server/Services/RandomObstacleService.luau` (`Order = 41`): generoi kaikkiin 4 maailmaan (`Workspace.Worlds.World1..4`) **satunnaisesti vaihtuvia, vaikeusasteeltaan skaalautuvia dynaamisia esteitä** (liukuvat estepalkit, pyörivät puomit, vuorotellen nousevat/laskevat väistöseinämät, kapeat laser-/happoportit — World 1 kevyt, World 2 keskivaikea, World 3 haastava, World 4 erittäin vaikea). Kaikkia liikkuvia esteitä ohjataan yhdellä `RunService.Heartbeat` + `workspace:BulkMoveTo` -silmukalla (nolla per-frame allokaatiota), esteiden sijoittelu kiertää satunnaisesti ja osuma heittää pelaajan taaksepäin tai palauttaa vaaravyöhykkeelle.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Pet Egg -munat spawnaavat maailmoihin ja kuoriutuvat peteiksi, ja World 1–4:ssä on dynaamisia satunnaisesteitä 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa PetEggSpawnServicen (satunnaiset munat + kuoriutuminen) ja RandomObstacleServicen (dynaamiset vaikeutuvat esteet W1–W4)."
+    },
+    {
+      "id": "S7-02",
+      "title": "Wide Boss Arena Attack Scaling & Pet Egg Hatch Celebration UI",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "B",
+      "priority": 30,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "S6-02",
+        "S7-01"
+      ],
+      "files": [
+        "src/client/UI/PetEggHatchView.luau",
+        "src/client/Controllers/BossClientController.luau"
+      ],
+      "spec": "Päivitä client-puoli tukemaan paljon tilavampia boss-areenoita ja lisää näyttävä Pet Egg -kuoriutumisanimaatio 100 % englanniksi (--!strict):\n1) `src/client/UI/PetEggHatchView.luau`: kuuntelee `PetEggHatched`-remotea ja näyttää lyhyen, tyylikkään ja mobiiliturvallisen kuoriutumis-popupin (munan tärinä + räjähdys + kuoriutuneen petin nimi, harvinaisuusväri ja deadpan-Patrik-kommentti).\n2) `src/client/Controllers/BossClientController.luau`: päivitä `DEFAULT_TRACK_WIDTH` ja dynaaminen areenaleveyden tunnistus tukemaan tilavia `58–72` studin boss-areenoita (leveämmät pyyhkäisylaserit, reilummat väistövälit ja selkeä kameranäkyvyys).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa PetEggHatchView'n ja leveiden boss-areenoiden skaalauksen 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa PetEggHatchView'n ja leveille boss-areenoille skaalatut hyökkäyskuviot."
+    },
+    {
+      "id": "S7-03",
+      "title": "Much More Spacious Lobby Island, Giant Wide Boss Arenas & Harder Stage Courses",
+      "milestone": "M7",
+      "wave": 17,
+      "lane": "C",
+      "priority": 30,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "S6-06"
+      ],
+      "files": [
+        "src/server/Worlds/LobbyBuilder.luau",
+        "src/server/Worlds/World1BossTrackBuilder.luau",
+        "src/server/Worlds/World2Builder.luau",
+        "src/server/Worlds/World3Builder.luau",
+        "src/server/Worlds/World4Builder.luau",
+        "src/server/Services/SpeedRunMapBuilder.luau"
+      ],
+      "spec": "Lue `docs/SPEEDRUN_WORLD_DESIGN.md`! Toteuta pelitestipalautteen 3 suurta karttapäivitystä (--!strict, 100 % English signs):\n1) **Paljon tilavampi Lobby (`LobbyBuilder.luau`):** laajenna Lobby-saaren halkaisija selvästi suuremmaksi (~1.7x, avara keskusaukio, leveät kulkuväylät, enemmän hengitystilaa 4 portaalin, Patrikin monumentin, Daily Wheelin, Craft Standin ja Codes/Titles -kioskin välillä).\n2) **Paljon tilavammat Boss-areenat (`World1BossTrackBuilder`, `World2Builder`, `World3Builder`, `World4Builder`):** kasvata KAIKKIEN 4 bossin taisteluradat ja `BossRushArena` nykyisestä ahtaasta (~28–32 stud) reilusti **60–72 studin levyisiksi** ja pidemmiksi väistöareenoiksi, jotta pelaajalla on kunnolla tilaa juosta, hypätä ja väistää hyökkäyksiä! Aseta areenapartteihin `TrackWidth`-attribuutti (`64`), jotta `BossClientController` skaalaa automaattisesti.\n3) **Vaikeammat Speed Run 4 -tasot (`SpeedRunMapBuilder.luau`):** lisää World 2–4 -radoille selvästi kovempaa haastetta (tiukemmat hyppyvälit pysyen reilun maksimihypyn rajoissa, enemmän kapeita korkean riskin palkkeja, vaativampia slalom-esteitä, korotettuja porrastuksia ja split-reittejä).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa avaran Lobbyn, 60+ stud leveät Boss-areenat ja haastavammat World 2–4 -tasot 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa tilavamman Lobbyn, 60–72 studin levyiset Boss-areenat (W1–W4 + Boss Rush) sekä vaikeammat Speed Run 4 -tasot."
     }
   ]
 }
