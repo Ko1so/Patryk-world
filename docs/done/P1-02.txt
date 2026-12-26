@@ -1,0 +1,11 @@
+task_id: P1-02
+title: HYPPY 3D + CollisionService: Rajaviiva, Hyppyalue, 4 SkyRings & R15-suojaus
+milestone: M8
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:11:06Z
+git: haara=feat/P1-02-jump-sky-world-and-collision, muutoksia=2
+note: JumpAndSkyWorldBuilder (Border, OneWayReturnWall, 8 BouncePads, 2 EmptyReturnPads, 3 ChaserInterceptPads, 4 SkyRing tiers + Mythic Sky Pillar) & R15-safe CollisionService; check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - tools/Builders/JumpAndSkyWorldBuilder.luau
+  - src/server/Services/CollisionService.luau
