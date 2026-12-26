@@ -249,6 +249,13 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 21** | Client & Juice | **`P3-01`** `LobbyShopAndPlotUI` & `ZoneVisibilityController` (60 FPS Client LOD) | **`P3-02`** `HeistJuiceController` (vinjetti, kantaja-Billboard, serverikuulutus) & `HeistHudView` | **`P3-03`** `ParkourEngine` (WallRun/Slide/Vault/Flow, Bezier Sky-Drop), `CameraEngine`, `SpeedVFX`, 60 FPS `AIGuardRenderer` & `FlowParkourHudView` |
 | **Aalto 22** | QA & Kovennus | **`P4-01`** Safe Home -tietoturva, `UpdateAsync` & `NoCampZone` multi-client QA | **`P4-02`** Edge-Case-stressitesti (Combat Log, Void Fall, Race Conditions, R15) | **`P4-03`** 110° Kaariseinä, AntiCheat, AI-skaalaus & 60 FPS Mobiili/PC-QA |
 
+### Steal an Egg Valley Lobby Overhaul (`M9`, Kaista A — Aallot 23–24)
+Referenssikuvan mukainen avara, vehreä simulaattorilaakso ilman vanhan Patrik-pelin jäänteitä:
+- **`L1-01` (Aalto 23, Kaista A):** Vanhojen Patrik World 1–4 -rakenteiden & vanhan HUDin täysi eristys (`if workspace:FindFirstChild("World") then return end`).
+- **`L1-02` (Aalto 23, Kaista A):** **2.5× avarampi laakso-Lobby (`X = -260..+260, Z = 0..240`)**, ruutukuvioitu lime/smaragdinurmi, orgaaniset astinkivipolut, porrastetut nurmi-/kanjonirinteet & keskusmaamerkki.
+- **`L1-03` (Aalto 24, Kaista A):** **Avarat `56×56` Ranch-tontit (`Plot_1..8`)** väljässä U-pihassa (`16–20` stud käytävät), lämpimät puu-X-ristikkoaidat & iso hehkuva pyöreä Pet-niittykehä kunkin tontin keskellä.
+- **`L1-04` (Aalto 24, Kaista A):** **Raidalliset markiisikatoskaupat** (`TRAILS/GEAR SHOP`, `LEGS SHOP`, `EGG INDEX`) hehkuvilla rengasalustoilla ja kelluvilla keltaisilla 3D-otsikoilla + puhdas vasemman reunan **Steal an Egg Simulator HUD** (`Shop`, `Index`, `$Cash` + jalkataso).
+
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
 python .agents/skills/team-sync/scripts/team_sync.py tasks

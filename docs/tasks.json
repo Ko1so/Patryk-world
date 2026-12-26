@@ -16,7 +16,8 @@
     "M5": "Sprintti 5 — Speed Run 4 Flow & Non-Stop Momentum Parkour",
     "M6": "Sprintti 6 — LiveOps, Flawless Titles, Promo Codes & High-Detail Boss Rigs",
     "M7": "Sprintti 7 — Random Pet Egg Spawns, Dynamic Obstacles & Giant Arenas",
-    "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)"
+    "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)",
+    "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara laakso-Lobby, X-aidatut tontit, raitakatoskaupat & puhdas Simulator HUD (Kaista A)"
   },
   "tasks": [
     {
@@ -1217,6 +1218,89 @@
       ],
       "spec": "Kaista C (JUOKSU) loppu-QA: varmista täydellä 13–18 s juoksulla (1) 0 mm saumat & 0 Z-fighting 850 studin radalla ja 110° 32-segmentin kaariseinässä, (2) `SlideGate` `4.2` stud alittuu sulavasti R15-liu'ulla ja `VaultBlock` `2.8` stud ylittyy rytmissä, (3) 1–2 / 3–6 / 7+ pelaajan CFrame-AI-skaalaus ja `DirectChase` toimivat 60 FPS ilman Humanoideja, (4) `AntiCheatService` estää korkeus- ja teleporttihuijaukset mutta sallii legitiimit Sky-Drop/Intercept-kaaret ja 3x Flow -ajat, (5) PC + mobiilikontrollit (2 nappia + taistelu) pysyvät 60 FPS 0 konsolivirheellä.",
       "acceptance": "check.ps1 = 0 virhettä; koko 850-stud Tachyon Flow -silmukka, CFrame-AI-skaalaus, AntiCheat ja 60 FPS mobiili/PC-QA läpäisevät 0 konsolivirheellä."
+    },
+    {
+      "id": "L1-01",
+      "title": "LOBBY Cleanup: Piilota vanhat Patrik World 1–4 -rakenteet & vanha HUD Pupupomppu-tilassa",
+      "milestone": "M9",
+      "wave": 23,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "P3-01"
+      ],
+      "files": [
+        "src/server/Worlds/World1ParkourBuilder.luau",
+        "src/server/Worlds/World1BossTrackBuilder.luau",
+        "src/server/Worlds/World2Builder.luau",
+        "src/server/Worlds/World3Builder.luau",
+        "src/server/Worlds/World4Builder.luau",
+        "src/server/Worlds/TestLabBuilder.luau",
+        "src/server/Worlds/PatrikNpcService.luau",
+        "src/server/Worlds/WorldVisualPolishService.luau",
+        "src/server/Services/LiveEventService.luau",
+        "src/client/Controllers/HudController.luau",
+        "src/client/Controllers/DailyHubController.luau",
+        "src/client/Controllers/LeaderboardController.luau",
+        "src/client/Controllers/CraftRebirthController.luau",
+        "src/client/Controllers/LiveOpsController.luau"
+      ],
+      "spec": "Brownfield-turvallinen siivous (ei poisteta vanhoja tiedostoja!): lisää jokaiseen vanhaan Patrik-maailmageneraattoriin ja vanhaan HUD-kontrolleriin puhdas `if workspace:FindFirstChild(\"World\") then return end` -tarkistus `Init()`/`Start()`-alkuun, jotta Pupupomppu-tilassa:\n1) Vanhat mustat World 4 -pilari/void-rakenteet, vanha Lobby ja Kapustochka Rain -tapahtuma EIVÄT koskaan ilmesty uuden Lobbyn päälle tai taustalle.\n2) Vanhat päällekkäiset HUD-napit (`DAILY WHEEL`, `QUESTS`, `TOP 10`, `REBIRTH`, `GEAR`, `AUTO AIM`, `LOBBY`, `Turbo Boost`, `KAPUSTOCHKA RAIN`) EIVÄT peitä uutta Pupupomppu-käyttöliittymää.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä näkyy 100 % puhdas Pupupomppu-maailma ja HUD ilman vanhan pelin jäänteitä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa että vanhat World 1–4 -rakenteet ja vanhat Patrik HUD -napit eivät näy Pupupomppu-tilassa."
+    },
+    {
+      "id": "L1-02",
+      "title": "LOBBY 3D Overhaul: Avara Steal-an-Egg Laakso (2.5x tila), Ruutunurmi, Astinkivet & Kanjonirinteet",
+      "milestone": "M9",
+      "wave": 23,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "L1-01"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "src/shared/Config/GameConfig.luau"
+      ],
+      "spec": "Päivitä `tools/Builders/LobbyWorldBuilder.luau` referenssikuvan mukaiseksi avaraksi, valoisaksi **Steal an Egg** -simulaattorilaaksoksi (säilyttäen tarkan `Z = 0` -yhteyden Kaista B:n `BorderAndJumpZone`en ja `ExtractionZone`en):\n1) **2.5× avarampi pohja (`X = -260..+260`, `Z = 0..+240`):** poista ahdas kapea valkoinen käytävä ja rakenna tilava vihreä ruutukuvioitu simulaattorinurmi (`Checkered Lime/Emerald Grass` -laatoitus).\n2) **Orgaaniset astinkivipolut (Stepping Stones):** hajallaan olevia vaaleanharmaita/valkoisia pyöristettyjä askelkiviä yhdistämässä tontit, kaupat, keskusaukion ja `Z = 0` rajaviivan (ei steriiliä betonilaattaa!).\n3) **Porrastetut vihreät kanjonirinteet & kukkulat:** sulje Lobbyn itä-, länsi- ja eteläreunat porrastetuilla vihreillä nurmitasanteilla ja lämpimillä hiekkakivi-/multaseinämillä (referenssikuvan oikean reunan tyyli!), tyylitellyillä puilla ja keskusaukion näyttävällä maamerkillä (esim. iso kultainen Patrik/Pupu-patsas + kukkapenkki).\n4) Päivitä `GameConfig.WorldCoordinates` (`LobbyMinX = -260`, `LobbyMaxX = 260`, `LobbyMaxZ = 240`).\nHyväksymiskriteeri: `./scripts/check.ps1` & `selene tools/` = 0 virhettä; Studio Edit/Playtest -kuvassa Lobby näyttää avaralta, vehreältä simulaattorilaaksolta.",
+      "acceptance": "check.ps1 = 0 virhettä; 2.5x avarampi ruutunurmi-laakso, astinkivipolut ja porrastetut nurmi-/kanjonirinteet generoituvat puhtaasti Studioon."
+    },
+    {
+      "id": "L1-03",
+      "title": "LOBBY 3D Tontit: Avarat 56×56 Ranch-tontit, X-ristikkoaidat & Hehkuva Pet-niittykehä",
+      "milestone": "M9",
+      "wave": 24,
+      "lane": "A",
+      "priority": 94,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "L1-02"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Päivitä kaikki 8 Safe Home -tonttia (`Plot_1..Plot_8`) referenssikuvan mukaiseksi avaraksi ja kutsuvaksi Ranch-tyyliksi (säilyttäen täsmälleen `PlotAndEconomyService`:n odottamat osanimet `SpawnPad`, `EggIncubator_1..3`, `PetEnclosure`, `CashCollector`, `OwnerSign`):\n1) **Väljä sijoittelu:** kasvata tontit `56 × 56` studiksi ja järjestä ne väljään U-pihaan / kahteen ilmavaan siipeen (vähintään `16–20` studin vehreät nurmikäytävät tonttien välissä — ei enää kapeaa junarata-riviä!).\n2) **Lämpimät puu-X-ristikkoaidat:** rakenna jokaisen tontin ympärille referenssikuvan tyyliset lämpimän seetripuun aidat vinoristikoilla (X-braced ranch fences).\n3) **Hehkuva pyöreä/ovaali Pet-niittykehä (`PetEnclosure`):** laita jokaisen tontin keskelle suuri kirkkaanvihreä hehkuva pyöreä/ovaali niitty-aitaus valkoisella reunaviivalla ja kevyellä kimalteella (täsmälleen referenssikuvan tyyli!).\n4) Tyylikkäämmät lasikupuhautomot (`EggIncubator_1..3`) ja kultainen `CashCollector`-kirstu hehkuvalla rengasalustalla.\nHyväksymiskriteeri: `./scripts/check.ps1` & `selene tools/` = 0 virhettä; kaikki 8 tonttia toimivat 100 % `PlotAndEconomyService`:n kanssa.",
+      "acceptance": "check.ps1 = 0 virhettä; 8 avaraa 56x56 X-aidattua ranch-tonttia hehkuvalla Pet-niittykehällä generoituvat ja toimivat PlotAndEconomyServicen kanssa."
+    },
+    {
+      "id": "L1-04",
+      "title": "LOBBY Kaupat & UI: Raitakatoskioskit, 3D-kelluvat otsikot & Puhdas Steal-an-Egg Simulator HUD",
+      "milestone": "M9",
+      "wave": 24,
+      "lane": "A",
+      "priority": 92,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "L1-02"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau"
+      ],
+      "spec": "Päivitä Lobbyn kauppakioskit ja HUD vastaamaan referenssikuvan värikästä, selkeää *Steal an Egg* -simulaattorityyliä:\n1) **Raitakatoskioskit (`Shop_Legs`, `Shop_Gear`, `Board_EggIndex`):** rakenna puiset myyntikojut vinolla **keltavalko- / minttuvalko- / korallivalkoraidallisella markiisikatolla** (täsmälleen referenssikuvan `TRAILS SHOP` -tyyli!), hehkuvalla pyöreällä kultaisella seisontarenkaalla nurmikolla kojun edessä ja isolla **kelta-valkoisella ääriviivoitetulla kelluvalla otsikolla** (`LEGS SHOP`, `GEAR & TRAILS SHOP`, `EGG INDEX`) ilman raskaita mustia laatikoita.\n2) **Puhdas Steal-an-Egg Simulator HUD (`LobbyShopAndPlotUI.luau`):**\n   - Vasempaan reunaan isot, paksureunaiset sarjakuvamaiset pikanapit: vihreä **`Shop`** (kaupat), sininen **`Index`** (punainen ilmoituspallukka uusista munista) ja kultainen **`Home`** (oman tontin pikahallinta).\n   - Vasempaan alakulmaan selkeä iso **`$Cash`**-setelipino + jänisjalkataso-ikoni + liekehtivä **`2x HEAT`** -ajastin.\n   - Nolla päällekkäisyyttä Robloxin yläpalkin, chatin tai Kaista B/C -taistelu-/parkournappien kanssa.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest -ruutukaappaus vahvistaa raitakatoskaupat ja puhtaan Simulator HUDin.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa raitakatoskioskit, kelluvat otsikot ja referenssikuvan tyylisen puhtaan Simulator HUDin."
     }
   ]
 }
