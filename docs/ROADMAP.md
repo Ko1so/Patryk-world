@@ -192,15 +192,25 @@ flowchart LR
 - [ ] **`S6-03` (Kaista C):** High-Detail Sculta 3D Boss Asset Upgrade (kaikki 4 `.glb` bossimallia tarkemmiksi) & Lobbyn `CodesTitlesStand`-kioski (`LobbyBuilder.luau`).
 
 ### Aalto 16 (Live Events, Promo Codes, LiveOps UI & Boss Arena Polish)
-- [ ] **`S6-04` (Kaista A):** Server-Wide Live Events (*Kapustochka Rain* / *2x Phonk Fever*) & Promo Codes Service (`PromoCodes.luau`, `LiveEventService.luau`, `PromoCodeService.luau`).
+- [x] **`S6-04` (Kaista A):** Server-Wide Live Events (*Kapustochka Rain* / *2x Phonk Fever*) & Promo Codes Service (`PromoCodes.luau`, `LiveEventService.luau`, `PromoCodeService.luau`).
 - [ ] **`S6-05` (Kaista B):** Live Event Banner, Titles/Achievements Modal & Promo Codes Redemption UI (`LiveEventBannerView.luau`, `CodesAndTitlesView.luau`, `LiveOpsController.luau`).
 - [ ] **`S6-06` (Kaista C):** Boss Arena Visual Polish & Speed Run 4 Collectible/Boss Anchor Verification (`World1BossTrackBuilder.luau`, `World4Builder.luau`, `SpeedRunMapBuilder.luau`).
 
 ---
 
+## Sprintti 7 — Random Pet Egg Spawns, Dynaamiset & Vaikeammat Esteet, Tilavampi Lobby & Avarat Boss-areenat (`M7`, Aalto 17)
+**Tavoite:** Vastataan suoraan live-pelitestipalautteeseen: maailmoihin spawnaa satunnaisia **Pet Egg** -munia, radoille lisätään **dynaamisia satunnaisesteitä & kovempaa haastetta**, ja sekä **Lobby-saari** että **kaikki Boss-areenat** avarretaan reilusti tilavammiksi (`60–72` stud).
+
+### Aalto 17 (3 kaistaa, nolla tiedostokonfliktia)
+- [ ] **`S7-01` (Kaista A):** `PetEggs.luau` + `PetEggSpawnService.luau` (satunnaiset Pet Egg -spawnit World 1–4:ään & kuoriutuminen) + `RandomObstacleService.luau` (satunnaisesti kiertävät, vaikeusasteeltaan skaalautuvat dynaamiset esteet World 1–4 -radoille `BulkMoveTo`:lla).
+- [ ] **`S7-02` (Kaista B):** `PetEggHatchView.luau` (kuoriutumisanimaatio) + `BossClientController.luau` leveiden `60–72` studin boss-areenoiden hyökkäysskaalaus.
+- [ ] **`S7-03` (Kaista C):** Paljon tilavampi Lobby-saari (`LobbyBuilder.luau`, ~1.7×), 60–72 studin levyiset Boss-areenat (`World1BossTrackBuilder`, `World2..4Builder`, `BossRushArena`) sekä haastavammat World 2–4 -tasot (`SpeedRunMapBuilder.luau`).
+
+---
+
 ## TeamSync-tehtäväjono (`docs/tasks.json`)
 
-Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (16 aaltoa, 44 tehtävää):
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (17 aaltoa, 47 tehtävää):
 
 | Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
 |---|---|---|---|---|
@@ -220,6 +230,7 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 14** | Sprintti 5 | **`S5-08`** World 4 Data + `World4PatrikMirror` Boss + W1–W4 QA | **`S5-09`** `World4PatrikMirror` Attacks + Unified FOV + Final English/Mobile QA | **`S5-10`** Sculta 3D Paketti 6: Mirror Boss, Kapustochka Blaster, King Patrik Pet & Subwoofer |
 | **Aalto 15** | Sprintti 6 | **`S6-01`** Speed Run 4 QA + Flawless Streak + Titles/Achievements Server | **`S6-02`** High-Detail Boss Sprites/Rigs (`BossModelFactory` + `BossHudView`) | **`S6-03`** High-Detail Sculta 3D Boss Upgrades (W1–W4) + Lobby `CodesTitlesStand` |
 | **Aalto 16** | Sprintti 6 | **`S6-04`** Live Events (*Kapustochka Rain* / *2x Phonk Fever*) + `PromoCodeService` | **`S6-05`** Live Event Banner + Codes & Titles Modal (`LiveOpsController`) | **`S6-06`** Boss Arena Polish + Speed Run 4 Collectible/Boss Anchors |
+| **Aalto 17** | Sprintti 7 | **`S7-01`** Random Pet Egg Spawns + Dynamic Harder Obstacles (`PetEggSpawnService`, `RandomObstacleService`) | **`S7-02`** `PetEggHatchView` + Wide Boss Arena Attack Scaling | **`S7-03`** Spacious Lobby (~1.7×), Giant Wide Boss Arenas (60–72 stud) & Harder Stages |
 
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell
