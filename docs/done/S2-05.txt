@@ -1,0 +1,14 @@
+task_id: S2-05
+title: ShopInventory UI, PetVisuals & Kenkien Double Jump / Air Dash
+milestone: M2
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:11:35Z
+git: haara=feat/S2-05-shop-pets-abilities, muutoksia=5
+note: check.ps1=0, Rojo OK, Studio Playtest verified 3-tab ShopInventory UI, PetVisuals (3 pets + 6 pooled boss assist bolts) & MovementController Double Jump / Air Dash (Shift + 1.5s cooldown)
+files:
+  - src/client/Controllers/ShopInventoryController.luau
+  - src/client/UI/ShopInventoryView.luau
+  - src/client/Controllers/PetVisualController.luau
+  - src/client/UI/PetModelFactory.luau
+  - src/client/Controllers/MovementController.luau
