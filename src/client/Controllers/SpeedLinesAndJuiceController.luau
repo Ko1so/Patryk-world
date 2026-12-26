@@ -1,8 +1,11 @@
 --!strict
 
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RemotesFolder = Shared:WaitForChild("Remotes")
@@ -25,6 +28,57 @@ local BASE_FOV = 70
 local MAX_EXTRA_FOV = 12
 local SPEED_LINES_START_STUDS = 15
 local SPEED_LINES_FULL_STUDS = 34
+local BOUNCE_DEBOUNCE_SECONDS = 0.32
+local DEFAULT_BOUNCE_VELOCITY = 85
+
+type WorldLightingTheme = {
+	ClockTime: number,
+	Brightness: number,
+	Ambient: Color3,
+	OutdoorAmbient: Color3,
+	AtmosphereColor: Color3,
+	AtmosphereDecay: Color3,
+	AtmosphereDensity: number,
+}
+
+local WORLD_THEMES: { [string]: WorldLightingTheme } = {
+	Lobby = {
+		ClockTime = 14.8,
+		Brightness = 2.35,
+		Ambient = Color3.fromRGB(72, 82, 102),
+		OutdoorAmbient = Color3.fromRGB(122, 140, 168),
+		AtmosphereColor = Color3.fromRGB(185, 222, 255),
+		AtmosphereDecay = Color3.fromRGB(108, 148, 205),
+		AtmosphereDensity = 0.22,
+	},
+	World1 = {
+		ClockTime = 15.6,
+		Brightness = 2.5,
+		Ambient = Color3.fromRGB(76, 92, 84),
+		OutdoorAmbient = Color3.fromRGB(130, 152, 138),
+		AtmosphereColor = Color3.fromRGB(198, 232, 215),
+		AtmosphereDecay = Color3.fromRGB(115, 165, 145),
+		AtmosphereDensity = 0.2,
+	},
+	World2 = {
+		ClockTime = 20.6,
+		Brightness = 1.65,
+		Ambient = Color3.fromRGB(48, 42, 88),
+		OutdoorAmbient = Color3.fromRGB(78, 66, 132),
+		AtmosphereColor = Color3.fromRGB(95, 70, 175),
+		AtmosphereDecay = Color3.fromRGB(36, 22, 74),
+		AtmosphereDensity = 0.3,
+	},
+	World3 = {
+		ClockTime = 18.1,
+		Brightness = 2.0,
+		Ambient = Color3.fromRGB(92, 52, 46),
+		OutdoorAmbient = Color3.fromRGB(132, 72, 58),
+		AtmosphereColor = Color3.fromRGB(255, 132, 78),
+		AtmosphereDecay = Color3.fromRGB(110, 32, 24),
+		AtmosphereDensity = 0.28,
+	},
+}
 
 local RARITY_TRAIL_COLORS: { [string]: ColorSequence } = {
 	Common = ColorSequence.new(Color3.fromRGB(220, 240, 255), Color3.fromRGB(160, 210, 255)),
@@ -37,6 +91,7 @@ local localPlayer = Players.LocalPlayer
 local rng = Random.new()
 
 local connections: { RBXScriptConnection } = {}
+local bouncePadConnections: { [Instance]: RBXScriptConnection } = {}
 local burstFolder: Folder? = nil
 local burstPool: { BurstAnchor } = {}
 local nextBurstIndex = 1
@@ -47,6 +102,7 @@ local footDustEmitter: ParticleEmitter? = nil
 local speedTrail: Trail? = nil
 
 local shakeStrength = 0
+local lastBounceAt = 0
 local lastCoins = 0
 local lastBossHp = 0
 local lastBossId: string? = nil
@@ -114,6 +170,78 @@ end
 
 local function addCameraShake(amount: number)
 	shakeStrength = math.min(1.2, math.max(shakeStrength, amount))
+end
+
+local function applyWorldLightingTheme(worldId: string)
+	local theme = WORLD_THEMES[worldId] or WORLD_THEMES.Lobby
+	local tweenInfo = TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+
+	TweenService:Create(Lighting, tweenInfo, {
+		ClockTime = theme.ClockTime,
+		Brightness = theme.Brightness,
+		Ambient = theme.Ambient,
+		OutdoorAmbient = theme.OutdoorAmbient,
+	}):Play()
+
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere then
+		TweenService:Create(atmosphere, tweenInfo, {
+			Color = theme.AtmosphereColor,
+			Decay = theme.AtmosphereDecay,
+			Density = theme.AtmosphereDensity,
+		}):Play()
+	end
+end
+
+local function applyBouncePadLaunch(bounceVel: number, padPos: Vector3?)
+	local now = os.clock()
+	if now - lastBounceAt < BOUNCE_DEBOUNCE_SECONDS then
+		return
+	end
+
+	local root = currentRoot
+	local hum = currentHumanoid
+	if not root or not root.Parent or not hum or not hum.Parent then
+		return
+	end
+
+	lastBounceAt = now
+	local clampedVel = math.clamp(bounceVel, 20, 220)
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	local curVel = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(curVel.X, clampedVel, curVel.Z)
+
+	emitBurst(padPos or root.Position, Color3.fromRGB(90, 255, 190), 18)
+	addCameraShake(0.28)
+end
+
+local function bindClientBouncePad(inst: Instance)
+	if bouncePadConnections[inst] then
+		return
+	end
+	local part: BasePart? = if inst:IsA("BasePart")
+		then inst
+		elseif inst:IsA("Model") then (inst.PrimaryPart or inst:FindFirstChildWhichIsA(
+			"BasePart"
+		))
+		else nil
+	if not part then
+		return
+	end
+
+	bouncePadConnections[inst] = part.Touched:Connect(function(hit: BasePart)
+		local char = localPlayer.Character
+		if not char or not hit:IsDescendantOf(char) then
+			return
+		end
+		local rawVel = inst:GetAttribute("BounceVelocity")
+		local bounceVel = if typeof(rawVel) == "number"
+				and rawVel == rawVel
+				and rawVel > 0
+			then rawVel
+			else DEFAULT_BOUNCE_VELOCITY
+		applyBouncePadLaunch(bounceVel, part.Position)
+	end)
 end
 
 local function refreshShoeTrailColor()
@@ -286,6 +414,40 @@ function SpeedLinesAndJuiceController.Start()
 		localPlayer:GetAttributeChangedSignal("EquippedShoe"):Connect(refreshShoeTrailColor)
 	)
 
+	-- Per-world smooth atmospheric lighting theme
+	local initWorld = localPlayer:GetAttribute("CurrentWorldId")
+	applyWorldLightingTheme(if typeof(initWorld) == "string" then initWorld else "Lobby")
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("CurrentWorldId"):Connect(function()
+			local wid = localPlayer:GetAttribute("CurrentWorldId")
+			if typeof(wid) == "string" then
+				applyWorldLightingTheme(wid)
+			end
+		end)
+	)
+
+	-- Client-authoritative BouncePad physics response (0 ms latency + server remote backup)
+	for _, inst in CollectionService:GetTagged(Registry.CollectionTags.BouncePad) do
+		bindClientBouncePad(inst)
+	end
+	table.insert(
+		connections,
+		CollectionService:GetInstanceAddedSignal(Registry.CollectionTags.BouncePad)
+			:Connect(bindClientBouncePad)
+	)
+	table.insert(
+		connections,
+		CollectionService:GetInstanceRemovedSignal(Registry.CollectionTags.BouncePad)
+			:Connect(function(inst: Instance)
+				local conn = bouncePadConnections[inst]
+				if conn then
+					conn:Disconnect()
+					bouncePadConnections[inst] = nil
+				end
+			end)
+	)
+
 	-- Coin sparkle burst on coin gain
 	table.insert(
 		connections,
@@ -350,6 +512,26 @@ function SpeedLinesAndJuiceController.Start()
 			)
 		end
 
+		local bounceRemote = Registry.WaitForEvent("BouncePadImpulse", 10)
+		if bounceRemote then
+			table.insert(
+				connections,
+				bounceRemote.OnClientEvent:Connect(function(payload: unknown)
+					if typeof(payload) ~= "table" then
+						return
+					end
+					local data = payload :: { [string]: unknown }
+					local vel = if typeof(data.Velocity) == "number"
+						then data.Velocity :: number
+						else DEFAULT_BOUNCE_VELOCITY
+					local padPos = if typeof(data.PadPosition) == "Vector3"
+						then data.PadPosition :: Vector3
+						else nil
+					applyBouncePadLaunch(vel, padPos)
+				end)
+			)
+		end
+
 		local specialRemote = Registry.WaitForEvent("SpecialGadgetVfx", 10)
 		if specialRemote then
 			table.insert(
@@ -383,6 +565,10 @@ function SpeedLinesAndJuiceController.Cleanup()
 		conn:Disconnect()
 	end
 	table.clear(connections)
+	for inst, conn in bouncePadConnections do
+		conn:Disconnect()
+		bouncePadConnections[inst] = nil
+	end
 	SpeedLinesView.Destroy()
 	DamageNumberView.Destroy()
 	if burstFolder then
