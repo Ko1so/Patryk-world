@@ -1,0 +1,11 @@
+task_id: P3-02
+title: HYPPY Client: HeistJuiceController & HeistHudView (Steal an Egg -fiilis & Taistelu-HUD)
+milestone: M8
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:16:50Z
+git: haara=feat/P3-02-heist-juice-and-hud, muutoksia=2
+note: HeistJuiceController (pulsing tension vignette, long-range Carrier BillboardGui visible from Lobby, combat/steal VFX) & HeistHudView (BouncePad timing charge bar, Shield bar, live Top Heist Alert banner, PC+mobile CarrotBat/StickyCabbage buttons); check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/client/Controllers/HeistJuiceController.luau
+  - src/client/UI/HeistHudView.luau
