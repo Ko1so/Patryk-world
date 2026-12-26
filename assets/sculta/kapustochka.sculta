@@ -1,0 +1,24 @@
+# Kapustochka — Signature Little Cabbage Collectible (Patrik World)
+# Bright, crisp layered green stylized cabbage (~1.8 stud / 0.504 m diameter).
+# Coordinates: Z-up in Sculta -> Y-up in glTF; bottom-center z0 = 0, centered X/Y = 0.
+
+s = 0.28
+
+# Crisp pale stem core at bottom resting on z = 0
+_stem = cyl(0.32 * s, 0.30 * s, segs=12, z0=0)
+stem = _stem
+  | mat("stem_light", color=(0.86, 0.95, 0.72), metallic=0.0, roughness=0.58)
+
+# Inner round cabbage heart
+_heart = sphere(0.68 * s, segs=14, rings=8) | move(0, 0, 0.88 * s)
+inner_heart = _heart
+  | mat("leaf_inner", color=(0.46, 0.88, 0.32), metallic=0.04, roughness=0.40, emissive=(0.06, 0.18, 0.03))
+
+# 6 crisp layered outer cabbage leaves cupping around the heart
+def outer_leaf(ang_deg) = (box(0.68 * s, 0.22 * s, 0.96 * s) | bevel(all, 0.06 * s, segs=1) | rot(18, 0, 0) | move(0, 0.62 * s, 0.92 * s)) | rot(0, 0, ang_deg)
+
+outer_leaves = union([
+  outer_leaf(0), outer_leaf(60), outer_leaf(120),
+  outer_leaf(180), outer_leaf(240), outer_leaf(300)
+])
+  | mat("leaf_outer", color=(0.22, 0.72, 0.24), metallic=0.05, roughness=0.45)
