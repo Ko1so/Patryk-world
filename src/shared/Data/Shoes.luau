@@ -5,7 +5,7 @@ local Types = require(script.Parent.Parent:WaitForChild("Types") :: ModuleScript
 local shoeList: { Types.ShoeDef } = {
 	table.freeze({
 		Id = "StarterSneakers",
-		DisplayName = "Aloituslenkkarit",
+		DisplayName = "Starter Sneakers",
 		Rarity = "Common",
 		Cost = 0,
 		BossDropOnly = false,
@@ -16,7 +16,7 @@ local shoeList: { Types.ShoeDef } = {
 	}),
 	table.freeze({
 		Id = "TurboRunners",
-		DisplayName = "Turbo-juoksukengät",
+		DisplayName = "Turbo Runners",
 		Rarity = "Common",
 		Cost = 150,
 		BossDropOnly = false,
@@ -27,7 +27,7 @@ local shoeList: { Types.ShoeDef } = {
 	}),
 	table.freeze({
 		Id = "SpringBoots",
-		DisplayName = "Jousisaappaat",
+		DisplayName = "Spring Boots",
 		Rarity = "Rare",
 		Cost = 400,
 		BossDropOnly = false,
@@ -38,7 +38,7 @@ local shoeList: { Types.ShoeDef } = {
 	}),
 	table.freeze({
 		Id = "DragonGreaves",
-		DisplayName = "Lohikäärmekengät",
+		DisplayName = "Dragon Greaves",
 		Rarity = "Epic",
 		Cost = 900,
 		BossDropOnly = false,
@@ -49,7 +49,7 @@ local shoeList: { Types.ShoeDef } = {
 	}),
 	table.freeze({
 		Id = "CyberJets",
-		DisplayName = "Cyber-suihkukengät",
+		DisplayName = "Cyber Jets",
 		Rarity = "Legendary",
 		Cost = 1800,
 		BossDropOnly = false,
@@ -60,7 +60,7 @@ local shoeList: { Types.ShoeDef } = {
 	}),
 	table.freeze({
 		Id = "TitanStriders",
-		DisplayName = "Titaani-laavakengät",
+		DisplayName = "Titan Striders",
 		Rarity = "Legendary",
 		Cost = 3600,
 		BossDropOnly = false,
