@@ -17,6 +17,7 @@ local BossesData = require(DataFolder:WaitForChild("Bosses") :: ModuleScript)
 local ClientRoot = script.Parent.Parent
 local UIFolder = ClientRoot:WaitForChild("UI")
 local BossHudView = require(UIFolder:WaitForChild("BossHudView") :: ModuleScript)
+local BossModelFactory = require(UIFolder:WaitForChild("BossModelFactory") :: ModuleScript)
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript)
 local MovementController = require(script.Parent:WaitForChild("MovementController") :: ModuleScript)
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
@@ -161,12 +162,8 @@ local trackWidth = DEFAULT_TRACK_WIDTH
 
 -- Local client-only visuals (parented under CurrentCamera so other players never see or collide with them)
 local localBossFolder: Folder? = nil
-local bossModel: Model? = nil
+local bossRig: BossModelFactory.BossRig? = nil
 local bossCorePart: BasePart? = nil
-local bossLeftWing: BasePart? = nil
-local bossRightWing: BasePart? = nil
-local bossJawPart: BasePart? = nil
-local bossFlashParts: { { Part: BasePart, BaseColor: Color3 } } = {}
 
 local fireballPool: { ActiveFireball } = {}
 local verticalBeamPool: { ActiveVerticalBeam } = {}
@@ -297,423 +294,23 @@ local function createBossPart(props: {
 	return part
 end
 
-local function buildProceduralDragonBoss(parent: Instance): Model
-	local model = Instance.new("Model")
-	model.Name = "LocalBossModel"
-	model.Parent = parent
-
-	table.clear(bossFlashParts)
-	local bodyRed = Color3.fromRGB(204, 38, 52)
-	local armorDark = Color3.fromRGB(48, 34, 52)
-	local bellyGold = Color3.fromRGB(255, 188, 56)
-	local flameOrange = Color3.fromRGB(255, 110, 32)
-	local eyeYellow = Color3.fromRGB(255, 238, 86)
-
-	local core = createBossPart({
-		Name = "BossCore",
-		Size = Vector3.new(8, 7, 10),
-		Color = bodyRed,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-	model.PrimaryPart = core
-	bossCorePart = core
-	table.insert(bossFlashParts, { Part = core, BaseColor = bodyRed })
-
-	local chestPlate = createBossPart({
-		Name = "ChestPlate",
-		Size = Vector3.new(6.2, 4.4, 2.2),
-		Color = bellyGold,
-		Parent = model,
-	})
-	chestPlate:SetAttribute("LocalOffset", Vector3.new(0, -1.1, -4.4))
-	table.insert(bossFlashParts, { Part = chestPlate, BaseColor = bellyGold })
-
-	local head = createBossPart({
-		Name = "DragonHead",
-		Size = Vector3.new(5.6, 4.6, 6.2),
-		Color = bodyRed,
-		Parent = model,
-	})
-	head:SetAttribute("LocalOffset", Vector3.new(0, 3.6, -5.6))
-	table.insert(bossFlashParts, { Part = head, BaseColor = bodyRed })
-
-	local jaw = createBossPart({
-		Name = "DragonJaw",
-		Size = Vector3.new(3.8, 1.8, 3.6),
-		Color = flameOrange,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	jaw:SetAttribute("LocalOffset", Vector3.new(0, 1.9, -7.8))
-	bossJawPart = jaw
-
-	local eyeL = createBossPart({
-		Name = "EyeL",
-		Size = Vector3.new(1.1, 1.0, 0.8),
-		Color = eyeYellow,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	eyeL:SetAttribute("LocalOffset", Vector3.new(-1.8, 4.4, -8.4))
-
-	local eyeR = createBossPart({
-		Name = "EyeR",
-		Size = Vector3.new(1.1, 1.0, 0.8),
-		Color = eyeYellow,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	eyeR:SetAttribute("LocalOffset", Vector3.new(1.8, 4.4, -8.4))
-
-	local hornL = createBossPart({
-		Name = "HornL",
-		Size = Vector3.new(1.1, 3.4, 1.2),
-		Color = armorDark,
-		Parent = model,
-	})
-	hornL:SetAttribute("LocalOffset", Vector3.new(-2.2, 6.6, -4.4))
-
-	local hornR = createBossPart({
-		Name = "HornR",
-		Size = Vector3.new(1.1, 3.4, 1.2),
-		Color = armorDark,
-		Parent = model,
-	})
-	hornR:SetAttribute("LocalOffset", Vector3.new(2.2, 6.6, -4.4))
-
-	local wingL = createBossPart({
-		Name = "WingL",
-		Size = Vector3.new(12, 0.9, 6.5),
-		Color = armorDark,
-		Parent = model,
-	})
-	bossLeftWing = wingL
-	table.insert(bossFlashParts, { Part = wingL, BaseColor = armorDark })
-
-	local wingR = createBossPart({
-		Name = "WingR",
-		Size = Vector3.new(12, 0.9, 6.5),
-		Color = armorDark,
-		Parent = model,
-	})
-	bossRightWing = wingR
-	table.insert(bossFlashParts, { Part = wingR, BaseColor = armorDark })
-
-	local tail = createBossPart({
-		Name = "DragonTail",
-		Size = Vector3.new(3.2, 2.8, 8.5),
-		Color = bodyRed,
-		Parent = model,
-	})
-	tail:SetAttribute("LocalOffset", Vector3.new(0, -1.2, 8.4))
-	table.insert(bossFlashParts, { Part = tail, BaseColor = bodyRed })
-
-	return model
-end
-
-local function buildProceduralMechaBoss(parent: Instance, isTitan: boolean): Model
-	local model = Instance.new("Model")
-	model.Name = "LocalBossModel"
-	model.Parent = parent
-
-	table.clear(bossFlashParts)
-	local hullDark = if isTitan then Color3.fromRGB(48, 22, 58) else Color3.fromRGB(30, 38, 58)
-	local trimColor = if isTitan then Color3.fromRGB(255, 132, 42) else Color3.fromRGB(56, 228, 255)
-	local coreGlow = if isTitan then Color3.fromRGB(255, 206, 56) else Color3.fromRGB(214, 68, 255)
-	local cannonColor = if isTitan then Color3.fromRGB(92, 34, 48) else Color3.fromRGB(46, 56, 84)
-
-	local core = createBossPart({
-		Name = "BossCore",
-		Size = Vector3.new(9.5, 9.5, 8.5),
-		Color = hullDark,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	model.PrimaryPart = core
-	bossCorePart = core
-	table.insert(bossFlashParts, { Part = core, BaseColor = hullDark })
-
-	local reactor = createBossPart({
-		Name = "MechaReactorCore",
-		Size = Vector3.new(4.4, 4.4, 1.8),
-		Color = coreGlow,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Ball,
-		Parent = model,
-	})
-	reactor:SetAttribute("LocalOffset", Vector3.new(0, 0.2, -4.4))
-	bossJawPart = reactor
-
-	local visorHead = createBossPart({
-		Name = "MechaHead",
-		Size = Vector3.new(5.8, 3.6, 5.2),
-		Color = hullDark,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	visorHead:SetAttribute("LocalOffset", Vector3.new(0, 6.4, -1.2))
-	table.insert(bossFlashParts, { Part = visorHead, BaseColor = hullDark })
-
-	local visor = createBossPart({
-		Name = "MechaVisor",
-		Size = Vector3.new(4.8, 1.2, 0.8),
-		Color = trimColor,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	visor:SetAttribute("LocalOffset", Vector3.new(0, 6.5, -3.7))
-
-	local podL = createBossPart({
-		Name = "CannonPodL",
-		Size = Vector3.new(3.2, 3.2, 8.2),
-		Color = cannonColor,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	bossLeftWing = podL
-	table.insert(bossFlashParts, { Part = podL, BaseColor = cannonColor })
-
-	local podR = createBossPart({
-		Name = "CannonPodR",
-		Size = Vector3.new(3.2, 3.2, 8.2),
-		Color = cannonColor,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	bossRightWing = podR
-	table.insert(bossFlashParts, { Part = podR, BaseColor = cannonColor })
-
-	local crown = createBossPart({
-		Name = "MechaHaloRing",
-		Size = Vector3.new(12.5, 0.7, 1.4),
-		Color = trimColor,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	crown:SetAttribute("LocalOffset", Vector3.new(0, 8.8, 0.6))
-
-	if isTitan then
-		local pauldronL = createBossPart({
-			Name = "TitanPauldronL",
-			Size = Vector3.new(4.2, 4.2, 5.2),
-			Color = trimColor,
-			Material = Enum.Material.Neon,
-			Parent = model,
-		})
-		pauldronL:SetAttribute("LocalOffset", Vector3.new(-6.2, 5.2, 0.2))
-
-		local pauldronR = createBossPart({
-			Name = "TitanPauldronR",
-			Size = Vector3.new(4.2, 4.2, 5.2),
-			Color = trimColor,
-			Material = Enum.Material.Neon,
-			Parent = model,
-		})
-		pauldronR:SetAttribute("LocalOffset", Vector3.new(6.2, 5.2, 0.2))
-	end
-
-	return model
-end
-
-local function buildProceduralMirrorPatrikBoss(parent: Instance): Model
-	local model = Instance.new("Model")
-	model.Name = "LocalBossModel"
-	model.Parent = parent
-
-	table.clear(bossFlashParts)
-	local furSilver = Color3.fromRGB(218, 224, 236)
-	local furAccent = Color3.fromRGB(168, 178, 198)
-	local earTipDark = Color3.fromRGB(36, 40, 54)
-	local shadesFrame = Color3.fromRGB(16, 18, 28)
-
-	-- Rigid upright standing hare torso (~15 studs total silhouette)
-	local core = createBossPart({
-		Name = "BossCore",
-		Size = Vector3.new(5.2, 7.6, 3.6),
-		Color = furSilver,
-		Material = Enum.Material.SmoothPlastic,
-		Parent = model,
-	})
-	model.PrimaryPart = core
-	bossCorePart = core
-	table.insert(bossFlashParts, { Part = core, BaseColor = furSilver })
-
-	-- Chest crest (pulses on beat / attack telegraph)
-	local crest = createBossPart({
-		Name = "MirrorChestCrest",
-		Size = Vector3.new(2.8, 2.8, 0.8),
-		Color = MIRROR_CABBAGE_COLOR,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Ball,
-		Parent = model,
-	})
-	crest:SetAttribute("LocalOffset", Vector3.new(0, 0.4, -1.9))
-	bossJawPart = crest
-
-	-- Stiff unbothered arms pinned straight at sides
-	local armL = createBossPart({
-		Name = "MirrorArmL",
-		Size = Vector3.new(1.3, 5.4, 1.3),
-		Color = furAccent,
-		Parent = model,
-	})
-	armL:SetAttribute("LocalOffset", Vector3.new(-3.3, -0.4, 0))
-	table.insert(bossFlashParts, { Part = armL, BaseColor = furAccent })
-
-	local armR = createBossPart({
-		Name = "MirrorArmR",
-		Size = Vector3.new(1.3, 5.4, 1.3),
-		Color = furAccent,
-		Parent = model,
-	})
-	armR:SetAttribute("LocalOffset", Vector3.new(3.3, -0.4, 0))
-	table.insert(bossFlashParts, { Part = armR, BaseColor = furAccent })
-
-	-- Standing legs
-	local legL = createBossPart({
-		Name = "MirrorLegL",
-		Size = Vector3.new(1.8, 3.6, 2.2),
-		Color = furAccent,
-		Parent = model,
-	})
-	legL:SetAttribute("LocalOffset", Vector3.new(-1.4, -5.4, 0))
-	table.insert(bossFlashParts, { Part = legL, BaseColor = furAccent })
-
-	local legR = createBossPart({
-		Name = "MirrorLegR",
-		Size = Vector3.new(1.8, 3.6, 2.2),
-		Color = furAccent,
-		Parent = model,
-	})
-	legR:SetAttribute("LocalOffset", Vector3.new(1.4, -5.4, 0))
-	table.insert(bossFlashParts, { Part = legR, BaseColor = furAccent })
-
-	-- Lean upright wild-hare head
-	local head = createBossPart({
-		Name = "MirrorHead",
-		Size = Vector3.new(4.2, 4.0, 4.4),
-		Color = furSilver,
-		Parent = model,
-	})
-	head:SetAttribute("LocalOffset", Vector3.new(0, 5.6, -0.3))
-	table.insert(bossFlashParts, { Part = head, BaseColor = furSilver })
-
-	-- Neon Sigma Sunglasses (deadpan stare centerpiece)
-	local shadesBar = createBossPart({
-		Name = "NeonShadesBar",
-		Size = Vector3.new(4.6, 1.25, 0.7),
-		Color = shadesFrame,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	shadesBar:SetAttribute("LocalOffset", Vector3.new(0, 6.0, -2.55))
-
-	local lensL = createBossPart({
-		Name = "NeonLensL",
-		Size = Vector3.new(1.75, 0.9, 0.2),
-		Color = MIRROR_BASS_MAGENTA,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	lensL:SetAttribute("LocalOffset", Vector3.new(-1.15, 6.0, -2.92))
-
-	local lensR = createBossPart({
-		Name = "NeonLensR",
-		Size = Vector3.new(1.75, 0.9, 0.2),
-		Color = MIRROR_BASS_CYAN,
-		Material = Enum.Material.Neon,
-		Parent = model,
-	})
-	lensR:SetAttribute("LocalOffset", Vector3.new(1.15, 6.0, -2.92))
-
-	-- Extra-tall upright hare ears with dark tips
-	local earL = createBossPart({
-		Name = "MirrorEarL",
-		Size = Vector3.new(1.0, 5.2, 0.8),
-		Color = furSilver,
-		Parent = model,
-	})
-	earL:SetAttribute("LocalOffset", Vector3.new(-1.2, 10.0, 0.2))
-	table.insert(bossFlashParts, { Part = earL, BaseColor = furSilver })
-
-	local earTipL = createBossPart({
-		Name = "MirrorEarTipL",
-		Size = Vector3.new(1.05, 1.2, 0.85),
-		Color = earTipDark,
-		Parent = model,
-	})
-	earTipL:SetAttribute("LocalOffset", Vector3.new(-1.2, 12.6, 0.2))
-
-	local earR = createBossPart({
-		Name = "MirrorEarR",
-		Size = Vector3.new(1.0, 5.2, 0.8),
-		Color = furSilver,
-		Parent = model,
-	})
-	earR:SetAttribute("LocalOffset", Vector3.new(1.2, 10.0, 0.2))
-	table.insert(bossFlashParts, { Part = earR, BaseColor = furSilver })
-
-	local earTipR = createBossPart({
-		Name = "MirrorEarTipR",
-		Size = Vector3.new(1.05, 1.2, 0.85),
-		Color = earTipDark,
-		Parent = model,
-	})
-	earTipR:SetAttribute("LocalOffset", Vector3.new(1.2, 12.6, 0.2))
-
-	-- Twin orbiting bass subwoofer neon rings (repurposing wing slots for smooth animation)
-	local ringOuter = createBossPart({
-		Name = "MirrorBassRingOuter",
-		Size = Vector3.new(0.55, 14.0, 14.0),
-		Color = MIRROR_BASS_CYAN,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Cylinder,
-		Transparency = 0.28,
-		Parent = model,
-	})
-	bossLeftWing = ringOuter
-
-	local ringInner = createBossPart({
-		Name = "MirrorBassRingInner",
-		Size = Vector3.new(0.55, 10.2, 10.2),
-		Color = MIRROR_BASS_MAGENTA,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Cylinder,
-		Transparency = 0.22,
-		Parent = model,
-	})
-	bossRightWing = ringInner
-
-	return model
-end
-
 local function rebuildBossVisualForId(bossId: string)
 	if not localBossFolder then
 		return
 	end
-	if builtBossVisualId == bossId and bossModel and bossModel.Parent == localBossFolder then
+	if builtBossVisualId == bossId and bossRig and bossRig.Model.Parent == localBossFolder then
 		return
 	end
 
-	if bossModel then
-		bossModel:Destroy()
-		bossModel = nil
+	if bossRig then
+		BossModelFactory.DestroyRig(bossRig)
+		bossRig = nil
 	end
 	bossCorePart = nil
-	bossLeftWing = nil
-	bossRightWing = nil
-	bossJawPart = nil
 
-	if bossId == "World4PatrikMirror" then
-		bossModel = buildProceduralMirrorPatrikBoss(localBossFolder)
-	elseif bossId == "World2Mecha" then
-		bossModel = buildProceduralMechaBoss(localBossFolder, false)
-	elseif bossId == "World3Titan" then
-		bossModel = buildProceduralMechaBoss(localBossFolder, true)
-	else
-		bossModel = buildProceduralDragonBoss(localBossFolder)
-	end
+	local created = BossModelFactory.BuildRig(bossId, localBossFolder)
+	bossRig = created
+	bossCorePart = created.CorePart
 	builtBossVisualId = bossId
 end
 
@@ -846,92 +443,18 @@ end
 
 local function hideBossVisuals()
 	clearProjectiles()
-	if bossModel then
-		for _, child in bossModel:GetChildren() do
-			if child:IsA("BasePart") then
-				child.CFrame = HIDDEN_CFRAME
-			end
-		end
+	if bossRig then
+		BossModelFactory.HideRig(bossRig, HIDDEN_CFRAME)
 	end
 end
 
-local function updateBossPose(baseCFrame: CFrame, now: number)
-	if not bossModel or not bossCorePart then
+local function updateBossPose(baseCFrame: CFrame, dt: number, now: number, phase: number)
+	if not bossRig then
 		return
 	end
-
-	bossCorePart.CFrame = baseCFrame
-
-	for _, child in bossModel:GetChildren() do
-		if child:IsA("BasePart") and child ~= bossCorePart then
-			local offset = child:GetAttribute("LocalOffset")
-			if typeof(offset) == "Vector3" then
-				child.CFrame = baseCFrame * CFrame.new(offset)
-			end
-		end
-	end
-
-	local isMirrorPatrik = builtBossVisualId == "World4PatrikMirror"
-	local isMecha = builtBossVisualId == "World2Mecha" or builtBossVisualId == "World3Titan"
-	if isMirrorPatrik then
-		-- Ultra-nonchalant rigid standing hare while neon bass subwoofer rings orbit behind him
-		local bassPulse = 1 + 0.14 * math.abs(math.sin(now * 7.2))
-		if bossLeftWing then
-			bossLeftWing.Size = Vector3.new(0.55, 13.6 * bassPulse, 13.6 * bassPulse)
-			bossLeftWing.CFrame = baseCFrame
-				* CFrame.new(0, 1.2, 4.2)
-				* CFrame.Angles(0, math.rad(90), now * 1.4)
-		end
-		if bossRightWing then
-			bossRightWing.Size = Vector3.new(0.55, 9.8 * bassPulse, 9.8 * bassPulse)
-			bossRightWing.CFrame = baseCFrame
-				* CFrame.new(0, 1.2, 3.2)
-				* CFrame.Angles(math.sin(now * 2.2) * 0.25, math.rad(90), -now * 2.1)
-		end
-	elseif isMecha then
-		-- Hovering twin shoulder cannons recoil/bob rhythmically
-		local podBob = math.sin(now * 4.5) * 0.65
-		if bossLeftWing then
-			bossLeftWing.CFrame = baseCFrame * CFrame.new(-6.8, 2.2 + podBob, -1.4)
-		end
-		if bossRightWing then
-			bossRightWing.CFrame = baseCFrame * CFrame.new(6.8, 2.2 - podBob, -1.4)
-		end
-	else
-		local flapAngle = math.sin(now * 6.5) * 0.36
-		if bossLeftWing then
-			bossLeftWing.CFrame = baseCFrame
-				* CFrame.new(-4.0, 1.4, 0.5)
-				* CFrame.Angles(0, 0, flapAngle)
-				* CFrame.new(-5.5, 0, 0)
-		end
-		if bossRightWing then
-			bossRightWing.CFrame = baseCFrame
-				* CFrame.new(4.0, 1.4, 0.5)
-				* CFrame.Angles(0, 0, -flapAngle)
-				* CFrame.new(5.5, 0, 0)
-		end
-	end
-
-	-- Hit flash tint + reactor/jaw charge glow telegraph
 	local flashing = now < hitFlashUntil
-	for _, entry in bossFlashParts do
-		entry.Part.Color = if flashing then Color3.fromRGB(255, 255, 255) else entry.BaseColor
-	end
-	if bossJawPart then
-		local charging = activeLaser.Active or (nextAttackAt > 0 and now >= nextAttackAt - 0.38)
-		if isMirrorPatrik then
-			bossJawPart.Color = if charging then MIRROR_GOLD_CABBAGE_COLOR else MIRROR_CABBAGE_COLOR
-		elseif isMecha then
-			bossJawPart.Color = if charging
-				then Color3.fromRGB(255, 255, 255)
-				else Color3.fromRGB(214, 68, 255)
-		else
-			bossJawPart.Color = if charging
-				then Color3.fromRGB(255, 245, 110)
-				else Color3.fromRGB(255, 110, 32)
-		end
-	end
+	local charging = activeLaser.Active or (nextAttackAt > 0 and now >= nextAttackAt - 0.38)
+	BossModelFactory.UpdateRig(bossRig, baseCFrame, dt, phase, flashing, charging)
 end
 
 local function spawnFireball(
@@ -1699,7 +1222,7 @@ local function onRenderStepped(dt: number)
 		forwardAnchor,
 		Vector3.new(root.Position.X, forwardAnchor.Y - 2, root.Position.Z)
 	)
-	updateBossPose(bossCFrame, now)
+	updateBossPose(bossCFrame, dt, now, state.Phase)
 
 	if now >= nextAttackAt then
 		local bossId = activeBossId or "World1Dragon"
@@ -1827,7 +1350,7 @@ function BossClientController.IsBossActive(): boolean
 end
 
 function BossClientController.GetBossModel(): Model?
-	return bossModel
+	return if bossRig then bossRig.Model else nil
 end
 
 function BossClientController.GetBossCorePart(): BasePart?
@@ -1905,6 +1428,10 @@ function BossClientController.Cleanup()
 		bossHudView = nil
 	end
 
+	if bossRig then
+		BossModelFactory.DestroyRig(bossRig)
+		bossRig = nil
+	end
 	if localBossFolder then
 		localBossFolder:Destroy()
 		localBossFolder = nil
@@ -1913,13 +1440,8 @@ function BossClientController.Cleanup()
 		specialVfxFolder:Destroy()
 		specialVfxFolder = nil
 	end
-	bossModel = nil
 	bossCorePart = nil
-	bossLeftWing = nil
-	bossRightWing = nil
-	bossJawPart = nil
 	builtBossVisualId = nil
-	table.clear(bossFlashParts)
 	table.clear(fireballPool)
 	table.clear(verticalBeamPool)
 	table.clear(specialVfxPool)
