@@ -11,21 +11,87 @@ local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
-local PATRIK_POSITION = Vector3.new(0, 0, 8)
 local INTERACT_COOLDOWN_SECONDS = 1.5
 local WELCOME_COINS = 25
 
-local DEADPAN_LINES: { string } = {
-	"*ear twitch* ...Acceptable kapustochka.",
-	"You look fast. Bring more kapustochka.",
-	"*slow blink* Crunchy. Good enough.",
-	"The dragon is loud. Go handle it. I'm standing here.",
-	"Still standing. Still unbothered.",
-	"World 2 has louder bass. Better kapustochka.",
-	"Someone dropped a banana. Not my problem.",
-	"*blank stare* ...Go win.",
-	"Adequate speed. Needs more kapustochka.",
-	"The boss fell. I did not move an inch.",
+type PatrikSpotConfig = {
+	SpotId: string,
+	ParentPath: { string },
+	Position: Vector3,
+	YawDegrees: number,
+	AccentColor: Color3,
+	Subtitle: string,
+	Lines: { string },
+	GrantsWelcomeGift: boolean,
+}
+
+local PATRIK_SPOTS: { PatrikSpotConfig } = {
+	{
+		SpotId = "Lobby",
+		ParentPath = { "Lobby" },
+		Position = Vector3.new(0, 0, 8),
+		YawDegrees = 180,
+		AccentColor = Color3.fromRGB(95, 255, 130),
+		Subtitle = "...bring kapustochka.",
+		GrantsWelcomeGift = true,
+		Lines = {
+			"*ear twitch* ...Acceptable kapustochka.",
+			"You look fast. Bring more kapustochka.",
+			"*slow blink* Crunchy. Good enough.",
+			"The dragon is loud. Go handle it. I'm standing here.",
+			"Still standing. Still unbothered.",
+			"World 2 has louder bass. Better kapustochka.",
+			"Someone dropped a banana. Not my problem.",
+			"*blank stare* ...Go win.",
+			"Adequate speed. Needs more kapustochka.",
+			"The boss fell. I did not move an inch.",
+		},
+	},
+	{
+		SpotId = "World1",
+		ParentPath = { "Worlds", "World1" },
+		Position = Vector3.new(6.5, 63, 707.5),
+		YawDegrees = 0,
+		AccentColor = Color3.fromRGB(115, 255, 140),
+		Subtitle = "Dragon ahead. I'm standing.",
+		GrantsWelcomeGift = false,
+		Lines = {
+			"The dragon is loud. Go deal with it. I'm standing here.",
+			"*ear twitch* Five cabbages. Don't drop them.",
+			"You climbed Dragon Peak. Adequate.",
+			"*slow blink* Golden kapustochka tastes better.",
+		},
+	},
+	{
+		SpotId = "World2",
+		ParentPath = { "Worlds", "World2" },
+		Position = Vector3.new(426.5, 69, 648),
+		YawDegrees = 0,
+		AccentColor = Color3.fromRGB(0, 235, 255),
+		Subtitle = "Louder bass. Better cabbage.",
+		GrantsWelcomeGift = false,
+		Lines = {
+			"*blank stare* World 2. Louder bass. Better kapustochka.",
+			"Mecha Overlord is buzzing. Go unplug it.",
+			"Nice Air Dash. I still won't move.",
+			"*tiny paw twitch* ...Acceptable cyber cabbage.",
+		},
+	},
+	{
+		SpotId = "World3",
+		ParentPath = { "Worlds", "World3" },
+		Position = Vector3.new(6.5, 94, 1934),
+		YawDegrees = 0,
+		AccentColor = Color3.fromRGB(255, 155, 55),
+		Subtitle = "Lava everywhere. Unbothered.",
+		GrantsWelcomeGift = false,
+		Lines = {
+			"Lava everywhere. My feet are fine.",
+			"Cosmic Titan ahead. Bring back crunchy kapustochka.",
+			"*slow blink* You survived the lava. Good enough.",
+			"Defeat the Titan. Then bring more kapustochka.",
+		},
+	},
 }
 
 local MEME_POPUPS: { string } = {
@@ -39,7 +105,6 @@ local MEME_POPUPS: { string } = {
 }
 
 local initialized = false
-local lineIndex = 0
 local popupIndex = 0
 local lastInteractAt: { [Player]: number } = {}
 local claimedWelcomeGift: { [Player]: boolean } = {}
@@ -74,6 +139,18 @@ local function createPart(props: {
 	return part
 end
 
+local function resolveParent(path: { string }): Instance?
+	local current: Instance = Workspace
+	for _, seg in path do
+		local nextInst = current:FindFirstChild(seg)
+		if not nextInst then
+			return nil
+		end
+		current = nextInst
+	end
+	return current
+end
+
 local function spawnFloatingPopup(originPos: Vector3, text: string, color: Color3)
 	local anchor = createPart({
 		Name = "PatrikMemePopup",
@@ -87,9 +164,9 @@ local function spawnFloatingPopup(originPos: Vector3, text: string, color: Color
 	anchor.CastShadow = false
 
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(9, 2.4)
+	gui.Size = UDim2.fromScale(9.5, 2.5)
 	gui.AlwaysOnTop = true
-	gui.MaxDistance = 100
+	gui.MaxDistance = 110
 	gui.Parent = anchor
 
 	local label = Instance.new("TextLabel")
@@ -123,12 +200,12 @@ local function spawnFloatingPopup(originPos: Vector3, text: string, color: Color
 	end)
 end
 
-local function spawnShockwaveRing(centerPos: Vector3)
+local function spawnShockwaveRing(centerPos: Vector3, accentColor: Color3)
 	local ring = createPart({
 		Name = "PatrikShockwaveRing",
 		Size = Vector3.new(0.4, 4, 4),
 		CFrame = CFrame.new(centerPos + Vector3.new(0, 1.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(95, 255, 130),
+		Color = accentColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.2,
 		CanCollide = false,
@@ -172,23 +249,25 @@ local function tryGrantWelcomeCoins(player: Player): boolean
 	return false
 end
 
-local function buildStandingPatrik()
-	local lobby = Workspace:FindFirstChild("Lobby")
-	if not lobby then
-		return
-	end
-	if lobby:FindFirstChild("PatrikNpc") then
+local function spawnStandingPatrik(spot: PatrikSpotConfig)
+	local parentInst = resolveParent(spot.ParentPath)
+	if not parentInst then
 		return
 	end
 
-	-- Place Patrik front-and-center facing +Z (directly toward Lobby SpawnLocation)
-	local baseCf = CFrame.new(PATRIK_POSITION) * CFrame.Angles(0, math.rad(180), 0)
+	local modelName = if spot.SpotId == "Lobby" then "PatrikNpc" else "PatrikNpc_" .. spot.SpotId
+	if parentInst:FindFirstChild(modelName) then
+		return
+	end
+
+	local baseCf = CFrame.new(spot.Position) * CFrame.Angles(0, math.rad(spot.YawDegrees), 0)
 
 	local patrikModel = Instance.new("Model")
-	patrikModel.Name = "PatrikNpc"
-	patrikModel.Parent = lobby
+	patrikModel.Name = modelName
+	patrikModel:SetAttribute("WorldId", spot.SpotId)
+	patrikModel.Parent = parentInst
 
-	-- Glowing VIP spotlight pedestal so Patrik stands out immediately from anywhere
+	-- Glowing VIP spotlight pedestal so standing Patrik stands out immediately
 	local pedestal = createPart({
 		Name = "PatrikPedestal",
 		Size = Vector3.new(1.1, 8.5, 8.5),
@@ -202,7 +281,7 @@ local function buildStandingPatrik()
 		Name = "PatrikAuraRim",
 		Size = Vector3.new(0.35, 9.2, 9.2),
 		CFrame = baseCf * CFrame.new(0, 1.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(95, 255, 130),
+		Color = spot.AccentColor,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
 		Shape = Enum.PartType.Cylinder,
@@ -210,7 +289,7 @@ local function buildStandingPatrik()
 	})
 	neonRim.CastShadow = false
 
-	-- Subtle vertical golden beacon glow column behind Patrik
+	-- Subtle vertical beacon glow column behind Patrik
 	local beaconBeam = createPart({
 		Name = "PatrikSpotlightBeam",
 		Size = Vector3.new(16, 4.2, 4.2),
@@ -229,7 +308,7 @@ local function buildStandingPatrik()
 	local furCream = Color3.fromRGB(232, 220, 198)
 	local darkInk = Color3.fromRGB(22, 22, 28)
 
-	-- Rigid upright-standing wild hare (tall, unmistakable silhouette!)
+	-- Rigid upright-standing wild hare (NO sofa — tall, unmistakable silhouette!)
 	createPart({
 		Name = "FootL",
 		Size = Vector3.new(0.85, 0.45, 1.65),
@@ -268,7 +347,6 @@ local function buildStandingPatrik()
 	})
 	patrikModel.PrimaryPart = torso
 
-	-- Cream belly + stiff arms at sides
 	createPart({
 		Name = "Belly",
 		Size = Vector3.new(1.5, 2.1, 0.3),
@@ -395,10 +473,9 @@ local function buildStandingPatrik()
 		Parent = patrikModel,
 	})
 
-	-- Spotlight PointLight + ParticleEmitter for hilarious bursts
 	local spotlight = Instance.new("PointLight")
 	spotlight.Name = "PatrikLight"
-	spotlight.Color = Color3.fromRGB(165, 255, 145)
+	spotlight.Color = spot.AccentColor
 	spotlight.Brightness = 2.0
 	spotlight.Range = 22
 	spotlight.Parent = head
@@ -421,7 +498,6 @@ local function buildStandingPatrik()
 	sparkles.LightEmission = 0.85
 	sparkles.Parent = torso
 
-	-- Overhead deadpan BillboardGui
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "PatrikSign"
 	billboard.Size = UDim2.fromScale(11.5, 3.3)
@@ -462,12 +538,11 @@ local function buildStandingPatrik()
 	quoteLabel.Position = UDim2.new(0, 6, 0.55, 0)
 	quoteLabel.BackgroundTransparency = 1
 	quoteLabel.Font = Enum.Font.GothamBold
-	quoteLabel.Text = "...bring kapustochka."
+	quoteLabel.Text = spot.Subtitle
 	quoteLabel.TextColor3 = Color3.fromRGB(235, 245, 255)
 	quoteLabel.TextScaled = true
 	quoteLabel.Parent = card
 
-	-- ProximityPrompt right on Patrik's torso (super easy to reach!)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TalkToPatrikPrompt"
 	prompt.ActionText = "Offer Kapustochka"
@@ -480,8 +555,9 @@ local function buildStandingPatrik()
 	CollectionService:AddTag(patrikModel, "PatrikNpc")
 	CollectionService:AddTag(pedestal, "PatrikPedestal")
 
-	-- Trigger hilarious meme effects while Patrik stands 100% deadpan!
 	local toastRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.ToastNotification)
+	local memeEvent = Registry.GetOrCreateEvent("PatrikMemeEvent")
+	local spotLineIndex = 0
 
 	local promptConn = prompt.Triggered:Connect(function(player: Player)
 		local now = os.clock()
@@ -491,9 +567,9 @@ local function buildStandingPatrik()
 		end
 		lastInteractAt[player] = now
 
-		lineIndex = (lineIndex % #DEADPAN_LINES) + 1
+		spotLineIndex = (spotLineIndex % #spot.Lines) + 1
 		popupIndex = (popupIndex % #MEME_POPUPS) + 1
-		local chosenLine = DEADPAN_LINES[lineIndex]
+		local chosenLine = spot.Lines[spotLineIndex]
 		local chosenPopup = MEME_POPUPS[popupIndex]
 
 		quoteLabel.Text = chosenLine
@@ -512,7 +588,7 @@ local function buildStandingPatrik()
 		end)
 
 		-- 2) Expanding neon shockwave ring from beneath Patrik's pedestal
-		spawnShockwaveRing(PATRIK_POSITION)
+		spawnShockwaveRing(spot.Position, spot.AccentColor)
 
 		-- 3) Kapustochka particle fountain burst + light flash + bouncy cabbage pop
 		sparkles:Emit(36)
@@ -531,14 +607,18 @@ local function buildStandingPatrik()
 		):Play()
 
 		-- 4) Floating meme popup text above Patrik
-		spawnFloatingPopup(
-			PATRIK_POSITION + Vector3.new(0, 9.2, 0),
-			chosenPopup,
-			Color3.fromRGB(115, 255, 130)
-		)
+		spawnFloatingPopup(spot.Position + Vector3.new(0, 9.2, 0), chosenPopup, spot.AccentColor)
 
-		-- 5) One-time welcome Kapustochka coin reward + deadpan ToastNotification
-		if not claimedWelcomeGift[player] then
+		-- 5) Notify client audio/meme banner listeners (S5-03 / S5-06)
+		memeEvent:FireClient(player, {
+			Kind = "PatrikInteract",
+			WorldId = spot.SpotId,
+			BannerText = chosenPopup,
+			Quote = chosenLine,
+		})
+
+		-- 6) One-time welcome Kapustochka coin reward (Lobby) + deadpan ToastNotification
+		if spot.GrantsWelcomeGift and not claimedWelcomeGift[player] then
 			claimedWelcomeGift[player] = true
 			local granted = tryGrantWelcomeCoins(player)
 			local welcomeText = if granted
@@ -571,7 +651,9 @@ function PatrikNpcService.Init()
 		return
 	end
 	initialized = true
-	buildStandingPatrik()
+	for _, spot in PATRIK_SPOTS do
+		spawnStandingPatrik(spot)
+	end
 end
 
 function PatrikNpcService.OnPlayerRemoving(player: Player)

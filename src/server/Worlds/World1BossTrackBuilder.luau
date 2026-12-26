@@ -337,6 +337,24 @@ local function buildWorld1BossTrack()
 		CollectionService:AddTag(coin, Registry.CollectionTags.Coin)
 	end
 
+	-- Bonus Golden Kapustochka hovering on the Boss Track straightaway
+	local bossCabbage = createPart({
+		Name = "W1_Kapustochka_07",
+		Size = Vector3.new(2.2, 2.0, 2.2),
+		CFrame = CFrame.new(O + Vector3.new(0, 3.8, 242)),
+		Color = Color3.fromRGB(255, 215, 55),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Parent = obstaclesFolder,
+	})
+	bossCabbage.CastShadow = false
+	bossCabbage:SetAttribute("WorldId", WORLD_ID)
+	bossCabbage:SetAttribute("NodeId", "W1_Kapustochka_07")
+	bossCabbage:SetAttribute("IsGolden", true)
+	bossCabbage:SetAttribute("Value", 3)
+	CollectionService:AddTag(bossCabbage, "Kapustochka")
+
 	-- Seamless World 2 Gate past BossLoopEnd (Z_rel = 254)
 	local gatePos = O + Vector3.new(0, 0, 254)
 	createPart({
@@ -377,7 +395,7 @@ local function buildWorld1BossTrack()
 
 	local w2Prompt = Instance.new("ProximityPrompt")
 	w2Prompt.Name = "EnterWorld2Prompt"
-	w2Prompt.ActionText = "Jatka World 2:een"
+	w2Prompt.ActionText = "Enter World 2"
 	w2Prompt.ObjectText = "World 2: Cyber Neon Arena"
 	w2Prompt.HoldDuration = 0
 	w2Prompt.MaxActivationDistance = 14
@@ -387,7 +405,7 @@ local function buildWorld1BossTrack()
 	addSign(
 		world2Gate,
 		"WORLD 2: CYBER NEON ARENA",
-		"Saumaton portti — aukeaa heti Lohikäärmebossin kaaduttua!",
+		"Seamless gate — unlocks as soon as the Dragon Boss falls!",
 		Color3.fromRGB(0, 235, 255),
 		Vector3.new(0, 11.5, 0)
 	)
