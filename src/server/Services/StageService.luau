@@ -103,6 +103,8 @@ local function findWorldSpawnCFrame(worldId: string): CFrame?
 		if worldInst then
 			local spawnObj = worldInst:FindFirstChild("Spawn")
 				or worldInst:FindFirstChild("SpawnLocation")
+				or worldInst:FindFirstChild("Spawn", true)
+				or worldInst:FindFirstChild("SpawnLocation", true)
 			if spawnObj and spawnObj:IsA("BasePart") then
 				return spawnObj.CFrame + SPAWN_HEIGHT_OFFSET
 			end

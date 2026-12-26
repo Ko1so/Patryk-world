@@ -62,6 +62,8 @@ local function findSpawnCFrame(destination: string): CFrame?
 		if worldModel then
 			local spawnObj = worldModel:FindFirstChild("Spawn")
 				or worldModel:FindFirstChild("SpawnLocation")
+				or worldModel:FindFirstChild("Spawn", true)
+				or worldModel:FindFirstChild("SpawnLocation", true)
 			if spawnObj and spawnObj:IsA("BasePart") then
 				return spawnObj.CFrame + TELEPORT_HEIGHT_OFFSET
 			end
