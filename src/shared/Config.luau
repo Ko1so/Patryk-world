@@ -12,9 +12,15 @@ local Config = {
 	MetersPerStud = 0.28,
 
 	-- Unified physics standard (Humanoid.UseJumpPower = false -> JumpHeight)
+	-- Speed Run 4 style fast, continuous non-stop flow pacing
 	UseJumpPower = false,
-	BaseWalkSpeed = 18,
-	BaseJumpHeight = 7.2,
+	BaseWalkSpeed = 26,
+	BaseJumpHeight = 9.2,
+	FlowMaxMultiplier = 1.28,
+	FlowMaxJumpMultiplier = 1.08,
+	CoyoteTimeSeconds = 0.14,
+	JumpBufferSeconds = 0.16,
+	LedgeAssistMaxHeight = 1.6,
 
 	-- Gameplay limits & cooldowns
 	DefaultActionCooldownSeconds = 0.25,
