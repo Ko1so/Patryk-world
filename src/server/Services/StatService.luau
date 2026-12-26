@@ -16,7 +16,18 @@ export type ComputedStats = {
 	WalkSpeed: number,
 	JumpHeight: number,
 	Ability: Types.ShoeAbility,
+	CoinMultiplier: number,
+	PetBossDps: number,
+	PetSpeedBonus: number,
 }
+
+export type BonusSnapshot = {
+	ExtraWalkSpeed: number,
+	RebirthCoinMultiplier: number,
+	GetPetTierMultiplier: ((instanceId: string) -> number)?,
+}
+
+export type BonusProvider = (player: Player) -> BonusSnapshot?
 
 type ActiveBuff = {
 	SpeedMultiplier: number,
@@ -25,32 +36,72 @@ type ActiveBuff = {
 }
 
 local MIN_WALK_SPEED = 6
-local MAX_WALK_SPEED = 80
+local MAX_WALK_SPEED = 95
 local MIN_JUMP_HEIGHT = 2
 local MAX_JUMP_HEIGHT = 30
 
 local activeBuffs: { [Player]: { [string]: ActiveBuff } } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
+local bonusProviders: { BonusProvider } = {}
 
 local function isFinitePositive(value: number): boolean
 	return value == value and math.abs(value) < math.huge and value > 0
 end
 
-local function computePetSpeedBonus(profile: Types.PlayerProfile?): number
-	if not profile then
-		return 0
+local function gatherBonuses(player: Player): (number, number, ((instanceId: string) -> number)?)
+	local extraWalkSpeed = 0
+	local rebirthCoinMult = 1
+	local tierMultFn: ((instanceId: string) -> number)? = nil
+
+	for _, provider in bonusProviders do
+		local snap = provider(player)
+		if snap then
+			if snap.ExtraWalkSpeed == snap.ExtraWalkSpeed and snap.ExtraWalkSpeed > 0 then
+				extraWalkSpeed += snap.ExtraWalkSpeed
+			end
+			if isFinitePositive(snap.RebirthCoinMultiplier) then
+				rebirthCoinMult *= snap.RebirthCoinMultiplier
+			end
+			if snap.GetPetTierMultiplier then
+				tierMultFn = snap.GetPetTierMultiplier
+			end
+		end
 	end
 
-	local total = 0
+	return extraWalkSpeed, rebirthCoinMult, tierMultFn
+end
+
+local function computePetBonuses(
+	profile: Types.PlayerProfile?,
+	tierMultFn: ((instanceId: string) -> number)?
+): (number, number, number)
+	if not profile then
+		return 0, 0, 0
+	end
+
+	local totalCoinBonus = 0
+	local totalBossDps = 0
+	local totalSpeed = 0
+
 	for _, petInst in profile.OwnedPets do
 		if petInst.Equipped then
 			local def = PetsData.GetById(petInst.PetId)
 			if def then
-				total += def.SpeedBonus
+				local tierMult = 1
+				if tierMultFn then
+					local rawMult = tierMultFn(petInst.InstanceId)
+					if isFinitePositive(rawMult) then
+						tierMult = rawMult
+					end
+				end
+				totalCoinBonus += def.CoinMultiplierBonus * tierMult
+				totalBossDps += def.BossDpsBonus * tierMult
+				totalSpeed += def.SpeedBonus * tierMult
 			end
 		end
 	end
-	return total
+
+	return totalCoinBonus, totalBossDps, totalSpeed
 end
 
 local function getBuffMultipliers(player: Player): (number, number)
@@ -73,6 +124,10 @@ local StatService = {
 	Order = 28,
 }
 
+function StatService.RegisterBonusProvider(provider: BonusProvider)
+	table.insert(bonusProviders, provider)
+end
+
 function StatService.GetComputedStats(player: Player): ComputedStats
 	local profile = PlayerDataService.GetProfile(player)
 	local shoeId = if profile then profile.EquippedShoe else ShoesData.DefaultId
@@ -81,22 +136,37 @@ function StatService.GetComputedStats(player: Player): ComputedStats
 	local shoeSpeed = if shoeDef then shoeDef.WalkSpeedBonus else 0
 	local shoeJump = if shoeDef then shoeDef.JumpHeightBonus else 0
 	local ability: Types.ShoeAbility = if shoeDef then shoeDef.Ability else "None"
-	local petSpeed = computePetSpeedBonus(profile)
+
+	local extraWalkSpeed, rebirthCoinMult, tierMultFn = gatherBonuses(player)
+	local petCoinBonus, petBossDps, petSpeed = computePetBonuses(profile, tierMultFn)
 	local speedMult, jumpMult = getBuffMultipliers(player)
 
 	local walkSpeed = math.clamp(
-		(Config.BaseWalkSpeed + shoeSpeed + petSpeed) * speedMult,
+		(Config.BaseWalkSpeed + shoeSpeed + petSpeed + extraWalkSpeed) * speedMult,
 		MIN_WALK_SPEED,
 		MAX_WALK_SPEED
 	)
 	local jumpHeight =
 		math.clamp((Config.BaseJumpHeight + shoeJump) * jumpMult, MIN_JUMP_HEIGHT, MAX_JUMP_HEIGHT)
+	local coinMultiplier = (1 + petCoinBonus) * rebirthCoinMult
 
 	return {
 		WalkSpeed = walkSpeed,
 		JumpHeight = jumpHeight,
 		Ability = ability,
+		CoinMultiplier = coinMultiplier,
+		PetBossDps = petBossDps,
+		PetSpeedBonus = petSpeed,
 	}
+end
+
+local function syncDerivedAttributes(player: Player, stats: ComputedStats)
+	player:SetAttribute("WalkSpeed", stats.WalkSpeed)
+	player:SetAttribute("JumpHeight", stats.JumpHeight)
+	player:SetAttribute("ShoeAbility", stats.Ability)
+	player:SetAttribute("CoinMultiplier", stats.CoinMultiplier)
+	player:SetAttribute("PetBossDps", stats.PetBossDps)
+	player:SetAttribute("PetSpeedBonus", stats.PetSpeedBonus)
 end
 
 local function applyStatsToCharacter(player: Player, character: Model)
@@ -110,10 +180,7 @@ local function applyStatsToCharacter(player: Player, character: Model)
 	humanoid.UseJumpPower = Config.UseJumpPower
 	humanoid.WalkSpeed = stats.WalkSpeed
 	humanoid.JumpHeight = stats.JumpHeight
-
-	player:SetAttribute("WalkSpeed", stats.WalkSpeed)
-	player:SetAttribute("JumpHeight", stats.JumpHeight)
-	player:SetAttribute("ShoeAbility", stats.Ability)
+	syncDerivedAttributes(player, stats)
 end
 
 function StatService.ApplyPlayerStats(player: Player)
@@ -126,9 +193,7 @@ function StatService.ApplyPlayerStats(player: Player)
 		applyStatsToCharacter(player, character)
 	else
 		local stats = StatService.GetComputedStats(player)
-		player:SetAttribute("WalkSpeed", stats.WalkSpeed)
-		player:SetAttribute("JumpHeight", stats.JumpHeight)
-		player:SetAttribute("ShoeAbility", stats.Ability)
+		syncDerivedAttributes(player, stats)
 	end
 end
 

@@ -1,0 +1,12 @@
+task_id: S5-05
+title: Pet Crafting (Shiny/Golden Fusion), Rebirth System & Speedrun Ghost Server
+milestone: M5
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:46:35Z
+git: haara=feat/S5-05-pet-fusion-rebirth-ghost, muutoksia=3
+note: PetCraftAndRebirthService (Shiny/Golden Fusion, Rebirth, Trails), SpeedrunGhostService & StatService integration; check.ps1 & Studio Playtest PASS
+files:
+  - src/server/Services/PetCraftAndRebirthService.luau
+  - src/server/Services/SpeedrunGhostService.luau
+  - src/server/Services/StatService.luau
