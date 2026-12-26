@@ -502,7 +502,8 @@ local function buildStartPlaza(cursor: CourseCursor)
 	local center = Vector3.new(O.X, O.Y, O.Z + startL * 0.5)
 
 	local startDeck = buildGroundedSlab(cursor, "Spawn", center, startW, startL)
-	-- Keep Spawn directly under WorldFolder so PlayerStateManager & StageService always find it
+	-- Keep Spawn directly under WorldFolder & rotated to face +Z (straight down the course!)
+	startDeck.CFrame = startDeck.CFrame * CFrame.Angles(0, math.pi, 0)
 	startDeck.Parent = cursor.WorldFolder
 	startDeck:SetAttribute("WorldId", cursor.Biome.WorldId)
 	startDeck:SetAttribute("BiomeId", cursor.Biome.Id)
