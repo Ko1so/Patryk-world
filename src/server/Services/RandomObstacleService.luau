@@ -28,14 +28,23 @@ type WorldDifficultyConfig = {
 	Material: Enum.Material,
 }
 
+type MovingPartSpec = {
+	Part: BasePart,
+	LocalCF: CFrame,
+	SpinsLocalZ: boolean?,
+}
+
 type DynamicObstacle = {
 	WorldId: string,
 	Kind: ObstacleKind,
+	Model: Model,
 	Part: Part,
+	MovingParts: { MovingPartSpec },
 	OriginCFrame: CFrame,
 	SlideAxis: Vector3,
 	Amplitude: number,
 	Speed: number,
+	SpinRate: number,
 	Phase: number,
 	KnockbackPower: number,
 	TouchConn: RBXScriptConnection,
@@ -268,13 +277,387 @@ local function clearWorldObstacles(worldId: string)
 		local obs = obstacles[i]
 		if obs.WorldId == worldId then
 			obs.TouchConn:Disconnect()
-			if obs.Part.Parent then
-				obs.Part:Destroy()
+			if obs.Model.Parent then
+				obs.Model:Destroy()
 			end
 			table.remove(obstacles, i)
 		end
 	end
 	updateCountAttribute()
+end
+
+local function makeVisualPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	shape: Enum.PartType?,
+	transparency: number?
+): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.Transparency = transparency or 0
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	if material == Enum.Material.Neon then
+		p.CastShadow = false
+	end
+	p.Parent = parent
+	return p
+end
+
+local function makeVisualWedge(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material
+): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Size = size
+	w.CFrame = cf
+	w.Color = color
+	w.Material = material
+	w.Anchored = true
+	w.CanCollide = false
+	w.CanQuery = false
+	w.CanTouch = false
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Parent = parent
+	return w
+end
+
+local function buildSawbladeVisuals(
+	model: Model,
+	originCF: CFrame,
+	deckBasePos: Vector3,
+	deckRight: Vector3,
+	deckUp: Vector3,
+	amplitude: number,
+	accentColor: Color3
+): { MovingPartSpec }
+	local moving: { MovingPartSpec } = {}
+	local railCF = CFrame.fromMatrix(deckBasePos + Vector3.new(0, 0.22, 0), deckRight, deckUp)
+	local railLen = amplitude * 2 + 5.5
+	local steelDark = Color3.fromRGB(48, 54, 64)
+	local steelBright = Color3.fromRGB(186, 196, 210)
+
+	-- Static floor track rail & bolted end-stops anchored to the deck
+	makeVisualPart(
+		model,
+		"SawTrackRail",
+		Vector3.new(railLen, 0.44, 1.8),
+		railCF,
+		steelDark,
+		Enum.Material.DiamondPlate
+	)
+	makeVisualPart(
+		model,
+		"SawTrackSlot",
+		Vector3.new(railLen - 1.2, 0.48, 0.45),
+		railCF,
+		Color3.fromRGB(18, 20, 26),
+		Enum.Material.Metal
+	)
+	for _, side in { -1, 1 } do
+		makeVisualPart(
+			model,
+			"SawTrackBumper",
+			Vector3.new(1.2, 1.35, 2.2),
+			railCF * CFrame.new(side * (railLen * 0.5), 0.55, 0),
+			steelDark,
+			Enum.Material.Metal
+		)
+		makeVisualPart(
+			model,
+			"SawTrackLamp",
+			Vector3.new(0.6, 0.45, 1.4),
+			railCF * CFrame.new(side * (railLen * 0.5), 1.35, 0),
+			accentColor,
+			Enum.Material.Neon
+		)
+	end
+
+	-- Spinning circular sawblade disc + 8 sharp radial saw teeth + glowing center hub
+	local discLocal = CFrame.Angles(0, math.rad(90), 0)
+	local disc = makeVisualPart(
+		model,
+		"SawBladeDisc",
+		Vector3.new(0.45, 7.6, 7.6),
+		originCF * discLocal,
+		steelBright,
+		Enum.Material.Metal,
+		Enum.PartType.Cylinder
+	)
+	table.insert(moving, { Part = disc, LocalCF = discLocal, SpinsLocalZ = true })
+
+	local hub = makeVisualPart(
+		model,
+		"SawBladeHub",
+		Vector3.new(0.88, 2.4, 2.4),
+		originCF * discLocal,
+		steelDark,
+		Enum.Material.Metal,
+		Enum.PartType.Cylinder
+	)
+	table.insert(moving, { Part = hub, LocalCF = discLocal, SpinsLocalZ = true })
+
+	local coreRing = makeVisualPart(
+		model,
+		"SawBladeCoreGlow",
+		Vector3.new(0.98, 1.25, 1.25),
+		originCF * discLocal,
+		accentColor,
+		Enum.Material.Neon,
+		Enum.PartType.Cylinder
+	)
+	table.insert(moving, { Part = coreRing, LocalCF = discLocal, SpinsLocalZ = true })
+
+	local toothCount = 8
+	for tIdx = 0, toothCount - 1 do
+		local ang = (tIdx / toothCount) * math.pi * 2
+		local toothLocal = CFrame.Angles(0, 0, ang)
+			* CFrame.new(0.35, 4.15, 0)
+			* CFrame.Angles(0, math.rad(90), 0)
+		local tooth = makeVisualWedge(
+			model,
+			"SawTooth_" .. tostring(tIdx + 1),
+			Vector3.new(0.38, 1.45, 1.35),
+			originCF * toothLocal,
+			if (tIdx % 2) == 0 then accentColor else steelBright,
+			if (tIdx % 2) == 0 then Enum.Material.Neon else Enum.Material.Metal
+		)
+		table.insert(moving, { Part = tooth, LocalCF = toothLocal, SpinsLocalZ = true })
+	end
+
+	return moving
+end
+
+local function buildRotorBladeVisuals(
+	model: Model,
+	originCF: CFrame,
+	deckBasePos: Vector3,
+	deckRight: Vector3,
+	deckUp: Vector3,
+	beamLen: number,
+	accentColor: Color3
+): { MovingPartSpec }
+	local moving: { MovingPartSpec } = {}
+	local baseCF = CFrame.fromMatrix(deckBasePos, deckRight, deckUp)
+	local steelDark = Color3.fromRGB(46, 52, 62)
+	local steelBlade = Color3.fromRGB(168, 178, 194)
+
+	-- Static bolted turret pedestal anchored cleanly to the deck
+	makeVisualPart(
+		model,
+		"RotorBasePlate",
+		Vector3.new(0.85, 5.2, 5.2),
+		baseCF * CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		steelDark,
+		Enum.Material.DiamondPlate,
+		Enum.PartType.Cylinder
+	)
+	makeVisualPart(
+		model,
+		"RotorShaft",
+		Vector3.new(4.2, 2.2, 2.2),
+		baseCF * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(64, 70, 82),
+		Enum.Material.Metal,
+		Enum.PartType.Cylinder
+	)
+	makeVisualPart(
+		model,
+		"RotorBeaconCap",
+		Vector3.new(1.5, 1.5, 1.5),
+		baseCF * CFrame.new(0, 4.4, 0),
+		accentColor,
+		Enum.Material.Neon,
+		Enum.PartType.Ball
+	)
+
+	-- Rotating twin-scythe metallic razor blades (100% aligned with hitbox & fair jump timing)
+	local armLen = beamLen * 0.5
+	local hubLocal = CFrame.Angles(0, 0, math.rad(90))
+	local hub = makeVisualPart(
+		model,
+		"RotorHubCollar",
+		Vector3.new(1.5, 3.2, 3.2),
+		originCF * hubLocal,
+		steelDark,
+		Enum.Material.Metal,
+		Enum.PartType.Cylinder
+	)
+	table.insert(moving, { Part = hub, LocalCF = hubLocal })
+
+	for _, side in { -1, 1 } do
+		local yaw = if side > 0 then 0 else math.pi
+		local bladeLocal = CFrame.Angles(0, yaw, 0) * CFrame.new(armLen * 0.5, 0, 0)
+		local blade = makeVisualPart(
+			model,
+			"RotorBladeBody_" .. (if side > 0 then "R" else "L"),
+			Vector3.new(armLen, 0.55, 1.85),
+			originCF * bladeLocal,
+			steelBlade,
+			Enum.Material.Metal
+		)
+		table.insert(moving, { Part = blade, LocalCF = bladeLocal })
+
+		local edgeLocal = CFrame.Angles(0, yaw, 0) * CFrame.new(armLen * 0.52, 0, 1.05)
+		local edge = makeVisualPart(
+			model,
+			"RotorBladeEdge_" .. (if side > 0 then "R" else "L"),
+			Vector3.new(armLen * 0.94, 0.3, 0.42),
+			originCF * edgeLocal,
+			accentColor,
+			Enum.Material.Neon
+		)
+		table.insert(moving, { Part = edge, LocalCF = edgeLocal })
+
+		local tipLocal = CFrame.Angles(0, yaw, 0)
+			* CFrame.new(armLen + 0.9, 0, 0.25)
+			* CFrame.Angles(0, math.rad(90), math.rad(90))
+		local tip = makeVisualWedge(
+			model,
+			"RotorBladeTip_" .. (if side > 0 then "R" else "L"),
+			Vector3.new(0.55, 2.2, 2.0),
+			originCF * tipLocal,
+			steelBlade,
+			Enum.Material.Metal
+		)
+		table.insert(moving, { Part = tip, LocalCF = tipLocal })
+	end
+
+	return moving
+end
+
+local function buildSpikedCrusherVisuals(
+	model: Model,
+	originCF: CFrame,
+	deckBasePos: Vector3,
+	deckRight: Vector3,
+	deckUp: Vector3,
+	wallWidth: number,
+	accentColor: Color3
+): { MovingPartSpec }
+	local moving: { MovingPartSpec } = {}
+	local slotCF = CFrame.fromMatrix(deckBasePos + Vector3.new(0, 0.16, 0), deckRight, deckUp)
+	local steelDark = Color3.fromRGB(50, 56, 66)
+
+	-- Static floor trapdoor housing frame
+	makeVisualPart(
+		model,
+		"CrusherSlotFrame",
+		Vector3.new(wallWidth + 1.6, 0.34, 3.4),
+		slotCF,
+		steelDark,
+		Enum.Material.DiamondPlate
+	)
+
+	-- Moving armored steel crusher body + warning chevron stripe + row of sharp top saw teeth
+	local body = makeVisualPart(
+		model,
+		"CrusherPlate",
+		Vector3.new(wallWidth, 4.4, 2.2),
+		originCF,
+		Color3.fromRGB(64, 70, 82),
+		Enum.Material.DiamondPlate
+	)
+	table.insert(moving, { Part = body, LocalCF = CFrame.identity })
+
+	local stripeLocal = CFrame.new(0, 1.25, 0)
+	local stripe = makeVisualPart(
+		model,
+		"CrusherHazardStripe",
+		Vector3.new(wallWidth + 0.15, 0.65, 2.38),
+		originCF * stripeLocal,
+		accentColor,
+		Enum.Material.Neon
+	)
+	table.insert(moving, { Part = stripe, LocalCF = stripeLocal })
+
+	local spikeCount = math.max(4, math.floor(wallWidth / 3.2))
+	for sIdx = 1, spikeCount do
+		local frac = (sIdx - 0.5) / spikeCount - 0.5
+		local spikeLocal = CFrame.new(frac * (wallWidth - 1.4), 3.05, 0)
+			* CFrame.Angles(0, math.rad(90), 0)
+		local spike = makeVisualWedge(
+			model,
+			"CrusherSpike_" .. tostring(sIdx),
+			Vector3.new(1.5, 1.75, 1.65),
+			originCF * spikeLocal,
+			Color3.fromRGB(196, 206, 220),
+			Enum.Material.Metal
+		)
+		table.insert(moving, { Part = spike, LocalCF = spikeLocal })
+	end
+
+	return moving
+end
+
+local function buildPlasmaBladeGateVisuals(
+	model: Model,
+	originCF: CFrame,
+	gateWidth: number,
+	accentColor: Color3
+): { MovingPartSpec }
+	local moving: { MovingPartSpec } = {}
+	local steelDark = Color3.fromRGB(42, 48, 58)
+
+	-- Twin armored emitter pylons on ends of the sweeping energy blade
+	for _, side in { -1, 1 } do
+		local podLocal = CFrame.new(side * (gateWidth * 0.5), 0, 0)
+		local pod = makeVisualPart(
+			model,
+			"PlasmaEmitterPod",
+			Vector3.new(1.8, 3.0, 2.2),
+			originCF * podLocal,
+			steelDark,
+			Enum.Material.Metal
+		)
+		table.insert(moving, { Part = pod, LocalCF = podLocal })
+	end
+
+	-- Dual-layer razor plasma beam (white-hot core + glowing outer blade)
+	local core = makeVisualPart(
+		model,
+		"PlasmaBladeCore",
+		Vector3.new(gateWidth - 1.2, 0.65, 0.65),
+		originCF,
+		Color3.fromRGB(255, 250, 238),
+		Enum.Material.Neon
+	)
+	table.insert(moving, { Part = core, LocalCF = CFrame.identity })
+
+	local sheath = makeVisualPart(
+		model,
+		"PlasmaBladeSheath",
+		Vector3.new(gateWidth - 0.8, 1.75, 1.25),
+		originCF,
+		accentColor,
+		Enum.Material.Neon,
+		nil,
+		0.35
+	)
+	table.insert(moving, { Part = sheath, LocalCF = CFrame.identity })
+
+	return moving
 end
 
 local function isAnyPlayerInWorld(worldId: string): boolean
@@ -325,12 +708,19 @@ local function populateWorldObstacles(worldId: string)
 		local useAltColor = (created % 2 == 1)
 		local color = if useAltColor then cfg.ColorB else cfg.ColorA
 
+		local obsModel = Instance.new("Model")
+		obsModel.Name = string.format("%s_Obs_%s_%d", worldId, kind, obstacleCounter)
+		obsModel.Parent = folder
+
+		-- Invisible touch hitbox root (exact knockback feel without physics snag/flings)
 		local part = Instance.new("Part")
-		part.Name = string.format("%s_Obs_%s_%d", worldId, kind, obstacleCounter)
+		part.Name = "Hitbox"
 		part.Color = color
-		part.Material = cfg.Material
+		part.Material = Enum.Material.SmoothPlastic
+		part.Transparency = 1
 		part.Anchored = true
-		part.CanCollide = false -- Impulse knockback via Touched prevents physics snag/fling bugs
+		part.CanCollide = false
+		part.CastShadow = false
 		part.TopSurface = Enum.SurfaceType.Smooth
 		part.BottomSurface = Enum.SurfaceType.Smooth
 
@@ -339,39 +729,70 @@ local function populateWorldObstacles(worldId: string)
 		local slideAxis = deck.CFrame.RightVector
 		local amplitude = math.max(5, deckWidth * 0.32)
 		local baseSpeed = rng:NextNumber(1.6, 2.5) * cfg.SpeedMultiplier
+		local spinRate = 0
+		local movingParts: { MovingPartSpec }
 
 		if kind == "Slider" then
-			local barWidth = math.clamp(deckWidth * 0.28, 8, 16)
-			part.Size = Vector3.new(barWidth, 4.6, 2.6)
+			-- Sliding Spinning Circular Sawblade on floor track rail
+			part.Size = Vector3.new(7.8, 7.6, 1.8)
+			originCF = CFrame.fromMatrix(
+				baseWorldPos + Vector3.new(0, 3.8, 0),
+				deck.CFrame.RightVector,
+				deck.CFrame.UpVector
+			)
+			spinRate = 7.5 * cfg.SpeedMultiplier
+			movingParts = buildSawbladeVisuals(
+				obsModel,
+				originCF,
+				baseWorldPos,
+				deck.CFrame.RightVector,
+				deck.CFrame.UpVector,
+				amplitude,
+				color
+			)
+		elseif kind == "Spinner" then
+			-- Rotating Quad-Blade Razor Propeller on bolted steel turret
+			local beamLen = math.clamp(deckWidth * 0.48, 16, 26)
+			part.Size = Vector3.new(beamLen, 2.2, 2.6)
 			originCF = CFrame.fromMatrix(
 				baseWorldPos + Vector3.new(0, 2.4, 0),
 				deck.CFrame.RightVector,
 				deck.CFrame.UpVector
 			)
-		elseif kind == "Spinner" then
-			local beamLen = math.clamp(deckWidth * 0.48, 14, 24)
-			part.Size = Vector3.new(beamLen, 2.0, 2.2)
-			originCF = CFrame.fromMatrix(
-				baseWorldPos + Vector3.new(0, 2.2, 0),
+			baseSpeed = rng:NextNumber(1.5, 2.2) * cfg.SpeedMultiplier
+			movingParts = buildRotorBladeVisuals(
+				obsModel,
+				originCF,
+				baseWorldPos,
 				deck.CFrame.RightVector,
-				deck.CFrame.UpVector
+				deck.CFrame.UpVector,
+				beamLen,
+				color
 			)
-			baseSpeed = rng:NextNumber(1.4, 2.1) * cfg.SpeedMultiplier
 		elseif kind == "PopBarrier" then
+			-- Pop-Up Spiked Crusher / Sawtooth Guillotine
 			local wallWidth = math.clamp(deckWidth * 0.52, 12, 26)
-			part.Size = Vector3.new(wallWidth, 5.2, 2.4)
+			part.Size = Vector3.new(wallWidth, 6.2, 2.4)
 			originCF = CFrame.fromMatrix(
 				baseWorldPos + Vector3.new(0, 0.2, 0),
 				deck.CFrame.RightVector,
 				deck.CFrame.UpVector
 			)
 			slideAxis = Vector3.new(0, 1, 0)
-			amplitude = 3.0
+			amplitude = 3.2
+			movingParts = buildSpikedCrusherVisuals(
+				obsModel,
+				originCF,
+				baseWorldPos,
+				deck.CFrame.RightVector,
+				deck.CFrame.UpVector,
+				wallWidth,
+				color
+			)
 		else
-			-- PulseGate: glowing laser sweep bar across half-lane
+			-- Twin-Pylon Sweeping Plasma Blade Gate
 			local gateWidth = math.clamp(deckWidth * 0.42, 10, 20)
-			part.Size = Vector3.new(gateWidth, 2.2, 1.8)
-			part.Material = Enum.Material.Neon
+			part.Size = Vector3.new(gateWidth, 2.4, 1.8)
 			originCF = CFrame.fromMatrix(
 				baseWorldPos + Vector3.new(0, 3.2, 0),
 				deck.CFrame.RightVector,
@@ -379,22 +800,27 @@ local function populateWorldObstacles(worldId: string)
 			)
 			amplitude = math.max(6, deckWidth * 0.28)
 			baseSpeed = rng:NextNumber(2.1, 3.0) * cfg.SpeedMultiplier
+			movingParts = buildPlasmaBladeGateVisuals(obsModel, originCF, gateWidth, color)
 		end
 
 		part.CFrame = originCF
 		part:SetAttribute("WorldId", worldId)
 		part:SetAttribute("ObstacleKind", kind)
-		part.Parent = folder
+		part.Parent = obsModel
+		obsModel.PrimaryPart = part
 		CollectionService:AddTag(part, OBSTACLE_TAG)
 
 		local obs: DynamicObstacle = {
 			WorldId = worldId,
 			Kind = kind,
+			Model = obsModel,
 			Part = part,
+			MovingParts = movingParts,
 			OriginCFrame = originCF,
 			SlideAxis = slideAxis,
 			Amplitude = amplitude,
 			Speed = baseSpeed,
+			SpinRate = spinRate,
 			Phase = rng:NextNumber(0, math.pi * 2),
 			KnockbackPower = cfg.KnockbackPower,
 			TouchConn = part.Touched:Connect(function(_hit: BasePart) end),
@@ -437,6 +863,19 @@ local function stepObstacles(dt: number)
 			writeIdx += 1
 			bulkParts[writeIdx] = obs.Part
 			bulkCFrames[writeIdx] = targetCF
+
+			local spinCF = if obs.SpinRate > 0
+				then targetCF * CFrame.Angles(0, 0, simClock * obs.SpinRate + obs.Phase)
+				else targetCF
+
+			for _, mp in obs.MovingParts do
+				if mp.Part.Parent then
+					writeIdx += 1
+					bulkParts[writeIdx] = mp.Part
+					bulkCFrames[writeIdx] = (if mp.SpinsLocalZ then spinCF else targetCF)
+						* mp.LocalCF
+				end
+			end
 		end
 	end
 
@@ -515,8 +954,8 @@ function RandomObstacleService.OnShutdown()
 	for i = #obstacles, 1, -1 do
 		local obs = obstacles[i]
 		obs.TouchConn:Disconnect()
-		if obs.Part.Parent then
-			obs.Part:Destroy()
+		if obs.Model.Parent then
+			obs.Model:Destroy()
 		end
 	end
 	table.clear(obstacles)

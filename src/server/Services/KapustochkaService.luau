@@ -36,6 +36,7 @@ local globalConnections: { RBXScriptConnection } = {}
 
 local memeEventRemote: RemoteEvent? = nil
 local questStateRemote: RemoteEvent? = nil
+local collectibleCollectedRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
 	local model = hit.Parent
@@ -202,6 +203,15 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 	FlowMomentumService.AddSurge(player, 0.28)
 	syncState(player)
 
+	if collectibleCollectedRemote and player.Parent == Players then
+		collectibleCollectedRemote:FireClient(player, {
+			Target = inst,
+			NodeId = nodeId,
+			Kind = if isGolden then "GoldenKapustochka" else "Kapustochka",
+			RespawnSeconds = RESPAWN_SECONDS,
+		})
+	end
+
 	local caption = if isGolden
 		then "GOLDEN KAPUSTOCHKA! (+3)"
 		else string.format("KAPUSTOCHKA +%d", value)
@@ -328,6 +338,8 @@ end
 function KapustochkaService.Init()
 	memeEventRemote = Registry.GetOrCreateEvent("PatrikMemeEvent")
 	questStateRemote = Registry.GetOrCreateEvent("PatrikQuestStateSync")
+	collectibleCollectedRemote =
+		Registry.GetOrCreateEvent(Registry.RemoteNames.CollectibleCollected)
 	local turnInRemote = Registry.GetOrCreateEvent("RequestTurnInKapustochka")
 	local claimRemote = Registry.GetOrCreateEvent("RequestClaimPatrikQuest")
 

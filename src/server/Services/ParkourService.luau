@@ -57,6 +57,7 @@ local platformClock = 0
 local instanceConnections: { [Instance]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
 local bouncePadImpulseRemote: RemoteEvent? = nil
+local collectibleCollectedRemote: RemoteEvent? = nil
 
 local function getPlayerFromHit(hit: BasePart): Player?
 	local model = hit.Parent
@@ -237,6 +238,14 @@ function ParkourService.CollectCoinForPlayer(
 	local reward = math.max(1, math.round(baseValue * mult))
 
 	PlayerDataService.AddCoins(player, reward)
+	if collectibleCollectedRemote and player.Parent == Players then
+		collectibleCollectedRemote:FireClient(player, {
+			Target = coinPart,
+			NodeId = nodeId,
+			Kind = "Coin",
+			RespawnSeconds = Config.CoinRespawnSeconds,
+		})
+	end
 	return true
 end
 
@@ -474,6 +483,8 @@ end
 
 function ParkourService.Init()
 	bouncePadImpulseRemote = Registry.GetOrCreateEvent("BouncePadImpulse")
+	collectibleCollectedRemote =
+		Registry.GetOrCreateEvent(Registry.RemoteNames.CollectibleCollected)
 	local collectCoinRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestCollectCoin)
 	table.insert(globalConnections, collectCoinRemote.OnServerEvent:Connect(onRequestCollectCoin))
 end

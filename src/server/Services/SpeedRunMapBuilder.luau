@@ -264,59 +264,204 @@ end
 local function spawnCoin(cursor: CourseCursor, pos: Vector3, value: number)
 	cursor.CoinCount += 1
 	local nodeId = string.format("%s_Coin_%02d", cursor.Biome.WorldId, cursor.CoinCount)
+	local cf = CFrame.new(pos)
+
+	-- Invisible generous touch hitbox root (preserves exact Touched & CollectionService contracts)
 	local coin = createPart({
 		Name = nodeId,
-		Size = Vector3.new(0.65, 2.5, 2.5),
-		CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0),
+		Size = Vector3.new(3.2, 3.2, 3.2),
+		CFrame = cf,
 		Color = Color3.fromRGB(255, 215, 45),
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
-		Shape = Enum.PartType.Cylinder,
 		Parent = cursor.CollectiblesFolder,
 	})
 	coin.CastShadow = false
 	coin:SetAttribute("WorldId", cursor.Biome.WorldId)
 	coin:SetAttribute("NodeId", nodeId)
 	coin:SetAttribute("Value", value)
+	coin:SetAttribute("CollectibleKind", "Coin")
 	CollectionService:AddTag(coin, Registry.CollectionTags.Coin)
+
+	-- Detailed minted gold coin geometry (beveled metallic rim + satin face + embossed glowing star crest)
+	local rim = createPart({
+		Name = "CoinOuterRim",
+		Size = Vector3.new(0.55, 2.85, 2.85),
+		CFrame = cf * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(228, 166, 26),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = coin,
+	})
+	rim.CastShadow = false
+
+	local innerFace = createPart({
+		Name = "CoinInnerFace",
+		Size = Vector3.new(0.64, 2.22, 2.22),
+		CFrame = cf * CFrame.Angles(0, math.rad(90), 0),
+		Color = Color3.fromRGB(255, 214, 56),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Cylinder,
+		Parent = coin,
+	})
+	innerFace.CastShadow = false
+
+	local emblemDiamond = createPart({
+		Name = "CoinEmblemDiamond",
+		Size = Vector3.new(1.05, 1.05, 0.74),
+		CFrame = cf * CFrame.Angles(0, 0, math.rad(45)),
+		Color = Color3.fromRGB(255, 244, 150),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = coin,
+	})
+	emblemDiamond.CastShadow = false
+
+	local emblemBar = createPart({
+		Name = "CoinEmblemBar",
+		Size = Vector3.new(0.36, 1.55, 0.78),
+		CFrame = cf,
+		Color = Color3.fromRGB(245, 186, 38),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = coin,
+	})
+	emblemBar.CastShadow = false
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 218, 78)
+	light.Brightness = 0.75
+	light.Range = 10
+	light.Shadows = false
+	light.Parent = emblemDiamond
 end
 
 local function spawnItemBox(cursor: CourseCursor, pos: Vector3)
 	cursor.BoxCount += 1
 	local boxId = string.format("%s_Box_%02d", cursor.Biome.WorldId, cursor.BoxCount)
+	local cf = CFrame.new(pos)
+
+	-- Invisible generous pickup hitbox root
 	local box = createPart({
 		Name = boxId,
-		Size = Vector3.new(3.0, 3.0, 3.0),
-		CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(45), 0),
-		Color = Color3.fromRGB(255, 145, 30),
-		Material = Enum.Material.Neon,
-		Transparency = 0.08,
+		Size = Vector3.new(4.2, 4.2, 4.2),
+		CFrame = cf,
+		Color = Color3.fromRGB(255, 155, 35),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
 		Parent = cursor.CollectiblesFolder,
 	})
 	box.CastShadow = false
 	box:SetAttribute("WorldId", cursor.Biome.WorldId)
 	box:SetAttribute("BoxId", boxId)
+	box:SetAttribute("CollectibleKind", "ItemBox")
 	CollectionService:AddTag(box, Registry.CollectionTags.ItemBox)
+
+	-- Inner glowing diamond energy core
+	local core = createPart({
+		Name = "PowerupEnergyCore",
+		Size = Vector3.new(1.95, 1.95, 1.95),
+		CFrame = cf * CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Color = Color3.fromRGB(255, 152, 28),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = box,
+	})
+	core.CastShadow = false
+
+	-- Translucent golden energy containment shell
+	local shell = createPart({
+		Name = "PowerupGlassShell",
+		Size = Vector3.new(3.15, 3.15, 3.15),
+		CFrame = cf,
+		Color = Color3.fromRGB(255, 198, 68),
+		Material = Enum.Material.Glass,
+		Transparency = 0.42,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = box,
+	})
+	shell.CastShadow = false
+
+	-- 8 armored dark-steel corner brackets framing the mystery powerup crate
+	local bracketCol = Color3.fromRGB(46, 52, 66)
+	for _, sx in { -1.32, 1.32 } do
+		for _, sy in { -1.32, 1.32 } do
+			for _, sz in { -1.32, 1.32 } do
+				local cornerCap = createPart({
+					Name = "PowerupCornerBracket",
+					Size = Vector3.new(0.88, 0.88, 0.88),
+					CFrame = cf * CFrame.new(sx, sy, sz),
+					Color = bracketCol,
+					Material = Enum.Material.Metal,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = box,
+				})
+				cornerCap.CastShadow = false
+			end
+		end
+	end
+
+	-- Glowing "?" emblem floating inside the crate
+	local qGui = Instance.new("BillboardGui")
+	qGui.Name = "PowerupQuestionGui"
+	qGui.Size = UDim2.fromScale(2.7, 2.7)
+	qGui.AlwaysOnTop = false
+	qGui.MaxDistance = 120
+	qGui.Parent = box
+
+	local qText = Instance.new("TextLabel")
+	qText.Size = UDim2.fromScale(1, 1)
+	qText.BackgroundTransparency = 1
+	qText.Font = Enum.Font.FredokaOne
+	qText.Text = "?"
+	qText.TextColor3 = Color3.fromRGB(255, 248, 196)
+	qText.TextStrokeColor3 = Color3.fromRGB(165, 68, 12)
+	qText.TextStrokeTransparency = 0.15
+	qText.TextScaled = true
+	qText.Parent = qGui
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 178, 52)
+	light.Brightness = 1.15
+	light.Range = 14
+	light.Shadows = false
+	light.Parent = core
 end
 
 local function spawnKapustochka(cursor: CourseCursor, pos: Vector3, isGolden: boolean)
 	cursor.KapustochkaCount += 1
 	local nodeId =
 		string.format("%s_Kapustochka_%02d", cursor.Biome.WorldId, cursor.KapustochkaCount)
-	local coreColor = if isGolden
-		then Color3.fromRGB(255, 218, 55)
-		else Color3.fromRGB(92, 240, 102)
-	local leafColor = if isGolden then Color3.fromRGB(255, 172, 28) else Color3.fromRGB(48, 188, 68)
+	local cf = CFrame.new(pos)
+	local scale = if isGolden then 1.25 else 1.0
 
+	local coreColor = if isGolden
+		then Color3.fromRGB(255, 224, 64)
+		else Color3.fromRGB(122, 248, 128)
+	local leafDark = if isGolden then Color3.fromRGB(218, 152, 24) else Color3.fromRGB(42, 162, 58)
+	local leafLight = if isGolden then Color3.fromRGB(255, 212, 72) else Color3.fromRGB(92, 218, 96)
+	local leafMat = if isGolden then Enum.Material.Metal else Enum.Material.LeafyGrass
+
+	-- Invisible generous touch hitbox root
 	local cabbage = createPart({
 		Name = nodeId,
-		Size = if isGolden then Vector3.new(2.5, 2.3, 2.5) else Vector3.new(2.0, 1.85, 2.0),
-		CFrame = CFrame.new(pos),
+		Size = Vector3.new(3.4 * scale, 3.4 * scale, 3.4 * scale),
+		CFrame = cf,
 		Color = coreColor,
-		Material = Enum.Material.Neon,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 1,
 		CanCollide = false,
-		Shape = Enum.PartType.Ball,
 		Parent = cursor.CollectiblesFolder,
 	})
 	cabbage.CastShadow = false
@@ -324,20 +469,82 @@ local function spawnKapustochka(cursor: CourseCursor, pos: Vector3, isGolden: bo
 	cabbage:SetAttribute("NodeId", nodeId)
 	cabbage:SetAttribute("IsGolden", isGolden)
 	cabbage:SetAttribute("Value", if isGolden then 3 else 1)
+	cabbage:SetAttribute("CollectibleKind", if isGolden then "GoldenKapustochka" else "Kapustochka")
 	CollectionService:AddTag(cabbage, TAG_KAPUSTOCHKA)
 
-	local leafRing = createPart({
-		Name = nodeId .. "_Leaves",
-		Size = if isGolden then Vector3.new(0.4, 3.2, 3.2) else Vector3.new(0.32, 2.6, 2.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, -0.22, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = leafColor,
+	-- Inner glowing crisp cabbage heart
+	local heart = createPart({
+		Name = "CabbageHeart",
+		Size = Vector3.new(1.75 * scale, 1.7 * scale, 1.75 * scale),
+		CFrame = cf,
+		Color = coreColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		Shape = Enum.PartType.Ball,
+		Parent = cabbage,
+	})
+	heart.CastShadow = false
+
+	-- 6 sculpted overlapping outer cabbage leaves cupped around the heart
+	for leafIdx = 0, 5 do
+		local yaw = math.rad(leafIdx * 60)
+		local col = if (leafIdx % 2) == 0 then leafDark else leafLight
+		local leafCf = cf
+			* CFrame.Angles(0, yaw, 0)
+			* CFrame.new(0, -0.08 * scale, 0.72 * scale)
+			* CFrame.Angles(math.rad(-20), 0, 0)
+		local leaf = createPart({
+			Name = "CabbageLeaf_" .. tostring(leafIdx + 1),
+			Size = Vector3.new(1.38 * scale, 1.68 * scale, 0.62 * scale),
+			CFrame = leafCf,
+			Color = col,
+			Material = leafMat,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Ball,
+			Parent = cabbage,
+		})
+		leaf.CastShadow = false
+	end
+
+	-- Crisp pale stem stalk at bottom of the cabbage
+	local stem = createPart({
+		Name = "CabbageStem",
+		Size = Vector3.new(0.42 * scale, 0.85 * scale, 0.85 * scale),
+		CFrame = cf * CFrame.new(0, -0.98 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = if isGolden then Color3.fromRGB(255, 240, 168) else Color3.fromRGB(214, 242, 182),
 		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
 		CanQuery = false,
 		Shape = Enum.PartType.Cylinder,
 		Parent = cabbage,
 	})
-	leafRing.CastShadow = false
+	stem.CastShadow = false
+
+	-- Radiant crown crest for Golden Kapustochka
+	if isGolden then
+		local halo = createPart({
+			Name = "GoldenCabbageHalo",
+			Size = Vector3.new(0.24, 3.6, 3.6),
+			CFrame = cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(255, 236, 98),
+			Material = Enum.Material.Neon,
+			Transparency = 0.28,
+			CanCollide = false,
+			CanQuery = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = cabbage,
+		})
+		halo.CastShadow = false
+
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 224, 72)
+		light.Brightness = 1.2
+		light.Range = 16
+		light.Shadows = false
+		light.Parent = heart
+	end
 end
 
 local function spawnKapustochkaArc(
