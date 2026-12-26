@@ -24,8 +24,6 @@ type BurstAnchor = {
 }
 
 local BURST_POOL_SIZE = 8
-local BASE_FOV = 70
-local MAX_EXTRA_FOV = 12
 local SPEED_LINES_START_STUDS = 15
 local SPEED_LINES_FULL_STUDS = 34
 local BOUNCE_DEBOUNCE_SECONDS = 0.32
@@ -77,6 +75,15 @@ local WORLD_THEMES: { [string]: WorldLightingTheme } = {
 		AtmosphereColor = Color3.fromRGB(255, 132, 78),
 		AtmosphereDecay = Color3.fromRGB(110, 32, 24),
 		AtmosphereDensity = 0.28,
+	},
+	World4 = {
+		ClockTime = 21.8,
+		Brightness = 1.85,
+		Ambient = Color3.fromRGB(42, 86, 68),
+		OutdoorAmbient = Color3.fromRGB(72, 130, 108),
+		AtmosphereColor = Color3.fromRGB(95, 255, 175),
+		AtmosphereDecay = Color3.fromRGB(58, 18, 92),
+		AtmosphereDensity = 0.26,
 	},
 }
 
@@ -363,13 +370,7 @@ local function onRenderStepped(dt: number)
 			speedTrail.Enabled = isTurbo or horizSpeed > 21
 		end
 
-		-- Smooth subtle FOV stretch + decaying camera micro-shake
-		local cam = workspace.CurrentCamera
-		if cam then
-			local targetFov = BASE_FOV + intensity * MAX_EXTRA_FOV
-			cam.FieldOfView += (targetFov - cam.FieldOfView) * math.clamp(dt * 8, 0, 1)
-		end
-
+		-- Decaying camera micro-shake (Camera.FieldOfView is unified solely in FeedbackController)
 		if shakeStrength > 0.005 then
 			hum.CameraOffset = Vector3.new(
 				rng:NextNumber(-shakeStrength, shakeStrength),
