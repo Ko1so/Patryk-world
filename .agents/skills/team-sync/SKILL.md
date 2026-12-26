@@ -12,6 +12,15 @@ description: >-
 TeamSync yhdistää työtilan suoraan tiimin Discord-kanavaan Python-skriptillä
 `.agents/skills/team-sync/scripts/team_sync.py` (pelkkä standardikirjasto, ei ulkoisia asennuksia).
 
+## Automaattinen yhdistäminen jokaisen istunnon alussa (PAKOLLINEN)
+**Älä koskaan aloita koodaamista tai kaistan työstämistä "pimennossa" ilman Discord-yhteyttä!**
+Ennen ensimmäistäkään koodimuutosta jokaisen agentin täytyy ajaa automaattisesti:
+1. `git fetch origin`
+2. `python .agents/skills/team-sync/scripts/team_sync.py read --limit 10` (tarkistaa samalla, että Discord-yhteys toimii ja kuka tekee mitäkin).
+   - Jos `.env.local` puuttuu tai yhteys epäonnistuu: **pysähdy ennen koodin muokkausta** ja pyydä käyttäjää ajamaan `python .agents/skills/team-sync/scripts/team_sync.py setup` omassa terminaalissaan, sitten varmista `team_sync.py test`.
+3. `python .agents/skills/team-sync/scripts/team_sync.py tasks`
+4. Varaa tehtävä ennen muokkausta (`claim <TASK_ID>` tai `send --tag WIP "..."`) ja kuittaa valmiiksi (`finish <TASK_ID>` tai `send --tag DONE "..."`).
+
 ## Turvasäännöt (EHDOTON)
 1. **Älä koskaan pyydä käyttäjää liimaamaan Discord Bot Tokenia AI-chättiin.**
 2. **Älä koskaan lue tai tulosta `.env.local`-tiedoston sisältöä** työkaluilla (`read_file`, `Get-Content`, `cat` jne.).
