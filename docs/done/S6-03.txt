@@ -1,0 +1,18 @@
+task_id: S6-03
+title: High-Detail Sculta 3D Boss Asset Upgrade & Lobby Codes/Titles Kiosk
+milestone: M6
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T01:37:52Z
+git: haara=feat/S6-03-high-detail-boss-models-codes-stand, muutoksia=9
+note: Upgraded all 4 Sculta 3D boss models (dragon 2384t, mecha 2556t, titan 2020t, mirror 2156t — all validate_glb PASS 0 warnings) + Lobby CodesTitlesStand & LiveEventSkyboard; check.ps1 & Studio Playtest PASS
+files:
+  - assets/sculta/world1_dragon_boss.sculta
+  - assets/models/world1_dragon_boss.glb
+  - assets/sculta/world2_mecha_boss.sculta
+  - assets/models/world2_mecha_boss.glb
+  - assets/sculta/world3_titan_boss.sculta
+  - assets/models/world3_titan_boss.glb
+  - assets/sculta/world4_mirror_boss.sculta
+  - assets/models/world4_mirror_boss.glb
+  - src/server/Worlds/LobbyBuilder.luau
