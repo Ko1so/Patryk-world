@@ -1642,7 +1642,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	addVaultAtCF(trackFolder, getSpineCFrame(-1230), 11, PALETTE.CastleWood)
 	addBoostAtCF(trackFolder, getSpineCFrame(-1310), 26, 9)
 
-	-- Zone 1A West Split: Staggered Stepping-Stone Moat Hops over a blue castle moat!
+	-- Zone 1A West Split: Staggered Stepping-Stone Moat Hops anchored cleanly down to the grounded Valley River!
 	local z1AWestOff = makeSplitOffsetFn(-295, -816, -50)
 	addSteppingChain(trackFolder, "Z1A_MoatHops", -312, -802, 7, 12, 10.5, function(z, idx)
 		local sx = getSpineXY(z)
@@ -1651,25 +1651,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, function(z, idx)
 		local _, sy = getSpineXY(z)
 		return sy + (if idx % 2 == 0 then 3.5 else 0.5)
-	end, PALETTE.CastleStone, Enum.Material.Brick, PALETTE.CastleBrick, 56, true, false, nil)
-	-- Shimmering blue Castle Moat curving cleanly right underneath the Stepping-Stone hops!
-	for i = 0, 7 do
-		local zA = -312 - i * (490 / 8)
-		local zB = -312 - (i + 1) * (490 / 8)
-		local pA = Vector3.new(getSpineXY(zA) + z1AWestOff(zA), HIGHWAY_Y - 14, zA)
-		local pB = Vector3.new(getSpineXY(zB) + z1AWestOff(zB), HIGHWAY_Y - 14, zB)
-		local mid = (pA + pB) * 0.5
-		makePart({
-			Name = "Z1A_CastleMoat_" .. tostring(i + 1),
-			Size = Vector3.new(26, 1.5, (pB - pA).Magnitude + 3.0),
-			CFrame = CFrame.lookAt(mid, pB),
-			Color = PALETTE.MoatBlue,
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = trackFolder,
-		})
-	end
+	end, PALETTE.CastleStone, Enum.Material.Brick, PALETTE.CastleBrick, 66, true, false, nil)
 
 	-- Zone 1A East Split: Slim Winding Grassy Slalom Meadow with Trees & Hurdles!
 	local z1AEastOff = makeSplitOffsetFn(-295, -816, 50)
@@ -1990,7 +1972,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 		return sy + 12 * math.abs(math.sin(u * math.pi * 2)) * math.sin(u * math.pi)
 	end, PALETTE.DesertSand, Enum.Material.Sand, PALETTE.DesertCliff, 82, nil)
 
-	-- Zone 3A East: Zig-Zag Stepping Mesas across a Turquoise Oasis Canal!
+	-- Zone 3A East: Zig-Zag Stepping Mesas anchored cleanly down to the grounded Desert Oasis River!
 	local z3AEastOff = makeSplitOffsetFn(-2713, -3300, 52)
 	addSteppingChain(trackFolder, "Z3A_OasisMesas", -2728, -3285, 7, 13, 10, function(z, idx)
 		local sx = getSpineXY(z)
@@ -1998,24 +1980,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder)
 	end, function(z)
 		local _, sy = getSpineXY(z)
 		return sy + 2
-	end, PALETTE.DesertStone, Enum.Material.Sandstone, PALETTE.DesertCliff, 60, true, false, nil)
-	for i = 0, 7 do
-		local zA = -2728 - i * (557 / 8)
-		local zB = -2728 - (i + 1) * (557 / 8)
-		local pA = Vector3.new(getSpineXY(zA) + z3AEastOff(zA), HIGHWAY_Y - 14, zA)
-		local pB = Vector3.new(getSpineXY(zB) + z3AEastOff(zB), HIGHWAY_Y - 14, zB)
-		local mid = (pA + pB) * 0.5
-		makePart({
-			Name = "Z3A_OasisCanal_" .. tostring(i + 1),
-			Size = Vector3.new(28, 1.5, (pB - pA).Magnitude + 3.0),
-			CFrame = CFrame.lookAt(mid, pB),
-			Color = PALETTE.OasisWater,
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = trackFolder,
-		})
-	end
+	end, PALETTE.DesertStone, Enum.Material.Sandstone, PALETTE.DesertCliff, 68, true, false, nil)
 
 	-- Zone 3B Outer Twin Winding Canyon Rim Mesas (9.5 studs wide, elevated +10 studs!)
 	local z3BWestOff = makeSplitOffsetFn(-3350, -3937, -52)
