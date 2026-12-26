@@ -1362,8 +1362,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local O = cursor.Pos
 	local pal = cursor.Biome.Palette
-	local width = 36
-	local totalLen = 252
+	local width = 64
+	local totalLen = 312
 
 	local runway = createPart({
 		Name = "BossRunwayFloor",
@@ -1391,28 +1391,28 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 		})
 	end
 
-	local halfW = width * 0.5 + 1.8
-	for zOff = 12, 228, 36 do
+	local halfW = width * 0.5 + 2.0
+	for zOff = 12, 264, 36 do
 		local aL = createPart({
 			Name = string.format("BossArch_%d_L", zOff),
-			Size = Vector3.new(3.0, 18, 3.4),
-			CFrame = CFrame.new(O + Vector3.new(-halfW, 9, zOff)),
+			Size = Vector3.new(3.4, 24, 3.8),
+			CFrame = CFrame.new(O + Vector3.new(-halfW, 12, zOff)),
 			Color = pal.ArchColor,
 			Material = pal.ArchMaterial,
 			Parent = bossFolder,
 		})
 		local aR = createPart({
 			Name = string.format("BossArch_%d_R", zOff),
-			Size = Vector3.new(3.0, 18, 3.4),
-			CFrame = CFrame.new(O + Vector3.new(halfW, 9, zOff)),
+			Size = Vector3.new(3.4, 24, 3.8),
+			CFrame = CFrame.new(O + Vector3.new(halfW, 12, zOff)),
 			Color = pal.ArchColor,
 			Material = pal.ArchMaterial,
 			Parent = bossFolder,
 		})
 		createPart({
 			Name = string.format("BossArch_%d_Top", zOff),
-			Size = Vector3.new(width + 6.6, 2.4, 3.6),
-			CFrame = CFrame.new(O + Vector3.new(0, 18.8, zOff)),
+			Size = Vector3.new(width + 7.4, 2.8, 4.0),
+			CFrame = CFrame.new(O + Vector3.new(0, 24.8, zOff)),
 			Color = pal.AccentColor,
 			Material = Enum.Material.Neon,
 			Parent = bossFolder,
@@ -1420,8 +1420,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 		for _, side in { -1, 1 } do
 			local beacon = createPart({
 				Name = string.format("BossBeacon_%d_%s", zOff, if side < 0 then "L" else "R"),
-				Size = Vector3.new(1.5, 2.4, 1.5),
-				CFrame = CFrame.new(O + Vector3.new(side * (halfW - 1.8), 14.0, zOff)),
+				Size = Vector3.new(1.8, 2.8, 1.8),
+				CFrame = CFrame.new(O + Vector3.new(side * (halfW - 2.0), 18.0, zOff)),
 				Color = pal.AccentColor,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
@@ -1430,8 +1430,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 			beacon.CastShadow = false
 			local pl = Instance.new("PointLight")
 			pl.Color = pal.AccentColor
-			pl.Brightness = 1.25
-			pl.Range = 36
+			pl.Brightness = 1.4
+			pl.Range = 46
 			pl.Shadows = false
 			pl.Parent = beacon
 		end
@@ -1441,8 +1441,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local loopStart = createPart({
 		Name = "BossLoopStart",
-		Size = Vector3.new(width, 16, 4),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 12)),
+		Size = Vector3.new(width, 18, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 12)),
 		Color = pal.AccentColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -1456,8 +1456,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local loopEnd = createPart({
 		Name = "BossLoopEnd",
-		Size = Vector3.new(width, 16, 4),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 228)),
+		Size = Vector3.new(width, 18, 4),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 264)),
 		Color = pal.AccentColor,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -1471,17 +1471,17 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	createPart({
 		Name = "BossHurdle_01",
-		Size = Vector3.new(width - 6, 2.8, 2.6),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 54)),
+		Size = Vector3.new(width - 12, 2.8, 2.6),
+		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 62)),
 		Color = pal.BeamColor,
 		Material = pal.BeamMaterial,
 		Parent = bossFolder,
 	})
-	spawnSpeedPad(cursor, O + Vector3.new(0, 0, 126), width)
+	spawnSpeedPad(cursor, O + Vector3.new(0, 0, 146), width)
 	createPart({
 		Name = "BossHurdle_02",
-		Size = Vector3.new(width - 6, 2.8, 2.6),
-		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 188)),
+		Size = Vector3.new(width - 12, 2.8, 2.6),
+		CFrame = CFrame.new(O + Vector3.new(0, 1.4, 218)),
 		Color = pal.BeamColor,
 		Material = pal.BeamMaterial,
 		Parent = bossFolder,
@@ -1489,8 +1489,8 @@ local function buildBiomeBossTrack(cursor: CourseCursor)
 
 	local victoryPortal = createPart({
 		Name = "VictoryLobbyPortal",
-		Size = Vector3.new(16, 16, 3.5),
-		CFrame = CFrame.new(O + Vector3.new(0, 8, 246)),
+		Size = Vector3.new(18, 18, 3.8),
+		CFrame = CFrame.new(O + Vector3.new(0, 9, 294)),
 		Color = Color3.fromRGB(255, 215, 65),
 		Material = Enum.Material.Neon,
 		Transparency = 0.3,
@@ -1543,7 +1543,7 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	GrassyKapustochkaHills = {
 		{
 			Kind = "MegaRamp",
-			Width = 52,
+			Width = 50,
 			Length = 52,
 			DeltaY = 12,
 			SpeedPad = true,
@@ -1551,25 +1551,26 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 		},
 		{
 			Kind = "SlalomPlateau",
-			Width = 58,
+			Width = 54,
 			Length = 78,
-			GapMultiplier = 1.15,
+			GapMultiplier = 1.2,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = 64, SpeedPad = true, HasItemBox = true },
-		{ Kind = "TriplePeninsula", Length = 88 },
-		{ Kind = "MegaRamp", Width = 48, Length = 50, DeltaY = -10, SpeedPad = true },
+		{ Kind = "WideSwitchback", Width = 48, ShiftX = 64, SpeedPad = true, HasItemBox = true },
+		{ Kind = "TriplePeninsula", Length = 90 },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{ Kind = "MegaRamp", Width = 46, Length = 50, DeltaY = -12, SpeedPad = true },
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 62,
+			Length = 68,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
 			Kind = "WideSwitchback",
-			Width = 50,
+			Width = 48,
 			ShiftX = -64,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
@@ -1577,22 +1578,22 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 		{
 			Kind = "SteppedTerraceCascade",
 			Steps = 3,
-			Width = 48,
-			DeltaY = 7,
+			Width = 46,
+			DeltaY = 8,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
 			Kind = "SlalomPlateau",
-			Width = 56,
-			Length = 74,
-			GapMultiplier = 1.15,
+			Width = 52,
+			Length = 76,
+			GapMultiplier = 1.22,
 			SpeedPad = true,
 			HasItemBox = true,
 		},
 		{
 			Kind = "MegaRamp",
-			Width = 50,
+			Width = 48,
 			Length = 48,
 			DeltaY = 10,
 			SpeedPad = true,
@@ -1602,90 +1603,93 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	SlavicDesertCanyon = {
 		{
 			Kind = "MegaRamp",
-			Width = 50,
+			Width = 48,
+			Length = 54,
+			DeltaY = 16,
+			SpeedPad = true,
+			HasKapustochkaArc = true,
+		},
+		{
+			Kind = "SlalomPlateau",
+			Width = 52,
+			Length = 80,
+			GapMultiplier = 1.28,
+			HasItemBox = true,
+			HasKapustochkaArc = true,
+		},
+		{ Kind = "WideSwitchback", Width = 46, ShiftX = -70, SpeedPad = true, HasItemBox = true },
+		{
+			Kind = "SteppedTerraceCascade",
+			Steps = 4,
+			Width = 44,
+			DeltaY = -7,
+			HasKapustochkaArc = true,
+		},
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{ Kind = "TriplePeninsula", Length = 94 },
+		{
+			Kind = "WideToNarrowGauntlet",
+			Length = 76,
+			SpeedPad = true,
+			HasKapustochkaArc = true,
+			IsGoldenArc = true,
+		},
+		{ Kind = "WideSwitchback", Width = 46, ShiftX = 70, HasItemBox = true },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{
+			Kind = "SlalomPlateau",
+			Width = 52,
+			Length = 78,
+			DeltaY = 14,
+			GapMultiplier = 1.32,
+			BouncePad = true,
+			HasKapustochkaArc = true,
+			IsGoldenArc = true,
+		},
+		{ Kind = "MegaRamp", Width = 46, Length = 52, DeltaY = 12, SpeedPad = true },
+	},
+	CabbageAcidFactory = {
+		{
+			Kind = "MegaRamp",
+			Width = 44,
 			Length = 52,
 			DeltaY = 14,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
 		{
-			Kind = "SlalomPlateau",
-			Width = 58,
-			Length = 80,
-			GapMultiplier = 1.2,
+			Kind = "WideToNarrowGauntlet",
+			Length = 76,
+			SpeedPad = true,
 			HasItemBox = true,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = -68, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = 68, HasItemBox = true },
 		{
-			Kind = "SteppedTerraceCascade",
-			Steps = 3,
+			Kind = "SlalomPlateau",
 			Width = 48,
-			DeltaY = -6,
-			HasKapustochkaArc = true,
-		},
-		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 90 },
-		{
-			Kind = "WideToNarrowGauntlet",
-			Length = 68,
-			SpeedPad = true,
-			HasKapustochkaArc = true,
-			IsGoldenArc = true,
-		},
-		{ Kind = "WideSwitchback", Width = 50, ShiftX = 68, HasItemBox = true },
-		{
-			Kind = "SlalomPlateau",
-			Width = 56,
-			Length = 76,
-			DeltaY = 12,
-			BouncePad = true,
-			HasKapustochkaArc = true,
-			IsGoldenArc = true,
-		},
-		{ Kind = "MegaRamp", Width = 48, Length = 50, DeltaY = 10, SpeedPad = true },
-	},
-	CabbageAcidFactory = {
-		{
-			Kind = "MegaRamp",
-			Width = 46,
-			Length = 50,
-			DeltaY = 12,
-			SpeedPad = true,
-			HasKapustochkaArc = true,
-		},
-		{
-			Kind = "WideToNarrowGauntlet",
-			Length = 68,
-			SpeedPad = true,
-			HasItemBox = true,
-			HasKapustochkaArc = true,
-		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = 66, HasItemBox = true },
-		{
-			Kind = "SlalomPlateau",
-			Width = 54,
-			Length = 76,
-			GapMultiplier = 1.25,
+			Length = 80,
+			GapMultiplier = 1.34,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
 		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 92 },
-		{ Kind = "MegaRamp", Width = 46, Length = 52, DeltaY = -12, SpeedPad = true },
+		{ Kind = "TriplePeninsula", Length = 96 },
+		{ Kind = "MegaRamp", Width = 44, Length = 54, DeltaY = -14, SpeedPad = true },
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 72,
+			Length = 80,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = -66, SpeedPad = true, HasItemBox = true },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = -68, SpeedPad = true, HasItemBox = true },
 		{
 			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 46,
-			DeltaY = 11,
+			Steps = 4,
+			Width = 42,
+			DeltaY = 12,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
@@ -1693,50 +1697,59 @@ local BLUEPRINTS: { [string]: { SegmentSpec } } = {
 	PatrikDarkVoid = {
 		{
 			Kind = "MegaRamp",
-			Width = 46,
-			Length = 54,
-			DeltaY = 16,
+			Width = 44,
+			Length = 56,
+			DeltaY = 18,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},
 		{
 			Kind = "SteppedTerraceCascade",
-			Steps = 3,
-			Width = 44,
-			DeltaY = -7,
+			Steps = 4,
+			Width = 42,
+			DeltaY = -8,
 			HasKapustochkaArc = true,
 		},
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = -70, SpeedPad = true, HasItemBox = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = -72, SpeedPad = true, HasItemBox = true },
 		{
 			Kind = "WideToNarrowGauntlet",
-			Length = 74,
+			Length = 84,
+			SpeedPad = true,
+			HasKapustochkaArc = true,
+			IsGoldenArc = true,
+		},
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{
+			Kind = "SlalomPlateau",
+			Width = 48,
+			Length = 84,
+			GapMultiplier = 1.4,
+			SpeedPad = true,
+			HasItemBox = true,
+		},
+		{ Kind = "TriplePeninsula", Length = 98 },
+		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
+		{ Kind = "WideSwitchback", Width = 44, ShiftX = 72, SpeedPad = true, HasItemBox = true },
+		{
+			Kind = "WideToNarrowGauntlet",
+			Length = 84,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
-			Kind = "SlalomPlateau",
-			Width = 54,
-			Length = 80,
-			GapMultiplier = 1.3,
-			SpeedPad = true,
-			HasItemBox = true,
-		},
-		{ Kind = "MovingBridge", HasKapustochkaArc = true, IsGoldenArc = true },
-		{ Kind = "TriplePeninsula", Length = 94 },
-		{ Kind = "WideSwitchback", Width = 48, ShiftX = 70, SpeedPad = true, HasItemBox = true },
-		{
-			Kind = "WideToNarrowGauntlet",
-			Length = 76,
-			SpeedPad = true,
+			Kind = "SteppedTerraceCascade",
+			Steps = 4,
+			Width = 42,
+			DeltaY = 10,
 			HasKapustochkaArc = true,
 			IsGoldenArc = true,
 		},
 		{
 			Kind = "MegaRamp",
-			Width = 48,
-			Length = 52,
-			DeltaY = 14,
+			Width = 46,
+			Length = 54,
+			DeltaY = 16,
 			SpeedPad = true,
 			HasKapustochkaArc = true,
 		},

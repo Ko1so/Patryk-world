@@ -12,7 +12,7 @@ local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 local WORLD4_ID = "World4"
 local WORLD4_BOSS_ID = "World4PatrikMirror"
 local WORLD4_ORIGIN = Vector3.new(-420, 40, 1400)
-local TRACK_WIDTH = 32
+local TRACK_WIDTH = 64
 
 local initialized = false
 
@@ -796,9 +796,9 @@ local function buildWorld4()
 		Vector3.new(0, 12.2, 0)
 	)
 
-	-- Looping Bass Boss Runway (252 studs long, arches every 36 studs)
+	-- Looping Bass Boss Runway (spacious 64-stud wide x 312-stud long, arches every 36 studs)
 	local trackOrigin = gateDeck + Vector3.new(0, 0, 9)
-	local totalLen = 252
+	local totalLen = 312
 	local runwayFloor = createPart({
 		Name = "BassRunwayFloor",
 		Size = Vector3.new(TRACK_WIDTH, 3, totalLen),
@@ -836,7 +836,7 @@ local function buildWorld4()
 	})
 
 	local halfW = TRACK_WIDTH * 0.5 + 1.4
-	for zOff = 12, 228, 36 do
+	for zOff = 12, 264, 36 do
 		local archCol = if (zOff / 36) % 2 == 0 then neonLime else neonPink
 		createPart({
 			Name = string.format("BassLoopArch_%d_L", zOff),
@@ -894,7 +894,7 @@ local function buildWorld4()
 	local loopEnd = createPart({
 		Name = "BossLoopEnd",
 		Size = Vector3.new(TRACK_WIDTH, 16, 4),
-		CFrame = CFrame.new(trackOrigin + Vector3.new(0, 8, 228)),
+		CFrame = CFrame.new(trackOrigin + Vector3.new(0, 8, 264)),
 		Color = neonPink,
 		Material = Enum.Material.Neon,
 		Transparency = 0.88,
@@ -955,8 +955,8 @@ local function buildWorld4()
 
 	local victoryPortal = createPart({
 		Name = "VictoryLobbyPortal",
-		Size = Vector3.new(14, 15, 3),
-		CFrame = CFrame.new(trackOrigin + Vector3.new(0, 7.5, 246)),
+		Size = Vector3.new(16, 16, 3.5),
+		CFrame = CFrame.new(trackOrigin + Vector3.new(0, 8, 294)),
 		Color = Color3.fromRGB(255, 220, 65),
 		Material = Enum.Material.Neon,
 		Transparency = 0.3,
