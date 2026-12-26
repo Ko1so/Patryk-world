@@ -307,25 +307,37 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 	headline.Position = UDim2.fromOffset(96, 8)
 	headline.BackgroundTransparency = 1
 	headline.Font = Enum.Font.FredokaOne
-	headline.Text = "SKY HEIST 3D EGGS!"
+	headline.Text = "9 THEMED 3D EGGS — 64 PETS!"
 	headline.TextColor3 = Color3.fromRGB(255, 228, 68)
 	headline.TextXAlignment = Enum.TextXAlignment.Left
-	headline.TextSize = 25
+	headline.TextSize = 24
 	headline.ZIndex = 3
 	headline.Parent = banner
 	Theme.AddTextOutline(headline, 3.0, Theme.Palette.OutlineBlack)
 
-	local cardsRow = Instance.new("Frame")
-	cardsRow.Size = UDim2.new(1, -20, 0, 128)
-	cardsRow.Position = UDim2.fromOffset(10, 48)
+	local cardsRow = Instance.new("ScrollingFrame")
+	cardsRow.Size = UDim2.new(1, -20, 0, 134)
+	cardsRow.Position = UDim2.fromOffset(10, 46)
 	cardsRow.BackgroundTransparency = 1
+	cardsRow.BorderSizePixel = 0
+	cardsRow.ScrollingDirection = Enum.ScrollingDirection.X
+	cardsRow.AutomaticCanvasSize = Enum.AutomaticSize.X
+	cardsRow.CanvasSize = UDim2.fromOffset(0, 0)
+	cardsRow.ScrollBarThickness = 4
+	cardsRow.ScrollBarImageColor3 = Color3.fromRGB(255, 228, 82)
 	cardsRow.ZIndex = 3
 	cardsRow.Parent = banner
+
+	local rowPad = Instance.new("UIPadding")
+	rowPad.PaddingTop = UDim.new(0, 10)
+	rowPad.PaddingLeft = UDim.new(0, 4)
+	rowPad.PaddingRight = UDim.new(0, 4)
+	rowPad.Parent = cardsRow
 
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	rowLayout.Padding = UDim.new(0, 8)
 	rowLayout.Parent = cardsRow
@@ -335,15 +347,20 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 		if not def then
 			continue
 		end
-		local isMythic = rarity == "Mythic"
+		local isFeatured = rarity == "Festive"
+			or rarity == "Brainrot"
+			or rarity == "Creator"
+			or rarity == "Mythic"
+			or rarity == "Cosmic"
 		local discovered = profile ~= nil and profile.DiscoveredRarities[rarity] == true
 
 		local slot = Instance.new("Frame")
 		slot.Name = "EggPreview_" .. rarity
 		slot.LayoutOrder = idx
-		slot.Size = UDim2.fromOffset(if isMythic then 118 else 104, if isMythic then 118 else 104)
-		slot.BackgroundColor3 = if isMythic
-			then Color3.fromRGB(48, 20, 74)
+		slot.Size =
+			UDim2.fromOffset(if isFeatured then 110 else 98, if isFeatured then 114 else 104)
+		slot.BackgroundColor3 = if isFeatured
+			then Color3.fromRGB(40, 22, 62)
 			else Color3.fromRGB(20, 26, 36)
 		slot.BackgroundTransparency = 0.12
 		slot.BorderSizePixel = 0
@@ -352,26 +369,29 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 		Theme.AddCorner(slot, 10)
 		Theme.AddBorderStroke(
 			slot,
-			if isMythic then Color3.fromRGB(255, 224, 58) else def.BeaconColor,
-			if isMythic then 3.2 else 2.4,
+			if isFeatured then def.BeaconColor else def.BeaconColor,
+			if isFeatured then 3.0 else 2.2,
 			0
 		)
 
-		if isMythic then
+		if isFeatured then
 			local divLbl = Instance.new("TextLabel")
 			divLbl.AnchorPoint = Vector2.new(0.5, 0.5)
-			divLbl.Size = UDim2.fromOffset(82, 20)
+			divLbl.Size = UDim2.fromOffset(88, 18)
 			divLbl.Position = UDim2.fromScale(0.5, 0)
 			divLbl.Font = Enum.Font.FredokaOne
-			divLbl.Text = "MYTHIC"
+			divLbl.Text = if rarity == "Festive"
+				then "XMAS"
+				elseif rarity == "Creator" then "CREATOR"
+				else string.upper(rarity)
 			divLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-			divLbl.TextSize = 14
+			divLbl.TextSize = 12
 			divLbl.ZIndex = 8
 			divLbl.Parent = slot
 			Theme.AddCorner(divLbl, 6)
-			Theme.AddGradient(divLbl, Theme.Palette.GoldTop, Theme.Palette.GoldBottom, 90)
-			Theme.AddBorderStroke(divLbl, Theme.Palette.OutlineBlack, 2.2, 0)
-			Theme.AddTextOutline(divLbl, 2.2, Theme.Palette.OutlineBlack)
+			Theme.AddGradient(divLbl, def.BeaconColor, Theme.Palette.OutlineBlack, 90)
+			Theme.AddBorderStroke(divLbl, Theme.Palette.OutlineBlack, 2.0, 0)
+			Theme.AddTextOutline(divLbl, 2.0, Theme.Palette.OutlineBlack)
 		end
 
 		local vp = Instance.new("ViewportFrame")
@@ -386,13 +406,13 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 36
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.4, 6.2), Vector3.new(0, 0.2, 0))
+		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.4, 6.4), Vector3.new(0, 0.2, 0))
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 
 		local built = EggModelFactory.BuildEggModel(rarity, {
 			Name = "BannerEgg_" .. rarity,
-			Scale = if isMythic then 0.80 else 0.90,
+			Scale = if isFeatured then 0.78 else 0.86,
 			CFrame = CFrame.Angles(0, math.rad(18), 0),
 			Anchored = true,
 			AllowTouch = false,
@@ -411,7 +431,7 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 		rateLbl.TextColor3 = if discovered
 			then Theme.Palette.CashNeonGreen
 			else Color3.fromRGB(255, 255, 255)
-		rateLbl.TextSize = 15
+		rateLbl.TextSize = 14
 		rateLbl.ZIndex = 6
 		rateLbl.Parent = slot
 		Theme.AddTextOutline(rateLbl, 2.2, Theme.Palette.OutlineBlack)
@@ -759,8 +779,34 @@ local function rebuildTabContent()
 		for _, trail in ToolConfig.Trails do
 			local owned = profile.OwnedTrails[trail.Id] == true
 			local equipped = profile.EquippedTrail == trail.Id
-			local card = makeRowCard(scrollList, 74, trail.Color)
-			addCardText(card, trail.DisplayName, "Cosmetic Tachyon Flow Trail", trail.Color)
+			local card = makeRowCard(scrollList, 80, trail.Color)
+			addCardText(
+				card,
+				string.format("%s  [%s]", trail.DisplayName, trail.Tag),
+				trail.Description,
+				trail.Color
+			)
+			-- Live multi-color gradient preview strip along the bottom edge of the trail card!
+			if trail.Id ~= "None" then
+				local swatch = Instance.new("Frame")
+				swatch.Size = UDim2.new(1, -206, 0, 6)
+				swatch.Position = UDim2.new(0, 22, 1, -10)
+				swatch.BorderSizePixel = 0
+				swatch.BackgroundColor3 = trail.Color
+				swatch.Parent = card
+				Theme.AddCorner(swatch, 3)
+				local grad = Instance.new("UIGradient")
+				if trail.SecondaryColor and trail.TertiaryColor then
+					grad.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, trail.Color),
+						ColorSequenceKeypoint.new(0.5, trail.SecondaryColor),
+						ColorSequenceKeypoint.new(1, trail.TertiaryColor),
+					})
+				elseif trail.SecondaryColor then
+					grad.Color = ColorSequence.new(trail.Color, trail.SecondaryColor)
+				end
+				grad.Parent = swatch
+			end
 			if equipped then
 				makeActionButton(
 					card,
@@ -1002,6 +1048,26 @@ local function rebuildTabContent()
 		end
 	elseif activeTab == "Index" then
 		buildEggShowcaseBanner(scrollList, profile)
+		local discoveredPets = 0
+		if profile.DiscoveredPetNames then
+			for _, found in profile.DiscoveredPetNames do
+				if found == true then
+					discoveredPets += 1
+				end
+			end
+		end
+		local idxHeader = makeRowCard(scrollList, 62, Theme.Palette.CyanTop)
+		addCardText(
+			idxHeader,
+			string.format(
+				"EGG SHOP & PET INDEX — %d / %d PETS DISCOVERED!",
+				discoveredPets,
+				EggConfig.TotalPetCount
+			),
+			"Buy themed eggs directly into your Incubators OR jump into Space & extract for upgrades!",
+			Color3.fromRGB(145, 245, 255)
+		)
+
 		for _, rarity in EggConfig.Order do
 			local def = EggConfig.GetByRarity(rarity)
 			if not def then
@@ -1009,29 +1075,51 @@ local function rebuildTabContent()
 			end
 			local discovered = profile.DiscoveredRarities[rarity] == true
 			local bagCount = profile.EggInventory[rarity] or 0
-			local card = makeRowCard(scrollList, 78, def.BeaconColor)
+			local card = makeRowCard(scrollList, 88, def.BeaconColor)
+			local samplePets = {}
+			for i = 1, math.min(4, #def.PetNames) do
+				table.insert(samplePets, def.PetNames[i])
+			end
+			local petPreview = table.concat(samplePets, ", ")
+				.. (
+					if #def.PetNames > 4 then " +" .. tostring(#def.PetNames - 4) .. " more" else ""
+				)
 			local info = string.format(
-				"Sky Y=%d · %d Shield(s) · +$%d/s · Hatch %ds · Bag: %d",
-				def.MinY,
-				def.ShieldCount,
+				"+$%d/s · Hatch %ds · Bag: %d%s · Pets: %s",
 				def.BaseCashPerSec,
 				def.HatchSeconds,
-				bagCount
+				bagCount,
+				if discovered then " · FOUND ✓" else "",
+				petPreview
 			)
 			addCardText(
 				card,
-				string.format("%s (%s)", def.DisplayName, rarity),
+				string.format("%s  [%s]", def.DisplayName, def.ThemeTag),
 				info,
 				def.BeaconColor
 			)
-			makeActionButton(
-				card,
-				if discovered then "FOUND ✓" else "LOCKED",
-				if discovered then Theme.Palette.LimeTop else Color3.fromRGB(98, 106, 120),
-				if discovered then Theme.Palette.LimeBottom else Color3.fromRGB(68, 74, 86),
-				if discovered then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
-				function() end
-			)
+			if typeof(def.ShopPrice) == "number" then
+				local canAfford = profile.Cash >= def.ShopPrice
+				makeActionButton(
+					card,
+					"BUY " .. formatCash(def.ShopPrice),
+					if canAfford then Theme.Palette.GoldTop else Color3.fromRGB(110, 120, 136),
+					if canAfford then Theme.Palette.GoldBottom else Color3.fromRGB(76, 84, 98),
+					if canAfford then Theme.Palette.OutlineGold else Theme.Palette.OutlineBlack,
+					function()
+						Remotes.GetEvent(Remotes.EventNames.RequestBuyEgg):FireServer(rarity)
+					end
+				)
+			else
+				makeActionButton(
+					card,
+					if discovered then "FOUND ✓" else "SKY ONLY",
+					if discovered then Theme.Palette.LimeTop else Color3.fromRGB(98, 106, 120),
+					if discovered then Theme.Palette.LimeBottom else Color3.fromRGB(68, 74, 86),
+					if discovered then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
+					function() end
+				)
+			end
 		end
 	elseif activeTab == "Home" then
 		local cashCard = makeRowCard(scrollList, 78, Theme.Palette.GoldTop)

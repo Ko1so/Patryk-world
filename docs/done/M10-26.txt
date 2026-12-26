@@ -1,0 +1,6 @@
+M10-26 DONE (Ko1so)
+Mega Content Expansion — 9 3D Eggs, 64 Themed Pets & 18 Live Multi-Gradient Trails.
+- Eggs (9 total): Common (Cloud), Rare (Emerald Sky), Festive (North Pole Christmas), Epic (Storm Volt), Brainrot (Sigma Glitch), Legendary (Sunburst Gold), Creator (YouTuber & Streamer PlayButton), Mythic (Prismatic), Cosmic (Multiverse Saturn). All 9 have bespoke 3D models in EggModelFactory, SkyBiomeConfig drops, and direct Lobby Egg Shop purchasing (RequestBuyEgg).
+- Pets (64 total): Shared PetVisualBuilder with custom 3D accessories for Christmas (Santa hats, antlers, glowing Rudolph nose, Frosty top hat & carrot nose), Brainrot (pixel MLG shades, glitch cubes, Tralalero shark fin, Bombardiro bomber wings, Tung Tung bat, Ballerina tutu), YouTuber/Streamer (RGB headsets, Play Button chest, Ring-Light, extra-chonky CaseHop), and Cosmic (Saturn rings & astral halo) across both PlotPetMeadowController & EggHatchOverlayController.
+- Trails (18 total): Multi-stop gradient live 3D trails with themed sparkles rendered on every player via CosmeticTrailController + gradient preview cards in LobbyShopAndPlotUI.
+- Verified: check.ps1 PASS (0 errors, 0 warnings), rojo build PASS, tasks.json valid.

@@ -1,0 +1,729 @@
+--!strict
+-- Shared 3D Pet Visual Builder (M10-26)
+-- Builds stylized 3D Bunny/Patrik pet models with rich theme-accurate accessories for ALL 9 rarities
+-- and 64 unique pets (Christmas Santa hats/antlers/top-hats, Brainrot pixel MLG shades/glitch cubes/
+-- shark fins/bomber wings, YouTuber/Streamer RGB gaming headsets/ring-lights/Play Buttons/chonky CaseHop,
+-- Cosmic Saturn rings & galaxy haloes, plus Extraction Tier finishes: Silver/Golden/Diamond/Prismatic).
+-- Shared by BOTH PlotPetMeadowController (60 FPS roaming meadow pets) AND EggHatchOverlayController!
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+
+type EggRarity = PupupomppuTypes.EggRarity
+
+export type PetSubPart = {
+	Part: Part,
+	Offset: CFrame,
+	EarSide: number?,
+}
+
+export type SavedPartLook = {
+	Part: Part,
+	Color: Color3,
+	Material: Enum.Material,
+}
+
+export type BuiltPetModel = {
+	Model: Model,
+	Body: Part,
+	Head: Part,
+	Parts: { PetSubPart },
+	SavedLooks: { SavedPartLook },
+	AccentColor: Color3,
+	TierColor: Color3?,
+	Scale: number,
+}
+
+type RarityPalette = {
+	Body: Color3,
+	Belly: Color3,
+	EarInner: Color3,
+	Accent: Color3,
+	Scale: number,
+}
+
+local RARITY_PALETTE: { [EggRarity]: RarityPalette } = {
+	Common = {
+		Body = Color3.fromRGB(232, 246, 255),
+		Belly = Color3.fromRGB(255, 255, 255),
+		EarInner = Color3.fromRGB(115, 224, 255),
+		Accent = Color3.fromRGB(115, 224, 255),
+		Scale = 1.0,
+	},
+	Rare = {
+		Body = Color3.fromRGB(98, 232, 148),
+		Belly = Color3.fromRGB(228, 255, 236),
+		EarInner = Color3.fromRGB(55, 255, 165),
+		Accent = Color3.fromRGB(72, 242, 146),
+		Scale = 1.06,
+	},
+	Festive = {
+		Body = Color3.fromRGB(232, 46, 58),
+		Belly = Color3.fromRGB(250, 252, 255),
+		EarInner = Color3.fromRGB(64, 238, 108),
+		Accent = Color3.fromRGB(255, 82, 92),
+		Scale = 1.12,
+	},
+	Epic = {
+		Body = Color3.fromRGB(158, 92, 255),
+		Belly = Color3.fromRGB(232, 214, 255),
+		EarInner = Color3.fromRGB(75, 235, 255),
+		Accent = Color3.fromRGB(196, 108, 255),
+		Scale = 1.15,
+	},
+	Brainrot = {
+		Body = Color3.fromRGB(134, 246, 56),
+		Belly = Color3.fromRGB(238, 255, 212),
+		EarInner = Color3.fromRGB(255, 58, 216),
+		Accent = Color3.fromRGB(132, 255, 58),
+		Scale = 1.20,
+	},
+	Legendary = {
+		Body = Color3.fromRGB(255, 198, 52),
+		Belly = Color3.fromRGB(255, 244, 198),
+		EarInner = Color3.fromRGB(255, 130, 35),
+		Accent = Color3.fromRGB(255, 212, 62),
+		Scale = 1.24,
+	},
+	Creator = {
+		Body = Color3.fromRGB(242, 52, 68),
+		Belly = Color3.fromRGB(248, 250, 255),
+		EarInner = Color3.fromRGB(58, 234, 255),
+		Accent = Color3.fromRGB(255, 62, 78),
+		Scale = 1.28,
+	},
+	Mythic = {
+		Body = Color3.fromRGB(242, 78, 238),
+		Belly = Color3.fromRGB(255, 224, 255),
+		EarInner = Color3.fromRGB(80, 255, 245),
+		Accent = Color3.fromRGB(255, 88, 245),
+		Scale = 1.34,
+	},
+	Cosmic = {
+		Body = Color3.fromRGB(34, 26, 86),
+		Belly = Color3.fromRGB(142, 118, 255),
+		EarInner = Color3.fromRGB(82, 242, 255),
+		Accent = Color3.fromRGB(98, 224, 255),
+		Scale = 1.42,
+	},
+}
+
+local function makePart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	color: Color3,
+	material: Enum.Material?,
+	shape: Enum.PartType?,
+	transparency: number?
+): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Transparency = transparency or 0
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+local function detectTierPrefix(petName: string): (string?, Color3?, string)
+	if string.sub(petName, 1, 10) == "Prismatic " then
+		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 11)
+	elseif string.sub(petName, 1, 8) == "Diamond " then
+		return "Diamond", Color3.fromRGB(115, 235, 255), string.sub(petName, 9)
+	elseif string.sub(petName, 1, 7) == "Golden " then
+		return "Golden", Color3.fromRGB(255, 215, 65), string.sub(petName, 8)
+	elseif string.sub(petName, 1, 7) == "Silver " then
+		return "Silver", Color3.fromRGB(215, 228, 245), string.sub(petName, 8)
+	end
+	return nil, nil, petName
+end
+
+local function hasWord(text: string, word: string): boolean
+	return string.find(string.lower(text), string.lower(word), 1, true) ~= nil
+end
+
+local PetVisualBuilder = {}
+
+function PetVisualBuilder.GetRarityPalette(rarity: EggRarity): RarityPalette
+	return RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
+end
+
+function PetVisualBuilder.Build(
+	parent: Instance,
+	petName: string,
+	rarity: EggRarity,
+	options: {
+		ModelName: string?,
+		ScaleOverride: number?,
+		YShift: number?,
+	}?
+): BuiltPetModel
+	local opts = options or {}
+	local pal = RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
+	local tierPrefix, tierColor, baseName = detectTierPrefix(petName)
+	local s = opts.ScaleOverride or pal.Scale
+	local yShift = opts.YShift or 0
+
+	local bodyColor = pal.Body
+	local bellyColor = pal.Belly
+	local earInner = pal.EarInner
+	local bodyMat = Enum.Material.SmoothPlastic
+	local chonkX = 1.0
+
+	-- Per-pet iconic color & silhouette overrides!
+	if hasWord(baseName, "Rudolph") then
+		bodyColor = Color3.fromRGB(154, 98, 56)
+		bellyColor = Color3.fromRGB(224, 186, 146)
+	elseif hasWord(baseName, "Frosty") or hasWord(baseName, "Polar") then
+		bodyColor = Color3.fromRGB(242, 248, 255)
+		bellyColor = Color3.fromRGB(215, 238, 255)
+	elseif hasWord(baseName, "Gingerbread") then
+		bodyColor = Color3.fromRGB(178, 108, 52)
+		bellyColor = Color3.fromRGB(248, 246, 240)
+	elseif hasWord(baseName, "Grinch") or hasWord(baseName, "Elf") then
+		bodyColor = Color3.fromRGB(78, 208, 68)
+		bellyColor = Color3.fromRGB(235, 52, 62)
+	elseif hasWord(baseName, "Tralalero") then
+		bodyColor = Color3.fromRGB(78, 168, 244)
+		bellyColor = Color3.fromRGB(242, 250, 255)
+	elseif hasWord(baseName, "Bombardiro") then
+		bodyColor = Color3.fromRGB(88, 128, 76)
+		bellyColor = Color3.fromRGB(184, 198, 162)
+	elseif hasWord(baseName, "Tung Tung") then
+		bodyColor = Color3.fromRGB(192, 134, 82)
+		bellyColor = Color3.fromRGB(228, 186, 134)
+	elseif hasWord(baseName, "Grimace") then
+		bodyColor = Color3.fromRGB(142, 58, 218)
+		bellyColor = Color3.fromRGB(224, 188, 255)
+	elseif hasWord(baseName, "Cappuccino") then
+		bodyColor = Color3.fromRGB(142, 92, 62)
+		bellyColor = Color3.fromRGB(246, 232, 212)
+	elseif hasWord(baseName, "Ballerina") then
+		bodyColor = Color3.fromRGB(255, 164, 214)
+		bellyColor = Color3.fromRGB(255, 242, 250)
+	elseif hasWord(baseName, "CaseHop") then
+		bodyColor = Color3.fromRGB(54, 118, 218)
+		bellyColor = Color3.fromRGB(236, 142, 62)
+		chonkX = 1.52 -- Legendary extra-chonky CaseHop silhouette!
+	elseif hasWord(baseName, "MrFeast") then
+		bodyColor = Color3.fromRGB(48, 214, 255)
+		bellyColor = Color3.fromRGB(255, 78, 178)
+	elseif hasWord(baseName, "IShowHop") then
+		bodyColor = Color3.fromRGB(224, 34, 42)
+		bellyColor = Color3.fromRGB(28, 30, 38)
+	elseif hasWord(baseName, "Kai") then
+		bodyColor = Color3.fromRGB(142, 62, 244)
+		bellyColor = Color3.fromRGB(255, 214, 58)
+	elseif hasWord(baseName, "Flamingo") then
+		bodyColor = Color3.fromRGB(255, 108, 186)
+		bellyColor = Color3.fromRGB(255, 206, 232)
+	elseif hasWord(baseName, "Kreek") then
+		bodyColor = Color3.fromRGB(218, 42, 48)
+		bellyColor = Color3.fromRGB(36, 38, 46)
+	elseif hasWord(baseName, "Sketch") then
+		bodyColor = Color3.fromRGB(48, 122, 248)
+		bellyColor = Color3.fromRGB(246, 248, 255)
+	elseif hasWord(baseName, "Pizza") then
+		bodyColor = Color3.fromRGB(248, 198, 68)
+		bellyColor = Color3.fromRGB(232, 62, 48)
+	elseif hasWord(baseName, "Taco") then
+		bodyColor = Color3.fromRGB(242, 186, 62)
+		bellyColor = Color3.fromRGB(88, 212, 74)
+	elseif hasWord(baseName, "Boba") then
+		bodyColor = Color3.fromRGB(226, 186, 146)
+		bellyColor = Color3.fromRGB(48, 34, 28)
+	elseif hasWord(baseName, "Black Hole") then
+		bodyColor = Color3.fromRGB(14, 12, 22)
+		bellyColor = Color3.fromRGB(255, 136, 48)
+	end
+
+	-- Extraction Tier metallic/prismatic finish overrides base material!
+	if tierPrefix == "Golden" then
+		bodyColor = Color3.fromRGB(255, 206, 52)
+		bodyMat = Enum.Material.Metal
+	elseif tierPrefix == "Silver" then
+		bodyColor = Color3.fromRGB(214, 224, 238)
+		bodyMat = Enum.Material.Metal
+	elseif tierPrefix == "Diamond" then
+		bodyColor = Color3.fromRGB(115, 235, 255)
+		bodyMat = Enum.Material.Glass
+	elseif tierPrefix == "Prismatic" then
+		bodyColor = Color3.fromRGB(255, 110, 248)
+		bodyMat = Enum.Material.Neon
+	end
+
+	local model = Instance.new("Model")
+	model.Name = opts.ModelName or ("PetModel_" .. baseName)
+	model.Parent = parent
+
+	local parts: { PetSubPart } = {}
+	local savedLooks: { SavedPartLook } = {}
+
+	local function add(
+		name: string,
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		mat: Enum.Material?,
+		shape: Enum.PartType?,
+		earSide: number?
+	): Part
+		local p = makePart(model, name, size * s, color, mat, shape)
+		local scaledOffset = CFrame.new(0, yShift, 0)
+			* (CFrame.new(offset.Position * s) * (offset - offset.Position))
+		p.CFrame = scaledOffset
+		table.insert(parts, {
+			Part = p,
+			Offset = scaledOffset,
+			EarSide = earSide,
+		})
+		table.insert(savedLooks, {
+			Part = p,
+			Color = color,
+			Material = mat or Enum.Material.SmoothPlastic,
+		})
+		return p
+	end
+
+	-- Core Bunny Body, Belly, Tail & Feet (with CaseHop chonk multiplier!)
+	local body = add(
+		"Body",
+		Vector3.new(1.75 * chonkX, 1.55, 2.05 * math.min(1.25, chonkX)),
+		CFrame.new(0, 1.05, 0),
+		bodyColor,
+		bodyMat,
+		Enum.PartType.Ball
+	)
+	model.PrimaryPart = body
+
+	add(
+		"Belly",
+		Vector3.new(1.2 * chonkX, 1.05, 1.4),
+		CFrame.new(0, 0.95, -0.35),
+		bellyColor,
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	add(
+		"Tail",
+		Vector3.new(0.72, 0.72, 0.72),
+		CFrame.new(0, 0.92, 1.02 * math.min(1.2, chonkX)),
+		Color3.fromRGB(255, 255, 255),
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	local footColor = if hasWord(baseName, "Tralalero")
+		then Color3.fromRGB(48, 178, 255)
+		else bellyColor
+	add("FootL", Vector3.new(0.58, 0.38, 0.88), CFrame.new(-0.55 * chonkX, 0.22, -0.2), footColor)
+	add("FootR", Vector3.new(0.58, 0.38, 0.88), CFrame.new(0.55 * chonkX, 0.22, -0.2), footColor)
+
+	-- Expressive Bunny Head, Eyes, Cheeks & Nose
+	local head = add(
+		"Head",
+		Vector3.new(1.52 * math.min(1.18, chonkX), 1.42, 1.48),
+		CFrame.new(0, 2.02, -0.58),
+		bodyColor,
+		bodyMat,
+		Enum.PartType.Ball
+	)
+	add(
+		"EyeL",
+		Vector3.new(0.24, 0.30, 0.16),
+		CFrame.new(-0.34, 2.12, -1.26),
+		if rarity == "Cosmic" then Color3.fromRGB(82, 246, 255) else Color3.fromRGB(16, 20, 28),
+		if rarity == "Cosmic" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	add(
+		"EyeR",
+		Vector3.new(0.24, 0.30, 0.16),
+		CFrame.new(0.34, 2.12, -1.26),
+		if rarity == "Cosmic" then Color3.fromRGB(82, 246, 255) else Color3.fromRGB(16, 20, 28),
+		if rarity == "Cosmic" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	add(
+		"CheekL",
+		Vector3.new(0.28, 0.18, 0.14),
+		CFrame.new(-0.54, 1.88, -1.14),
+		Color3.fromRGB(255, 142, 175),
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	add(
+		"CheekR",
+		Vector3.new(0.28, 0.18, 0.14),
+		CFrame.new(0.54, 1.88, -1.14),
+		Color3.fromRGB(255, 142, 175),
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+
+	-- Special Noses (Glowing Red Rudolph Nose / Frosty Carrot Nose / Classic Pink Nose)
+	if hasWord(baseName, "Rudolph") then
+		add(
+			"RudolphNose",
+			Vector3.new(0.38, 0.36, 0.38),
+			CFrame.new(0, 1.96, -1.36),
+			Color3.fromRGB(255, 32, 42),
+			Enum.Material.Neon,
+			Enum.PartType.Ball
+		)
+	elseif hasWord(baseName, "Frosty") then
+		add(
+			"CarrotNose",
+			Vector3.new(0.24, 0.24, 0.72),
+			CFrame.new(0, 1.96, -1.56),
+			Color3.fromRGB(255, 134, 28),
+			Enum.Material.SmoothPlastic
+		)
+	else
+		add(
+			"Nose",
+			Vector3.new(0.22, 0.16, 0.16),
+			CFrame.new(0, 1.94, -1.32),
+			Color3.fromRGB(255, 120, 165),
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+	end
+
+	-- Tall Bouncy Bunny Ears
+	add(
+		"EarL",
+		Vector3.new(0.38, 1.45, 0.34),
+		CFrame.new(-0.42, 3.15, -0.42) * CFrame.Angles(math.rad(-10), 0, math.rad(12)),
+		bodyColor,
+		bodyMat,
+		nil,
+		-1
+	)
+	add(
+		"EarInnerL",
+		Vector3.new(0.20, 1.05, 0.16),
+		CFrame.new(-0.42, 3.15, -0.52) * CFrame.Angles(math.rad(-10), 0, math.rad(12)),
+		earInner,
+		Enum.Material.Neon,
+		nil,
+		-1
+	)
+	add(
+		"EarR",
+		Vector3.new(0.38, 1.45, 0.34),
+		CFrame.new(0.42, 3.15, -0.42) * CFrame.Angles(math.rad(-10), 0, math.rad(-12)),
+		bodyColor,
+		bodyMat,
+		nil,
+		1
+	)
+	add(
+		"EarInnerR",
+		Vector3.new(0.20, 1.05, 0.16),
+		CFrame.new(0.42, 3.15, -0.52) * CFrame.Angles(math.rad(-10), 0, math.rad(-12)),
+		earInner,
+		Enum.Material.Neon,
+		nil,
+		1
+	)
+
+	-- ==========================================================================
+	-- THEME-SPECIFIC 3D ACCESSORIES (Christmas / Brainrot / Creator / Cosmic!)
+	-- ==========================================================================
+	if rarity == "Festive" then
+		if hasWord(baseName, "Rudolph") then
+			-- 3D Reindeer Antlers!
+			for _, side in { -1, 1 } do
+				add(
+					"AntlerMain_" .. tostring(side),
+					Vector3.new(0.16, 1.05, 0.16),
+					CFrame.new(side * 0.62, 2.95, -0.55) * CFrame.Angles(0, 0, math.rad(-side * 24)),
+					Color3.fromRGB(112, 72, 38)
+				)
+				add(
+					"AntlerFork_" .. tostring(side),
+					Vector3.new(0.14, 0.55, 0.14),
+					CFrame.new(side * 0.92, 3.18, -0.55) * CFrame.Angles(0, 0, math.rad(-side * 55)),
+					Color3.fromRGB(112, 72, 38)
+				)
+			end
+		elseif hasWord(baseName, "Frosty") then
+			-- Classic Black Snowman Top Hat + Red Ribbon!
+			add(
+				"TopHatBrim",
+				Vector3.new(1.32, 0.16, 1.32),
+				CFrame.new(0, 2.74, -0.58),
+				Color3.fromRGB(22, 24, 30)
+			)
+			add(
+				"TopHatBody",
+				Vector3.new(0.86, 0.88, 0.86),
+				CFrame.new(0, 3.20, -0.58),
+				Color3.fromRGB(22, 24, 30)
+			)
+			add(
+				"TopHatBand",
+				Vector3.new(0.90, 0.18, 0.90),
+				CFrame.new(0, 2.90, -0.58),
+				Color3.fromRGB(238, 42, 54),
+				Enum.Material.Neon
+			)
+		else
+			-- Iconic Red & White Santa / Elf Hat with Fluffy Pom-Pom!
+			local hatCol = if hasWord(baseName, "Elf")
+				then Color3.fromRGB(42, 198, 76)
+				else Color3.fromRGB(232, 34, 48)
+			add(
+				"SantaHatBrim",
+				Vector3.new(1.24, 0.28, 1.24),
+				CFrame.new(0, 2.72, -0.58),
+				Color3.fromRGB(250, 252, 255)
+			)
+			add(
+				"SantaHatCone",
+				Vector3.new(0.88, 0.82, 0.88),
+				CFrame.new(0.12, 3.16, -0.56) * CFrame.Angles(0, 0, math.rad(-18)),
+				hatCol,
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+			add(
+				"SantaHatPom",
+				Vector3.new(0.42, 0.42, 0.42),
+				CFrame.new(0.56, 3.38, -0.54),
+				Color3.fromRGB(255, 255, 255),
+				Enum.Material.Neon,
+				Enum.PartType.Ball
+			)
+			if hasWord(baseName, "Santa") then
+				add(
+					"SantaBeard",
+					Vector3.new(0.96, 0.56, 0.34),
+					CFrame.new(0, 1.66, -1.24),
+					Color3.fromRGB(252, 252, 255),
+					Enum.Material.SmoothPlastic,
+					Enum.PartType.Ball
+				)
+			end
+		end
+	elseif rarity == "Brainrot" then
+		-- Pixel MLG Deal-With-It Sunglasses + Floating Glitch Cubes!
+		add(
+			"MlgShades",
+			Vector3.new(1.30, 0.36, 0.26),
+			CFrame.new(0, 2.12, -1.28),
+			Color3.fromRGB(14, 16, 22)
+		)
+		add(
+			"MlgGlintL",
+			Vector3.new(0.24, 0.14, 0.30),
+			CFrame.new(-0.36, 2.16, -1.30),
+			Color3.fromRGB(255, 255, 255),
+			Enum.Material.Neon
+		)
+		add(
+			"MlgGlintR",
+			Vector3.new(0.24, 0.14, 0.30),
+			CFrame.new(0.24, 2.16, -1.30),
+			Color3.fromRGB(255, 255, 255),
+			Enum.Material.Neon
+		)
+		add(
+			"GlitchCubeL",
+			Vector3.new(0.42, 0.42, 0.42),
+			CFrame.new(-1.35, 2.35, -0.20) * CFrame.Angles(math.rad(25), math.rad(35), 0),
+			Color3.fromRGB(255, 58, 212),
+			Enum.Material.Neon
+		)
+		add(
+			"GlitchCubeR",
+			Vector3.new(0.38, 0.38, 0.38),
+			CFrame.new(1.32, 1.85, 0.25) * CFrame.Angles(math.rad(-20), math.rad(45), 0),
+			Color3.fromRGB(132, 255, 52),
+			Enum.Material.Neon
+		)
+		if hasWord(baseName, "Bombardiro") then
+			add(
+				"BomberWings",
+				Vector3.new(3.4, 0.18, 0.85),
+				CFrame.new(0, 1.35, 0.05),
+				Color3.fromRGB(76, 108, 66)
+			)
+		elseif hasWord(baseName, "Tralalero") then
+			add(
+				"SharkFin",
+				Vector3.new(0.22, 0.88, 0.72),
+				CFrame.new(0, 2.02, 0.45) * CFrame.Angles(math.rad(-24), 0, 0),
+				Color3.fromRGB(58, 148, 232)
+			)
+		elseif hasWord(baseName, "Ballerina") then
+			add(
+				"TutuRing",
+				Vector3.new(0.22, 2.45, 2.45),
+				CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(255, 132, 206),
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+		elseif hasWord(baseName, "Tung Tung") then
+			add(
+				"MiniBat",
+				Vector3.new(0.26, 1.65, 0.26),
+				CFrame.new(1.18, 1.55, -0.45) * CFrame.Angles(math.rad(14), 0, math.rad(-18)),
+				Color3.fromRGB(214, 156, 86),
+				Enum.Material.Wood
+			)
+		else
+			add(
+				"SigmaCrown",
+				Vector3.new(0.92, 0.34, 0.92),
+				CFrame.new(0, 2.86, -0.58),
+				Color3.fromRGB(255, 214, 52),
+				Enum.Material.Neon
+			)
+		end
+	elseif rarity == "Creator" then
+		-- YouTuber / Streamer 3D RGB Gaming Headphones + Red Play Button Chest + Ring-Light!
+		local headsetR = 0.86 * math.min(1.15, chonkX)
+		add(
+			"HeadsetCupL",
+			Vector3.new(0.32, 0.68, 0.62),
+			CFrame.new(-headsetR, 2.08, -0.58),
+			Color3.fromRGB(26, 28, 38)
+		)
+		add(
+			"HeadsetGlowL",
+			Vector3.new(0.36, 0.44, 0.42),
+			CFrame.new(-headsetR - 0.04, 2.08, -0.58),
+			Color3.fromRGB(48, 238, 255),
+			Enum.Material.Neon
+		)
+		add(
+			"HeadsetCupR",
+			Vector3.new(0.32, 0.68, 0.62),
+			CFrame.new(headsetR, 2.08, -0.58),
+			Color3.fromRGB(26, 28, 38)
+		)
+		add(
+			"HeadsetGlowR",
+			Vector3.new(0.36, 0.44, 0.42),
+			CFrame.new(headsetR + 0.04, 2.08, -0.58),
+			Color3.fromRGB(255, 68, 198),
+			Enum.Material.Neon
+		)
+		add(
+			"HeadsetBand",
+			Vector3.new(headsetR * 2 + 0.24, 0.20, 0.28),
+			CFrame.new(0, 2.80, -0.58),
+			Color3.fromRGB(26, 28, 38)
+		)
+		-- Glowing Red Play Button badge on chest!
+		add(
+			"PlayBadge",
+			Vector3.new(0.76, 0.54, 0.22),
+			CFrame.new(0, 1.05, -0.98),
+			Color3.fromRGB(242, 34, 48),
+			Enum.Material.Neon
+		)
+		add(
+			"PlayTri",
+			Vector3.new(0.28, 0.28, 0.26),
+			CFrame.new(0, 1.05, -1.02),
+			Color3.fromRGB(255, 255, 255),
+			Enum.Material.Neon
+		)
+		-- Floating Studio Ring-Light behind the streamer!
+		add(
+			"RingLight",
+			Vector3.new(0.16, 2.15, 2.15),
+			CFrame.new(0, 2.35, 0.68) * CFrame.Angles(0, math.rad(90), 0),
+			Color3.fromRGB(255, 252, 245),
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+	elseif rarity == "Cosmic" then
+		-- Angled Saturn Galaxy Ring + Astral Halo + Glowing Cosmic Crown!
+		add(
+			"SaturnBelt",
+			Vector3.new(0.16, 3.25, 3.25),
+			CFrame.new(0, 1.25, 0) * CFrame.Angles(math.rad(16), 0, math.rad(76)),
+			Color3.fromRGB(78, 242, 255),
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+		add(
+			"CosmicCrown",
+			Vector3.new(0.95, 0.36, 0.95),
+			CFrame.new(0, 2.88, -0.58),
+			Color3.fromRGB(255, 218, 68),
+			Enum.Material.Neon
+		)
+		add(
+			"CosmicHalo",
+			Vector3.new(0.18, 2.1, 2.1),
+			CFrame.new(0, 3.65, -0.58) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(255, 86, 242),
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+	elseif rarity == "Epic" then
+		add(
+			"CyberVisor",
+			Vector3.new(1.12, 0.32, 0.24),
+			CFrame.new(0, 2.12, -1.24),
+			Color3.fromRGB(0, 235, 255),
+			Enum.Material.Neon
+		)
+	elseif rarity == "Legendary" or rarity == "Mythic" then
+		add(
+			"PatrikShades",
+			Vector3.new(1.18, 0.34, 0.24),
+			CFrame.new(0, 2.12, -1.24),
+			Color3.fromRGB(20, 22, 30)
+		)
+		add(
+			"CrownBase",
+			Vector3.new(0.95, 0.36, 0.95),
+			CFrame.new(0, 2.86, -0.58),
+			Color3.fromRGB(255, 212, 48),
+			Enum.Material.Neon
+		)
+		if rarity == "Mythic" then
+			add(
+				"MythicHalo",
+				Vector3.new(0.18, 1.9, 1.9),
+				CFrame.new(0, 3.55, -0.58) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(80, 255, 248),
+				Enum.Material.Neon,
+				Enum.PartType.Cylinder
+			)
+		end
+	end
+
+	return {
+		Model = model,
+		Body = body,
+		Head = head,
+		Parts = parts,
+		SavedLooks = savedLooks,
+		AccentColor = pal.Accent,
+		TierColor = tierColor,
+		Scale = s,
+	}
+end
+
+return table.freeze(PetVisualBuilder)

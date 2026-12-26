@@ -25,11 +25,22 @@ export type WaypointNodeData = {
 	FloorY: number,
 }
 
-export type EggRarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
+export type EggRarity =
+	"Common"
+	| "Rare"
+	| "Festive"
+	| "Epic"
+	| "Brainrot"
+	| "Legendary"
+	| "Creator"
+	| "Mythic"
+	| "Cosmic"
 
 export type EggDef = {
 	Rarity: EggRarity,
 	DisplayName: string,
+	ThemeTag: string,
+	ShopPrice: number?,
 	MinY: number,
 	RingRadius: number,
 	AnchorCount: number,
@@ -56,7 +67,7 @@ export type LegUpgradeDef = {
 }
 
 export type ToolId = "CarrotBat" | "StickyCabbage"
-export type TrailId = "None" | "CloudTrail" | "GoldTrail" | "TachyonTrail"
+export type TrailId = string
 
 export type ToolDef = {
 	Id: ToolId,
@@ -70,8 +81,13 @@ export type ToolDef = {
 export type TrailDef = {
 	Id: TrailId,
 	DisplayName: string,
+	Tag: string,
+	Description: string,
 	Cost: number,
 	Color: Color3,
+	SecondaryColor: Color3?,
+	TertiaryColor: Color3?,
+	SparkleRate: number?,
 }
 
 export type IncubatorSlot = {
