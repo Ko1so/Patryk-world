@@ -18,6 +18,7 @@ local ClientRoot = script.Parent.Parent
 local UIFolder = ClientRoot:WaitForChild("UI")
 local BossHudView = require(UIFolder:WaitForChild("BossHudView") :: ModuleScript)
 local BossModelFactory = require(UIFolder:WaitForChild("BossModelFactory") :: ModuleScript)
+local PetEggHatchView = require(UIFolder:WaitForChild("PetEggHatchView") :: ModuleScript)
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript)
 local MovementController = require(script.Parent:WaitForChild("MovementController") :: ModuleScript)
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
@@ -104,9 +105,9 @@ local VERTICAL_BEAM_POOL_SIZE = 7
 local VERTICAL_BEAM_HEIGHT = 36
 local SPECIAL_VFX_POOL_SIZE = 4
 local HIDDEN_CFRAME = CFrame.new(0, -10000, 0)
-local BOSS_LEAD_DISTANCE = 36
-local BOSS_HOVER_HEIGHT = 9.5
-local DEFAULT_TRACK_WIDTH = 28
+local BOSS_LEAD_DISTANCE = 44
+local BOSS_HOVER_HEIGHT = 10.5
+local DEFAULT_TRACK_WIDTH = 64
 local LOOP_DEBOUNCE_SECONDS = 0.6
 
 local DEFAULT_FIREBALL_COLOR = Color3.fromRGB(255, 118, 28)
@@ -188,6 +189,7 @@ local activeLaser: ActiveLaser = {
 }
 
 local bossHudView: BossHudView.BossHudViewInstance? = nil
+local petEggHatchView: PetEggHatchView.PetEggHatchViewInstance? = nil
 local requestBossHitRemote: RemoteEvent? = nil
 
 local customAttackHandlers: { [string]: BossAttackPatternHandler } = {}
@@ -255,7 +257,11 @@ local function resolveTrackAnchors(worldId: string, isRush: boolean)
 		trackRight = Vector3.new(-trackForward.Z, 0, trackForward.X)
 		trackCenterX = cachedLoopStart.Position.X
 		trackFloorY = cachedLoopStart.Position.Y - cachedLoopStart.Size.Y * 0.5
-		trackWidth = math.max(18, cachedLoopStart.Size.X)
+		local attrWidth = cachedLoopStart:GetAttribute("TrackWidth")
+		local detectedWidth = if typeof(attrWidth) == "number" and attrWidth >= 24
+			then attrWidth
+			else cachedLoopStart.Size.X
+		trackWidth = math.clamp(detectedWidth, 28, 76)
 	else
 		local root = getCharacterRoot()
 		trackForward = Vector3.new(0, 0, 1)
@@ -263,6 +269,14 @@ local function resolveTrackAnchors(worldId: string, isRush: boolean)
 		trackCenterX = if root then root.Position.X else 0
 		trackFloorY = if root then root.Position.Y - 3 else 63
 		trackWidth = DEFAULT_TRACK_WIDTH
+	end
+
+	-- Keep laser visuals sized cleanly to the active spacious arena width (e.g. 64 studs)
+	if laserTelegraphPart then
+		laserTelegraphPart.Size = Vector3.new(trackWidth, 0.5, 2.2)
+	end
+	if laserBeamPart then
+		laserBeamPart.Size = Vector3.new(trackWidth, 2.2, 2.4)
 	end
 end
 
@@ -1212,7 +1226,8 @@ local function onRenderStepped(dt: number)
 	handleSeamlessTrackLoop(root, now)
 
 	local bobY = math.sin(now * 2.8) * 1.4
-	local swayX = math.sin(now * 1.4) * 3.8
+	local swayAmp = math.clamp(trackWidth * 0.16, 4.0, 11.0)
+	local swayX = math.sin(now * 1.4) * swayAmp
 	local forwardAnchor = Vector3.new(
 		trackCenterX,
 		trackFloorY + BOSS_HOVER_HEIGHT + bobY,
@@ -1377,6 +1392,7 @@ function BossClientController.Init()
 		then (screenGui:FindFirstChild("HudRoot") or screenGui)
 		else localPlayer:WaitForChild("PlayerGui")
 	bossHudView = BossHudView.new(parent)
+	petEggHatchView = PetEggHatchView.new(parent)
 end
 
 function BossClientController.Start()
@@ -1396,6 +1412,18 @@ function BossClientController.Start()
 		local specialVfxRemote = Registry.WaitForEvent("SpecialGadgetVfx", 10)
 		if specialVfxRemote then
 			table.insert(connections, specialVfxRemote.OnClientEvent:Connect(onSpecialGadgetVfx))
+		end
+
+		local eggHatchRemote = Registry.WaitForEvent("PetEggHatched", 10)
+		if eggHatchRemote then
+			table.insert(
+				connections,
+				eggHatchRemote.OnClientEvent:Connect(function(payload: unknown)
+					if typeof(payload) == "table" and petEggHatchView then
+						petEggHatchView:ShowHatch(payload :: PetEggHatchView.PetEggHatchPayload)
+					end
+				end)
+			)
 		end
 	end)
 
@@ -1426,6 +1454,10 @@ function BossClientController.Cleanup()
 	if bossHudView then
 		bossHudView:Destroy()
 		bossHudView = nil
+	end
+	if petEggHatchView then
+		petEggHatchView:Destroy()
+		petEggHatchView = nil
 	end
 
 	if bossRig then
