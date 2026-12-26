@@ -12,6 +12,8 @@ local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
+local SpeedrunGhostService =
+	require(script.Parent:WaitForChild("SpeedrunGhostService") :: ModuleScript)
 local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
 
 type CheckpointEntry = {
@@ -166,10 +168,11 @@ function ParkourService.RecordWorldRunFinish(player: Player, worldId: string): n
 	end
 
 	if PlayerDataService.UpdateBestTime(player, worldId, elapsed) then
+		SpeedrunGhostService.CommitRunIfBest(player, worldId, elapsed)
 		PlayerDataService.SendToast(
 			player,
 			"Unlock",
-			string.format("UUSI SPEEDRUN-ENNÄTYS (%s): %.2fs!", worldId, elapsed)
+			string.format("NEW SPEEDRUN PB (%s): %.2fs!", worldId, elapsed)
 		)
 	end
 	return elapsed
@@ -267,11 +270,7 @@ local function bindCheckpoint(inst: Instance)
 			CFrame = part.CFrame + CHECKPOINT_SPAWN_OFFSET,
 		}
 		player:SetAttribute("CheckpointIndex", index)
-		PlayerDataService.SendToast(
-			player,
-			"Info",
-			string.format("Checkpoint #%d tallennettu!", index)
-		)
+		PlayerDataService.SendToast(player, "Info", string.format("Checkpoint #%d saved!", index))
 	end)
 
 	addInstanceConnection(inst, conn)

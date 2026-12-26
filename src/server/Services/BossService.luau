@@ -15,6 +15,7 @@ local BossesData = require(DataFolder:WaitForChild("Bosses") :: ModuleScript)
 local PetsData = require(DataFolder:WaitForChild("Pets") :: ModuleScript)
 local ShoesData = require(DataFolder:WaitForChild("Shoes") :: ModuleScript)
 local WeaponsData = require(DataFolder:WaitForChild("Weapons") :: ModuleScript)
+local WorldsData = require(DataFolder:WaitForChild("Worlds") :: ModuleScript)
 
 local CombatAndGadgetService =
 	require(script.Parent:WaitForChild("CombatAndGadgetService") :: ModuleScript)
@@ -22,6 +23,8 @@ local LeaderboardService = require(script.Parent:WaitForChild("LeaderboardServic
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlayerStateManager = require(script.Parent:WaitForChild("PlayerStateManager") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
+local SpeedrunGhostService =
+	require(script.Parent:WaitForChild("SpeedrunGhostService") :: ModuleScript)
 
 export type BossSession = {
 	BossId: string,
@@ -33,6 +36,7 @@ export type BossSession = {
 	PlayerHearts: number,
 	LastPlayerHitAt: number,
 	StartCFrame: CFrame?,
+	RunStartTime: number?,
 	IsRush: boolean,
 	RushMode: ("Gauntlet" | "Single")?,
 	Wave: number?,
@@ -59,6 +63,7 @@ local playerStateConnections: { [Player]: RBXScriptConnection } = {}
 local globalConnections: { RBXScriptConnection } = {}
 
 local bossStateSyncRemote: RemoteEvent? = nil
+local memeEventRemote: RemoteEvent? = nil
 local lootDropHandler: LootDropHandler? = nil
 local petDpsThread: thread? = nil
 local shuttingDown = false
@@ -267,6 +272,7 @@ function BossService.StartBossFight(
 	local waveNum = if wave and wave >= 1 then math.floor(wave) else 1
 	local hpScale = if isRush and rushMode == "Gauntlet" then 1 + (waveNum - 1) * 0.15 else 1.0
 	local scaledMaxHp = math.round(bossDef.MaxHp * hpScale)
+	local capturedRunStart = if not isRush then PlayerStateManager.GetRunStartTime(player) else nil
 
 	local session: BossSession = {
 		BossId = bossDef.Id,
@@ -278,6 +284,7 @@ function BossService.StartBossFight(
 		PlayerHearts = Config.DefaultBossHearts,
 		LastPlayerHitAt = 0,
 		StartCFrame = startCFrame,
+		RunStartTime = capturedRunStart,
 		IsRush = isRush == true,
 		RushMode = rushMode,
 		Wave = if isRush then waveNum else nil,
@@ -295,18 +302,24 @@ function BossService.StartBossFight(
 			player,
 			"Info",
 			string.format(
-				"Boss Rush Aalto %d: %s (Lootti %.2fx)!",
+				"Boss Rush Wave %d: %s (Loot %.2fx)!",
 				waveNum,
 				bossDef.DisplayName,
 				session.LootMultiplier
 			)
 		)
 	else
-		PlayerDataService.SendToast(
-			player,
-			"Info",
-			string.format("Boss-taistelu alkoi: %s!", bossDef.DisplayName)
-		)
+		local startMsg = if bossDef.Id == "World4PatrikMirror"
+			then 'Mirror Patrik: "...You brought noise."'
+			else string.format("Boss fight started: %s!", bossDef.DisplayName)
+		PlayerDataService.SendToast(player, "Info", startMsg)
+		if bossDef.Id == "World4PatrikMirror" and memeEventRemote and player.Parent == Players then
+			memeEventRemote:FireClient(player, {
+				Kind = "MirrorBossStart",
+				Caption = "...You brought noise.",
+				Amount = 1,
+			})
+		end
 	end
 	return true
 end
@@ -333,18 +346,33 @@ local function handleBossDefeated(player: Player, session: BossSession)
 	PlayerDataService.SendToast(
 		player,
 		"Reward",
-		string.format("%s kaadettu! +%d kolikkoa", bossDef.DisplayName, coinReward)
+		string.format("%s defeated! +%d Coins", bossDef.DisplayName, coinReward)
 	)
+
+	if memeEventRemote and player.Parent == Players then
+		local caption = if bossDef.Id == "World4PatrikMirror"
+			then "*slow blink* The mirror fell. Still standing."
+			else "The boss fell. I did not move. Good."
+		memeEventRemote:FireClient(player, {
+			Kind = "BossDefeat",
+			Caption = caption,
+			Amount = 1,
+		})
+	end
 
 	-- Unlock next world seamlessly
 	if bossDef.UnlocksWorldId then
 		local newlyUnlocked = PlayerDataService.UnlockWorld(player, bossDef.UnlocksWorldId)
 		player:SetAttribute("Unlocked_" .. bossDef.UnlocksWorldId, true)
 		if newlyUnlocked then
+			local nextWorldDef = WorldsData.GetById(bossDef.UnlocksWorldId)
+			local worldLabel = if nextWorldDef
+				then nextWorldDef.DisplayName
+				else bossDef.UnlocksWorldId
 			PlayerDataService.SendToast(
 				player,
 				"Unlock",
-				string.format("Uusi maailma avattu: %s! Portti auki!", bossDef.UnlocksWorldId)
+				string.format("New world unlocked: %s! Portal open!", worldLabel)
 			)
 		end
 	end
@@ -362,20 +390,20 @@ local function handleBossDefeated(player: Player, session: BossSession)
 				PlayerDataService.SendToast(
 					player,
 					"Unlock",
-					string.format("HARVINAINEN BOSS-DROP: %s!", displayName)
+					string.format("RARE BOSS DROP: %s!", displayName)
 				)
 			else
 				PlayerDataService.SendToast(
 					player,
 					"Reward",
-					string.format("Duplikaatti-drop (%s) -> +150 kolikkoa!", displayName)
+					string.format("Duplicate drop (%s) -> +150 Coins!", displayName)
 				)
 			end
 		end
 	end
 
 	if not session.IsRush then
-		local runStart = PlayerStateManager.GetRunStartTime(player)
+		local runStart = session.RunStartTime or PlayerStateManager.GetRunStartTime(player)
 		if runStart then
 			local elapsed = os.clock() - runStart
 			if elapsed > 0 then
@@ -384,10 +412,11 @@ local function handleBossDefeated(player: Player, session: BossSession)
 			if
 				elapsed > 0 and PlayerDataService.UpdateBestTime(player, session.WorldId, elapsed)
 			then
+				SpeedrunGhostService.CommitRunIfBest(player, session.WorldId, elapsed)
 				PlayerDataService.SendToast(
 					player,
 					"Unlock",
-					string.format("UUSI SPEEDRUN-ENNÄTYS (%s): %.2fs!", session.WorldId, elapsed)
+					string.format("NEW SPEEDRUN PB (%s): %.2fs!", session.WorldId, elapsed)
 				)
 			end
 		end
@@ -447,7 +476,9 @@ local function applyDamageToBoss(player: Player, rawDamage: number)
 		PlayerDataService.SendToast(
 			player,
 			"Info",
-			string.format("%s — VAIHE 2!", bossDef.DisplayName)
+			if bossDef.Id == "World4PatrikMirror"
+				then 'Mirror Patrik: "*ear twitch* Louder."'
+				else string.format("%s — PHASE 2!", bossDef.DisplayName)
 		)
 	elseif
 		bossDef
@@ -460,7 +491,9 @@ local function applyDamageToBoss(player: Player, rawDamage: number)
 		PlayerDataService.SendToast(
 			player,
 			"Info",
-			string.format("%s — RAIVO-VAIHE 3!", bossDef.DisplayName)
+			if bossDef.Id == "World4PatrikMirror"
+				then 'Mirror Patrik: "...Maximum bass. Still standing."'
+				else string.format("%s — ENRAGED PHASE 3!", bossDef.DisplayName)
 		)
 	end
 
@@ -526,7 +559,7 @@ local function onRequestBossHitPlayer(player: Player, payload: unknown)
 		PlayerStateManager.TeleportPlayerTo(player, worldId)
 	end
 
-	PlayerDataService.SendToast(player, "Error", "Bossi tyrmäsi sinut! Yritä uudelleen!")
+	PlayerDataService.SendToast(player, "Error", "Knocked out by the boss! Try again!")
 end
 
 local function bindBossTrigger(inst: Instance)
@@ -598,7 +631,7 @@ local function onRequestStartBossRush(player: Player, payload: unknown)
 		PlayerDataService.SendToast(
 			player,
 			"Error",
-			"Kaada ensin vähintään yksi bossi avataksesi Boss Rushin!"
+			"Defeat at least one boss first to unlock Boss Rush!"
 		)
 		return
 	end
@@ -619,7 +652,7 @@ local function onRequestStartBossRush(player: Player, payload: unknown)
 			PlayerDataService.SendToast(
 				player,
 				"Error",
-				"Valittu bossi ei ole vielä avattu Boss Rushiin!"
+				"Selected boss is not unlocked for Boss Rush yet!"
 			)
 			return
 		end
@@ -651,6 +684,7 @@ end
 
 function BossService.Init()
 	bossStateSyncRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.BossStateSync)
+	memeEventRemote = Registry.GetOrCreateEvent("PatrikMemeEvent")
 	local hitRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestBossHitPlayer)
 	local rushRemote = Registry.GetOrCreateEvent(Registry.RemoteNames.RequestStartBossRush)
 
@@ -706,10 +740,11 @@ end
 
 function BossService.OnPlayerAdded(player: Player)
 	local profile = PlayerDataService.GetProfile(player)
-	player:SetAttribute(
-		"Unlocked_World3",
-		if profile then profile.UnlockedWorlds.World3 == true else false
-	)
+	for _, worldDef in WorldsData.List do
+		local unlocked = worldDef.DefaultUnlocked
+			or (profile ~= nil and profile.UnlockedWorlds[worldDef.Id] == true)
+		player:SetAttribute("Unlocked_" .. worldDef.Id, unlocked)
+	end
 
 	playerStateConnections[player] = player
 		:GetAttributeChangedSignal("GameState")

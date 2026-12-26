@@ -69,6 +69,17 @@ local petList: { Types.PetDef } = {
 		SpeedBonus = 4.0,
 		ModelKey = "cosmic_phoenix",
 	}),
+	table.freeze({
+		Id = "KingPatrikPet",
+		DisplayName = "King Patrik",
+		Rarity = "Legendary",
+		Cost = 0,
+		BossDropOnly = true,
+		CoinMultiplierBonus = 2.20,
+		BossDpsBonus = 130,
+		SpeedBonus = 5.0,
+		ModelKey = "king_patrik_pet",
+	}),
 }
 
 local byId: { [string]: Types.PetDef } = {}

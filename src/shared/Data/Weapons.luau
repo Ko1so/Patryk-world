@@ -81,6 +81,19 @@ local weaponList: { Types.WeaponDef } = {
 		PvpSlowDuration = 1.4,
 		ModelKey = "world3_titan_weapon",
 	}),
+	table.freeze({
+		Id = "KapustochkaBlaster",
+		DisplayName = "Kapustochka Blaster",
+		Rarity = "Legendary",
+		Cost = 7500,
+		BossDropOnly = false,
+		BossDamage = 210,
+		FireRate = 4.0,
+		RangeStuds = 175,
+		PvpKnockback = 82,
+		PvpSlowDuration = 1.6,
+		ModelKey = "kapustochka_blaster",
+	}),
 }
 
 local byId: { [string]: Types.WeaponDef } = {}

@@ -66,7 +66,7 @@ local bossList: { Types.BossDef } = {
 		MaxHp = 4500,
 		Phase2Threshold = 0.6,
 		CoinReward = 1200,
-		UnlocksWorldId = nil,
+		UnlocksWorldId = "World4",
 		ModelKey = "world3_titan_boss",
 		RareDropChance = 0.35,
 		LootTable = table.freeze({
@@ -83,6 +83,34 @@ local bossList: { Types.BossDef } = {
 			table.freeze({
 				Category = "Pet" :: Types.GearCategory,
 				ItemId = "CosmicPhoenix",
+				Weight = 30,
+			}),
+		}),
+	}),
+	table.freeze({
+		Id = "World4PatrikMirror",
+		WorldId = "World4",
+		DisplayName = "Ultra-Nonchalant Mirror Patrik",
+		MaxHp = 7000,
+		Phase2Threshold = 0.65,
+		CoinReward = 2500,
+		UnlocksWorldId = nil,
+		ModelKey = "world4_mirror_boss",
+		RareDropChance = 0.45,
+		LootTable = table.freeze({
+			table.freeze({
+				Category = "Shoe" :: Types.GearCategory,
+				ItemId = "BassWalkers",
+				Weight = 35,
+			}),
+			table.freeze({
+				Category = "Weapon" :: Types.GearCategory,
+				ItemId = "KapustochkaBlaster",
+				Weight = 35,
+			}),
+			table.freeze({
+				Category = "Pet" :: Types.GearCategory,
+				ItemId = "KingPatrikPet",
 				Weight = 30,
 			}),
 		}),

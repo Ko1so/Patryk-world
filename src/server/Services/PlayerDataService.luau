@@ -278,8 +278,10 @@ end
 
 local function syncPlayerAttributes(player: Player, profile: Types.PlayerProfile)
 	player:SetAttribute("Coins", profile.Coins)
-	player:SetAttribute("Unlocked_World1", profile.UnlockedWorlds.World1 == true)
-	player:SetAttribute("Unlocked_World2", profile.UnlockedWorlds.World2 == true)
+	for _, worldDef in WorldsData.List do
+		local unlocked = worldDef.DefaultUnlocked or profile.UnlockedWorlds[worldDef.Id] == true
+		player:SetAttribute("Unlocked_" .. worldDef.Id, unlocked)
+	end
 	player:SetAttribute("EquippedShoe", profile.EquippedShoe)
 	player:SetAttribute("EquippedWeapon", profile.EquippedWeapon)
 
