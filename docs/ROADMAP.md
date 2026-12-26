@@ -160,19 +160,32 @@ flowchart LR
 
 ---
 
-## Sprintti 5 — Speed Run 4 Flow & Jatkuva Liike-energia (Non-Stop Parkour)
-**Tavoite:** Tehdään parkouraamisesta huippunopeaa, sujuvaa ja jatkuvaliikkeistä (*Speed Run 4* -henkistä), jotta pelaaja voi lentää esteiden yli pysähtymättä ajoittamaan hyppyjä — täysin konfliktivapaasti uusina moduuleina.
+## Sprintti 5 — Patrik & Kapustochka, 100 % Englanti, Phonk Audio, Pet Fusion/Rebirth, PB Ghost & World 4 (3 kaistaa yhtä aikaa)
+**Tavoite:** Tuodaan *Patrik Worldin* oma meemi-identiteetti (`docs/PATRYK_STUDY.md`) täyteen loistoonsa 100 % englanninkielisenä, rakennetaan Speed Run 4 -flown päälle **Phonk/Funk-äänimoottori**, **Kapustochka-keräily & seisova Patrik kaikkiin maailmoihin**, **Pet Fusion (Shiny/Golden) + Rebirth & Trails**, **Speedrun PB Ghost** sekä surreaali **World 4: Infinite Kapustochka (Bass Dimension)** salabosseineen (`World4PatrikMirror`).
 
-- [ ] **`S5-01` (Kaista A+Flow):**
-  - Nostetaan perusvauhtia (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) tiedostossa `src/shared/Config.luau`.
-  - `FlowMomentumService.luau` (`Order = 32`): server-auktoritatiivinen **Flow Momentum** (`1.0x → 1.28x` nopeusramppi jatkuvasta liikkeestä + ketjubonus kolikoista, checkpointeista, `SpeedPad`:eista ja `BouncePad`:eista).
-  - `FlowParkourController.luau` (`Order = 68`): **Auto-Jump / Bunny-Hop Hold** (hyppynappia pohjassa pitämällä ketjuhypyt lähtevät heti laskeutuessa), **Coyote Time (`0.14 s`)**, **Jump Buffering (`0.16 s`)** sekä **Ledge Step-Up Assist** (estää varpaiden tökkäämisen reunojen yläosaan täydessä vauhdissa).
+### Aalto 11 (Valmis)
+- [x] **`S5-01` (Kaista A):** Speed Run 4 Flow & Non-Stop Momentum Parkour (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`, `FlowMomentumService`, `FlowParkourController`).
+
+### Aalto 12 (Kaikki 3 kaistaa `READY` heti)
+- [ ] **`S5-02` (Kaista A):** `KapustochkaService` + `PatrikQuests.luau` + 100 % englanninkielinen `src/shared/Data/*.luau` -käännös.
+- [ ] **`S5-03` (Kaista B):** `PhonkAudioController` (tilakohtainen Phonk/Funk-musiikki + rytmiin synkatut *"Patrik!"* / *"Kapustochka!"* -dropit + mute-nappi) + 100 % englanninkielinen UI-käännös.
+- [ ] **`S5-04` (Kaista C):** Seisova Patrik & kerättävät `Kapustochka`-kaalit (myös Golden-oikoreitit) World 1–3:een + 100 % englanninkieliset kyltit.
+
+### Aalto 13 (Pet Fusion, Rebirth/Trails, PB Ghost & World 4)
+- [ ] **`S5-05` (Kaista A):** `PetCraftAndRebirthService` (Shiny/Golden Pet Fusion + Rebirth-kertoimet + Trails) & `SpeedrunGhostService` (PB-haamupolun tallennus).
+- [ ] **`S5-06` (Kaista B):** `CraftRebirthView`/`Controller` (Pet Fusion, Rebirth, Trails), `SpeedrunGhostController` (live neon-haamujuoksija + PB Delta) & `PatrikMemeBannerView`.
+- [ ] **`S5-07` (Kaista C):** `World4Builder` (**Infinite Kapustochka / Bass Dimension**) + Lobbyn `World4Portal` & `CraftRebirthStand`.
+
+### Aalto 14 (Salabossi, 3D Paketti 6 & Loppu-QA)
+- [ ] **`S5-08` (Kaista A):** World 4 Data, salabossi `World4PatrikMirror` (7 000 HP, 3 vaihetta, myyttiset dropit) & World 1–4 progressio-QA.
+- [ ] **`S5-09` (Kaista B):** `World4PatrikMirror` client-hyökkäyskuviot, yhtenäistetty `Camera.FieldOfView` (bass-pulssi) & lopullinen englanti/mobiili-QA.
+- [ ] **`S5-10` (Kaista C):** Sculta 3D Paketti 6 (`world4_mirror_boss.glb`, `kapustochka_blaster.glb`, `king_patrik_pet.glb`, `bass_subwoofer_pad.glb`).
 
 ---
 
 ## TeamSync-tehtäväjono (`docs/tasks.json`)
 
-Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (11 aaltoa, 29 tehtävää):
+Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tiedostoon [docs/tasks.json](tasks.json) (14 aaltoa, 38 tehtävää):
 
 | Aalto | Vaihe | Kaista A (Server) | Kaista B (Client/UI) | Kaista C (World & 3D) |
 |---|---|---|---|---|
@@ -186,7 +199,10 @@ Koko roadmap on purettu koneelliseksi, nollakonfliktiseksi tehtäväjonoksi tied
 | **Aalto 8** | Sprintti 4 | **`S4-01`** `DailyQuestService` + `DailyWheelService` + `DailyRewards` | **`S4-02`** `SpeedLinesAndJuiceController` (vauhtiviivat, partikkelit, damage-numerot) | **`S4-03`** `World3Builder` (Cosmic Lava Citadel + Lobby Wheel/Leaderboard) |
 | **Aalto 9** | Sprintti 4 | **`S4-04`** `LeaderboardService` (`OrderedDataStore`) + `GrappleHook` & `PositionSwap` | **`S4-05`** `DailyHubController` + `DailyWheelView` + `DailyQuestView` | **`S4-06`** Sculta 3D: `world3_titan_boss.glb` + `daily_wheel_stand.glb` |
 | **Aalto 10** | Sprintti 4 | **`S4-07`** World 3 Data & `World3Titan` 3-vaiheinen bossi + harvinaiset dropit | **`S4-08`** `LeaderboardController` UI + W3 Titan -hyökkäykset & Grapple/Swap VFX | **`S4-09`** Sculta 3D: `world3_titan_weapon.glb` + `world3_lava_shoes.glb` |
-| **Aalto 11** | Sprintti 5 | **`S5-01`** Speed Run 4 Flow & Non-Stop Momentum (`FlowMomentumService` + `FlowParkourController` + `Config`) | *(ei tiedostopäällekkäisyyksiä Kaista B:n kanssa)* | *(ei tiedostopäällekkäisyyksiä Kaista C:n kanssa)* |
+| **Aalto 11** | Sprintti 5 | **`S5-01`** Speed Run 4 Flow & Non-Stop Momentum (`FlowMomentumService` + `FlowParkourController`) | *(valmis / vapaa)* | *(valmis / vapaa)* |
+| **Aalto 12** | Sprintti 5 | **`S5-02`** `KapustochkaService` + `PatrikQuests` + 100 % English Data | **`S5-03`** `PhonkAudioController` + 100 % English UI Sweep | **`S5-04`** Standing Patrik + `Kapustochka` Collectibles (W1–W3) + English Signs |
+| **Aalto 13** | Sprintti 5 | **`S5-05`** `PetCraftAndRebirthService` + `SpeedrunGhostService` | **`S5-06`** `CraftRebirth` UI + `SpeedrunGhostController` + `PatrikMemeBannerView` | **`S5-07`** `World4Builder` (Infinite Kapustochka) + Lobby World 4 & Craft Stand |
+| **Aalto 14** | Sprintti 5 | **`S5-08`** World 4 Data + `World4PatrikMirror` Boss + W1–W4 QA | **`S5-09`** `World4PatrikMirror` Attacks + Unified FOV + Final English/Mobile QA | **`S5-10`** Sculta 3D Paketti 6: Mirror Boss, Kapustochka Blaster, King Patrik Pet & Subwoofer |
 
 **Käyttö tiimissä (`team_sync.py`):**
 ```powershell

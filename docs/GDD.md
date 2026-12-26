@@ -117,11 +117,18 @@ flowchart LR
 - **Particle- & UI-efektit (Juice):**
   - Näytön reunojen **juoksu-vauhtiviivat (anime speed lines)**, jotka voimistuvat nopeuden noustessa ja turbossa / `SpeedPad`:eilla.
   - Kenkien **jalkapöly- ja vauhtitrail-partikkelit**, kolikkosäkenet, osumapartikkelit, bossin **floating damage-numerot** ja hienovarainen **camera shake** osumissa/räjähdyksissä.
-- **Speed Run 4 -tyylinen Non-Stop Flow Parkour (Sprintti 5):**
+- **Speed Run 4 -tyylinen Non-Stop Flow Parkour (Sprintti 5 — `S5-01`):**
   - Korkea perusvauhti (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) + server-auktoritatiivinen **Flow Momentum** (`1.0x → 1.28x` jatkuvasta liikkeestä & ketjuista).
   - **Auto-Jump / Bunny-Hop Hold**, **Coyote Time (`0.14 s`)**, **Jump Buffering (`0.16 s`)** ja **Ledge Step-Up Assist**, jotta pelaajan ei tarvitse koskaan pysähtyä ajoittamaan hyppyjä.
+- **Sprintti 5 — Patrik & Kapustochka, 100 % Englanti, Phonk Audio, Pet Fusion/Rebirth, PB Ghost & World 4 (`S5-02`–`S5-10`):**
+  - **100 % englanninkielinen pelikokemus:** Kaikki UI:t, kyltit, bossit, varusteet ja dialogit englanniksi (`docs/PATRYK_STUDY.md`), säilyttäen ikoniset meemisanat *Patrik* ja *Kapustochka*.
+  - **Patrik & Kapustochka -pelisilmukka:** Seisova, erottuva Patrik Lobbyssa ja World 1–3:ssa + kerättävät `Kapustochka`-kaalit (myös Golden-oikoreitit) + yliampuvat hauskat meme-efektit.
+  - **Phonk / Funk AudioController:** Tilakohtainen *PATRICK FUNK* -henkinen musiikki ja rytmiin synkatut *"Patrik!"* / *"Kapustochka!"* -dropit sekä HUD-mute-nappi.
+  - **Pet Crafting (Shiny/Golden Fusion) & Rebirth / Trails:** 3 saman petin yhdistäminen vahvemmaksi Shiny/Golden-petiksi, pysyvä Rebirth-kerroin ja neon-hahmotrailit.
+  - **Speedrun PB Ghost:** Oman henkilökohtaisen ennätysjuoksun neon-haamu juoksemassa vierellä `PB DELTA` -ajastimen kanssa.
+  - **World 4 — Infinite Kapustochka (Bass Dimension):** Surreaali meemimaailma jättikaalitasanteilla, subwoofer-ponnahduksilla, RGB-taajuuskorjain-alustoilla ja salabossilla **`World4PatrikMirror`** (7 000 HP, 3 vaihetta, myyttiset dropit).
 
 ## 7. Myöhemmät Post-MVP -ideat (Ei vielä jonossa)
-- Speedrun Ghost omaa PB-aikaa vastaan
-- Petien yhdistely/päivitys ja pelaajien välinen treidaus
-- Gamepassit/DevProducts ja World 4+ lisämaailmat
+- Pelaajien välinen treidaus (Pet & Gear Trading)
+- Gamepassit & DevProducts (VIP-efektit, 2x Coins)
+- Kausikohtaiset tapahtumat & World 5+ lisämaailmat

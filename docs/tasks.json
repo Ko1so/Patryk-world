@@ -581,6 +581,206 @@
       ],
       "spec": "Tee parkouraamisesta Speed Run 4 -henkisen nopeatempoista, dynaamista ja jatkuvaliikkeistä ilman pysähtelyä (--!strict, nolla tiedostopäällekkäisyyttä Kaista B/C -tehtävien kanssa):\n1) `src/shared/Config.luau`: nosta perusvauhti dynaamiseksi (`BaseWalkSpeed = 26`, `BaseJumpHeight = 9.2`) sekä lisää `FlowMaxMultiplier = 1.28`, `CoyoteTimeSeconds = 0.14`, `JumpBufferSeconds = 0.16`.\n2) `src/server/Services/FlowMomentumService.luau` (`Order = 32`): seuraa `Parkour`-tilassa olevien pelaajien jatkuvaa liikettä kevyellä 4 Hz -silmukalla: kun pelaaja pysyy liikkeessä (`>= 18 stud/s`), `FlowMomentum` (`0..1`) nousee pehmeästi ja soveltaa `StatService.ApplyTempBuff(player, \"FlowMomentum\", 1.0..1.28, 1.0..1.08, 0.8)`. Checkpointin, kolikon tai BouncePadin/SpeedPadin ketjutus antaa välittömän `+0.25` momentum-piikin. Päivittää `FlowMomentum`- ja `FlowMultiplier`-attribuutit pelaajalle.\n3) `src/client/Controllers/FlowParkourController.luau` (`Order = 68`): toteuttaa Speed Run 4 -tuntuman:\n   - **Auto-Jump / Bunny-Hop Hold:** hyppynapin (`Space` / mobiilin hyppy) pitäminen pohjassa ketjuttaa hypyn heti laskeutumisframella.\n   - **Coyote Time (`0.14 s`):** hyppy onnistuu vielä hetken reunan ylityksen jälkeen.\n   - **Jump Buffering (`0.16 s`):** juuri ennen laskeutumista painettu hyppy laukeaa automaattisesti heti kun jalat osuvat tasoon.\n   - **Ledge Step-Up Assist:** jos pelaaja hipaisee täydessä vauhdissa tasanteen yläreunaa (≤ 1.6 stud ylätasosta), pieni pehmeä nosto auttaa yli tökkäämättä.\n   - Kevyt `PatrykFlowMeter`-indikaattori alareunassa/oikealla (`FLOW x1.24`, näkyy vain `Parkour`-tilassa kun momentum > 0.1).\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä `WalkSpeed >= 26`, `JumpHeight >= 9.2`, Flow Momentum kasvaa juostessa ja Bunny-Hop/Coyote/Buffer toimivat 0 konsolivirheellä.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa BaseWalkSpeed=26, JumpHeight=9.2, FlowMomentum-rampin ja Auto-Jump/Coyote/JumpBuffer-tuntuman 0 virheellä."
+    },
+    {
+      "id": "S5-02",
+      "title": "Kapustochka Quest & Collectible Service + 100% English Data Localization",
+      "milestone": "M5",
+      "wave": 12,
+      "lane": "A",
+      "priority": 46,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-01"
+      ],
+      "files": [
+        "src/server/Services/KapustochkaService.luau",
+        "src/shared/Data/PatrikQuests.luau",
+        "src/shared/Data/Worlds.luau",
+        "src/shared/Data/Bosses.luau",
+        "src/shared/Data/Shoes.luau",
+        "src/shared/Data/Weapons.luau",
+        "src/shared/Data/Pets.luau",
+        "src/shared/Data/Gadgets.luau",
+        "src/shared/Data/DailyRewards.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PATRYK_STUDY.md`! Toteuta Patrik & Kapustochka -keräily- ja tehtäväjärjestelmä serverille sekä 100 % englanninkielinen datakäännös (--!strict):\n1) Käännä KAIKKI pelaajalle näkyvät nimet ja kuvaukset tiedostoissa `src/shared/Data/*.luau` 100 % englanniksi (säilytä ikoniset meemisanat `Patrik` ja `Kapustochka`).\n2) `src/shared/Data/PatrikQuests.luau`: määrittele deadpan-tyyliset Patrik-tehtävät World 1–3:een (*The First Kapustochka*, *Keep the Quiet*, *Golden Leaf Shortcut*, *Bass Drop Survivor*) `PATRYK_STUDY.md`:n äänensävyllä (lyhyet 1–12 sanan deadpan-repliikit).\n3) `src/server/Services/KapustochkaService.luau` (`Order = 33`): kuuntelee `CollectionService`-tagia `Kapustochka`, validoi etäisyydet ja estää duplikaattipoiminnat (respawn 30 s, kultainen Kapustochka = +3), seuraa pelaajan `KapustochkaCount`-attribuuttia ja profiililaskuria, käsittelee `RequestTurnInKapustochka`- ja `RequestClaimPatrikQuest`-remotet (`Registry.GetOrCreateEvent`), jakaa kolikko-/erikoispalkinnot ja lähettää `PatrikMemeEvent`-tapahtuman hauskoille meme-VFX/audio-reaktioille.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Kapustochka-poiminta, Patrik-palautus ja englanninkielinen data toimivat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa KapustochkaService-poiminnat/tehtävät ja 100% englanninkieliset Shared/Data-moduulit."
+    },
+    {
+      "id": "S5-03",
+      "title": "Phonk/Funk AudioController, Beat-Synced Drops & 100% English UI Sweep",
+      "milestone": "M5",
+      "wave": 12,
+      "lane": "B",
+      "priority": 46,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S3-05",
+        "S4-05"
+      ],
+      "files": [
+        "src/client/Controllers/PhonkAudioController.luau",
+        "src/client/Controllers/HudController.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/UI/DailyQuestView.luau",
+        "src/client/UI/ShopInventoryView.luau",
+        "src/client/UI/BossRushView.luau",
+        "src/client/UI/BossHudView.luau",
+        "src/client/UI/ToastView.luau",
+        "src/client/UI/LeaderboardView.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PATRYK_STUDY.md` (osiot 2 & 4)! Toteuta täysi Phonk/Funk-äänijärjestelmä ja käännä koko UI 100 % englanniksi (--!strict):\n1) **100 % English UI Sweep:** Käännä kaikki vanhat suomenkieliset tekstit, napit, otsikot ja toastit tiedostoissa `HudController`, `DailyWheelView`, `DailyQuestView`, `ShopInventoryView`, `BossRushView`, `BossHudView`, `ToastView` ja `LeaderboardView` napakaksi englanniksi (`Patrik` & `Kapustochka` säilytetään).\n2) `src/client/Controllers/PhonkAudioController.luau` (`Order = 69`): toteuta *PATRICK FUNK* / Brazilian Funk & Phonk -äänimoottori:\n   - Tilakohtaiset dynaamiset musiikkikerrokset (`Lobby` ~112 BPM rento funk, `Parkour` ~134 BPM energinen phonk/funk, `BossFight`/`BossRush` kiihtyvä bassoraita + Phase 2/3 tempo-boost).\n   - Pelitilanteisiin synkatut dropit ja stutter-efektit: World Portal -lähtödrop, SpeedPad/Turbo (`Pa-pa-pa-Patrik!`), Kapustochka/Rare Drop -crunch, PvP-osuman record-scratch dippi, Boss Phase -hidastusdrop, Boss Defeat -subdrop + hiljainen hetki Patrikin deadpan-repliikille.\n   - Pakollinen `1.5–2.5 s` cooldown puhe-/stutter-klipeille (ei spämmiä), tasapainotettu oletusvoimakkuus (`~0.38`) ja nopea **Mute Music / SFX** -nappi HUDiin.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä UI on 100 % englanniksi, musiikki reagoi tilamuutoksiin ja mute-nappi toimii 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa 100% englanninkielisen UI:n ja PhonkAudioControllerin tilakohtaiset dropit + mute-napin."
+    },
+    {
+      "id": "S5-04",
+      "title": "Standing Patrik & Kapustochka Collectibles Across Worlds 1–3 + English Signs",
+      "milestone": "M5",
+      "wave": 12,
+      "lane": "C",
+      "priority": 46,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S4-03"
+      ],
+      "files": [
+        "src/server/Worlds/PatrikNpcService.luau",
+        "src/server/Worlds/World1ParkourBuilder.luau",
+        "src/server/Worlds/World1BossTrackBuilder.luau",
+        "src/server/Worlds/World2Builder.luau",
+        "src/server/Worlds/World3Builder.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PATRYK_STUDY.md`! Lisää seisova Patrik, kerättävät Kapustochkat ja 100 % englanninkieliset kyltit kaikkiin maailmoihin 1–3 (--!strict):\n1) **English World Signs:** Käännä kaikki kyltit, `BillboardGui`-tekstit, `ProximityPrompt`-kehotteet ja portaalinimet tiedostoissa `World1ParkourBuilder`, `World1BossTrackBuilder`, `World2Builder` ja `World3Builder` 100 % englanniksi.\n2) **Kapustochka Collectibles (`CollectionService` tag `Kapustochka`):** Lisää 5–7 leijuvaa, hohtavaa kaalia per maailma (World 1, World 2, World 3), mukaan lukien korkealla olevat **Golden Kapustochka** -oikoreittikaalit (`IsGolden = true` -attribuutti) Double Jump / Air Dash -pelaajille.\n3) **Standing Patrik in Every World (`PatrikNpcService.luau`):** Laajenna seisova, erottuva Patrik (suora pystyasento, ei sohvaa, hehkuva jalusta & kultainen halo) näkyviin myös World 1–3:n näköala-/maali-alueille maailmakohtaisilla englanninkielisillä deadpan-repliikeillä ja yliampuvilla hauskoilla meemi-partikkeli-/shockwave-/popup-efekteillä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä kaikki kyltit ovat englanniksi, Kapustochkat leijuvat jokaisessa maailmassa ja seisova Patrik reagoi hauskoilla efekteillä 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa englanninkieliset kyltit, Kapustochka-keräiltävät ja seisovan Patrikin World 1–3:ssa."
+    },
+    {
+      "id": "S5-05",
+      "title": "Pet Crafting (Shiny/Golden Fusion), Rebirth System & Speedrun Ghost Server",
+      "milestone": "M5",
+      "wave": 13,
+      "lane": "A",
+      "priority": 42,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-02"
+      ],
+      "files": [
+        "src/server/Services/PetCraftAndRebirthService.luau",
+        "src/server/Services/SpeedrunGhostService.luau",
+        "src/server/Services/StatService.luau"
+      ],
+      "spec": "Toteuta pitkäkestoiset progression- ja kilpailujärjestelmät serverille (--!strict):\n1) `src/server/Services/PetCraftAndRebirthService.luau` (`Order = 34`):\n   - **Pet Crafting / Fusion (`RequestCraftPet`):** Yhdistä saman petin kopioita/päivityksiä **Shiny (`1.5x` statit)** ja **Golden (`2.25x` statit)** -versioiksi serverin vahvistamana (kolikkohinta + omistustarkistus + RateLimitGuard).\n   - **Rebirth & Trails (`RequestRebirth`, `RequestEquipTrail`):** Kun pelaajalla on riittävä eteneminen ja kolikot, Rebirth kasvattaa pysyvää `RebirthCount`-arvoa (`+15%` kolikot, `+1.5` WalkSpeed / Rebirth, järkevä yläraja) ja avaa näyttäviä hahmotraileja (`NeonGreen`, `GoldenKapustochka`, `PhonkMagenta`, `CosmicFlame`). Lähettää `CraftRebirthSync`-päivityksen.\n   - Kytke Shiny/Golden-pet- ja Rebirth-kertoimet `StatService.luau`:hun.\n2) `src/server/Services/SpeedrunGhostService.luau` (`Order = 35`): tallentaa pelaajan `Parkour`-juoksun reittipisteet kevyesti (`~4 Hz`, max 240 pistettä, `IsFiniteVector3`-tarkistus); kun uusi Personal Best (PB) syntyy, tallentaa haamudatan ja lähettää sen `SpeedrunGhostSync`-remotella pelaajalle seuraavaan juoksuun.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Pet Fusion, Rebirth + Trail ja PB-haamutallennus toimivat 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa Pet Fusionin (Shiny/Golden), Rebirth/Trail-järjestelmän ja SpeedrunGhostServicen."
+    },
+    {
+      "id": "S5-06",
+      "title": "Pet Fusion/Rebirth/Trail UI, Live Speedrun Ghost Runner & Patrik Meme Banner",
+      "milestone": "M5",
+      "wave": 13,
+      "lane": "B",
+      "priority": 42,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-03",
+        "S5-05"
+      ],
+      "files": [
+        "src/client/UI/CraftRebirthView.luau",
+        "src/client/Controllers/CraftRebirthController.luau",
+        "src/client/Controllers/SpeedrunGhostController.luau",
+        "src/client/UI/PatrikMemeBannerView.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md`! Toteuta Sprint 5:n uudet client-kokemukset 100 % englanniksi (--!strict, ei koske `S4-08`:n tiedostoihin):\n1) `CraftRebirthView.luau` & `CraftRebirthController.luau` (`Order = 70`): 3-välilehtinen UI (**Pet Fusion**, **Rebirth**, **Trails**), joka avautuu Lobbyn `CraftRebirthStand`-kioskista tai HUD-napista; näyttää Shiny/Golden-stat-bonukset, Rebirth-kertoimen ja kytkee kevyen Roblox `Trail`-efektin pelaajan hahmoon.\n2) `SpeedrunGhostController.luau` (`Order = 71`): kuuntelee `SpeedrunGhostSync`-tapahtumaa ja renderöi `Parkour`-tilassa läpikuultavan neon-hologrammihaamun juoksemassa pelaajan omaa PB-aikaa vastaan + kompakti `PB DELTA (-0.42s)` -laskuri ruudulle.\n3) `PatrikMemeBannerView.luau`: kuuntelee `PatrikMemeEvent`-tapahtumia ja laukaisee hauskoja, mobiiliturvallisia (`CoreUISafeInsets`) meemibannereita (`\"ACCEPTABLE KAPUSTOCHKA.\"`, `\"PATRIK APPROVES (...)\"`, `\"PA-PA-PA-PATRIK!\"`) ja lyhyen sigma-välähdyksen.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä Pet Fusion/Rebirth/Trail UI, PB-haamu ja Patrik-meemibannerit toimivat 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa CraftRebirth UI:n, hahmotrailin, live-PB-haamujuoksijan ja PatrikMemeBannerView'n."
+    },
+    {
+      "id": "S5-07",
+      "title": "World 4: Infinite Kapustochka (Bass Dimension) & Lobby World 4 / Craft Stand",
+      "milestone": "M5",
+      "wave": 13,
+      "lane": "C",
+      "priority": 42,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-04"
+      ],
+      "files": [
+        "src/server/Worlds/World4Builder.luau",
+        "src/server/Worlds/LobbyBuilder.luau"
+      ],
+      "spec": "Lue ENSIN `docs/PATRYK_STUDY.md` (osio 5)! Rakenna surreaali meemimaailma **World 4: Infinite Kapustochka (Bass Dimension)** ja päivitä Lobby (--!strict):\n1) `src/server/Worlds/World4Builder.luau` (`Order = 27`): rakentaa `Workspace.Worlds.World4` — leijuvia jättimäisiä kaalitasanteita, RGB-taajuuskorjain-`MovingPlatform`-alustoja, neon-subwoofer-`BouncePad`-käytäviä, huippuvauhtisia Double Jump / Air Dash -oikoreittejä, Golden `Kapustochka` -keräiltäviä, `Checkpoint`-, `KillBrick`-, `SpeedPad`-, `Coin`- ja `ItemBox`-tageja, `BossTrigger` (`BossId = \"World4PatrikMirror\"`) sekä neon-silmukoituva `BossTrack` (`BossLoopStart`/`BossLoopEnd`). Kaikki kyltit 100 % englanniksi.\n2) `src/server/Worlds/LobbyBuilder.luau`: lisää Lobbyyn hehkuva **`World4Portal`** (`Infinite Kapustochka`) sekä **`CraftRebirthStand`**-kioski (`CollectionService`-tagi `CraftRebirthStand` + `ProximityPrompt` `Pet Fusion & Rebirth`) selkeillä englanninkielisillä kylteillä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä World 4, liikkuvat bass-alustat ja Lobbyn uudet pisteet rakentuvat 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa World4Builderin (Infinite Kapustochka) ja Lobbyn World4Portal + CraftRebirthStand -rakenteet."
+    },
+    {
+      "id": "S5-08",
+      "title": "World 4 Data, Secret World4PatrikMirror Boss & Full World 1–4 Progression QA",
+      "milestone": "M5",
+      "wave": 14,
+      "lane": "A",
+      "priority": 38,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-05",
+        "S5-07"
+      ],
+      "files": [
+        "src/shared/Data/Worlds.luau",
+        "src/shared/Data/Bosses.luau",
+        "src/shared/Data/Shoes.luau",
+        "src/shared/Data/Weapons.luau",
+        "src/shared/Data/Pets.luau",
+        "src/server/Services/BossService.luau",
+        "src/server/Services/PlayerDataService.luau",
+        "src/server/Services/ParkourService.luau"
+      ],
+      "spec": "Lue `docs/PATRYK_STUDY.md`! Kytke **World 4 (`Infinite Kapustochka`)** ja salabossi **`World4PatrikMirror`** koko pelin progressioon 100 % englanniksi (--!strict):\n1) `Worlds.luau` & `Bosses.luau`: lisää `World4` (`Infinite Kapustochka`, `Order = 4`, `RequiredWorldId = \"World3\"`, `BossId = \"World4PatrikMirror\"`) ja salabossi `World4PatrikMirror` (`Ultra-Nonchalant Mirror Patrik`, `MaxHp = 7000`, 3 vaihetta, `CoinReward = 2500`, `RareDropChance = 0.45`, loottitaulukko `BassWalkers` / `KapustochkaBlaster` / `KingPatrikPet`); päivitä `World3Titan.UnlocksWorldId = \"World4\"`.\n2) `Shoes.luau`, `Weapons.luau`, `Pets.luau`: lisää World 4:n myyttiset dropit (`BassWalkers` +18 WS / +5.0 JH / `DoubleJumpAirDash`, `KapustochkaBlaster` 210 dmg / 4.0 fireRate, `KingPatrikPet` +220% kolikot / +130 boss-DPS / +5 Speed).\n3) `BossService.luau`, `PlayerDataService.luau`, `ParkourService.luau`: varmista saumaton `World3 -> World4` avausketju (`Unlocked_World4`), World 4 -checkpointit, `MovingPlatform`it, PB-ajastus sekä Boss Rush -tuki kaikille 4 bossille.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtestissä World 1–4 progressio ja `World4PatrikMirror` toimivat 0 virheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa World 4 -datan, World4PatrikMirror-salabossin ja World 1–4 progressioketjun."
+    },
+    {
+      "id": "S5-09",
+      "title": "World4PatrikMirror Boss Attacks, Unified Camera FOV & Final English/Mobile QA",
+      "milestone": "M5",
+      "wave": 14,
+      "lane": "B",
+      "priority": 38,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S4-08",
+        "S5-06",
+        "S5-08"
+      ],
+      "files": [
+        "src/client/Controllers/BossClientController.luau",
+        "src/client/Controllers/FeedbackController.luau",
+        "src/client/Controllers/SpeedLinesAndJuiceController.luau"
+      ],
+      "spec": "Viimeistele World 4:n salabossi, yhdistä kameran FOV-ohjaus ja suorita lopullinen client-QA (--!strict):\n1) `BossClientController.luau`: lisää `World4PatrikMirror`-salabossin visuaali (jättimäinen hohtava seisova peili-Patrik aurinkolaseilla & neon-renkailla) ja 3-vaiheiset meemihyökkäykset (pyörivät jättikaalit, basso-shockwave-renkaat, taajuuskorjain-esteet ja deadpan-tuijotusvaihe).\n2) `FeedbackController.luau` & `SpeedLinesAndJuiceController.luau`: yhdistä `Camera.FieldOfView`-ohjaus yhdeksi selkeäksi kohteeksi (ei kahta kilpailevaa `RenderStepped`-lerppiä), lisää hienovarainen phonk-basso-FOV-pulssi Flow/Turbo-tilassa.\n3) Lopullinen QA: tarkista, että 100 % client-teksteistä on englanniksi, mobiili-`UIScale` toimii siististi ja Playtest antaa 0 konsolivirhettä.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest vahvistaa World4PatrikMirror-bossin, sulavan FOV:n ja 0 konsolivirhettä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa World4PatrikMirror-hyökkäykset, yhtenäisen FOV:n ja 100% englanninkielisen mobiili-QA:n."
+    },
+    {
+      "id": "S5-10",
+      "title": "Sculta 3D Paketti 6: World 4 Mirror Boss, Kapustochka Blaster, Subwoofer & King Patrik Pet",
+      "milestone": "M5",
+      "wave": 14,
+      "lane": "C",
+      "priority": 38,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "S5-07"
+      ],
+      "files": [
+        "assets/sculta/world4_mirror_boss.sculta",
+        "assets/models/world4_mirror_boss.glb",
+        "assets/sculta/kapustochka_blaster.sculta",
+        "assets/models/kapustochka_blaster.glb",
+        "assets/sculta/king_patrik_pet.sculta",
+        "assets/models/king_patrik_pet.glb",
+        "assets/sculta/bass_subwoofer_pad.sculta",
+        "assets/models/bass_subwoofer_pad.glb"
+      ],
+      "spec": "Tuota ja validoi Sprint 5:n / World 4:n 4 pää-3D-mallia Sculta MCP + Blender -putkella (`.agents/rules/3d-asset-roblox.md`, `sculta-to-roblox`): Y-up, `-Z` etupuoli, `align_z0(0)`, `--strict` (`WT=ok`, `NM=0`, `B=0`), nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus:\n1) `world4_mirror_boss.glb`: Ultra-Nonchalant Mirror Patrik -salabossi (~15 stud korkea, seisova jättijänis neon-aurinkolaseilla ja bassorenkailla, ≤ 6 500 kolmiota).\n2) `kapustochka_blaster.glb`: tyylitelty Kapustochka-ydintykki (~3.0 stud, ≤ 2 200 kolmiota).\n3) `king_patrik_pet.glb`: kruunupäinen seisova mini-Patrik-petti (~2.2 stud, ≤ 1 800 kolmiota).\n4) `bass_subwoofer_pad.glb`: neon-subwoofer `BouncePad` (~5.0 stud leveä, ≤ 1 800 kolmiota).\nValidoi kaikki 4 mallia `validate_glb.py`:llä (0 virhettä, 0 varoitusta).\nHyväksymiskriteeri: `validate_glb.py` palauttaa `PASS` (0 virhettä, 0 varoitusta) kaikille 4 mallille.",
+      "acceptance": "validate_glb.py PASS (0 virhettä, 0 varoitusta) malleille world4_mirror_boss.glb, kapustochka_blaster.glb, king_patrik_pet.glb ja bass_subwoofer_pad.glb."
     }
   ]
 }
