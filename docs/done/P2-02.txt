@@ -1,0 +1,11 @@
+task_id: P2-02
+title: HYPPY Server: BounceAndEggService & CombatAndStealService (+ Edge-Case-suojat)
+milestone: M8
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T12:14:17Z
+git: haara=feat/P2-02-bounce-egg-and-steal-combat, muutoksia=2
+note: BounceAndEggService (BouncePads, EmptyReturnPads, ChaserInterceptPads, SkyRings spawner, GlobalMythicTimer, atomic pickup) & CombatAndStealService (CarrotBat, StickyCabbage, shields, FloorY+3 drop, AI confiscation, Combat Log/Died/Void Fall edge cases); check.ps1 & Studio Playtest PASS (0 errors)
+files:
+  - src/server/Services/BounceAndEggService.luau
+  - src/server/Services/CombatAndStealService.luau
