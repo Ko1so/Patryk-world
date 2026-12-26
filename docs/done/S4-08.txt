@@ -1,0 +1,12 @@
+task_id: S4-08
+title: LeaderboardController UI, World3Titan-hyökkäykset & Grapple/Swap VFX
+milestone: M4
+lane: B
+completed_by: iippana
+completed_at_utc: 2026-12-26T00:33:23Z
+git: haara=feat/S4-08-leaderboards-w3titan-vfx, muutoksia=3
+note: LeaderboardView + LeaderboardController (Order 68, 3 valilehtea + SurfaceGui-synkka) + World3Titan 3-vaiheiset hyokkayskuviot (nousevat laavapilarit + meteorisade + Vaihe 3 yhdistelma) & Grapple/Swap SpecialGadgetVfx valmis. check.ps1 & Studio Playtest OK.
+files:
+  - src/client/UI/LeaderboardView.luau
+  - src/client/Controllers/LeaderboardController.luau
+  - src/client/Controllers/BossClientController.luau

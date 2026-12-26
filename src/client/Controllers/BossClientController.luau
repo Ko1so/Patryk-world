@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
@@ -50,7 +51,10 @@ export type BossAttackContext = {
 		position: Vector3,
 		telegraphDuration: number,
 		activeDuration: number,
-		beamWidth: number
+		beamWidth: number,
+		riseFromGround: boolean?,
+		padColor: Color3?,
+		beamColor: Color3?
 	) -> (),
 }
 
@@ -74,6 +78,8 @@ type ActiveVerticalBeam = {
 	TelegraphDuration: number,
 	ActiveDuration: number,
 	HalfWidth: number,
+	BeamWidth: number,
+	RiseFromGround: boolean,
 }
 
 type ActiveLaser = {
@@ -91,9 +97,10 @@ type ActiveLaser = {
 	TrackWidth: number,
 }
 
-local FIREBALL_POOL_SIZE = 18
-local VERTICAL_BEAM_POOL_SIZE = 5
+local FIREBALL_POOL_SIZE = 22
+local VERTICAL_BEAM_POOL_SIZE = 7
 local VERTICAL_BEAM_HEIGHT = 36
+local SPECIAL_VFX_POOL_SIZE = 4
 local HIDDEN_CFRAME = CFrame.new(0, -10000, 0)
 local BOSS_LEAD_DISTANCE = 36
 local BOSS_HOVER_HEIGHT = 9.5
@@ -103,6 +110,22 @@ local LOOP_DEBOUNCE_SECONDS = 0.6
 local DEFAULT_FIREBALL_COLOR = Color3.fromRGB(255, 118, 28)
 local MECHA_ORB_COLOR = Color3.fromRGB(56, 228, 255)
 local MECHA_ORB_ALT_COLOR = Color3.fromRGB(224, 72, 255)
+local MECHA_PAD_COLOR = Color3.fromRGB(255, 48, 128)
+local LAVA_TELEGRAPH_COLOR = Color3.fromRGB(255, 36, 42)
+local LAVA_PILLAR_COLOR = Color3.fromRGB(255, 112, 28)
+local METEOR_COLOR = Color3.fromRGB(255, 76, 32)
+local GRAPPLE_ROPE_COLOR = Color3.fromRGB(56, 232, 255)
+local SWAP_FLASH_COLOR = Color3.fromRGB(204, 88, 255)
+local SWAP_RING_COLOR = Color3.fromRGB(255, 214, 62)
+
+type SpecialVfxSlot = {
+	BeamPart: Part,
+	StartColumn: Part,
+	EndColumn: Part,
+	StartRing: Part,
+	EndRing: Part,
+	Generation: number,
+}
 
 local localPlayer = Players.LocalPlayer
 
@@ -136,6 +159,9 @@ local bossFlashParts: { { Part: BasePart, BaseColor: Color3 } } = {}
 
 local fireballPool: { ActiveFireball } = {}
 local verticalBeamPool: { ActiveVerticalBeam } = {}
+local specialVfxFolder: Folder? = nil
+local specialVfxPool: { SpecialVfxSlot } = {}
+local nextSpecialVfxIndex = 1
 local laserTelegraphPart: Part? = nil
 local laserBeamPart: Part? = nil
 local activeLaser: ActiveLaser = {
@@ -456,6 +482,26 @@ local function buildProceduralMechaBoss(parent: Instance, isTitan: boolean): Mod
 	})
 	crown:SetAttribute("LocalOffset", Vector3.new(0, 8.8, 0.6))
 
+	if isTitan then
+		local pauldronL = createBossPart({
+			Name = "TitanPauldronL",
+			Size = Vector3.new(4.2, 4.2, 5.2),
+			Color = trimColor,
+			Material = Enum.Material.Neon,
+			Parent = model,
+		})
+		pauldronL:SetAttribute("LocalOffset", Vector3.new(-6.2, 5.2, 0.2))
+
+		local pauldronR = createBossPart({
+			Name = "TitanPauldronR",
+			Size = Vector3.new(4.2, 4.2, 5.2),
+			Color = trimColor,
+			Material = Enum.Material.Neon,
+			Parent = model,
+		})
+		pauldronR:SetAttribute("LocalOffset", Vector3.new(6.2, 5.2, 0.2))
+	end
+
 	return model
 end
 
@@ -562,6 +608,8 @@ local function ensureLocalBossAssets(bossId: string)
 			TelegraphDuration = 1.0,
 			ActiveDuration = 0.55,
 			HalfWidth = 2.7,
+			BeamWidth = 5.4,
+			RiseFromGround = false,
 		}
 	end
 
@@ -708,7 +756,10 @@ local function spawnVerticalBeam(
 	position: Vector3,
 	telegraphDuration: number,
 	activeDuration: number,
-	beamWidth: number
+	beamWidth: number,
+	riseFromGround: boolean?,
+	padColor: Color3?,
+	beamColor: Color3?
 )
 	for _, entry in verticalBeamPool do
 		if not entry.Active then
@@ -718,6 +769,10 @@ local function spawnVerticalBeam(
 			entry.TelegraphDuration = telegraphDuration
 			entry.ActiveDuration = activeDuration
 			entry.HalfWidth = beamWidth * 0.5
+			entry.BeamWidth = beamWidth
+			entry.RiseFromGround = riseFromGround == true
+			entry.PadPart.Color = padColor or MECHA_PAD_COLOR
+			entry.BeamPart.Color = beamColor or MECHA_ORB_COLOR
 			entry.PadPart.Size = Vector3.new(beamWidth + 0.6, 0.35, beamWidth + 0.6)
 			entry.PadPart.CFrame = CFrame.new(position.X, trackFloorY + 0.25, position.Z)
 			entry.BeamPart.Size = Vector3.new(beamWidth, VERTICAL_BEAM_HEIGHT, beamWidth)
@@ -836,6 +891,68 @@ local function runWorld2MechaAttack(ctx: BossAttackContext): number
 	end
 end
 
+local function spawnTitanLavaPillars(ctx: BossAttackContext, count: number, telegraphDur: number)
+	local laneSpread = (ctx.TrackWidth - 6) * 0.5
+	for index = 1, count do
+		local zAhead = 15 + (index - 1) * 10
+		local lateral = ctx.Rng:NextNumber(-laneSpread, laneSpread)
+		local strikePos = Vector3.new(ctx.TrackCenterX, ctx.TrackFloorY, ctx.PlayerRoot.Position.Z)
+			+ ctx.TrackForward * zAhead
+			+ ctx.TrackRight * lateral
+		ctx.SpawnVerticalBeam(
+			strikePos,
+			telegraphDur,
+			0.65,
+			6.0,
+			true,
+			LAVA_TELEGRAPH_COLOR,
+			LAVA_PILLAR_COLOR
+		)
+	end
+end
+
+local function spawnTitanMeteorShower(ctx: BossAttackContext, count: number, fallSpeed: number)
+	local laneSpread = (ctx.TrackWidth - 6) * 0.5
+	for index = 1, count do
+		local zAhead = 22 + (index - 1) * 8 + ctx.Rng:NextNumber(-2, 3)
+		local lateral = ctx.Rng:NextNumber(-laneSpread, laneSpread)
+		local dropHeight = 32 + ctx.Rng:NextNumber(0, 12)
+		local spawnPos = Vector3.new(
+			ctx.TrackCenterX,
+			ctx.TrackFloorY + dropHeight,
+			ctx.PlayerRoot.Position.Z
+		) + ctx.TrackForward * zAhead + ctx.TrackRight * lateral
+		local velocity = -ctx.TrackForward * 22 + Vector3.new(0, -fallSpeed, 0)
+		ctx.SpawnFireball(spawnPos, velocity, 2.15, 2.2, METEOR_COLOR)
+	end
+end
+
+local function runWorld3TitanAttack(ctx: BossAttackContext): number
+	local phase = ctx.Phase
+	if phase >= 3 then
+		-- Phase 3 Cosmic Cataclysm: Simultaneous Rising Lava Pillars + Rapid Meteor Barrage!
+		spawnTitanLavaPillars(ctx, 4, 0.72)
+		spawnTitanMeteorShower(ctx, 5, 38)
+		return 1.55
+	end
+
+	local isPhase2 = phase >= 2
+	local roll = ctx.Rng:NextNumber()
+	if roll < 0.52 then
+		-- Attack 1: Rising Lava Pillars with pulsing crimson ground telegraph
+		local count = if isPhase2 then 5 else 3
+		local telegraphDur = if isPhase2 then 0.80 else 1.05
+		spawnTitanLavaPillars(ctx, count, telegraphDur)
+		return telegraphDur + 0.65 + (if isPhase2 then 0.45 else 0.75)
+	else
+		-- Attack 2: Flaming Meteor Shower plunging from above onto the track
+		local meteorCount = if isPhase2 then 6 else 4
+		local fallSpeed = if isPhase2 then 36 else 28
+		spawnTitanMeteorShower(ctx, meteorCount, fallSpeed)
+		return if isPhase2 then 1.45 else 1.95
+	end
+end
+
 local function reportPlayerHit(attackKind: string, knockDir: Vector3)
 	local now = os.clock()
 	if now - lastPlayerHitSentAt < Config.BossHitInvulnSeconds then
@@ -928,7 +1045,7 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 		end
 	end
 
-	-- 2) Update Vertical Orbital Beams (World 2 Mecha)
+	-- 2) Update Vertical Orbital Beams (World 2 Mecha) & Rising Lava Pillars (World 3 Titan)
 	for _, vb in verticalBeamPool do
 		if not vb.Active then
 			continue
@@ -936,19 +1053,27 @@ local function updateProjectilesAndLaser(root: BasePart, dt: number, now: number
 
 		local elapsed = now - vb.StartedAt
 		if elapsed < vb.TelegraphDuration then
-			local pulse = 0.18 + 0.38 * math.abs(math.sin(elapsed * 20))
+			local pulse = 0.16 + 0.40 * math.abs(math.sin(elapsed * 22))
 			vb.PadPart.Transparency = pulse
 			vb.PadPart.CFrame = CFrame.new(vb.Position.X, trackFloorY + 0.25, vb.Position.Z)
 			vb.BeamPart.CFrame = HIDDEN_CFRAME
 		elseif elapsed < vb.TelegraphDuration + vb.ActiveDuration then
-			vb.PadPart.Transparency = 0.1
+			vb.PadPart.Transparency = 0.08
+			local activeElapsed = elapsed - vb.TelegraphDuration
+			local currentHeight = VERTICAL_BEAM_HEIGHT
+			if vb.RiseFromGround then
+				local riseAlpha = math.clamp(activeElapsed / 0.18, 0.15, 1)
+				currentHeight = VERTICAL_BEAM_HEIGHT * riseAlpha
+				vb.BeamPart.Size = Vector3.new(vb.BeamWidth, currentHeight, vb.BeamWidth)
+			end
 			vb.BeamPart.CFrame =
-				CFrame.new(vb.Position.X, trackFloorY + VERTICAL_BEAM_HEIGHT * 0.5, vb.Position.Z)
+				CFrame.new(vb.Position.X, trackFloorY + currentHeight * 0.5, vb.Position.Z)
 
 			local dx = math.abs(playerPos.X - vb.Position.X)
 			local dz = math.abs(playerPos.Z - vb.Position.Z)
 			if dx <= vb.HalfWidth + 1.0 and dz <= vb.HalfWidth + 1.0 then
-				reportPlayerHit("VerticalBeam", -trackForward)
+				local hitKind = if vb.RiseFromGround then "LavaPillar" else "VerticalBeam"
+				reportPlayerHit(hitKind, -trackForward)
 			end
 		else
 			vb.Active = false
@@ -1024,10 +1149,220 @@ local function selectAttackHandler(bossId: string): BossAttackPatternHandler
 	if custom then
 		return custom
 	end
-	if bossId == "World2Mecha" or bossId == "World3Titan" then
+	if bossId == "World3Titan" then
+		return runWorld3TitanAttack
+	end
+	if bossId == "World2Mecha" then
 		return runWorld2MechaAttack
 	end
 	return runWorld1DragonAttack
+end
+
+local function ensureSpecialGadgetVfxPool()
+	local parent: Instance = workspace.CurrentCamera or workspace
+	if specialVfxFolder and specialVfxFolder.Parent == parent then
+		return
+	end
+	if specialVfxFolder then
+		specialVfxFolder:Destroy()
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "_SpecialGadgetVfxPool"
+	folder.Parent = parent
+	specialVfxFolder = folder
+
+	table.clear(specialVfxPool)
+	for idx = 1, SPECIAL_VFX_POOL_SIZE do
+		local beam = createBossPart({
+			Name = string.format("SpecialBeam_%d", idx),
+			Size = Vector3.new(0.45, 0.45, 4),
+			Color = GRAPPLE_ROPE_COLOR,
+			Material = Enum.Material.Neon,
+			Transparency = 1,
+			CanQuery = false,
+			Parent = folder,
+		})
+		beam.CFrame = HIDDEN_CFRAME
+
+		local startCol = createBossPart({
+			Name = string.format("SwapStartCol_%d", idx),
+			Size = Vector3.new(3.5, 16, 3.5),
+			Color = SWAP_FLASH_COLOR,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			Transparency = 1,
+			CanQuery = false,
+			Parent = folder,
+		})
+		startCol.CFrame = HIDDEN_CFRAME
+
+		local endCol = createBossPart({
+			Name = string.format("SwapEndCol_%d", idx),
+			Size = Vector3.new(3.5, 16, 3.5),
+			Color = SWAP_FLASH_COLOR,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			Transparency = 1,
+			CanQuery = false,
+			Parent = folder,
+		})
+		endCol.CFrame = HIDDEN_CFRAME
+
+		local startRing = createBossPart({
+			Name = string.format("SwapStartRing_%d", idx),
+			Size = Vector3.new(0.25, 2.2, 2.2),
+			Color = SWAP_RING_COLOR,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			Transparency = 1,
+			CanQuery = false,
+			Parent = folder,
+		})
+		startRing.CFrame = HIDDEN_CFRAME
+
+		local endRing = createBossPart({
+			Name = string.format("SwapEndRing_%d", idx),
+			Size = Vector3.new(0.25, 2.2, 2.2),
+			Color = SWAP_RING_COLOR,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			Transparency = 1,
+			CanQuery = false,
+			Parent = folder,
+		})
+		endRing.CFrame = HIDDEN_CFRAME
+
+		specialVfxPool[idx] = {
+			BeamPart = beam,
+			StartColumn = startCol,
+			EndColumn = endCol,
+			StartRing = startRing,
+			EndRing = endRing,
+			Generation = 0,
+		}
+	end
+end
+
+local function playSpecialGadgetVfx(kind: string, startPos: Vector3, endPos: Vector3)
+	ensureSpecialGadgetVfxPool()
+	if #specialVfxPool == 0 then
+		return
+	end
+
+	local slot = specialVfxPool[nextSpecialVfxIndex]
+	nextSpecialVfxIndex = (nextSpecialVfxIndex % #specialVfxPool) + 1
+	slot.Generation += 1
+	local gen = slot.Generation
+
+	local delta = endPos - startPos
+	local dist = math.max(0.5, delta.Magnitude)
+	local mid = (startPos + endPos) * 0.5
+	local beamCf = CFrame.lookAt(mid, endPos)
+
+	if kind == "PositionSwap" then
+		-- Twin glowing teleport columns + expanding gold rings + violet warp arc
+		slot.BeamPart.Color = SWAP_FLASH_COLOR
+		slot.BeamPart.Size = Vector3.new(0.8, 0.8, dist)
+		slot.BeamPart.Transparency = 0.22
+		slot.BeamPart.CFrame = beamCf
+
+		slot.StartColumn.Color = SWAP_FLASH_COLOR
+		slot.StartColumn.Size = Vector3.new(18, 4.2, 4.2)
+		slot.StartColumn.Transparency = 0.12
+		slot.StartColumn.CFrame = CFrame.new(startPos + Vector3.new(0, 6, 0))
+			* CFrame.Angles(0, 0, math.rad(90))
+
+		slot.EndColumn.Color = SWAP_FLASH_COLOR
+		slot.EndColumn.Size = Vector3.new(18, 4.2, 4.2)
+		slot.EndColumn.Transparency = 0.12
+		slot.EndColumn.CFrame = CFrame.new(endPos + Vector3.new(0, 6, 0))
+			* CFrame.Angles(0, 0, math.rad(90))
+
+		slot.StartRing.Color = SWAP_RING_COLOR
+		slot.StartRing.Size = Vector3.new(0.3, 2.2, 2.2)
+		slot.StartRing.Transparency = 0.08
+		slot.StartRing.CFrame = CFrame.new(startPos) * CFrame.Angles(0, 0, math.rad(90))
+
+		slot.EndRing.Color = SWAP_RING_COLOR
+		slot.EndRing.Size = Vector3.new(0.3, 2.2, 2.2)
+		slot.EndRing.Transparency = 0.08
+		slot.EndRing.CFrame = CFrame.new(endPos) * CFrame.Angles(0, 0, math.rad(90))
+
+		local fadeInfo = TweenInfo.new(0.52, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(slot.BeamPart, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(0.1, 0.1, dist),
+		}):Play()
+		TweenService:Create(slot.StartColumn, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(22, 0.5, 0.5),
+		}):Play()
+		TweenService:Create(slot.EndColumn, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(22, 0.5, 0.5),
+		}):Play()
+		TweenService:Create(slot.StartRing, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(0.15, 11, 11),
+		}):Play()
+		TweenService:Create(slot.EndRing, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(0.15, 11, 11),
+		}):Play()
+
+		task.delay(0.56, function()
+			if slot.Generation == gen then
+				slot.BeamPart.CFrame = HIDDEN_CFRAME
+				slot.StartColumn.CFrame = HIDDEN_CFRAME
+				slot.EndColumn.CFrame = HIDDEN_CFRAME
+				slot.StartRing.CFrame = HIDDEN_CFRAME
+				slot.EndRing.CFrame = HIDDEN_CFRAME
+			end
+		end)
+	else
+		-- GrappleHook: bright neon energy tether rope + anchor impact ring at target
+		slot.BeamPart.Color = GRAPPLE_ROPE_COLOR
+		slot.BeamPart.Size = Vector3.new(0.55, 0.55, dist)
+		slot.BeamPart.Transparency = 0.05
+		slot.BeamPart.CFrame = beamCf
+
+		slot.EndRing.Color = GRAPPLE_ROPE_COLOR
+		slot.EndRing.Size = Vector3.new(0.25, 1.8, 1.8)
+		slot.EndRing.Transparency = 0.1
+		slot.EndRing.CFrame = CFrame.new(endPos) * CFrame.Angles(0, 0, math.rad(90))
+
+		local fadeInfo = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(slot.BeamPart, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(0.12, 0.12, dist),
+		}):Play()
+		TweenService:Create(slot.EndRing, fadeInfo, {
+			Transparency = 1,
+			Size = Vector3.new(0.12, 8.5, 8.5),
+		}):Play()
+
+		task.delay(0.46, function()
+			if slot.Generation == gen then
+				slot.BeamPart.CFrame = HIDDEN_CFRAME
+				slot.EndRing.CFrame = HIDDEN_CFRAME
+			end
+		end)
+	end
+end
+
+local function onSpecialGadgetVfx(raw: unknown)
+	if typeof(raw) ~= "table" then
+		return
+	end
+	local data = raw :: { [string]: unknown }
+	local kind = data.Kind
+	local startPos = data.StartPos
+	local endPos = data.EndPos
+	if typeof(kind) ~= "string" or typeof(startPos) ~= "Vector3" or typeof(endPos) ~= "Vector3" then
+		return
+	end
+	playSpecialGadgetVfx(kind, startPos, endPos)
 end
 
 local function onRenderStepped(dt: number)
@@ -1226,6 +1561,13 @@ function BossClientController.Start()
 		warn("[BossClientController] Timed out waiting for BossStateSync remote")
 	end
 
+	task.spawn(function()
+		local specialVfxRemote = Registry.WaitForEvent("SpecialGadgetVfx", 10)
+		if specialVfxRemote then
+			table.insert(connections, specialVfxRemote.OnClientEvent:Connect(onSpecialGadgetVfx))
+		end
+	end)
+
 	WeaponAndAimController.RegisterBossTargetProvider(BossClientController.GetBossCorePart)
 
 	table.insert(
@@ -1233,6 +1575,9 @@ function BossClientController.Start()
 		workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 			if bossState and bossState.Active then
 				ensureLocalBossAssets(activeBossId or "World1Dragon")
+			end
+			if specialVfxFolder then
+				ensureSpecialGadgetVfxPool()
 			end
 		end)
 	)
@@ -1256,6 +1601,10 @@ function BossClientController.Cleanup()
 		localBossFolder:Destroy()
 		localBossFolder = nil
 	end
+	if specialVfxFolder then
+		specialVfxFolder:Destroy()
+		specialVfxFolder = nil
+	end
 	bossModel = nil
 	bossCorePart = nil
 	bossLeftWing = nil
@@ -1265,6 +1614,7 @@ function BossClientController.Cleanup()
 	table.clear(bossFlashParts)
 	table.clear(fireballPool)
 	table.clear(verticalBeamPool)
+	table.clear(specialVfxPool)
 end
 
 return table.freeze(BossClientController)
