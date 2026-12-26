@@ -1,0 +1,474 @@
+--!strict
+-- Lane C (JUOKSU Server): ThreatDirectorService (Order = 34)
+-- 100% Physics-Free CFrame AI Guard Director (ZERO PathfindingService, ZERO Humanoids!).
+--   - Dynamic player-count scaling on egg pickup:
+--       1-2 players -> EggConfig.SoloGuardCount (1..3) guards staggered 1.4s behind carrier
+--       3-6 players -> 1 guard ONLY for Epic+ eggs
+--       7+  players -> 0 guards (0% AI CPU load)
+--   - CFrame spline advancement along Workspace/World/TrackWaypoints (Node_1..45)
+--   - DirectChase intercept (<= 24 studs + clear Raycast) + CarrotBat strike (<= 10 studs -> ApplyAIGuardHit)
+--   - 93% ChaserBaseSpeed + soft rubber-banding (max +12% if > 70 studs behind)
+--   - Replicates compact 18 Hz snapshots via UnreliableRemoteEvent to client AIGuardRenderer
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local NetFolder = Shared:WaitForChild("Net")
+local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
+local UtilsFolder = Shared:WaitForChild("Utils")
+local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+
+type EggRarity = PupupomppuTypes.EggRarity
+type WaypointAction = PupupomppuTypes.WaypointAction
+type AIGuardSnapshot = PupupomppuTypes.AIGuardSnapshot
+
+type CachedWaypoint = {
+	Order: number,
+	Pos: Vector3,
+	LookDir: Vector3,
+	Action: WaypointAction,
+	SpeedMult: number,
+	FloorY: number,
+}
+
+type ActiveGuard = {
+	Id: number,
+	Position: Vector3,
+	LookDir: Vector3,
+	CurrentNodeOrder: number,
+	Action: WaypointAction | "Swing",
+	AttackCooldown: number,
+	SwingAnimUntil: number,
+	TargetPlayer: Player,
+	TargetUserId: number,
+}
+
+local GUARD_ATTACK_COOLDOWN = 1.15
+local GUARD_SWING_ANIM_SECONDS = 0.35
+local GUARD_STAGGER_SECONDS = 0.7
+local NODE_ADVANCE_RADIUS = 7.5
+local SNAPSHOT_INTERVAL = 1 / GameConfig.AIGuardSnapshotRateHz
+
+local globalJanitor = Janitor.new()
+local carrierJanitors: { [Player]: Janitor.Janitor } = {}
+local waypoints: { CachedWaypoint } = {}
+local activeGuards: { ActiveGuard } = {}
+
+local nextGuardId = 0
+local snapshotAccum = 0
+local lastSnapshotWasEmpty = true
+
+local snapshotsRemote: UnreliableRemoteEvent? = nil
+local losParams = RaycastParams.new()
+losParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local initialized = false
+local shuttingDown = false
+
+local function getOptionalService(name: string): { [string]: any }?
+	local inst = script.Parent:FindFirstChild(name)
+	if inst and inst:IsA("ModuleScript") then
+		local ok, mod = pcall(require, inst)
+		if ok and typeof(mod) == "table" then
+			return mod :: { [string]: any }
+		end
+	end
+	return nil
+end
+
+local function getCharacterRoot(player: Player): BasePart?
+	local char = player.Character
+	if not char then
+		return nil
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return nil
+	end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function toWaypointAction(raw: unknown): WaypointAction
+	if
+		raw == "Run"
+		or raw == "Jump"
+		or raw == "Slide"
+		or raw == "WallRunLeft"
+		or raw == "WallRunRight"
+	then
+		return raw
+	end
+	return "Run"
+end
+
+local function refreshWaypointCache()
+	table.clear(waypoints)
+	local worldFolder = Workspace:FindFirstChild("World")
+	local wpFolder = if worldFolder then worldFolder:FindFirstChild("TrackWaypoints") else nil
+	if not wpFolder then
+		return
+	end
+
+	for _, child in wpFolder:GetChildren() do
+		if not child:IsA("BasePart") then
+			continue
+		end
+		local orderAttr = child:GetAttribute("Order")
+		local order = if typeof(orderAttr) == "number" then math.floor(orderAttr) else 0
+		if order <= 0 then
+			continue
+		end
+		local speedAttr = child:GetAttribute("SpeedMult")
+		local speedMult = if typeof(speedAttr) == "number"
+			then math.clamp(speedAttr, 0.7, 1.5)
+			else 1.0
+		local floorAttr = child:GetAttribute("FloorY")
+		local floorY = if typeof(floorAttr) == "number" then floorAttr else child.Position.Y
+
+		table.insert(waypoints, {
+			Order = order,
+			Pos = child.Position,
+			LookDir = child.CFrame.LookVector,
+			Action = toWaypointAction(child:GetAttribute("Action")),
+			SpeedMult = speedMult,
+			FloorY = floorY,
+		})
+	end
+
+	table.sort(waypoints, function(a: CachedWaypoint, b: CachedWaypoint): boolean
+		return a.Order < b.Order
+	end)
+end
+
+local function hasClearLineOfSight(fromPos: Vector3, toPos: Vector3, targetChar: Model): boolean
+	local delta = toPos - fromPos
+	if delta.Magnitude < 0.5 then
+		return true
+	end
+	losParams.FilterDescendantsInstances = { targetChar }
+	local hit = Workspace:Raycast(fromPos + Vector3.new(0, 1.5, 0), delta, losParams)
+	return hit == nil
+end
+
+local function broadcastSnapshots(forceEmpty: boolean)
+	if not snapshotsRemote then
+		return
+	end
+	local count = #activeGuards
+	if count == 0 then
+		if not lastSnapshotWasEmpty or forceEmpty then
+			snapshotsRemote:FireAllClients({})
+			lastSnapshotWasEmpty = true
+		end
+		return
+	end
+
+	local payload: { AIGuardSnapshot } = table.create(count)
+	for i = 1, count do
+		local g = activeGuards[i]
+		payload[i] = {
+			Id = g.Id,
+			Position = g.Position,
+			LookDir = g.LookDir,
+			Action = g.Action,
+			TargetUserId = g.TargetUserId,
+		}
+	end
+	snapshotsRemote:FireAllClients(payload)
+	lastSnapshotWasEmpty = false
+end
+
+local function clearGuardsForPlayerInternal(carrier: Player)
+	local cJan = carrierJanitors[carrier]
+	if cJan then
+		cJan:Cleanup()
+	end
+
+	local removedAny = false
+	for i = #activeGuards, 1, -1 do
+		if activeGuards[i].TargetPlayer == carrier then
+			table.remove(activeGuards, i)
+			removedAny = true
+		end
+	end
+
+	if removedAny and #activeGuards == 0 then
+		broadcastSnapshots(true)
+	end
+end
+
+local function spawnSingleGuard(carrier: Player)
+	if shuttingDown or carrier.Parent ~= Players then
+		return
+	end
+	if carrier:GetAttribute("CarriedEggRarity") == nil then
+		return
+	end
+
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+
+	local startPos = GameConfig.WorldCoordinates.DropInStart + Vector3.new(0, 3, 0)
+	local startLook = Vector3.new(0, 0, -1)
+	local startOrder = 1
+	if #waypoints >= 1 then
+		startPos = waypoints[1].Pos
+		startLook = waypoints[1].LookDir
+		startOrder = 1
+	end
+
+	nextGuardId += 1
+	table.insert(activeGuards, {
+		Id = nextGuardId,
+		Position = startPos,
+		LookDir = startLook,
+		CurrentNodeOrder = startOrder,
+		Action = "Run",
+		AttackCooldown = 0.4,
+		SwingAnimUntil = 0,
+		TargetPlayer = carrier,
+		TargetUserId = carrier.UserId,
+	})
+	lastSnapshotWasEmpty = false
+end
+
+local function stepGuards(dt: number)
+	-- 0% AI CPU load when 7+ players or no active heist!
+	if #activeGuards == 0 then
+		return
+	end
+
+	local now = os.clock()
+	local combatSvc = getOptionalService("CombatAndStealService")
+	local baseSpeed = GameConfig.ChaserBaseSpeed * GameConfig.AIGuardSpeedRatio
+	local waypointCount = #waypoints
+
+	for i = #activeGuards, 1, -1 do
+		local g = activeGuards[i]
+		local target = g.TargetPlayer
+
+		-- Immediately despawn if carrier left, returned to Safe Home, or dropped/extracted egg
+		if
+			target.Parent ~= Players
+			or target:GetAttribute("CarriedEggRarity") == nil
+			or target:GetAttribute("InRunZone") == false
+		then
+			table.remove(activeGuards, i)
+			continue
+		end
+
+		local root = getCharacterRoot(target)
+		if not root then
+			table.remove(activeGuards, i)
+			continue
+		end
+
+		if g.AttackCooldown > 0 then
+			g.AttackCooldown = math.max(0, g.AttackCooldown - dt)
+		end
+
+		local targetPos = root.Position
+		local toCarrier = targetPos - g.Position
+		local distToCarrier = toCarrier.Magnitude
+
+		-- Soft rubber-banding (+0..+12% when > 70 studs behind carrier)
+		local rubberMult = 1.0
+		if distToCarrier > GameConfig.AIGuardRubberBandDistance then
+			local excess =
+				math.clamp((distToCarrier - GameConfig.AIGuardRubberBandDistance) / 90, 0, 1)
+			rubberMult += excess * GameConfig.AIGuardRubberBandMaxBonus
+		end
+
+		-- DirectChase when close and unobstructed; otherwise pure CFrame waypoint spline
+		local targetChar = target.Character
+		local useDirectChase = distToCarrier <= GameConfig.AIGuardDirectChaseRange
+			and targetChar ~= nil
+			and hasClearLineOfSight(g.Position, targetPos, targetChar)
+
+		local desiredAction: WaypointAction | "Swing" = "Run"
+		local moveSpeed = baseSpeed * rubberMult
+
+		if useDirectChase then
+			if distToCarrier > 2.2 then
+				local dir = toCarrier.Unit
+				local stepDist = math.min(distToCarrier - 2.0, moveSpeed * dt)
+				g.Position += dir * stepDist
+				local flatDir = Vector3.new(dir.X, 0, dir.Z)
+				if flatDir.Magnitude > 1e-3 then
+					g.LookDir = flatDir.Unit
+				end
+			end
+			desiredAction = "Run"
+		elseif waypointCount > 0 then
+			local wpIdx = math.clamp(g.CurrentNodeOrder, 1, waypointCount)
+			local wp = waypoints[wpIdx]
+			moveSpeed *= wp.SpeedMult
+			desiredAction = wp.Action
+
+			local toNode = wp.Pos - g.Position
+			local nodeDist = toNode.Magnitude
+			local stepDist = moveSpeed * dt
+
+			if nodeDist <= math.max(NODE_ADVANCE_RADIUS, stepDist) then
+				g.Position = wp.Pos
+				if wpIdx < waypointCount then
+					g.CurrentNodeOrder = wpIdx + 1
+				end
+			elseif nodeDist > 1e-3 then
+				local dir = toNode.Unit
+				g.Position += dir * stepDist
+				local flatDir = Vector3.new(dir.X, 0, dir.Z)
+				if flatDir.Magnitude > 1e-3 then
+					g.LookDir = flatDir.Unit
+				end
+			end
+		end
+
+		-- CarrotBat melee strike within 10 studs!
+		if
+			distToCarrier <= GameConfig.AIGuardAttackRange
+			and g.AttackCooldown <= 0
+			and combatSvc
+			and typeof(combatSvc.ApplyAIGuardHit) == "function"
+		then
+			g.AttackCooldown = GUARD_ATTACK_COOLDOWN
+			g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
+			pcall(combatSvc.ApplyAIGuardHit, target, g.Position)
+		end
+
+		g.Action = if now < g.SwingAnimUntil then "Swing" else desiredAction
+	end
+
+	snapshotAccum += dt
+	if snapshotAccum >= SNAPSHOT_INTERVAL or #activeGuards == 0 then
+		snapshotAccum = 0
+		broadcastSnapshots(#activeGuards == 0)
+	end
+end
+
+local ThreatDirectorService = {
+	Order = 34,
+}
+
+-- Pure scaling rule: 1-2p -> SoloGuardCount (1..3), 3-6p -> 1 for Epic+, 7+p -> 0
+function ThreatDirectorService.ComputeGuardCountForServer(
+	playerCount: number,
+	rarity: EggRarity
+): number
+	local thresholds = GameConfig.ThreatThresholds
+	if playerCount <= thresholds.SoloMaxPlayers then
+		local eggDef = EggConfig.GetByRarity(rarity)
+		return if eggDef then eggDef.SoloGuardCount else 1
+	end
+	if playerCount <= thresholds.MidMaxPlayers then
+		if rarity == "Epic" or rarity == "Legendary" or rarity == "Mythic" then
+			return 1
+		end
+		return 0
+	end
+	return 0
+end
+
+function ThreatDirectorService.OnEggPickedUp(carrier: Player, rarity: EggRarity)
+	if shuttingDown or not EggConfig.IsValidRarity(rarity) then
+		return
+	end
+
+	-- Reset any previous guards targeting this carrier
+	clearGuardsForPlayerInternal(carrier)
+
+	local playerCount = #Players:GetPlayers()
+	local guardCount = ThreatDirectorService.ComputeGuardCountForServer(playerCount, rarity)
+	if guardCount <= 0 then
+		return
+	end
+
+	local cJan = carrierJanitors[carrier]
+	if not cJan then
+		cJan = Janitor.new()
+		carrierJanitors[carrier] = cJan
+	end
+
+	-- Stagger guard spawns starting 1.4s after carrier grabs the sky egg
+	for idx = 1, guardCount do
+		local delaySec = GameConfig.AIGuardSpawnDelaySeconds + (idx - 1) * GUARD_STAGGER_SECONDS
+		local th = task.delay(delaySec, function()
+			spawnSingleGuard(carrier)
+		end)
+		cJan:Add(th)
+	end
+end
+
+function ThreatDirectorService.ClearGuardsForCarrier(carrier: Player)
+	clearGuardsForPlayerInternal(carrier)
+end
+
+function ThreatDirectorService.GetActiveGuardCount(): number
+	return #activeGuards
+end
+
+function ThreatDirectorService.GetWaypointCount(): number
+	return #waypoints
+end
+
+function ThreatDirectorService.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+	snapshotsRemote = Remotes.GetUnreliableEvent(Remotes.UnreliableEventNames.AIGuardSnapshots)
+	refreshWaypointCache()
+end
+
+function ThreatDirectorService.Start()
+	-- Re-cache TrackWaypoints automatically if World is rebuilt during edit/test
+	globalJanitor:Add(Workspace.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "World" then
+			task.defer(refreshWaypointCache)
+		end
+	end))
+
+	local worldFolder = Workspace:FindFirstChild("World")
+	if worldFolder then
+		globalJanitor:Add(worldFolder.ChildAdded:Connect(function(child: Instance)
+			if child.Name == "TrackWaypoints" then
+				task.defer(refreshWaypointCache)
+			end
+		end))
+	end
+
+	globalJanitor:Add(RunService.Heartbeat:Connect(stepGuards))
+end
+
+function ThreatDirectorService.OnPlayerRemoving(player: Player)
+	clearGuardsForPlayerInternal(player)
+	local cJan = carrierJanitors[player]
+	if cJan then
+		cJan:Destroy()
+		carrierJanitors[player] = nil
+	end
+end
+
+function ThreatDirectorService.OnShutdown()
+	shuttingDown = true
+	globalJanitor:Cleanup()
+	for _, cJan in carrierJanitors do
+		cJan:Destroy()
+	end
+	table.clear(carrierJanitors)
+	table.clear(activeGuards)
+end
+
+return table.freeze(ThreatDirectorService)
