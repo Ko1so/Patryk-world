@@ -119,7 +119,10 @@ local function groundLobbyFoundation()
 	if not lobby then
 		return
 	end
-	if lobby:FindFirstChild("LobbyGroundedBase") then
+	if
+		lobby:FindFirstChild("LobbyGroundedBase")
+		or lobby:FindFirstChild("IslandBedrockStratum", true)
+	then
 		return
 	end
 

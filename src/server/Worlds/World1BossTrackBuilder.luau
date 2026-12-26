@@ -99,53 +99,73 @@ end
 
 local function addLoopFrameDecor(parent: Instance, center: Vector3, prefix: string)
 	local halfW = TRACK_WIDTH * 0.5 + 1.4
-	createPart({
-		Name = prefix .. "_LeftPillar",
-		Size = Vector3.new(3.0, 18, 3.4),
-		CFrame = CFrame.new(center + Vector3.new(-halfW, 9.0, 0)),
-		Color = Color3.fromRGB(118, 126, 136),
-		Material = Enum.Material.Slate,
-		Parent = parent,
-	})
-	createPart({
-		Name = prefix .. "_RightPillar",
-		Size = Vector3.new(3.0, 18, 3.4),
-		CFrame = CFrame.new(center + Vector3.new(halfW, 9.0, 0)),
-		Color = Color3.fromRGB(118, 126, 136),
-		Material = Enum.Material.Slate,
-		Parent = parent,
-	})
-	-- Grounded arena lantern sconces (warm torchlight without neon terrain borders)
 	for _, side in { -1, 1 } do
+		-- Stepped cobblestone plinth base
+		createPart({
+			Name = prefix .. (if side < 0 then "_PlinthL" else "_PlinthR"),
+			Size = Vector3.new(5.4, 2.4, 5.6),
+			CFrame = CFrame.new(center + Vector3.new(side * halfW, 1.2, 0)),
+			Color = Color3.fromRGB(82, 88, 102),
+			Material = Enum.Material.Cobblestone,
+			Parent = parent,
+		})
+		createPart({
+			Name = prefix .. (if side < 0 then "_LeftPillar" else "_RightPillar"),
+			Size = Vector3.new(3.2, 18.5, 3.6),
+			CFrame = CFrame.new(center + Vector3.new(side * halfW, 9.25, 0)),
+			Color = Color3.fromRGB(108, 116, 128),
+			Material = Enum.Material.Slate,
+			Parent = parent,
+		})
+		-- Heavy dark-timber lantern bracket & warm lantern sconce
+		createPart({
+			Name = prefix .. (if side < 0 then "_BracketL" else "_BracketR"),
+			Size = Vector3.new(2.8, 0.75, 0.8),
+			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 2.0), 15.6, 0)),
+			Color = Color3.fromRGB(78, 50, 32),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			Parent = parent,
+		})
 		local sconce = createPart({
 			Name = prefix .. (if side < 0 then "_LanternL" else "_LanternR"),
-			Size = Vector3.new(1.6, 2.2, 1.6),
-			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 1.8), 14.2, 0)),
-			Color = Color3.fromRGB(255, 206, 95),
+			Size = Vector3.new(1.7, 2.4, 1.7),
+			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 2.6), 14.0, 0)),
+			Color = Color3.fromRGB(255, 206, 105),
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 			Parent = parent,
 		})
 		sconce.CastShadow = false
 		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 208, 115)
-		light.Brightness = 1.4
-		light.Range = 36
+		light.Color = Color3.fromRGB(255, 208, 118)
+		light.Brightness = 1.85
+		light.Range = 44
 		light.Shadows = false
 		light.Parent = sconce
+		-- Decorative hanging crimson pennant banner
+		createPart({
+			Name = prefix .. (if side < 0 then "_BannerL" else "_BannerR"),
+			Size = Vector3.new(0.25, 5.2, 1.9),
+			CFrame = CFrame.new(center + Vector3.new(side * (halfW - 1.75), 11.2, 1.2)),
+			Color = Color3.fromRGB(178, 38, 46),
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+			Parent = parent,
+		})
 	end
 	createPart({
 		Name = prefix .. "_TopBeam",
-		Size = Vector3.new(TRACK_WIDTH + 6.4, 2.4, 3.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 18.8, 0)),
-		Color = Color3.fromRGB(102, 110, 122),
-		Material = Enum.Material.Slate,
+		Size = Vector3.new(TRACK_WIDTH + 7.2, 2.6, 3.8),
+		CFrame = CFrame.new(center + Vector3.new(0, 19.2, 0)),
+		Color = Color3.fromRGB(78, 50, 32),
+		Material = Enum.Material.Wood,
 		Parent = parent,
 	})
 	createPart({
 		Name = prefix .. "_TopStrip",
-		Size = Vector3.new(TRACK_WIDTH + 3.0, 0.7, 3.9),
-		CFrame = CFrame.new(center + Vector3.new(0, 18.8, 0)),
+		Size = Vector3.new(TRACK_WIDTH + 3.0, 0.7, 4.1),
+		CFrame = CFrame.new(center + Vector3.new(0, 19.2, 0)),
 		Color = Color3.fromRGB(95, 235, 110),
 		Material = Enum.Material.Neon,
 		CanCollide = false,
