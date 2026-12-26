@@ -1709,6 +1709,26 @@
       ],
       "spec": "Poista vanhan pelin ylimääräinen pyöreä `DASH [Q]` -nappi (`MovementAbilityGui` / `AirDashButton` tiedostossa `src/client/Controllers/MovementController.luau`) Pupupomppu-tilassa (`workspace:FindFirstChild(\"World\") ~= nil`), jotta oikeassa alakulmassa näkyvät vain modernit `FlowParkourHudView`:n `DASH [Q]` ja `SLIDE [C / CTRL]` -painikkeet.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa ettei `MovementAbilityGui` enää luoda Pupupomppu-tilassa ja oikeassa alakulmassa näkyvät vain modernit `DASH [Q]` + `SLIDE [C / CTRL]` -napit 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-18",
+      "title": "Widen Parallel Lane Spacing & Plazas on 6,400m 5-Biome Escape Highway (Zero Cramped Overlap)",
+      "milestone": "M10",
+      "wave": 38,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M10-15"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korjaa 6 400 studin 5-biomin pakoradan liian lähellä toisiaan / sotkuisesti päällekkäin kulkevat rinnakkaiskaistat (`tools/Builders/EscapeTrackWorldBuilder.luau`):\n1) **Tasakattoinen leveä haarautumiskäyrä (`makeSplitOffsetFn`):** vanha `sin(u*pi)`-käyrä ±24 studilla aiheutti sivukaistojen törmäämisen keskirataan ensimmäisen & viimeisen 30 %:n matkalla. Uusi sileä `plazaEdgeOffset (±26)` → `±48..54` stud -erottelu pitää ~36–42 studin täysin puhtaan ilmavälin rinnakkaisten kaistojen välillä läpi koko matkan (nolla päällekkäisyyttä edes risteyksissä!).\n2) **Leveämmät Hub- ja Gate-aukiot (`74–80` stud):** kaikki 3 kaistaa (`-26`, `0`, `+26`) lähtevät ja saapuvat siististi aukiolle omilla selkeillä liittymillään.\n3) **Taustamaisemien siirto ulommas:** pilvenpiirtäjät (`±102`), pyramidit (`±130`), obsidiaanipiikit (`±92`), cyber-monoliitit (`±96`), laavajoki (`340` stud), vallihauta & keidaskanava (`±50`) kehystävät uutta leveämpää korridoria ilman yhtäkään törmäystä.",
+      "acceptance": "selene tools/ & check.ps1 = 0 virhettä; uusi EscapeTrack rakennettu livenä Studioon, yläkuvakaappaus vahvistaa selkeän ~36–42 studin ilmavälin kaistojen välillä ilman sotkuista päällekkäisyyttä ja Playtest PASS 0 konsolivirheellä."
     }
   ]
 }
