@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DataFolder = Shared:WaitForChild("Data")
 local DailyRewards = require(DataFolder:WaitForChild("DailyRewards") :: ModuleScript)
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 local CONFETTI_COUNT = 20
 local CONFETTI_COLORS = {
@@ -83,6 +84,14 @@ local function getPaidSpinLabel(): string
 	return string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
 end
 
+local function setStudButtonTone(btn: TextButton, topCol: Color3, botCol: Color3)
+	btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	local grad = btn:FindFirstChildOfClass("UIGradient")
+	if grad then
+		grad.Color = ColorSequence.new(topCol, botCol)
+	end
+end
+
 local function updateButtons()
 	local fBtn = freeBtn
 	local pBtn = paidBtn
@@ -94,24 +103,24 @@ local function updateButtons()
 	if isSpinning then
 		fBtn.Active = false
 		fBtn.Text = "SPINNING..."
-		fBtn.BackgroundColor3 = Color3.fromRGB(58, 66, 86)
+		setStudButtonTone(fBtn, Color3.fromRGB(108, 118, 134), Color3.fromRGB(72, 80, 94))
 		pBtn.Active = false
 		pBtn.Text = "GOOD LUCK!"
-		pBtn.BackgroundColor3 = Color3.fromRGB(58, 66, 86)
+		setStudButtonTone(pBtn, Color3.fromRGB(108, 118, 134), Color3.fromRGB(72, 80, 94))
 	elseif remaining > 0 then
 		fBtn.Active = false
 		fBtn.Text = "FREE IN " .. formatCountdown(remaining)
-		fBtn.BackgroundColor3 = Color3.fromRGB(48, 56, 76)
+		setStudButtonTone(fBtn, Color3.fromRGB(102, 112, 128), Color3.fromRGB(68, 76, 90))
 		pBtn.Active = true
 		pBtn.Text = getPaidSpinLabel()
-		pBtn.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
+		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
 	else
 		fBtn.Active = true
 		fBtn.Text = "FREE SPIN!"
-		fBtn.BackgroundColor3 = Color3.fromRGB(38, 206, 108)
+		setStudButtonTone(fBtn, Theme.Palette.LimeTop, Theme.Palette.LimeBottom)
 		pBtn.Active = true
 		pBtn.Text = getPaidSpinLabel()
-		pBtn.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
+		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
 	end
 end
 
@@ -181,113 +190,61 @@ function DailyWheelView.Init()
 		end
 	end)
 
-	local card = Instance.new("Frame")
-	card.Name = "WheelCard"
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.Size = UDim2.fromOffset(468, 536)
-	card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	card.BackgroundTransparency = 0.04
-	card.BorderSizePixel = 0
-	card.Parent = gui
-	makeCorner(card, 22)
-	makeStroke(card, Color3.fromRGB(92, 214, 255), 2.2, 0.15)
-	addGradient(card, Color3.fromRGB(24, 34, 58), Color3.fromRGB(13, 18, 32), 90)
+	local card = Theme.CreateDarkModal(gui, "WheelCard", UDim2.fromOffset(476, 548))
+	card.ZIndex = 2
 
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1
 	scale.Parent = card
 	cardScale = scale
 
-	-- Modern header strip
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, 0, 0, 62)
-	header.BackgroundColor3 = Color3.fromRGB(20, 29, 50)
-	header.BackgroundTransparency = 0.25
-	header.BorderSizePixel = 0
-	header.Parent = card
-	makeCorner(header, 22)
-
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.Size = UDim2.new(1, -76, 0, 32)
-	title.Position = UDim2.fromOffset(22, 8)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.FredokaOne
-	title.Text = "DAILY SPIN WHEEL"
-	title.TextColor3 = Color3.fromRGB(255, 222, 86)
-	title.TextSize = 25
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Parent = header
-
-	local subtitle = Instance.new("TextLabel")
-	subtitle.Name = "Subtitle"
-	subtitle.Size = UDim2.new(1, -76, 0, 18)
-	subtitle.Position = UDim2.fromOffset(22, 38)
-	subtitle.BackgroundTransparency = 1
-	subtitle.Font = Enum.Font.GothamMedium
-	subtitle.Text = if isPupuMode
-		then "Win Cash, Jump Power, 2x Heat & Rare–Legendary Eggs!"
-		else "Spin daily for Coins, Mega Turbo & Rare Gear!"
-	subtitle.TextColor3 = Color3.fromRGB(168, 198, 236)
-	subtitle.TextSize = 12
-	subtitle.TextXAlignment = Enum.TextXAlignment.Left
-	subtitle.Parent = header
-
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.Name = "CloseButton"
-	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
-	closeBtn.Size = UDim2.fromOffset(36, 36)
-	closeBtn.Position = UDim2.new(1, -16, 0.5, 0)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(232, 64, 84)
-	closeBtn.BorderSizePixel = 0
-	closeBtn.Font = Enum.Font.FredokaOne
-	closeBtn.Text = "X"
-	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	closeBtn.TextSize = 18
-	closeBtn.Parent = header
-	makeCorner(closeBtn, 18)
-	makeStroke(closeBtn, Color3.fromRGB(255, 160, 175), 1.4, 0.45)
-	closeBtn.Activated:Connect(function()
-		DailyWheelView.Close()
-		if onCloseCallback then
-			onCloseCallback()
+	-- Studded diagonal-striped golden Wheel header + chunky red X close button
+	Theme.CreateStudHeader(
+		card,
+		"Daily Wheel",
+		Theme.Palette.GoldTop,
+		Theme.Palette.GoldBottom,
+		function()
+			DailyWheelView.Close()
+			if onCloseCallback then
+				onCloseCallback()
+			end
 		end
-	end)
+	)
 
 	-- Wheel area
 	local wheelBox = Instance.new("Frame")
 	wheelBox.Name = "WheelArea"
 	wheelBox.AnchorPoint = Vector2.new(0.5, 0)
-	wheelBox.Position = UDim2.new(0.5, 0, 0, 74)
-	wheelBox.Size = UDim2.fromOffset(308, 308)
+	wheelBox.Position = UDim2.new(0.5, 0, 0, 72)
+	wheelBox.Size = UDim2.fromOffset(312, 312)
 	wheelBox.BackgroundTransparency = 1
+	wheelBox.ZIndex = 3
 	wheelBox.Parent = card
 
-	-- Subtle outer halo ring
 	local outerGlow = Instance.new("Frame")
 	outerGlow.Name = "OuterHalo"
 	outerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
 	outerGlow.Position = UDim2.fromScale(0.5, 0.5)
-	outerGlow.Size = UDim2.fromOffset(300, 300)
-	outerGlow.BackgroundColor3 = Color3.fromRGB(28, 38, 66)
-	outerGlow.BackgroundTransparency = 0.25
+	outerGlow.Size = UDim2.fromOffset(304, 304)
+	outerGlow.BackgroundColor3 = Color3.fromRGB(34, 40, 52)
 	outerGlow.BorderSizePixel = 0
+	outerGlow.ZIndex = 3
 	outerGlow.Parent = wheelBox
-	makeCorner(outerGlow, 150)
-	makeStroke(outerGlow, Color3.fromRGB(255, 214, 70), 3.2, 0.1)
+	makeCorner(outerGlow, 152)
+	Theme.AddBorderStroke(outerGlow, Theme.Palette.OutlineBlack, 4.5, 0)
 
 	local rotor = Instance.new("Frame")
 	rotor.Name = "WheelRotor"
 	rotor.AnchorPoint = Vector2.new(0.5, 0.5)
 	rotor.Position = UDim2.fromScale(0.5, 0.5)
 	rotor.Size = UDim2.fromOffset(286, 286)
-	rotor.BackgroundColor3 = Color3.fromRGB(22, 29, 48)
+	rotor.BackgroundColor3 = Color3.fromRGB(26, 31, 42)
 	rotor.BorderSizePixel = 0
+	rotor.ZIndex = 4
 	rotor.Parent = wheelBox
 	makeCorner(rotor, 143)
-	makeStroke(rotor, Color3.fromRGB(90, 218, 255), 2.5, 0.25)
+	Theme.AddBorderStroke(rotor, Theme.Palette.GoldTop, 3.6, 0)
 	wheelRotor = rotor
 
 	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
@@ -366,35 +323,41 @@ function DailyWheelView.Init()
 	-- Result pill banner
 	local resLbl = Instance.new("TextLabel")
 	resLbl.Name = "ResultLabel"
-	resLbl.Size = UDim2.new(1, -36, 0, 40)
-	resLbl.Position = UDim2.fromOffset(18, 394)
-	resLbl.BackgroundColor3 = Color3.fromRGB(22, 30, 50)
+	resLbl.Size = UDim2.new(1, -36, 0, 42)
+	resLbl.Position = UDim2.fromOffset(18, 396)
+	resLbl.BackgroundColor3 = Color3.fromRGB(34, 40, 52)
 	resLbl.BorderSizePixel = 0
-	resLbl.Font = Enum.Font.GothamBold
-	resLbl.Text = "Spin for instant loot! Free spin every 24 hours."
-	resLbl.TextColor3 = Color3.fromRGB(215, 230, 255)
-	resLbl.TextSize = 14
+	resLbl.Font = Enum.Font.FredokaOne
+	resLbl.Text = "Spin for Cash, Jump Power, 2x Heat & Eggs!"
+	resLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	resLbl.TextSize = 16
+	resLbl.ZIndex = 4
 	resLbl.Parent = card
-	makeCorner(resLbl, 12)
-	resultStroke = makeStroke(resLbl, Color3.fromRGB(72, 130, 210), 1.6, 0.35)
+	makeCorner(resLbl, 10)
+	resultStroke = Theme.AddBorderStroke(resLbl, Theme.Palette.OutlineBlack, 3.0, 0)
+	Theme.AddTextOutline(resLbl, 2.2, Theme.Palette.OutlineBlack)
 	resultLabel = resLbl
 
-	-- Action buttons
+	-- Action buttons (Studded Cartoon Simulator Style!)
 	local freeButton = Instance.new("TextButton")
 	freeButton.Name = "FreeSpinButton"
-	freeButton.Size = UDim2.new(0.5, -24, 0, 54)
-	freeButton.Position = UDim2.new(0, 18, 1, -72)
-	freeButton.BackgroundColor3 = Color3.fromRGB(38, 206, 108)
-	freeButton.BorderSizePixel = 0
+	freeButton.Size = UDim2.new(0.5, -24, 0, 56)
+	freeButton.Position = UDim2.new(0, 18, 1, -74)
 	freeButton.Font = Enum.Font.FredokaOne
 	freeButton.Text = "FREE SPIN!"
 	freeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-	freeButton.TextStrokeColor3 = Color3.fromRGB(14, 24, 18)
-	freeButton.TextStrokeTransparency = 0.35
-	freeButton.TextSize = 18
+	freeButton.TextSize = 21
+	freeButton.ZIndex = 4
 	freeButton.Parent = card
-	makeCorner(freeButton, 14)
-	makeStroke(freeButton, Color3.fromRGB(160, 255, 200), 1.6, 0.45)
+	Theme.StyleStudButton(
+		freeButton,
+		Theme.Palette.LimeTop,
+		Theme.Palette.LimeBottom,
+		Theme.Palette.OutlineGreen,
+		11,
+		0.45
+	)
+	Theme.AddTextOutline(freeButton, 3.0, Theme.Palette.OutlineBlack)
 	freeBtn = freeButton
 
 	freeButton.Activated:Connect(function()
@@ -411,17 +374,23 @@ function DailyWheelView.Init()
 
 	local paidButton = Instance.new("TextButton")
 	paidButton.Name = "PaidSpinButton"
-	paidButton.Size = UDim2.new(0.5, -24, 0, 54)
-	paidButton.Position = UDim2.new(0.5, 6, 1, -72)
-	paidButton.BackgroundColor3 = Color3.fromRGB(245, 174, 38)
-	paidButton.BorderSizePixel = 0
+	paidButton.Size = UDim2.new(0.5, -24, 0, 56)
+	paidButton.Position = UDim2.new(0.5, 6, 1, -74)
 	paidButton.Font = Enum.Font.FredokaOne
 	paidButton.Text = getPaidSpinLabel()
-	paidButton.TextColor3 = Color3.fromRGB(20, 22, 32)
-	paidButton.TextSize = 17
+	paidButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	paidButton.TextSize = 19
+	paidButton.ZIndex = 4
 	paidButton.Parent = card
-	makeCorner(paidButton, 14)
-	makeStroke(paidButton, Color3.fromRGB(255, 236, 140), 1.6, 0.4)
+	Theme.StyleStudButton(
+		paidButton,
+		Theme.Palette.GoldTop,
+		Theme.Palette.GoldBottom,
+		Theme.Palette.OutlineGold,
+		11,
+		0.45
+	)
+	Theme.AddTextOutline(paidButton, 3.0, Theme.Palette.OutlineBlack)
 	paidBtn = paidButton
 
 	paidButton.Activated:Connect(function()
