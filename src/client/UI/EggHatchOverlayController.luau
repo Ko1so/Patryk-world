@@ -27,6 +27,7 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 local CameraEngine = require(
 	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript
 )
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 type EggHatchedPayload = PupupomppuTypes.EggHatchedPayload
@@ -145,20 +146,6 @@ local function addCorner(parent: GuiObject, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
 	c.Parent = parent
-end
-
-local function addStroke(
-	parent: GuiObject,
-	color: Color3,
-	thickness: number,
-	transparency: number?
-): UIStroke
-	local st = Instance.new("UIStroke")
-	st.Color = color
-	st.Thickness = thickness
-	st.Transparency = transparency or 0
-	st.Parent = parent
-	return st
 end
 
 local function detectTierPrefix(petName: string): string?
@@ -706,7 +693,8 @@ local function startHatchSequence(payload: EggHatchedPayload)
 	local playerGui = localPlayer:FindFirstChild("PlayerGui")
 	local lobbyGui = if playerGui then playerGui:FindFirstChild("PupupomppuLobbyGui") else nil
 	if lobbyGui then
-		local modal = lobbyGui:FindFirstChild("LobbyModal")
+		local modal = lobbyGui:FindFirstChild("LobbyModalWrapper")
+			or lobbyGui:FindFirstChild("LobbyModal")
 		local scrim = lobbyGui:FindFirstChild("ModalBackdrop")
 		if modal and modal:IsA("GuiObject") then
 			modal.Visible = false
@@ -956,43 +944,43 @@ local function buildUi()
 	vp.CurrentCamera = cam
 	vpCamera = cam
 
-	-- Top Rarity / NEW PET Badge Pill
+	-- Top Rarity / NEW PET Studded Cartoon Badge Pill
 	local badge = Instance.new("TextLabel")
 	badge.Name = "TopBadge"
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.new(0.5, 0, 0.5, -226)
-	badge.Size = UDim2.fromOffset(250, 38)
-	badge.BackgroundColor3 = Color3.fromRGB(255, 206, 52)
+	badge.Size = UDim2.fromOffset(274, 44)
+	badge.BackgroundColor3 = Theme.Palette.GoldTop
 	badge.BorderSizePixel = 0
 	badge.Font = Enum.Font.FredokaOne
 	badge.Text = "NEW PET UNLOCKED!"
-	badge.TextColor3 = Color3.fromRGB(16, 20, 30)
-	badge.TextSize = 20
+	badge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	badge.TextSize = 23
 	badge.ZIndex = 6
 	badge.Parent = gui
-	addCorner(badge, 19)
-	addStroke(badge, Color3.fromRGB(255, 255, 255), 2.2, 0.25)
+	Theme.AddCorner(badge, 12)
+	Theme.AddBorderStroke(badge, Theme.Palette.OutlineBlack, 3.8, 0)
+	Theme.AddTextOutline(badge, 3.0, Theme.Palette.OutlineBlack)
 	topBadge = badge
 
 	local bScale = Instance.new("UIScale")
 	bScale.Parent = badge
 	topBadgeScale = bScale
 
-	-- Giant Bold Pet Name Reveal Label
+	-- Giant Bold Outlined Pet Name Reveal Label
 	local nLbl = Instance.new("TextLabel")
 	nLbl.Name = "PetNameReveal"
 	nLbl.AnchorPoint = Vector2.new(0.5, 0.5)
 	nLbl.Position = UDim2.new(0.5, 0, 0.5, 168)
-	nLbl.Size = UDim2.fromOffset(540, 56)
+	nLbl.Size = UDim2.fromOffset(540, 58)
 	nLbl.BackgroundTransparency = 1
 	nLbl.Font = Enum.Font.FredokaOne
 	nLbl.Text = "???"
 	nLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	nLbl.TextStrokeColor3 = Color3.fromRGB(10, 14, 24)
-	nLbl.TextStrokeTransparency = 0
 	nLbl.TextScaled = true
 	nLbl.ZIndex = 6
 	nLbl.Parent = gui
+	Theme.AddTextOutline(nLbl, 4.2, Theme.Palette.OutlineBlack)
 	nameLabel = nLbl
 
 	local nScale = Instance.new("UIScale")
@@ -1003,38 +991,40 @@ local function buildUi()
 	local sLbl = Instance.new("TextLabel")
 	sLbl.Name = "PetStatsSubtitle"
 	sLbl.AnchorPoint = Vector2.new(0.5, 0.5)
-	sLbl.Position = UDim2.new(0.5, 0, 0.5, 210)
-	sLbl.Size = UDim2.fromOffset(500, 28)
+	sLbl.Position = UDim2.new(0.5, 0, 0.5, 212)
+	sLbl.Size = UDim2.fromOffset(500, 30)
 	sLbl.BackgroundTransparency = 1
-	sLbl.Font = Enum.Font.GothamBlack
+	sLbl.Font = Enum.Font.FredokaOne
 	sLbl.Text = ""
-	sLbl.TextColor3 = Color3.fromRGB(210, 230, 255)
-	sLbl.TextStrokeColor3 = Color3.fromRGB(10, 14, 24)
-	sLbl.TextStrokeTransparency = 0.2
-	sLbl.TextSize = 16
+	sLbl.TextColor3 = Color3.fromRGB(255, 240, 145)
+	sLbl.TextSize = 18
 	sLbl.ZIndex = 6
 	sLbl.Parent = gui
+	Theme.AddTextOutline(sLbl, 2.8, Theme.Palette.OutlineBlack)
 	subLabel = sLbl
 
-	-- Sleek Continue Button
+	-- Studded Cartoon Continue Button
 	local cBtn = Instance.new("TextButton")
 	cBtn.Name = "ContinueButton"
 	cBtn.AnchorPoint = Vector2.new(0.5, 0.5)
-	cBtn.Position = UDim2.new(0.5, 0, 0.5, 258)
-	cBtn.Size = UDim2.fromOffset(204, 46)
-	cBtn.BackgroundColor3 = Color3.fromRGB(48, 218, 118)
-	cBtn.BorderSizePixel = 0
+	cBtn.Position = UDim2.new(0.5, 0, 0.5, 264)
+	cBtn.Size = UDim2.fromOffset(224, 52)
 	cBtn.Font = Enum.Font.FredokaOne
 	cBtn.Text = "AWESOME!"
 	cBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	cBtn.TextStrokeColor3 = Color3.fromRGB(14, 26, 18)
-	cBtn.TextStrokeTransparency = 0.35
-	cBtn.TextSize = 22
+	cBtn.TextSize = 26
 	cBtn.Visible = false
 	cBtn.ZIndex = 7
 	cBtn.Parent = gui
-	addCorner(cBtn, 14)
-	addStroke(cBtn, Color3.fromRGB(170, 255, 205), 2.0, 0.3)
+	Theme.StyleStudButton(
+		cBtn,
+		Theme.Palette.LimeTop,
+		Theme.Palette.LimeBottom,
+		Theme.Palette.OutlineGreen,
+		12,
+		0.45
+	)
+	Theme.AddTextOutline(cBtn, 3.2, Theme.Palette.OutlineBlack)
 	continueBtn = cBtn
 	janitor:Add(cBtn.Activated:Connect(function()
 		if canDismiss then

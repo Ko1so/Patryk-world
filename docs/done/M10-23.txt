@@ -1,0 +1,18 @@
+task_id: M10-23
+title: Studded Cartoon Simulator UI Overhaul (All Active Pupupomppu HUDs, Shop Modal & Outlined 2D Icons)
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T19:22:12Z
+git: haara=feat/m10-23-studded-cartoon-simulator-ui, muutoksia=10
+note: Overhauled all active Pupupomppu UIs to the Studded Cartoon Simulator style: generated & uploaded 13 crisp PNG assets (stud tile, diagonal gloss stripes, sunburst rays + 10 bold black-outlined cartoon 2D icons), built shared CartoonUiTheme.luau, and restyled LobbyShopAndPlotUI (hero Shop/Index studded buttons, floating sneaker+'+' & neon  counters, dark Shop modal w/ studded diagonal-striped green header, red X, floating right-side icon tabs & 5-egg 3D showcase banner), DailyWheelView, FlowParkourHudView, HeistHudView & EggHatchOverlayController. Verified via check.ps1 (0 errors), Studio Playtest (0 console errors), live HUD/Shop/Wheel screenshots & Team Create save v101.
+files:
+  - src/client/UI/CartoonUiTheme.luau
+  - src/client/UI/LobbyShopAndPlotUI.luau
+  - src/client/UI/DailyWheelView.luau
+  - src/client/UI/FlowParkourHudView.luau
+  - src/client/UI/HeistHudView.luau
+  - src/client/UI/EggHatchOverlayController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

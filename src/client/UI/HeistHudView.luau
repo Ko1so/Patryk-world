@@ -28,6 +28,7 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local SkyBiomeController = require(
 	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SkyBiomeController") :: ModuleScript
 )
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 local BOUNCE_PAD_DETECT_RADIUS = 18.5
 local CHARGE_SWEEP_SPEED = 2.6
@@ -224,43 +225,33 @@ local function buildUi()
 	screenGui = gui
 	globalJanitor:Add(gui)
 
-	-- 1. Live Server Heist Top Banner (Modern 2026 Glassmorphic Pill)
+	-- 1. Live Server Heist Top Banner (Studded Cartoon Simulator Style)
 	local banner = Instance.new("Frame")
 	banner.Name = "HeistTopBanner"
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Position = UDim2.new(0.5, 0, 0, 56)
-	banner.Size = UDim2.fromOffset(456, 44)
-	banner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	banner.BackgroundTransparency = 0.08
+	banner.Size = UDim2.fromOffset(472, 48)
+	banner.BackgroundColor3 = Theme.Palette.ModalBg
+	banner.BackgroundTransparency = 0.06
 	banner.BorderSizePixel = 0
 	banner.Visible = false
 	banner.Parent = gui
 	topBanner = banner
-
-	local bCorner = Instance.new("UICorner")
-	bCorner.CornerRadius = UDim.new(0, 14)
-	bCorner.Parent = banner
-
-	local bGrad = Instance.new("UIGradient")
-	bGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 58), Color3.fromRGB(13, 18, 32))
-	bGrad.Rotation = 90
-	bGrad.Parent = banner
-
-	local bStroke = Instance.new("UIStroke")
-	bStroke.Color = GameConfig.Colors.ExtractionPortal
-	bStroke.Thickness = 2.2
-	bStroke.Parent = banner
-	topBannerStroke = bStroke
+	Theme.AddCorner(banner, 12)
+	topBannerStroke = Theme.AddBorderStroke(banner, GameConfig.Colors.ExtractionPortal, 3.6, 0)
+	Theme.AddStudSurface(banner, 12, 0.72, 24, false)
 
 	local bLabel = Instance.new("TextLabel")
-	bLabel.Size = UDim2.new(1, -18, 1, 0)
-	bLabel.Position = UDim2.fromOffset(9, 0)
+	bLabel.Size = UDim2.new(1, -20, 1, -6)
+	bLabel.Position = UDim2.fromOffset(10, 3)
 	bLabel.BackgroundTransparency = 1
 	bLabel.Font = Enum.Font.FredokaOne
 	bLabel.Text = ""
-	bLabel.TextColor3 = Color3.fromRGB(255, 252, 244)
+	bLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	bLabel.TextScaled = true
+	bLabel.ZIndex = 4
 	bLabel.Parent = banner
+	Theme.AddTextOutline(bLabel, 2.8, Theme.Palette.OutlineBlack)
 	topBannerLabel = bLabel
 
 	-- 2. BouncePad Sweet-Spot Timing Charge Meter (Bottom-Center)
@@ -268,130 +259,115 @@ local function buildUi()
 	cFrame.Name = "BounceChargeBar"
 	cFrame.AnchorPoint = Vector2.new(0.5, 1)
 	cFrame.Position = UDim2.new(0.5, 0, 1, -118)
-	cFrame.Size = UDim2.fromOffset(250, 54)
-	cFrame.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
-	cFrame.BackgroundTransparency = 0.16
+	cFrame.Size = UDim2.fromOffset(278, 60)
+	cFrame.BackgroundColor3 = Theme.Palette.ModalBg
+	cFrame.BackgroundTransparency = 0.08
 	cFrame.BorderSizePixel = 0
 	cFrame.Visible = false
 	cFrame.Parent = gui
 	chargeFrame = cFrame
-
-	local cCorner = Instance.new("UICorner")
-	cCorner.CornerRadius = UDim.new(0, 12)
-	cCorner.Parent = cFrame
-
-	local cStroke = Instance.new("UIStroke")
-	cStroke.Color = GameConfig.Colors.BouncePad
-	cStroke.Thickness = 2.2
-	cStroke.Parent = cFrame
+	Theme.AddCorner(cFrame, 12)
+	Theme.AddBorderStroke(cFrame, Theme.Palette.OutlineBlack, 3.6, 0)
+	Theme.AddStudSurface(cFrame, 12, 0.72, 22, false)
 
 	local cTitle = Instance.new("TextLabel")
-	cTitle.Size = UDim2.new(1, -12, 0, 22)
+	cTitle.Size = UDim2.new(1, -12, 0, 24)
 	cTitle.Position = UDim2.fromOffset(6, 4)
 	cTitle.BackgroundTransparency = 1
 	cTitle.Font = Enum.Font.FredokaOne
 	cTitle.Text = "SPACE JUMP TIMING [SPACE / TAP]"
-	cTitle.TextColor3 = GameConfig.Colors.BouncePad
-	cTitle.TextSize = 14
+	cTitle.TextColor3 = Theme.Palette.GoldTop
+	cTitle.TextSize = 15
+	cTitle.ZIndex = 4
 	cTitle.Parent = cFrame
+	Theme.AddTextOutline(cTitle, 2.4, Theme.Palette.OutlineBlack)
 	chargeTitle = cTitle
 
 	local track = Instance.new("Frame")
-	track.Size = UDim2.new(1, -20, 0, 16)
-	track.Position = UDim2.fromOffset(10, 30)
-	track.BackgroundColor3 = Color3.fromRGB(34, 42, 62)
+	track.Size = UDim2.new(1, -22, 0, 20)
+	track.Position = UDim2.fromOffset(11, 32)
+	track.BackgroundColor3 = Color3.fromRGB(24, 28, 36)
 	track.BorderSizePixel = 0
+	track.ZIndex = 4
 	track.Parent = cFrame
+	Theme.AddCorner(track, 8)
+	Theme.AddBorderStroke(track, Theme.Palette.OutlineBlack, 2.6, 0)
 
-	local tCorner = Instance.new("UICorner")
-	tCorner.CornerRadius = UDim.new(0, 8)
-	tCorner.Parent = track
-
-	-- GREAT (1.15x) gold shoulders flanking PERFECT (1.35x) green center!
 	local greatZone = Instance.new("Frame")
 	greatZone.AnchorPoint = Vector2.new(0.5, 0)
 	greatZone.Position = UDim2.fromScale(0.5, 0)
 	greatZone.Size = UDim2.fromScale(0.48, 1)
-	greatZone.BackgroundColor3 = Color3.fromRGB(255, 205, 55)
+	greatZone.BackgroundColor3 = Theme.Palette.GoldTop
 	greatZone.BorderSizePixel = 0
+	greatZone.ZIndex = 5
 	greatZone.Parent = track
-	local gCorner = Instance.new("UICorner")
-	gCorner.CornerRadius = UDim.new(0, 6)
-	gCorner.Parent = greatZone
+	Theme.AddCorner(greatZone, 6)
 
 	local sweetSpot = Instance.new("Frame")
 	sweetSpot.AnchorPoint = Vector2.new(0.5, 0)
 	sweetSpot.Position = UDim2.fromScale(0.5, 0)
 	sweetSpot.Size = UDim2.fromScale(0.18, 1)
-	sweetSpot.BackgroundColor3 = Color3.fromRGB(80, 255, 115)
+	sweetSpot.BackgroundColor3 = Theme.Palette.LimeTop
 	sweetSpot.BorderSizePixel = 0
+	sweetSpot.ZIndex = 6
 	sweetSpot.Parent = track
-
-	local sCorner = Instance.new("UICorner")
-	sCorner.CornerRadius = UDim.new(0, 6)
-	sCorner.Parent = sweetSpot
+	Theme.AddCorner(sweetSpot, 6)
 
 	local needle = Instance.new("Frame")
 	needle.AnchorPoint = Vector2.new(0.5, 0.5)
 	needle.Position = UDim2.fromScale(0.5, 0.5)
-	needle.Size = UDim2.new(0, 8, 1, 6)
+	needle.Size = UDim2.new(0, 10, 1, 8)
 	needle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	needle.BorderSizePixel = 0
+	needle.ZIndex = 7
 	needle.Parent = track
+	Theme.AddCorner(needle, 4)
+	Theme.AddBorderStroke(needle, Theme.Palette.OutlineBlack, 2.2, 0)
 	chargeNeedle = needle
 
-	local nCorner = Instance.new("UICorner")
-	nCorner.CornerRadius = UDim.new(0, 4)
-	nCorner.Parent = needle
-
-	-- Tap button overlay on the Bounce Charge Bar for mobile convenience
 	local tapBtn = Instance.new("TextButton")
 	tapBtn.Size = UDim2.fromScale(1, 1)
 	tapBtn.BackgroundTransparency = 1
 	tapBtn.Text = ""
+	tapBtn.ZIndex = 8
 	tapBtn.Parent = cFrame
 	globalJanitor:Add(tapBtn.Activated:Connect(triggerBounceLaunch))
 
-	-- 3. Active Carrier Shield & Egg Bar (Bottom-Center above Gadget bar)
+	-- 3. Active Carrier Shield & Egg Bar (Studded Cartoon Pill)
 	local sFrame = Instance.new("Frame")
 	sFrame.Name = "CarrierShieldBar"
 	sFrame.AnchorPoint = Vector2.new(0.5, 1)
 	sFrame.Position = UDim2.new(0.5, 0, 1, -72)
-	sFrame.Size = UDim2.fromOffset(290, 38)
-	sFrame.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
-	sFrame.BackgroundTransparency = 0.14
+	sFrame.Size = UDim2.fromOffset(312, 42)
+	sFrame.BackgroundColor3 = Theme.Palette.ModalBg
+	sFrame.BackgroundTransparency = 0.06
 	sFrame.BorderSizePixel = 0
 	sFrame.Visible = false
 	sFrame.Parent = gui
 	shieldFrame = sFrame
-
-	local shCorner = Instance.new("UICorner")
-	shCorner.CornerRadius = UDim.new(0, 10)
-	shCorner.Parent = sFrame
-
-	local shStroke = Instance.new("UIStroke")
-	shStroke.Color = GameConfig.Colors.ExtractionPortal
-	shStroke.Thickness = 2.2
-	shStroke.Parent = sFrame
-	shieldStroke = shStroke
+	Theme.AddCorner(sFrame, 12)
+	shieldStroke = Theme.AddBorderStroke(sFrame, GameConfig.Colors.ExtractionPortal, 3.4, 0)
+	Theme.AddStudSurface(sFrame, 12, 0.70, 22, false)
 
 	local shLabel = Instance.new("TextLabel")
-	shLabel.Size = UDim2.new(1, -16, 1, 0)
-	shLabel.Position = UDim2.fromOffset(8, 0)
+	shLabel.Size = UDim2.new(1, -18, 1, 0)
+	shLabel.Position = UDim2.fromOffset(9, 0)
 	shLabel.BackgroundTransparency = 1
 	shLabel.Font = Enum.Font.FredokaOne
 	shLabel.Text = ""
-	shLabel.TextColor3 = Color3.fromRGB(255, 240, 165)
-	shLabel.TextSize = 15
+	shLabel.TextColor3 = Color3.fromRGB(255, 240, 115)
+	shLabel.TextSize = 17
+	shLabel.ZIndex = 4
 	shLabel.Parent = sFrame
+	Theme.AddTextOutline(shLabel, 2.6, Theme.Palette.OutlineBlack)
 	shieldLabel = shLabel
 
-	-- 4. Ergonomic PC + Mobile Combat Tool Buttons (clear of mobile Jump & Slide buttons!)
+	-- 4. Studded Cartoon Combat Tool Buttons (CARROT BAT [F] & CABBAGE TRAP [G])
 	local cWrap = Instance.new("Frame")
 	cWrap.Name = "HeistCombatButtons"
 	cWrap.AnchorPoint = Vector2.new(1, 1)
-	cWrap.Position = UDim2.new(1, -124, 1, -24)
-	cWrap.Size = UDim2.fromOffset(212, 62)
+	cWrap.Position = UDim2.new(1, -130, 1, -24)
+	cWrap.Size = UDim2.fromOffset(224, 64)
 	cWrap.BackgroundTransparency = 1
 	cWrap.Visible = false
 	cWrap.Parent = gui
@@ -402,52 +378,55 @@ local function buildUi()
 		xOffset: number,
 		title: string,
 		sub: string,
-		accent: Color3
+		topCol: Color3,
+		botCol: Color3,
+		borderCol: Color3
 	): (TextButton, TextLabel)
 		local btn = Instance.new("TextButton")
 		btn.Name = name
 		btn.Position = UDim2.fromOffset(xOffset, 0)
-		btn.Size = UDim2.fromOffset(100, 60)
-		btn.BackgroundColor3 = Color3.fromRGB(18, 24, 38)
-		btn.BackgroundTransparency = 0.14
+		btn.Size = UDim2.fromOffset(106, 60)
 		btn.Text = ""
-		btn.AutoButtonColor = true
+		btn.ZIndex = 2
 		btn.Parent = cWrap
-
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 12)
-		corner.Parent = btn
-
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = accent
-		stroke.Thickness = 2.2
-		stroke.Parent = btn
+		Theme.StyleStudButton(btn, topCol, botCol, borderCol, 11, 0.44)
 
 		local tLbl = Instance.new("TextLabel")
 		tLbl.Size = UDim2.new(1, -8, 0, 26)
-		tLbl.Position = UDim2.fromOffset(4, 6)
+		tLbl.Position = UDim2.fromOffset(4, 5)
 		tLbl.BackgroundTransparency = 1
 		tLbl.Font = Enum.Font.FredokaOne
 		tLbl.Text = title
-		tLbl.TextColor3 = accent
-		tLbl.TextSize = 13
+		tLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+		tLbl.TextScaled = true
+		tLbl.ZIndex = 5
 		tLbl.Parent = btn
+		Theme.AddTextOutline(tLbl, 2.6, Theme.Palette.OutlineBlack)
 
 		local sLbl = Instance.new("TextLabel")
 		sLbl.Size = UDim2.new(1, -8, 0, 20)
 		sLbl.Position = UDim2.fromOffset(4, 34)
 		sLbl.BackgroundTransparency = 1
-		sLbl.Font = Enum.Font.GothamBold
+		sLbl.Font = Enum.Font.FredokaOne
 		sLbl.Text = sub
-		sLbl.TextColor3 = Color3.fromRGB(235, 242, 255)
-		sLbl.TextSize = 12
+		sLbl.TextColor3 = Color3.fromRGB(255, 248, 185)
+		sLbl.TextSize = 13
+		sLbl.ZIndex = 5
 		sLbl.Parent = btn
+		Theme.AddTextOutline(sLbl, 2.2, Theme.Palette.OutlineBlack)
 
 		return btn, sLbl
 	end
 
-	local bBtn, bSub =
-		makeToolBtn("CarrotBatBtn", 112, "CARROT BAT", "[F] READY", Color3.fromRGB(255, 168, 52))
+	local bBtn, bSub = makeToolBtn(
+		"CarrotBatBtn",
+		116,
+		"CARROT BAT",
+		"[F] READY",
+		Theme.Palette.OrangeTop,
+		Theme.Palette.OrangeBottom,
+		Theme.Palette.OutlineOrange
+	)
 	batSubLabel = bSub
 	globalJanitor:Add(bBtn.Activated:Connect(triggerCarrotBat))
 
@@ -456,108 +435,105 @@ local function buildUi()
 		0,
 		"CABBAGE TRAP",
 		"[G] READY",
-		Color3.fromRGB(95, 242, 118)
+		Theme.Palette.LimeTop,
+		Theme.Palette.LimeBottom,
+		Theme.Palette.OutlineGreen
 	)
 	cabbageSubLabel = cbSub
 	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
 
-	-- 5a. Clean Passive Jump Power Glass Card + Quick Dance Pad Upgrade Button (Bottom-Center)
+	-- 5a. Studded Cartoon Passive Jump Power Dock + Upgrade Dance Pad CTA
 	local tDock = Instance.new("Frame")
 	tDock.Name = "LegTrainingDock"
 	tDock.AnchorPoint = Vector2.new(0.5, 1)
 	tDock.Position = UDim2.new(0.5, 0, 1, -18)
-	tDock.Size = UDim2.fromOffset(332, 86)
-	tDock.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	tDock.BackgroundTransparency = 0.10
+	tDock.Size = UDim2.fromOffset(350, 96)
+	tDock.BackgroundColor3 = Theme.Palette.ModalBg
+	tDock.BackgroundTransparency = 0.08
 	tDock.BorderSizePixel = 0
 	tDock.Visible = false
 	tDock.Parent = gui
 	trainDock = tDock
-
-	local tdCorner = Instance.new("UICorner")
-	tdCorner.CornerRadius = UDim.new(0, 16)
-	tdCorner.Parent = tDock
-
-	local tdGrad = Instance.new("UIGradient")
-	tdGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 58), Color3.fromRGB(12, 18, 32))
-	tdGrad.Rotation = 90
-	tdGrad.Parent = tDock
-
-	local tdStroke = Instance.new("UIStroke")
-	tdStroke.Color = Color3.fromRGB(72, 238, 138)
-	tdStroke.Thickness = 2.0
-	tdStroke.Transparency = 0.15
-	tdStroke.Parent = tDock
+	Theme.AddCorner(tDock, 14)
+	Theme.AddBorderStroke(tDock, Theme.Palette.OutlineBlack, 3.8, 0)
+	Theme.AddStudSurface(tDock, 14, 0.72, 24, false)
 
 	local tpLbl = Instance.new("TextLabel")
-	tpLbl.Position = UDim2.fromOffset(12, 5)
-	tpLbl.Size = UDim2.new(0.60, 0, 0, 22)
+	tpLbl.Position = UDim2.fromOffset(14, 6)
+	tpLbl.Size = UDim2.new(0.60, 0, 0, 24)
 	tpLbl.BackgroundTransparency = 1
 	tpLbl.Font = Enum.Font.FredokaOne
 	tpLbl.Text = "JUMP POWER: 10"
-	tpLbl.TextColor3 = Color3.fromRGB(255, 224, 82)
-	tpLbl.TextSize = 16
+	tpLbl.TextColor3 = Theme.Palette.GoldTop
+	tpLbl.TextSize = 18
 	tpLbl.TextXAlignment = Enum.TextXAlignment.Left
+	tpLbl.ZIndex = 4
 	tpLbl.Parent = tDock
+	Theme.AddTextOutline(tpLbl, 2.4, Theme.Palette.OutlineBlack)
 	trainPowerLabel = tpLbl
 
 	local tbLbl = Instance.new("TextLabel")
-	tbLbl.Position = UDim2.new(0.60, 0, 0, 6)
-	tbLbl.Size = UDim2.new(0.40, -12, 0, 20)
+	tbLbl.Position = UDim2.new(0.60, 0, 0, 7)
+	tbLbl.Size = UDim2.new(0.40, -14, 0, 22)
 	tbLbl.BackgroundTransparency = 1
-	tbLbl.Font = Enum.Font.GothamBold
+	tbLbl.Font = Enum.Font.FredokaOne
 	tbLbl.Text = "BEST: 0"
-	tbLbl.TextColor3 = Color3.fromRGB(170, 218, 255)
-	tbLbl.TextSize = 12
+	tbLbl.TextColor3 = Theme.Palette.CyanTop
+	tbLbl.TextSize = 14
 	tbLbl.TextXAlignment = Enum.TextXAlignment.Right
+	tbLbl.ZIndex = 4
 	tbLbl.Parent = tDock
+	Theme.AddTextOutline(tbLbl, 2.2, Theme.Palette.OutlineBlack)
 	trainBestLabel = tbLbl
 
 	local tHint = Instance.new("TextLabel")
-	tHint.Position = UDim2.fromOffset(12, 26)
+	tHint.Position = UDim2.fromOffset(12, 30)
 	tHint.Size = UDim2.new(1, -24, 0, 16)
 	tHint.BackgroundTransparency = 1
 	tHint.Font = Enum.Font.GothamBold
 	tHint.Text = "Step on your Plot's LEG DANCE PAD to Train!"
-	tHint.TextColor3 = Color3.fromRGB(145, 255, 175)
+	tHint.TextColor3 = Color3.fromRGB(220, 240, 255)
 	tHint.TextSize = 11
 	tHint.TextXAlignment = Enum.TextXAlignment.Center
+	tHint.ZIndex = 4
 	tHint.Parent = tDock
 
 	local pUpBtn = Instance.new("TextButton")
 	pUpBtn.Name = "UpgradePadPassiveBtn"
-	pUpBtn.Position = UDim2.fromOffset(12, 46)
-	pUpBtn.Size = UDim2.new(1, -24, 0, 28)
-	pUpBtn.BackgroundColor3 = Color3.fromRGB(26, 38, 58)
+	pUpBtn.Position = UDim2.fromOffset(12, 50)
+	pUpBtn.Size = UDim2.new(1, -24, 0, 36)
 	pUpBtn.Text = ""
-	pUpBtn.AutoButtonColor = true
+	pUpBtn.ZIndex = 4
 	pUpBtn.Parent = tDock
-	local puCorner = Instance.new("UICorner")
-	puCorner.CornerRadius = UDim.new(0, 8)
-	puCorner.Parent = pUpBtn
-	local puStroke = Instance.new("UIStroke")
-	puStroke.Color = Color3.fromRGB(255, 215, 70)
-	puStroke.Thickness = 1.8
-	puStroke.Parent = pUpBtn
-	passiveUpgradeStroke = puStroke
+	Theme.StyleStudButton(
+		pUpBtn,
+		Theme.Palette.GoldTop,
+		Theme.Palette.GoldBottom,
+		Theme.Palette.OutlineGold,
+		9,
+		0.45
+	)
+	passiveUpgradeStroke = pUpBtn:FindFirstChildOfClass("UIStroke")
 
 	local puLbl = Instance.new("TextLabel")
 	puLbl.Size = UDim2.fromScale(1, 1)
 	puLbl.BackgroundTransparency = 1
 	puLbl.Font = Enum.Font.FredokaOne
 	puLbl.Text = "UPGRADE DANCE PAD LV.2 ($250 · 1.75x)"
-	puLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
-	puLbl.TextSize = 13
+	puLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	puLbl.TextSize = 15
+	puLbl.ZIndex = 7
 	puLbl.Parent = pUpBtn
+	Theme.AddTextOutline(puLbl, 2.4, Theme.Palette.OutlineBlack)
 	passiveUpgradeLabel = puLbl
 	globalJanitor:Add(pUpBtn.Activated:Connect(triggerUpgradeDancePad))
 
-	-- 5b. BIG ICONIC RED STOP SIGN + IN-DANCE UPGRADE PANEL (Shown while Dance-Training!)
+	-- 5b. BIG STUDDED RED STOP SIGN + STUDDED GOLD UPGRADE PANEL (While Dance-Training!)
 	local sPanel = Instance.new("Frame")
 	sPanel.Name = "StopTrainingPanel"
 	sPanel.AnchorPoint = Vector2.new(0.5, 1)
 	sPanel.Position = UDim2.new(0.5, 0, 1, -20)
-	sPanel.Size = UDim2.fromOffset(396, 134)
+	sPanel.Size = UDim2.fromOffset(406, 140)
 	sPanel.BackgroundTransparency = 1
 	sPanel.Visible = false
 	sPanel.Parent = gui
@@ -566,18 +542,14 @@ local function buildUi()
 	local spHeader = Instance.new("Frame")
 	spHeader.AnchorPoint = Vector2.new(0.5, 0)
 	spHeader.Position = UDim2.fromScale(0.5, 0)
-	spHeader.Size = UDim2.fromOffset(340, 34)
-	spHeader.BackgroundColor3 = Color3.fromRGB(16, 24, 38)
-	spHeader.BackgroundTransparency = 0.1
+	spHeader.Size = UDim2.fromOffset(354, 38)
+	spHeader.BackgroundColor3 = Theme.Palette.ModalBg
+	spHeader.BackgroundTransparency = 0.06
 	spHeader.BorderSizePixel = 0
 	spHeader.Parent = sPanel
-	local sphCorner = Instance.new("UICorner")
-	sphCorner.CornerRadius = UDim.new(0, 10)
-	sphCorner.Parent = spHeader
-	local sphStroke = Instance.new("UIStroke")
-	sphStroke.Color = Color3.fromRGB(80, 255, 130)
-	sphStroke.Thickness = 2.2
-	sphStroke.Parent = spHeader
+	Theme.AddCorner(spHeader, 10)
+	Theme.AddBorderStroke(spHeader, Theme.Palette.LimeTop, 3.2, 0)
+	Theme.AddStudSurface(spHeader, 10, 0.72, 22, false)
 
 	local spLbl = Instance.new("TextLabel")
 	spLbl.Size = UDim2.new(1, -12, 1, 0)
@@ -585,87 +557,73 @@ local function buildUi()
 	spLbl.BackgroundTransparency = 1
 	spLbl.Font = Enum.Font.FredokaOne
 	spLbl.Text = "DANCING! JUMP POWER: 10"
-	spLbl.TextColor3 = Color3.fromRGB(80, 255, 130)
-	spLbl.TextSize = 16
+	spLbl.TextColor3 = Theme.Palette.LimeTop
+	spLbl.TextSize = 18
+	spLbl.ZIndex = 4
 	spLbl.Parent = spHeader
+	Theme.AddTextOutline(spLbl, 2.6, Theme.Palette.OutlineBlack)
 	stopPowerLabel = spLbl
 
-	-- Big Red STOP Sign Button (left-center)
 	local stopBtn = Instance.new("TextButton")
 	stopBtn.Name = "StopTrainingButton"
 	stopBtn.AnchorPoint = Vector2.new(0, 1)
 	stopBtn.Position = UDim2.fromScale(0, 1)
-	stopBtn.Size = UDim2.fromOffset(216, 90)
-	stopBtn.BackgroundColor3 = Color3.fromRGB(224, 28, 36)
+	stopBtn.Size = UDim2.fromOffset(220, 92)
 	stopBtn.Text = ""
-	stopBtn.AutoButtonColor = true
+	stopBtn.ZIndex = 3
 	stopBtn.Parent = sPanel
-
-	local sbCorner = Instance.new("UICorner")
-	sbCorner.CornerRadius = UDim.new(0, 20)
-	sbCorner.Parent = stopBtn
-
-	local sbOuterStroke = Instance.new("UIStroke")
-	sbOuterStroke.Color = Color3.fromRGB(255, 255, 255)
-	sbOuterStroke.Thickness = 4.5
-	sbOuterStroke.Parent = stopBtn
-
-	local sbInnerFrame = Instance.new("Frame")
-	sbInnerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	sbInnerFrame.Position = UDim2.fromScale(0.5, 0.5)
-	sbInnerFrame.Size = UDim2.new(1, -14, 1, -14)
-	sbInnerFrame.BackgroundTransparency = 1
-	sbInnerFrame.Parent = stopBtn
-	local sbiCorner = Instance.new("UICorner")
-	sbiCorner.CornerRadius = UDim.new(0, 14)
-	sbiCorner.Parent = sbInnerFrame
-	local sbiStroke = Instance.new("UIStroke")
-	sbiStroke.Color = Color3.fromRGB(255, 235, 235)
-	sbiStroke.Thickness = 2.2
-	sbiStroke.Parent = sbInnerFrame
+	Theme.StyleStudButton(
+		stopBtn,
+		Theme.Palette.RedTop,
+		Theme.Palette.RedBottom,
+		Theme.Palette.OutlineBlack,
+		16,
+		0.45
+	)
 
 	local stopTitle = Instance.new("TextLabel")
 	stopTitle.Position = UDim2.fromOffset(0, 8)
-	stopTitle.Size = UDim2.new(1, 0, 0, 48)
+	stopTitle.Size = UDim2.new(1, 0, 0, 50)
 	stopTitle.BackgroundTransparency = 1
 	stopTitle.Font = Enum.Font.FredokaOne
 	stopTitle.Text = "STOP"
 	stopTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-	stopTitle.TextStrokeColor3 = Color3.fromRGB(90, 0, 0)
-	stopTitle.TextStrokeTransparency = 0.2
-	stopTitle.TextSize = 42
+	stopTitle.TextSize = 44
+	stopTitle.ZIndex = 6
 	stopTitle.Parent = stopBtn
+	Theme.AddTextOutline(stopTitle, 4.0, Theme.Palette.OutlineBlack)
 
 	local stopSub = Instance.new("TextLabel")
-	stopSub.Position = UDim2.fromOffset(0, 56)
-	stopSub.Size = UDim2.new(1, 0, 0, 20)
+	stopSub.Position = UDim2.fromOffset(0, 58)
+	stopSub.Size = UDim2.new(1, 0, 0, 22)
 	stopSub.BackgroundTransparency = 1
-	stopSub.Font = Enum.Font.GothamBlack
+	stopSub.Font = Enum.Font.FredokaOne
 	stopSub.Text = "CLICK TO LEAVE PAD"
-	stopSub.TextColor3 = Color3.fromRGB(255, 235, 235)
-	stopSub.TextSize = 11
+	stopSub.TextColor3 = Color3.fromRGB(255, 238, 238)
+	stopSub.TextSize = 13
+	stopSub.ZIndex = 6
 	stopSub.Parent = stopBtn
+	Theme.AddTextOutline(stopSub, 2.2, Theme.Palette.OutlineBlack)
 
 	globalJanitor:Add(stopBtn.Activated:Connect(triggerStopTraining))
 
-	-- Instant Mid-Dance Pad Upgrade Button right next to STOP!
 	local dUpBtn = Instance.new("TextButton")
 	dUpBtn.Name = "UpgradePadDanceBtn"
 	dUpBtn.AnchorPoint = Vector2.new(1, 1)
 	dUpBtn.Position = UDim2.fromScale(1, 1)
-	dUpBtn.Size = UDim2.fromOffset(168, 90)
-	dUpBtn.BackgroundColor3 = Color3.fromRGB(22, 34, 54)
+	dUpBtn.Size = UDim2.fromOffset(174, 92)
 	dUpBtn.Text = ""
-	dUpBtn.AutoButtonColor = true
+	dUpBtn.ZIndex = 3
 	dUpBtn.Parent = sPanel
-	local duCorner = Instance.new("UICorner")
-	duCorner.CornerRadius = UDim.new(0, 16)
-	duCorner.Parent = dUpBtn
-	local duStroke = Instance.new("UIStroke")
-	duStroke.Color = Color3.fromRGB(255, 215, 70)
-	duStroke.Thickness = 3.2
-	duStroke.Parent = dUpBtn
-	danceUpgradeStroke = duStroke
+	Theme.StyleStudButton(
+		dUpBtn,
+		Theme.Palette.GoldTop,
+		Theme.Palette.GoldBottom,
+		Theme.Palette.OutlineGold,
+		14,
+		0.45
+	)
+	danceUpgradeStroke = dUpBtn:FindFirstChildOfClass("UIStroke")
 
 	local duLbl = Instance.new("TextLabel")
 	duLbl.Position = UDim2.fromOffset(8, 8)
@@ -673,10 +631,12 @@ local function buildUi()
 	duLbl.BackgroundTransparency = 1
 	duLbl.Font = Enum.Font.FredokaOne
 	duLbl.Text = "UPGRADE PAD\nLV.2 ($250)\n1.75x POWER"
-	duLbl.TextColor3 = Color3.fromRGB(255, 232, 115)
+	duLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
 	duLbl.TextWrapped = true
-	duLbl.TextSize = 15
+	duLbl.TextSize = 16
+	duLbl.ZIndex = 6
 	duLbl.Parent = dUpBtn
+	Theme.AddTextOutline(duLbl, 2.6, Theme.Palette.OutlineBlack)
 	danceUpgradeLabel = duLbl
 	globalJanitor:Add(dUpBtn.Activated:Connect(triggerUpgradeDancePad))
 

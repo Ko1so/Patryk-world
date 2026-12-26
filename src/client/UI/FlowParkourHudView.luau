@@ -21,6 +21,7 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local MovementController = require(
 	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("MovementController") :: ModuleScript
 )
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 local FLOW_COLORS = {
 	[1] = Color3.fromRGB(165, 225, 255),
@@ -155,28 +156,21 @@ local function buildHud()
 	screenGui = gui
 	globalJanitor:Add(gui)
 
-	-- 1. Bottom-Left Flow Combo & Speed Card
+	-- 1. Bottom-Left Studded Cartoon Flow Combo & Speed Card
 	local fCard = Instance.new("Frame")
 	fCard.Name = "FlowComboCard"
 	fCard.AnchorPoint = Vector2.new(0, 1)
-	fCard.Position = UDim2.new(0, 18, 1, -144)
-	fCard.Size = UDim2.fromOffset(224, 76)
-	fCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
-	fCard.BackgroundTransparency = 0.14
+	fCard.Position = UDim2.new(0, 18, 1, -172)
+	fCard.Size = UDim2.fromOffset(232, 80)
+	fCard.BackgroundColor3 = Theme.Palette.ModalBg
+	fCard.BackgroundTransparency = 0.08
 	fCard.BorderSizePixel = 0
 	fCard.Visible = false
 	fCard.Parent = gui
 	flowCard = fCard
-
-	local fCorner = Instance.new("UICorner")
-	fCorner.CornerRadius = UDim.new(0, 12)
-	fCorner.Parent = fCard
-
-	local fStroke = Instance.new("UIStroke")
-	fStroke.Color = FLOW_COLORS[1]
-	fStroke.Thickness = 2.4
-	fStroke.Parent = fCard
-	flowCardStroke = fStroke
+	Theme.AddCorner(fCard, 12)
+	flowCardStroke = Theme.AddBorderStroke(fCard, FLOW_COLORS[1], 3.4, 0)
+	Theme.AddStudSurface(fCard, 12, 0.72, 24, false)
 
 	local fTitle = Instance.new("TextLabel")
 	fTitle.Name = "FlowTitle"
@@ -186,9 +180,11 @@ local function buildHud()
 	fTitle.Font = Enum.Font.FredokaOne
 	fTitle.Text = "FLOW 1x"
 	fTitle.TextColor3 = FLOW_COLORS[1]
-	fTitle.TextSize = 24
+	fTitle.TextSize = 25
 	fTitle.TextXAlignment = Enum.TextXAlignment.Left
+	fTitle.ZIndex = 4
 	fTitle.Parent = fCard
+	Theme.AddTextOutline(fTitle, 2.8, Theme.Palette.OutlineBlack)
 	flowTitleLabel = fTitle
 
 	local fState = Instance.new("TextLabel")
@@ -196,170 +192,160 @@ local function buildHud()
 	fState.Position = UDim2.new(0.55, 0, 0, 8)
 	fState.Size = UDim2.new(0.45, -10, 0, 22)
 	fState.BackgroundTransparency = 1
-	fState.Font = Enum.Font.GothamBlack
+	fState.Font = Enum.Font.FredokaOne
 	fState.Text = "SPRINT"
-	fState.TextColor3 = Color3.fromRGB(0, 225, 255)
-	fState.TextSize = 13
+	fState.TextColor3 = Theme.Palette.CyanTop
+	fState.TextSize = 15
 	fState.TextXAlignment = Enum.TextXAlignment.Right
+	fState.ZIndex = 4
 	fState.Parent = fCard
+	Theme.AddTextOutline(fState, 2.4, Theme.Palette.OutlineBlack)
 	flowStateLabel = fState
 
 	local fSpeed = Instance.new("TextLabel")
 	fSpeed.Name = "SpeedLabel"
-	fSpeed.Position = UDim2.fromOffset(12, 34)
+	fSpeed.Position = UDim2.fromOffset(12, 35)
 	fSpeed.Size = UDim2.new(1, -24, 0, 18)
 	fSpeed.BackgroundTransparency = 1
-	fSpeed.Font = Enum.Font.GothamBold
+	fSpeed.Font = Enum.Font.FredokaOne
 	fSpeed.Text = "52 STUDS/S"
-	fSpeed.TextColor3 = Color3.fromRGB(228, 238, 255)
-	fSpeed.TextSize = 13
+	fSpeed.TextColor3 = Color3.fromRGB(255, 255, 255)
+	fSpeed.TextSize = 14
 	fSpeed.TextXAlignment = Enum.TextXAlignment.Left
+	fSpeed.ZIndex = 4
 	fSpeed.Parent = fCard
+	Theme.AddTextOutline(fSpeed, 2.2, Theme.Palette.OutlineBlack)
 	flowSpeedLabel = fSpeed
 
 	local barTrack = Instance.new("Frame")
 	barTrack.Name = "DecayTrack"
-	barTrack.Position = UDim2.fromOffset(12, 57)
-	barTrack.Size = UDim2.new(1, -24, 0, 8)
-	barTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
+	barTrack.Position = UDim2.fromOffset(12, 58)
+	barTrack.Size = UDim2.new(1, -24, 0, 12)
+	barTrack.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 	barTrack.BorderSizePixel = 0
+	barTrack.ZIndex = 4
 	barTrack.Parent = fCard
-
-	local btCorner = Instance.new("UICorner")
-	btCorner.CornerRadius = UDim.new(0, 4)
-	btCorner.Parent = barTrack
+	Theme.AddCorner(barTrack, 6)
+	Theme.AddBorderStroke(barTrack, Theme.Palette.OutlineBlack, 2.2, 0)
 
 	local bFill = Instance.new("Frame")
 	bFill.Name = "DecayFill"
 	bFill.Size = UDim2.fromScale(0, 1)
 	bFill.BackgroundColor3 = FLOW_COLORS[1]
 	bFill.BorderSizePixel = 0
+	bFill.ZIndex = 5
 	bFill.Parent = barTrack
+	Theme.AddCorner(bFill, 5)
 	flowBarFill = bFill
 
-	local bfCorner = Instance.new("UICorner")
-	bfCorner.CornerRadius = UDim.new(0, 4)
-	bfCorner.Parent = bFill
-
-	-- 2. Top-Right Themed Biome & Tiered Extraction Portal Distance Tracker
+	-- 2. Top-Right Studded Cartoon Biome & Extraction Portal Tracker
 	local dCard = Instance.new("Frame")
 	dCard.Name = "ExtractionDistanceCard"
 	dCard.AnchorPoint = Vector2.new(1, 0)
 	dCard.Position = UDim2.new(1, -18, 0, 92)
-	dCard.Size = UDim2.fromOffset(314, 68)
-	dCard.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
-	dCard.BackgroundTransparency = 0.14
+	dCard.Size = UDim2.fromOffset(322, 74)
+	dCard.BackgroundColor3 = Theme.Palette.ModalBg
+	dCard.BackgroundTransparency = 0.08
 	dCard.BorderSizePixel = 0
 	dCard.Visible = false
 	dCard.Parent = gui
 	distCard = dCard
-
-	local dCorner = Instance.new("UICorner")
-	dCorner.CornerRadius = UDim.new(0, 12)
-	dCorner.Parent = dCard
-
-	local dStroke = Instance.new("UIStroke")
-	dStroke.Color = GameConfig.Colors.ExtractionPortal
-	dStroke.Thickness = 2.0
-	dStroke.Parent = dCard
-	distCardStroke = dStroke
+	Theme.AddCorner(dCard, 12)
+	distCardStroke = Theme.AddBorderStroke(dCard, GameConfig.Colors.ExtractionPortal, 3.4, 0)
+	Theme.AddStudSurface(dCard, 12, 0.72, 24, false)
 
 	local bLbl = Instance.new("TextLabel")
 	bLbl.Name = "BiomeLabel"
-	bLbl.Position = UDim2.fromOffset(12, 4)
-	bLbl.Size = UDim2.new(1, -24, 0, 16)
+	bLbl.Position = UDim2.fromOffset(12, 5)
+	bLbl.Size = UDim2.new(1, -24, 0, 18)
 	bLbl.BackgroundTransparency = 1
-	bLbl.Font = Enum.Font.GothamBlack
+	bLbl.Font = Enum.Font.FredokaOne
 	bLbl.Text = "ZONE: CASTLE MEADOWS"
-	bLbl.TextColor3 = Color3.fromRGB(180, 232, 160)
-	bLbl.TextSize = 12
+	bLbl.TextColor3 = Theme.Palette.LimeTop
+	bLbl.TextSize = 14
 	bLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bLbl.ZIndex = 4
 	bLbl.Parent = dCard
+	Theme.AddTextOutline(bLbl, 2.2, Theme.Palette.OutlineBlack)
 	distBiomeLabel = bLbl
 
 	local dLbl = Instance.new("TextLabel")
 	dLbl.Name = "DistanceLabel"
-	dLbl.Position = UDim2.fromOffset(12, 21)
+	dLbl.Position = UDim2.fromOffset(12, 24)
 	dLbl.Size = UDim2.new(1, -24, 0, 24)
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.FredokaOne
 	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 1280m"
-	dLbl.TextColor3 = Color3.fromRGB(255, 228, 125)
+	dLbl.TextColor3 = Color3.fromRGB(255, 232, 92)
 	dLbl.TextScaled = true
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
+	dLbl.ZIndex = 4
 	dLbl.Parent = dCard
+	Theme.AddTextOutline(dLbl, 2.4, Theme.Palette.OutlineBlack)
 	distLabel = dLbl
 
 	local dTrack = Instance.new("Frame")
-	dTrack.Position = UDim2.fromOffset(12, 50)
-	dTrack.Size = UDim2.new(1, -24, 0, 8)
-	dTrack.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
+	dTrack.Position = UDim2.fromOffset(12, 53)
+	dTrack.Size = UDim2.new(1, -24, 0, 12)
+	dTrack.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 	dTrack.BorderSizePixel = 0
+	dTrack.ZIndex = 4
 	dTrack.Parent = dCard
-
-	local dtCorner = Instance.new("UICorner")
-	dtCorner.CornerRadius = UDim.new(0, 4)
-	dtCorner.Parent = dTrack
+	Theme.AddCorner(dTrack, 6)
+	Theme.AddBorderStroke(dTrack, Theme.Palette.OutlineBlack, 2.2, 0)
 
 	local dFill = Instance.new("Frame")
 	dFill.Size = UDim2.fromScale(0.2, 1)
 	dFill.BackgroundColor3 = GameConfig.Colors.ExtractionPortal
 	dFill.BorderSizePixel = 0
+	dFill.ZIndex = 5
 	dFill.Parent = dTrack
+	Theme.AddCorner(dFill, 5)
 	distFill = dFill
 
-	local dfCorner = Instance.new("UICorner")
-	dfCorner.CornerRadius = UDim.new(0, 4)
-	dfCorner.Parent = dFill
-
-	-- 3. Ergonomic Mobile + PC DASH [Q] & SLIDE [C] Action Pills (clear of Jump & Combat buttons!)
+	-- 3. Studded Cartoon DASH [Q] & SLIDE [C / CTRL] Action Buttons
 	local dBtn = Instance.new("TextButton")
 	dBtn.Name = "DashActionButton"
 	dBtn.AnchorPoint = Vector2.new(1, 1)
-	dBtn.Position = UDim2.new(1, -18, 1, -174)
-	dBtn.Size = UDim2.fromOffset(96, 58)
-	dBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	dBtn.BackgroundTransparency = 0.08
-	dBtn.BorderSizePixel = 0
+	dBtn.Position = UDim2.new(1, -18, 1, -176)
+	dBtn.Size = UDim2.fromOffset(102, 58)
 	dBtn.Text = ""
-	dBtn.AutoButtonColor = true
 	dBtn.Visible = false
+	dBtn.ZIndex = 2
 	dBtn.Parent = gui
+	Theme.StyleStudButton(
+		dBtn,
+		Theme.Palette.CyanTop,
+		Theme.Palette.CyanBottom,
+		Theme.Palette.OutlineCyan,
+		11,
+		0.42
+	)
 	dashButton = dBtn
 
-	local dbCorner = Instance.new("UICorner")
-	dbCorner.CornerRadius = UDim.new(0, 14)
-	dbCorner.Parent = dBtn
-
-	local dbGrad = Instance.new("UIGradient")
-	dbGrad.Color = ColorSequence.new(Color3.fromRGB(26, 46, 72), Color3.fromRGB(14, 24, 42))
-	dbGrad.Rotation = 90
-	dbGrad.Parent = dBtn
-
-	local dbStroke = Instance.new("UIStroke")
-	dbStroke.Color = Color3.fromRGB(64, 224, 255)
-	dbStroke.Thickness = 2.2
-	dbStroke.Parent = dBtn
-
 	local dbTitle = Instance.new("TextLabel")
-	dbTitle.Position = UDim2.fromOffset(0, 8)
-	dbTitle.Size = UDim2.new(1, 0, 0, 24)
+	dbTitle.Position = UDim2.fromOffset(0, 6)
+	dbTitle.Size = UDim2.new(1, 0, 0, 28)
 	dbTitle.BackgroundTransparency = 1
 	dbTitle.Font = Enum.Font.FredokaOne
 	dbTitle.Text = "DASH"
-	dbTitle.TextColor3 = Color3.fromRGB(92, 232, 255)
-	dbTitle.TextSize = 21
+	dbTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	dbTitle.TextSize = 23
+	dbTitle.ZIndex = 5
 	dbTitle.Parent = dBtn
+	Theme.AddTextOutline(dbTitle, 3.0, Theme.Palette.OutlineBlack)
 
 	local dbSub = Instance.new("TextLabel")
 	dbSub.Position = UDim2.fromOffset(0, 34)
-	dbSub.Size = UDim2.new(1, 0, 0, 16)
+	dbSub.Size = UDim2.new(1, 0, 0, 18)
 	dbSub.BackgroundTransparency = 1
-	dbSub.Font = Enum.Font.GothamBold
+	dbSub.Font = Enum.Font.FredokaOne
 	dbSub.Text = "[Q]"
-	dbSub.TextColor3 = Color3.fromRGB(215, 236, 255)
-	dbSub.TextSize = 11
+	dbSub.TextColor3 = Color3.fromRGB(255, 245, 165)
+	dbSub.TextSize = 14
+	dbSub.ZIndex = 5
 	dbSub.Parent = dBtn
+	Theme.AddTextOutline(dbSub, 2.2, Theme.Palette.OutlineBlack)
 
 	globalJanitor:Add(dBtn.Activated:Connect(function()
 		MovementController.RequestDash()
@@ -369,49 +355,44 @@ local function buildHud()
 	sBtn.Name = "SlideActionButton"
 	sBtn.AnchorPoint = Vector2.new(1, 1)
 	sBtn.Position = UDim2.new(1, -18, 1, -108)
-	sBtn.Size = UDim2.fromOffset(96, 58)
-	sBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	sBtn.BackgroundTransparency = 0.08
-	sBtn.BorderSizePixel = 0
+	sBtn.Size = UDim2.fromOffset(102, 58)
 	sBtn.Text = ""
-	sBtn.AutoButtonColor = true
 	sBtn.Visible = false
+	sBtn.ZIndex = 2
 	sBtn.Parent = gui
+	Theme.StyleStudButton(
+		sBtn,
+		Theme.Palette.GoldTop,
+		Theme.Palette.GoldBottom,
+		Theme.Palette.OutlineGold,
+		11,
+		0.42
+	)
 	slideButton = sBtn
 
-	local sbCorner = Instance.new("UICorner")
-	sbCorner.CornerRadius = UDim.new(0, 14)
-	sbCorner.Parent = sBtn
-
-	local sbGrad = Instance.new("UIGradient")
-	sbGrad.Color = ColorSequence.new(Color3.fromRGB(48, 36, 24), Color3.fromRGB(24, 18, 14))
-	sbGrad.Rotation = 90
-	sbGrad.Parent = sBtn
-
-	local sbStroke = Instance.new("UIStroke")
-	sbStroke.Color = GameConfig.Colors.SlideGate
-	sbStroke.Thickness = 2.2
-	sbStroke.Parent = sBtn
-
 	local sbTitle = Instance.new("TextLabel")
-	sbTitle.Position = UDim2.fromOffset(0, 8)
-	sbTitle.Size = UDim2.new(1, 0, 0, 24)
+	sbTitle.Position = UDim2.fromOffset(0, 6)
+	sbTitle.Size = UDim2.new(1, 0, 0, 28)
 	sbTitle.BackgroundTransparency = 1
 	sbTitle.Font = Enum.Font.FredokaOne
 	sbTitle.Text = "SLIDE"
-	sbTitle.TextColor3 = GameConfig.Colors.SlideGate
-	sbTitle.TextSize = 21
+	sbTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	sbTitle.TextSize = 23
+	sbTitle.ZIndex = 5
 	sbTitle.Parent = sBtn
+	Theme.AddTextOutline(sbTitle, 3.0, Theme.Palette.OutlineBlack)
 
 	local sbSub = Instance.new("TextLabel")
 	sbSub.Position = UDim2.fromOffset(0, 34)
-	sbSub.Size = UDim2.new(1, 0, 0, 16)
+	sbSub.Size = UDim2.new(1, 0, 0, 18)
 	sbSub.BackgroundTransparency = 1
-	sbSub.Font = Enum.Font.GothamBold
+	sbSub.Font = Enum.Font.FredokaOne
 	sbSub.Text = "[C / CTRL]"
-	sbSub.TextColor3 = Color3.fromRGB(245, 232, 205)
-	sbSub.TextSize = 11
+	sbSub.TextColor3 = Color3.fromRGB(255, 250, 220)
+	sbSub.TextSize = 13
+	sbSub.ZIndex = 5
 	sbSub.Parent = sBtn
+	Theme.AddTextOutline(sbSub, 2.2, Theme.Palette.OutlineBlack)
 
 	globalJanitor:Add(sBtn.Activated:Connect(function()
 		MovementController.RequestSlide()
