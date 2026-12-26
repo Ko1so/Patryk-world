@@ -1,0 +1,12 @@
+task_id: S4-05
+title: DailyHubController, DailyWheelView & DailyQuestView (UI)
+milestone: M4
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-26T00:14:35Z
+git: haara=feat/S4-05-daily-wheel-and-quests-ui, muutoksia=3
+note: check.ps1 = 0 virhetta, Studio Playtest: 8-sektorinen DailyWheel pyorimisanimaatio (SpinRot=1149.4) + 3 DailyQuest-korttia + DailyWheelStand-kytkenta OK (25 server + 9 client moduulia)
+files:
+  - src/client/UI/DailyWheelView.luau
+  - src/client/UI/DailyQuestView.luau
+  - src/client/Controllers/DailyHubController.luau
