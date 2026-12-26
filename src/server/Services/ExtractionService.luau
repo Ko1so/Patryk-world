@@ -187,9 +187,12 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 	end
 	player:SetAttribute("InRunZone", false)
 
-	-- 9. Teleport player safely home to their Plot SpawnPad
+	-- 9. Teleport player safely home to their Plot SpawnPad (with AntiCheat server-teleport exemption)
 	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
 	if homeCf and player.Character then
+		if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
+			pcall(antiCheat.GrantExemptionWindow, player, "InterceptLaunch", 0.6, homeCf.Position)
+		end
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		player.Character:PivotTo(homeCf)
@@ -294,6 +297,16 @@ local function stepNoCampCheck(interval: number)
 			if dwell >= GameConfig.NoCampMaxSeconds then
 				noCampDwellSeconds[player] = 0
 				local targetCf = getSector3RelocateCFrame()
+				local antiCheat = getOptionalService("AntiCheatService")
+				if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
+					pcall(
+						antiCheat.GrantExemptionWindow,
+						player,
+						"InterceptLaunch",
+						0.6,
+						targetCf.Position
+					)
+				end
 				root.AssemblyLinearVelocity = Vector3.zero
 				root.AssemblyAngularVelocity = Vector3.zero
 				if player.Character then

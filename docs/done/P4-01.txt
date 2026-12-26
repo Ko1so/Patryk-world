@@ -1,0 +1,12 @@
+task_id: P4-01
+title: LOBBY QA: Safe Home -tietoturva, UpdateAsync-persistenssi & NoCampZone-testi
+milestone: M8
+lane: A
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T12:40:28Z
+git: haara=main, muutoksia=7
+note: P4-01 Lobby QA PASS: hardened Safe Home owner-lock & InRun rejection, added AntiCheat exemption windows on Extraction home teleport & NoCampZone Sector 3 relocate, verified NoCampZone (301.8 studs relocate after 3.0s), Client LOD (Safe=true -> InRun=false -> BackSafe=true), UpdateAsync + 8m cap + 2x Heat, 0 errors across 41 server/39 client modules.
+files:
+  - src/server/Services/PlotAndEconomyService.luau
+  - src/server/Services/ExtractionService.luau
+  - src/client/Performance/ZoneVisibilityController.luau
