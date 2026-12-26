@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "project": "PUPUPOMPPU — Safe Home, Sky Heist & Tachyon Flow (MVP v2)",
-  "description": "3 kehittäjän konfliktivapaa tehtäväpuu: Kaista A = Safe Home Lobby & Extraction, Kaista B = Hyppy, Sky Heist & Steal PvP, Kaista C = Tachyon Flow 850-stud Juoksurata & CFrame-AI (M1–M7 valmiit + M8 Pupupomppu MVP v2, aallot 18–22).",
+  "description": "3 kehittäjän konfliktivapaa tehtäväpuu: Kaista A = Safe Home Valley Lobby & Tiered Extraction, Kaista B = Space-Jump Biomes, Sky Heist & Steal PvP, Kaista C = 3,200-stud Multi-Lane Braided Escape Super-Highway & CFrame-AI (M1–M10).",
   "lanes": {
     "Shared": "Vaihe 0 — Yhteiset sopimukset, konfiguraatio, Janitor, Remotes & BuildWorld-orkestraattori (P0-01)",
-    "A": "LOBBY & SAFE HOME — 8 pelaajatonttia, haudonta, talous/UpdateAsync, kaupat, ExtractionZone & NoCampZone, Lobby UI & Client LOD",
-    "B": "HYPPY, SKY HEIST & STEAL PvP — Rajaviiva & OneWayWall, R15 CollisionService, Bounce/EmptyReturn/InterceptPadit, 4 SkyRings, Muna-spawn, CarrotBat/StickyCabbage, Combat/Edge-Cases & Heist Juice",
-    "C": "JUOKSU, TACHYON FLOW & CFRAME-AI — 850-stud EscapeTrack + 45 TrackWaypoints, 110° kaariseinä, ParkourEngine/WallRun/Slide/Vault/Flow, Camera/SpeedVFX, fysiikkavapaa CFrame-AI & AntiCheat"
+    "A": "LOBBY & SAFE HOME — 520x240 Steal-an-Egg Valley, 8 Ranch-tonttia, haudonta, talous/UpdateAsync, raitakatoskaupat, Tiered Extraction & NoCampZone, Simulator HUD & Client LOD",
+    "B": "HYPPY, SPACE BIOMES & STEAL PvP — Rajaviiva & OneWayWall, R15 CollisionService, Jump Power Training, 8 Sky/Space-biomia, SkyRings, Muna-spawn, CarrotBat/StickyCabbage, Combat/Edge-Cases & Heist Juice",
+    "C": "JUOKSU, MULTI-LANE HIGHWAY & CFRAME-AI — 3,200-stud 3–4-kaistainen punottu Super-Highway, 5 Tiered Portals, 128 TrackWaypoints, ParkourEngine/WallRun/Slide/Vault/Flow, Camera/SpeedVFX, fysiikkavapaa CFrame-AI & AntiCheat"
   },
   "milestones": {
     "M1": "Vaihe 0 + Sprintti 1 — Pelattava Parkour & PvP-häirintä Vertical Slice",
@@ -17,7 +17,8 @@
     "M6": "Sprintti 6 — LiveOps, Flawless Titles, Promo Codes & High-Detail Boss Rigs",
     "M7": "Sprintti 7 — Random Pet Egg Spawns, Dynamic Obstacles & Giant Arenas",
     "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)",
-    "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara laakso-Lobby, X-aidatut tontit, raitakatoskaupat & puhdas Simulator HUD (Kaista A)"
+    "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara 520x240 laakso-Lobby, X-aidatut Ranch-tontit, raitakatoskaupat & Simulator HUD (Kaista A)",
+    "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)"
   },
   "tasks": [
     {
@@ -1199,7 +1200,7 @@
     },
     {
       "id": "P4-03",
-      "title": "JUOKSU QA: 110° Kaariseinä, AntiCheat-toleranssit, AI-skaalaus & 60 FPS Mobiili/PC-QA",
+      "title": "JUOKSU QA: 3,200-stud Multi-Lane Highway, AntiCheat-toleranssit, 128-node AI-skaalaus & 60 FPS QA",
       "milestone": "M8",
       "wave": 22,
       "lane": "C",
@@ -1208,7 +1209,8 @@
       "depends_on": [
         "P3-01",
         "P3-02",
-        "P3-03"
+        "P3-03",
+        "M10-03"
       ],
       "files": [
         "src/server/Services/ThreatDirectorService.luau",
@@ -1216,8 +1218,8 @@
         "src/client/ParkourEngine/MovementController.luau",
         "src/client/AI/AIGuardRenderer.luau"
       ],
-      "spec": "Kaista C (JUOKSU) loppu-QA: varmista täydellä 13–18 s juoksulla (1) 0 mm saumat & 0 Z-fighting 850 studin radalla ja 110° 32-segmentin kaariseinässä, (2) `SlideGate` `4.2` stud alittuu sulavasti R15-liu'ulla ja `VaultBlock` `2.8` stud ylittyy rytmissä, (3) 1–2 / 3–6 / 7+ pelaajan CFrame-AI-skaalaus ja `DirectChase` toimivat 60 FPS ilman Humanoideja, (4) `AntiCheatService` estää korkeus- ja teleporttihuijaukset mutta sallii legitiimit Sky-Drop/Intercept-kaaret ja 3x Flow -ajat, (5) PC + mobiilikontrollit (2 nappia + taistelu) pysyvät 60 FPS 0 konsolivirheellä.",
-      "acceptance": "check.ps1 = 0 virhettä; koko 850-stud Tachyon Flow -silmukka, CFrame-AI-skaalaus, AntiCheat ja 60 FPS mobiili/PC-QA läpäisevät 0 konsolivirheellä."
+      "spec": "Kaista C (JUOKSU) loppu-QA päivitetylle 3,200 studin monikaistaiselle super-pakoradalle: varmista (1) 0 mm saumat & 0 Z-fighting kaikilla 3–4 rinnakkaisella kaistalla, Sky-Bridgeillä, Rolling Wave -kummuilla, Split Beameilla ja diagonaalisilla ylityssilloilla, (2) `SlideGate` `4.2` stud alittuu sulavasti R15-liu'ulla ja `VaultBlock` `2.8` stud ylittyy rytmissä, (3) 1–2 / 3–6 / 7+ pelaajan 128-nodinen CFrame-AI-skaalaus ja `DirectChase` toimivat 60 FPS ilman Humanoideja, (4) `AntiCheatService` hyväksyy kaikkien 5 Tiered Extraction -portaalin (640m..3,200m) ajat ja torjuu huijaukset, (5) PC + mobiilikontrollit pysyvät 60 FPS 0 konsolivirheellä.",
+      "acceptance": "check.ps1 = 0 virhettä; koko 3,200-stud monikaistainen pakorata, 5 portaalia, 128-node CFrame-AI, AntiCheat ja 60 FPS QA läpäisevät 0 konsolivirheellä."
     },
     {
       "id": "L1-01",
@@ -1301,6 +1303,73 @@
       ],
       "spec": "Päivitä Lobbyn kauppakioskit ja HUD vastaamaan referenssikuvan värikästä, selkeää *Steal an Egg* -simulaattorityyliä:\n1) **Raitakatoskioskit (`Shop_Legs`, `Shop_Gear`, `Board_EggIndex`):** rakenna puiset myyntikojut vinolla **keltavalko- / minttuvalko- / korallivalkoraidallisella markiisikatolla** (täsmälleen referenssikuvan `TRAILS SHOP` -tyyli!), hehkuvalla pyöreällä kultaisella seisontarenkaalla nurmikolla kojun edessä ja isolla **kelta-valkoisella ääriviivoitetulla kelluvalla otsikolla** (`LEGS SHOP`, `GEAR & TRAILS SHOP`, `EGG INDEX`) ilman raskaita mustia laatikoita.\n2) **Puhdas Steal-an-Egg Simulator HUD (`LobbyShopAndPlotUI.luau`):**\n   - Vasempaan reunaan isot, paksureunaiset sarjakuvamaiset pikanapit: vihreä **`Shop`** (kaupat), sininen **`Index`** (punainen ilmoituspallukka uusista munista) ja kultainen **`Home`** (oman tontin pikahallinta).\n   - Vasempaan alakulmaan selkeä iso **`$Cash`**-setelipino + jänisjalkataso-ikoni + liekehtivä **`2x HEAT`** -ajastin.\n   - Nolla päällekkäisyyttä Robloxin yläpalkin, chatin tai Kaista B/C -taistelu-/parkournappien kanssa.\nHyväksymiskriteeri: `./scripts/check.ps1` = 0 virhettä; Studio Playtest -ruutukaappaus vahvistaa raitakatoskaupat ja puhtaan Simulator HUDin.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa raitakatoskioskit, kelluvat otsikot ja referenssikuvan tyylisen puhtaan Simulator HUDin."
+    },
+    {
+      "id": "M10-01",
+      "title": "HYPPY Overhaul: Jump-Into-Space 8 Avaruusbiomia, Jump Power -treenaus & PERFECT 1.35x Laukaisu",
+      "milestone": "M10",
+      "wave": 25,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 50,
+      "depends_on": [
+        "P3-02"
+      ],
+      "files": [
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "tools/Builders/JumpAndSkyWorldBuilder.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau"
+      ],
+      "spec": "Throw-Egg-Into-Space -tyylinen hyppysilmukan päivitys (PR #45, Tappaja567): Jump Power -treenaus (`[E]` + Auto-Train + 2x Leg Power Gym), PERFECT 1.35x ajoituslaukaisu, 8 dynaamisesti vaihtuvaa taivas-/avaruusbiomia live-valaistussiirtymillä (*Sunny Meadow* -> *The Multiverse*) ja korkeuteen perustuva munapalkinto huipulta suoraan Escape Highwayn Sky-Dropiin.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa 8 avaruusbiomia, Jump Power -treenauksen ja korkeuspohjaisen munapalkinnon (41 server / 40 client, 0 virhettä)."
+    },
+    {
+      "id": "M10-02",
+      "title": "EXTRACTION & HIGHWAY Overhaul: Suora 3,200-stud Rata & 5 Push-Your-Luck Tiered Extraction-portaalia",
+      "milestone": "M10",
+      "wave": 25,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "P4-01",
+        "L1-04"
+      ],
+      "files": [
+        "src/shared/Config/GameConfig.luau",
+        "src/server/Services/ExtractionService.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Laajenna pakorata 4x pidemmäksi suoraksi `-Z` radaksi (3,200 stud) ja toteuta push-your-luck Extraction-mekaniikka 5 tasavälein (640m) sijaitsevalla portaalilla: Bronze (1.0x), Silver (1.5x), Gold (+1 Rarity, 2.25x), Diamond (+1 Rarity, 3.5x) ja Mythic End Gate (+2 Rarity, 5.0x + 2x Heat). Server-auktoritatiivinen `ExtractionService` (0.1s tilatarkistus + `.Touched`, AntiCheat-etäisyysvalidointi, munan harvinaisuuskorotus & petin laatujono) + HUDin seuraavan portaalin seuranta.",
+      "acceptance": "check.ps1 = 0 virhettä; Live Playtest vahvistaa Common->Rare päivityksen, kotiteleportin, 2.25x pettibonusjonon ja 0 konsolivirhettä."
+    },
+    {
+      "id": "M10-03",
+      "title": "JUOKSU 3D Overhaul: Monikaistainen (3–4 Lanea) Punottu 3,200-stud Super-Highway & Estevaihtelu",
+      "milestone": "M10",
+      "wave": 26,
+      "lane": "C",
+      "priority": 95,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-02"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md",
+        "AGENTS.md"
+      ],
+      "spec": "Päivitä 3,200 studin suora super-pakorata monikaistaiseksi (3–4 paikoittain haarautuvaa, risteävää ja Gate-aukioilla yhdistyvää kaistaa) ja lisää reilusti estetyyppi- sekä korkeusvaihtelua:\n1) **Sektori 1 (Bronze Tri-Split):** West Elevated Sky-Hop + Center Dual WallRun + East Slide/Vault + keskivälin Crossover-silta.\n2) **Sektori 2 (Silver Braided Canyon):** West Double Slide + Center Dual-Level Sky-Bridge (`Y=36` yli `Y=22` alikulun) + East Zig-Zag WallRun + diagonaaliset X-risteyssillat.\n3) **Sektori 3 (Gold 4-Lane Overpass):** Twin Outer Elevated Skyways (`X=±42, Y=31`) + Inner Twin Lanes + keskivälin Mid-Convergence Hub -risteysaukio.\n4) **Sektori 4 (Diamond Wave Hills):** West Rolling Rollercoaster -aaltokummut (`Y=22..35`) + Center Turbo Gauntlet + East Twin Narrow Split Beams + turvallinen alataso-Fallback + ylityssillat.\n5) **Sektori 5 (Mythic 4-Lane Overdrive):** Far Outer Mythic Sky-Arches (`X=±46, Y=36`) + Inner 3-Strip Boulevard + Prismatic Convergence Hub + Grand Mythic End Gate & Horizon Beacon.\n6) Synkkaa kaikki M9–M10 muutokset pysyvästi tiedostoihin `ROADMAP.md`, `tasks.json`, `PUPUPOMPPU_SPEC.md` ja `AGENTS.md`.",
+      "acceptance": "check.ps1 & selene tools/ = 0 virhettä; monikaistainen 3,200-stud super-pakorata + 5 portaalia + 128 waypointia rakennettu livenä Studioon ja vahvistettu Playtestissä 0 virheellä."
     }
   ]
 }
