@@ -1644,6 +1644,27 @@
       ],
       "spec": "Korjaa tanssipadin raajojen jäätyminen moderneilla Roblox 2026 `AnimationConstraint`-avatareilla (`SkyBiomeController.luau`): päivitä `captureDanceMotors` hyväksymään sekä `AnimationConstraint` että `Motor6D`, nollaa idle-animaation `Transform` ennen jokaista tanssiframea ja kirjoita kaikkien 5 tanssikoreografian (`BunnyBounce`, `GoldenWind`, `CabbageShuffle`, `BreakSpin`, `SigmaMoonwalk`) liikeradat `joint.Transform`-ominaisuuteen virallisessa `RunService.PreSimulation`-vaiheessa (heti Animatorin jälkeen).",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat että R15 AnimationConstraint -avatarin jalat, polvet, kädet, kyynärpäät ja ylävartalo liikkuvat selvästi tanssiessa 0 konsolivirheellä."
+    },
+    {
+      "id": "M10-15",
+      "title": "JUOKSU Winding Overhaul: Mutkittelevammat, Ohuemmat & Monipuolisemmat 6,400m 5-Biomin Radat (S-kaaret + 256 Tangent-Waypoints)",
+      "milestone": "M10",
+      "wave": 37,
+      "lane": "C",
+      "priority": 97,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M10-10",
+        "M10-12"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Päivitä 6,400 studin 5-biomin super-pakorata mutkittelevammaksi, ohuemmaksi ja monipuolisemmaksi:\n1) **Sulava S-kaari-keskilinja (`getSpineXY`):** koko 6,400 m rata kiemurtelee leveissä S-kaarissa (`X = -47..+50` stud) ja kevyissä korkeusaalloissa (`+5.5` stud) yhdistyen saumattomasti jokaiselle 5 Extraction Gate -aukiolle (0 Z-fighting micro-Y porrastuksella).\n2) **Ohuemmat & vauhdikkaammat kaistat:** päärata `12–13` stud, haarautuvat sivukaistat `9–11` stud, taitopalkit `6.5–7.5` stud ja tiiviimmät `54–60` stud keskushubit.\n3) **Monipuolisemmat erikoisosiot per biomi:** Zone 1 vallihautahyppykivet sinisen vallihaudan yli + metsäslalom, Zone 2 porrastetut pilvenpiirtäjien kattoloikat valoikkunoilla + kaareva lasikävelysilta, Zone 3 siksak-keidasmesat turkoosin kanavan yli + dyynivuoristorata, Zone 4 porrastetut magmapilariloikat + kaarevat kaksoistakorautapalkit turva-alatasolla, Zone 5 vuorottelevat korkea/matala cyber-kaistat & 7.5 studin kapea cyber-palkki.\n4) **256 tangenttisuunnattua `TrackWaypoints`-solmua:** seuraavat täsmälleen kaarevaa 3D-keskilinjaa, jotta CFrame AI-vartijat ja 64 `RunLettuces`-salaattia kaartelevat mukana saumattomasti.",
+      "acceptance": "check.ps1 & selene tools/ = 0 virhettä; Studio Edit & Playtest vahvistavat 1,409 osan mutkittelevan 5-biomin radan, 256 kaarevaa waypointia, 64 RunLettuces-salaattia ja 5 portaalia 0 konsolivirheellä."
     }
   ]
 }
