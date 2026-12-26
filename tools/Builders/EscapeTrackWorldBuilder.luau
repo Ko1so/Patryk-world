@@ -1815,31 +1815,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				theme.NeonRailColor
 			)
 		elseif variant == 2 then
-			-- Variant 2: Overhead Skybridge (+13 studs!) + West Elevated Wave Coaster + East Slim Beam
-			addCurvedRibbon(
-				biomeFolder,
-				string.format("B%02d_Skybridge", slot),
-				zRunA - 40,
-				zRunB + 40,
-				48,
-				9,
-				function(z)
-					return (getSpineXY(z))
-				end,
-				function(z)
-					local _, sy = getSpineXY(z)
-					local u = math.clamp(
-						(zRunA - 40 - z) / math.max(1, (zRunA - 40) - (zRunB + 40)),
-						0,
-						1
-					)
-					return sy + 13.5 * math.sin(u * math.pi)
-				end,
-				theme.AltDeckColor,
-				Enum.Material.Glass,
-				nil,
-				theme.AccentColor
-			)
+			-- Variant 2: West Elevated Wave Coaster + East Elevated Glass Skybridge (+13.5 studs!)
+			-- (Center spine WallRun chasm stays 100% open & unobstructed!)
 			addCurvedRibbon(
 				biomeFolder,
 				string.format("B%02d_WestWave", slot),
@@ -1862,7 +1839,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 			addCurvedRibbon(
 				biomeFolder,
-				string.format("B%02d_EastLane", slot),
+				string.format("B%02d_EastGlassBridge", slot),
 				zRunA,
 				zRunB,
 				46,
@@ -1872,12 +1849,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					return sy
+					local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
+					return sy + 13.5 * math.sin(u * math.pi)
 				end,
-				theme.DeckColor,
-				theme.DeckMaterial,
-				theme.BaseColor,
-				theme.NeonRailColor
+				theme.AltDeckColor,
+				Enum.Material.Glass,
+				nil,
+				theme.AccentColor
 			)
 		elseif variant == 3 then
 			-- Variant 3: West High Arch (+14 studs) + East Twin Narrow Skill Beams (6.5 studs) + Safe Catch Deck!
@@ -1983,7 +1961,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				theme.BaseColor,
 				theme.AccentColor
 			)
-			local cz = (zRunA + zRunB) * 0.5 + 45
+			local cz = zRunA - 65
 			local cx, cy = getSpineXY(cz)
 			addFlushSegment(
 				biomeFolder,

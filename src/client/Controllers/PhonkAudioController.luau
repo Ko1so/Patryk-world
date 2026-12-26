@@ -122,6 +122,8 @@ local cuePool: { Sound } = {}
 local nextCueIndex = 1
 
 local activeTrack: TrackKey = "Lobby"
+local currentRunTrack: TrackKey = "Parkour"
+local wasInRunZone = false
 local muteMode: AudioMuteMode = "On"
 local currentBossPhase = 1
 local currentBeatPhase = 0
@@ -188,10 +190,7 @@ end
 local function selectTrackForState(state: Types.PlayerGameState): TrackKey
 	if Workspace:FindFirstChild("World") ~= nil then
 		if localPlayer:GetAttribute("InRunZone") == true then
-			if localPlayer:GetAttribute("CarriedEggRarity") ~= nil then
-				return "Boss"
-			end
-			return "Parkour"
+			return currentRunTrack
 		end
 		return "Lobby"
 	end
@@ -675,19 +674,27 @@ function PhonkAudioController.Start()
 	)
 
 	local function syncPupuTrack()
+		local inRun = localPlayer:GetAttribute("InRunZone") == true
+		if inRun and not wasInRunZone then
+			-- 50/50 randomized track selection every time the player enters the Jump/Run area!
+			currentRunTrack = if rng:NextNumber() < 0.5 then "Parkour" else "Boss"
+		end
+		wasInRunZone = inRun
+
 		local targetTrack = selectTrackForState(prevState)
 		if targetTrack ~= activeTrack then
 			crossfadeToTrack(targetTrack)
 		end
 	end
 
+	wasInRunZone = localPlayer:GetAttribute("InRunZone") == true
+	if wasInRunZone then
+		currentRunTrack = if rng:NextNumber() < 0.5 then "Parkour" else "Boss"
+	end
+
 	table.insert(
 		connections,
 		localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(syncPupuTrack)
-	)
-	table.insert(
-		connections,
-		localPlayer:GetAttributeChangedSignal("CarriedEggRarity"):Connect(syncPupuTrack)
 	)
 	table.insert(
 		connections,
