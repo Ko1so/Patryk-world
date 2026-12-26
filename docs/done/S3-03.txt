@@ -1,0 +1,11 @@
+task_id: S3-03
+title: World 2 (Parkour + Boss), Boss Rush -areena & LightingPresetService
+milestone: M3
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-26T00:02:13Z
+git: haara=feat/S3-03-world2-bossrush-lighting, muutoksia=2
+note: check.ps1 = 0 virhetta, Studio Playtest OK: World2 (6 MovingPlatformia liikkuu livena, 4 CP, BossTrigger World2Mecha, BossTrack), BossRushArena (Spawn + BossLoopStart/End) & LightingPresetService (0 duplikaattia, ruutukaappaukset OK)
+files:
+  - src/server/Worlds/World2Builder.luau
+  - src/server/Worlds/LightingPresetService.luau
