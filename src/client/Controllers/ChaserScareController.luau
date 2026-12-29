@@ -65,6 +65,7 @@ local CAPTURE_YAWS = { 0, 35, -35, 70, -70, 110, -110 }
 local ALERT_RED = Color3.fromRGB(255, 62, 48)
 local ESCAPE_GREEN = Color3.fromRGB(110, 255, 130)
 local SHIELD_CYAN = Color3.fromRGB(110, 240, 255)
+local RAGE_CUE_HEIGHT = 0.3
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -353,6 +354,17 @@ local function onEscape(text: string, color: Color3)
 	end
 end
 
+-- A gate was passed: the hares are faster from here on
+local function onRage(level: number, cue: unknown)
+	if not view or capture or typeof(cue) ~= "string" or cue == "" then
+		return
+	end
+	view.ShowCue(cue, ALERT_RED, 1.6, RAGE_CUE_HEIGHT)
+	view.Flash(ALERT_RED, math.clamp(0.12 + level * 0.06, 0, 0.4))
+	play(boom, 0.7, 0.8)
+	shake(1 + level * 0.2, 0.4)
+end
+
 local function onCombatFeedback(payload: unknown)
 	if typeof(payload) ~= "table" then
 		return
@@ -366,6 +378,8 @@ local function onCombatFeedback(payload: unknown)
 		onEscape("LUCKY ESCAPE! RUN!", ESCAPE_GREEN)
 	elseif data.Kind == "ShieldBreak" and data.FromGuard == true then
 		onEscape("SHIELD BROKEN! RUN!", SHIELD_CYAN)
+	elseif data.Kind == "HareRage" and typeof(data.Level) == "number" then
+		onRage(data.Level, data.Cue)
 	end
 end
 

@@ -374,7 +374,7 @@ local function captureCarrier(target: Player, root: BasePart, rarity: EggRarity,
 				PlayerName = target.DisplayName,
 				Rarity = rarity,
 				Message = string.format(
-					"The Nightmare Hare ate your %s! DASH when it rears up.",
+					"The Nightmare Hare ate your %s! Cash out at a gate, or DASH when it rears up.",
 					eggDef.DisplayName
 				),
 				AccentColor = GameConfig.Colors.BorderDanger,
@@ -430,6 +430,15 @@ local function computeEscapeImpulse(target: Player, root: BasePart, guardPos: Ve
 	return up
 end
 
+-- A first-run player is only safe until the Bronze Gate (M12-18)
+local function isGuardTutorial(target: Player, pos: Vector3): boolean
+	local threatSvc = getOptionalService("ThreatDirectorService")
+	if threatSvc and typeof(threatSvc.IsTutorialRun) == "function" then
+		return threatSvc.IsTutorialRun(target, pos) == true
+	end
+	return target:GetAttribute("IsInFTUE") == true
+end
+
 local function applyGuardStrike(
 	target: Player,
 	guardPos: Vector3,
@@ -444,8 +453,9 @@ local function applyGuardStrike(
 
 	local impulse = computeEscapeImpulse(target, root, guardPos)
 
-	-- A new player's first egg is never taken: they get the scare and a head start instead
-	if target:GetAttribute("IsInFTUE") == true then
+	-- Before the Bronze Gate a new player's first egg is never taken: they get the scare and a
+	-- head start instead
+	if isGuardTutorial(target, root.Position) then
 		BounceAndEggService.UpdateCarriedShields(
 			target,
 			carried.Shields,
