@@ -387,15 +387,6 @@ local function getSpineXY(z: number): (number, number)
 	return baseX + swayX, HIGHWAY_Y + hillY
 end
 
-local function getSpinePoint(z: number): Vector3
-	local sx, sy = getSpineXY(z)
-	return Vector3.new(sx, sy, z)
-end
-
-local function getSpineCFrame(z: number): CFrame
-	return CFrame.lookAt(getSpinePoint(z), getSpinePoint(z - 12))
-end
-
 -- Flat-topped M10-18 side-split offset: clean +-27 exit at plazas, wide +-48..52 open-sky breathing room!
 local function makeSplitOffsetFn(
 	zStart: number,
@@ -657,7 +648,9 @@ local function addFlushSegment(
 	end
 end
 
--- Curved ribbon with optional WallRun Chasm Gap cut cleanly out (M10-19)!
+type ZGap = { MinZ: number, MaxZ: number }
+
+-- Curved ribbon with optional multi-gap chasm cutouts (WallRun chasms + boosted jump leaps, M10-19 & M11-09)!
 local function addCurvedRibbon(
 	parent: Instance,
 	namePrefix: string,
@@ -672,7 +665,8 @@ local function addCurvedRibbon(
 	underColor: Color3?,
 	neonRailColor: Color3?,
 	gapMinZ: number?,
-	gapMaxZ: number?
+	gapMaxZ: number?,
+	extraGaps: { ZGap }?
 )
 	local steps = math.max(1, math.round(math.abs(zFrom - zTo) / stepLen))
 	local dz = (zTo - zFrom) / steps
@@ -681,6 +675,18 @@ local function addCurvedRibbon(
 		local zB = zFrom + dz * (i + 1)
 		local zMid = (zA + zB) * 0.5
 		if gapMinZ and gapMaxZ and zMid <= gapMaxZ and zMid >= gapMinZ then
+			continue
+		end
+		local skip = false
+		if extraGaps then
+			for _, g in extraGaps do
+				if zMid <= g.MaxZ and zMid >= g.MinZ then
+					skip = true
+					break
+				end
+			end
+		end
+		if skip then
 			continue
 		end
 		addFlushSegment(
@@ -695,6 +701,370 @@ local function addCurvedRibbon(
 			neonRailColor,
 			if i % 2 == 0 then 0 else 0.006
 		)
+	end
+end
+
+-- Per-biome unique center-spine X/Y modulation (smoothly tapered to 0 at both ends so Hub/Gate joins stay 100% flush!)
+local function getBiomeSpineDelta(themeId: string, u: number): (number, number)
+	local uc = math.clamp(u, 0, 1)
+	local env = math.sin(uc * math.pi)
+	if themeId == "Winter" then
+		-- Alpine roller-coaster ice hills!
+		return 0, 8.5 * math.sin(uc * math.pi * 3) * env
+	elseif themeId == "PrehistoricForest" then
+		-- Winding jungle canyon trail!
+		return 5.5 * math.sin(uc * math.pi * 2) * env, 3.5 * math.sin(uc * math.pi * 2) * env
+	elseif themeId == "DeepWaters" then
+		-- Dramatic sunken coral ocean trench (-9.5 studs deep)!
+		return 0, -9.5 * env
+	elseif themeId == "Hell" then
+		-- Jagged volcanic basalt ridges!
+		return 0, 4.5 * math.sin(uc * math.pi * 4) * env
+	elseif themeId == "AncientRuins" then
+		-- Soaring Ziggurat pyramid ascent & descent (+15 studs high)!
+		return 0, 15.0 * (env ^ 1.15)
+	elseif themeId == "MythicalParadise" then
+		-- Elevated grand royal marble boulevard!
+		return 0, 5.5 * env
+	elseif themeId == "ShadowRealm" then
+		-- Sharp fractured dark-matter zig-zag!
+		return 13.5 * math.sin(uc * math.pi * 3) * env, 5.0 * math.cos(uc * math.pi * 2) * env
+	elseif themeId == "HarvestFields" then
+		-- Bouncy country rolling hills!
+		return 0, 4.8 * math.abs(math.sin(uc * math.pi * 3)) * env
+	elseif themeId == "PhantomHarbor" then
+		-- Low swaying pirate ship harbor channel!
+		return -6.0 * math.sin(uc * math.pi * 2) * env, -3.2 * env
+	elseif themeId == "NuclearWasteland" then
+		-- Elevated collapsed concrete highway overpass!
+		return 0, 7.2 * env
+	end
+	return 0, 0
+end
+
+-- Signature non-colliding overhead on-track architectural set pieces (10 distinct biome silhouettes!)
+local function addBiomeTrackArch(parent: Instance, theme: BiomeTheme, cf: CFrame, laneHalfW: number)
+	local id = theme.Id
+	local sideX = laneHalfW + 2.4
+
+	if id == "Winter" then
+		-- Translucent glowing cyan Glacier Crystal Spires arching over both edges
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "GlacierSpire",
+				Size = Vector3.new(2.4, 17, 2.4),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 1.2), 7.5, 0)
+					* CFrame.Angles(0, 0, math.rad(s * 24)),
+				Color = Color3.fromRGB(130, 232, 255),
+				Material = Enum.Material.Ice,
+				Transparency = 0.2,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "GlacierCrystalCore",
+				Size = Vector3.new(0.8, 12, 0.8),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 0.5), 7.2, 0)
+					* CFrame.Angles(0, 0, math.rad(s * 24)),
+				Color = Color3.fromRGB(168, 248, 255),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "PrehistoricForest" then
+		-- Giant curved ivory Prehistoric Dino Rib-Cage Arch spanning the jungle trail!
+		local boneCol = Color3.fromRGB(236, 228, 206)
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "DinoRibLower",
+				Size = Vector3.new(2.1, 12, 2.4),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 1.0), 5.6, 0)
+					* CFrame.Angles(0, 0, math.rad(s * -12)),
+				Color = boneCol,
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "DinoRibUpper",
+				Size = Vector3.new(1.8, 11.5, 2.0),
+				CFrame = cf
+					* CFrame.new(s * (sideX - 2.6), 14.5, 0)
+					* CFrame.Angles(0, 0, math.rad(s * 42)),
+				Color = boneCol,
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "DeepWaters" then
+		-- Bioluminescent Glowing Coral Hoop encircling the sunken trench!
+		for i = 0, 5 do
+			local ang = math.rad(-75 + i * 30)
+			local r = sideX + 2.8
+			local rx = math.sin(ang) * r
+			local ry = math.cos(ang) * r + 3.5
+			makePart({
+				Name = "CoralArchSeg",
+				Size = Vector3.new(4.6, 1.8, 2.0),
+				CFrame = cf * CFrame.new(rx, ry, 0) * CFrame.Angles(0, 0, -ang),
+				Color = if i % 2 == 0 then theme.AccentColor else Color3.fromRGB(255, 116, 152),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "Hell" then
+		-- Volcanic Obsidian Horn Arches with blazing magma veins!
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "HellHornBase",
+				Size = Vector3.new(2.6, 13, 2.6),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 1.0), 6.2, 0)
+					* CFrame.Angles(0, 0, math.rad(s * -10)),
+				Color = Color3.fromRGB(36, 20, 24),
+				Material = Enum.Material.Basalt,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "HellHornTip",
+				Size = Vector3.new(1.8, 9.5, 1.8),
+				CFrame = cf
+					* CFrame.new(s * (sideX - 0.8), 14.8, 0)
+					* CFrame.Angles(0, 0, math.rad(s * 34)),
+				Color = Color3.fromRGB(255, 94, 24),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "AncientRuins" then
+		-- Monumental Sandstone Temple Gateway with glowing turquoise rune lintel!
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "TemplePillar",
+				Size = Vector3.new(3.2, 16.5, 3.2),
+				CFrame = cf * CFrame.new(s * (sideX + 0.8), 8.25, 0),
+				Color = Color3.fromRGB(194, 178, 144),
+				Material = Enum.Material.Sandstone,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+		makePart({
+			Name = "TempleLintel",
+			Size = Vector3.new((sideX + 2.4) * 2, 3.2, 3.8),
+			CFrame = cf * CFrame.new(0, 17.6, 0),
+			Color = Color3.fromRGB(168, 152, 120),
+			Material = Enum.Material.Sandstone,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "TempleRuneStrip",
+			Size = Vector3.new(sideX * 1.8, 0.9, 4.1),
+			CFrame = cf * CFrame.new(0, 17.6, 0),
+			Color = Color3.fromRGB(78, 242, 228),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	elseif id == "MythicalParadise" then
+		-- Ivory & Gold Royal Triumphal Arch with glowing golden crown finial!
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "RoyalColumn",
+				Size = Vector3.new(15.5, 2.6, 2.6),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 0.8), 7.75, 0)
+					* CFrame.Angles(0, 0, math.rad(90)),
+				Color = Color3.fromRGB(248, 244, 236),
+				Material = Enum.Material.Marble,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+		makePart({
+			Name = "RoyalArchBeam",
+			Size = Vector3.new((sideX + 2.2) * 2, 2.4, 2.8),
+			CFrame = cf * CFrame.new(0, 16.5, 0),
+			Color = Color3.fromRGB(255, 214, 72),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "RoyalCrownCrest",
+			Size = Vector3.new(4.2, 2.6, 1.4),
+			CFrame = cf * CFrame.new(0, 18.8, 0),
+			Color = Color3.fromRGB(255, 228, 92),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	elseif id == "ShadowRealm" then
+		-- Giant Tilted Glowing Violet Void Portal Diamond hovering around the track!
+		local dSize = sideX * 1.45
+		for _, side in
+			{
+				{ X = -dSize * 0.5, Y = dSize * 0.5 + 3, Ang = -45 },
+				{ X = dSize * 0.5, Y = dSize * 0.5 + 3, Ang = 45 },
+				{ X = -dSize * 0.5, Y = dSize * 1.35 + 3, Ang = 45 },
+				{ X = dSize * 0.5, Y = dSize * 1.35 + 3, Ang = -45 },
+			}
+		do
+			makePart({
+				Name = "ShadowDiamondEdge",
+				Size = Vector3.new(dSize, 1.25, 1.25),
+				CFrame = cf
+					* CFrame.new(side.X, side.Y, 0)
+					* CFrame.Angles(0, 0, math.rad(side.Ang)),
+				Color = Color3.fromRGB(194, 76, 255),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "HarvestFields" then
+		-- Classic Red Country Barn Gable Arch + Glowing Jack-o'-Lantern Posts!
+		local barnRed = Color3.fromRGB(178, 44, 38)
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "BarnPost",
+				Size = Vector3.new(2.2, 13.5, 2.2),
+				CFrame = cf * CFrame.new(s * (sideX + 0.6), 6.75, 0),
+				Color = barnRed,
+				Material = Enum.Material.WoodPlanks,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "BarnRafter",
+				Size = Vector3.new(sideX + 3.4, 2.0, 2.4),
+				CFrame = cf
+					* CFrame.new(s * (sideX * 0.52), 15.6, 0)
+					* CFrame.Angles(0, 0, math.rad(s * -24)),
+				Color = barnRed,
+				Material = Enum.Material.WoodPlanks,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "BarnPumpkin",
+				Size = Vector3.new(2.4, 2.2, 2.4),
+				CFrame = cf * CFrame.new(s * (sideX + 0.6), 1.3, -1.8),
+				Color = Color3.fromRGB(255, 148, 28),
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "PhantomHarbor" then
+		-- Leaning Dark-Wood Pirate Rigging Spars + Hanging Spectral-Green Lanterns!
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "RiggingPost",
+				Size = Vector3.new(1.8, 17, 1.8),
+				CFrame = cf
+					* CFrame.new(s * (sideX + 0.8), 8.2, 0)
+					* CFrame.Angles(0, 0, math.rad(s * -7)),
+				Color = Color3.fromRGB(64, 48, 38),
+				Material = Enum.Material.Wood,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+		makePart({
+			Name = "RiggingSpar",
+			Size = Vector3.new((sideX + 4.5) * 2, 1.4, 1.4),
+			CFrame = cf * CFrame.new(0, 15.8, 0) * CFrame.Angles(0, 0, math.rad(4)),
+			Color = Color3.fromRGB(78, 58, 44),
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		for _, sx in { -sideX * 0.65, sideX * 0.65 } do
+			makePart({
+				Name = "SpectralLamp",
+				Size = Vector3.new(1.8, 2.4, 1.8),
+				CFrame = cf * CFrame.new(sx, 13.6, 0),
+				Color = Color3.fromRGB(78, 255, 186),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	elseif id == "NuclearWasteland" then
+		-- Yellow/Black Radiation Hazard Industrial Gantry with Glowing Toxic Lamps!
+		for _, s in { -1, 1 } do
+			makePart({
+				Name = "HazardPillar",
+				Size = Vector3.new(2.2, 15.5, 2.2),
+				CFrame = cf * CFrame.new(s * (sideX + 0.8), 7.75, 0),
+				Color = Color3.fromRGB(48, 54, 60),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+		makePart({
+			Name = "HazardBeam",
+			Size = Vector3.new((sideX + 2.4) * 2, 2.2, 2.6),
+			CFrame = cf * CFrame.new(0, 16.0, 0),
+			Color = SHARED_COLORS.SlideYellow,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "HazardGlow",
+			Size = Vector3.new(sideX * 1.5, 0.8, 2.9),
+			CFrame = cf * CFrame.new(0, 14.8, 0),
+			Color = Color3.fromRGB(88, 255, 62),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
 	end
 end
 
@@ -1680,10 +2050,35 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	buildHubPlaza(trackFolder, "EntryLaunchPlaza", 0, HIGHWAY_Y, -270, 76, 52, firstTheme)
 	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -275), 24, 12)
 
-	-- 1. Build ALL 10 Randomized Biomes (each 640 studs long, rich Image 1-4 scenery + multi-lane gameplay!)
+	-- 1. Build ALL 10 Randomized Biomes — EACH WITH ITS OWN BESPOKE TRACK LAYOUT & SET PIECES (M11-09)!
+	type SlotProfile = { ThemeId: string, ZRunA: number, ZRunB: number }
+	local slotProfiles: { SlotProfile } = {}
 	local wallRunCenters: { { Z: number, Side: number } } = {}
 	local slideCenters: { number } = {}
 	local vaultCenters: { number } = {}
+
+	local function getTrackXYForSlot(
+		themeId: string,
+		zRunA: number,
+		zRunB: number,
+		z: number
+	): (number, number)
+		local bx, by = getSpineXY(z)
+		local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
+		local dx, dy = getBiomeSpineDelta(themeId, u)
+		return bx + dx, by + dy
+	end
+
+	local function getTrackCFForSlot(
+		themeId: string,
+		zRunA: number,
+		zRunB: number,
+		z: number
+	): CFrame
+		local x0, y0 = getTrackXYForSlot(themeId, zRunA, zRunB, z)
+		local x1, y1 = getTrackXYForSlot(themeId, zRunA, zRunB, z - 12)
+		return CFrame.lookAt(Vector3.new(x0, y0, z), Vector3.new(x1, y1, z - 12))
+	end
 
 	for slot = 1, 10 do
 		local theme = biomes[slot]
@@ -1705,194 +2100,585 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		)
 
-		-- Build each biome into its own sub-folder and yield once per biome for smooth Studio execution
 		local biomeFolder = Instance.new("Folder")
 		biomeFolder.Name = string.format("Biome_%02d_%s", slot, theme.Id)
 
-		-- Rich Image 1-4 Flanking Canyon/Palace/Nuclear/Harbor Environment + Grounded Y=-36 World Floor!
+		-- Rich Flanking Canyon/Palace/Nuclear/Harbor Environment + Grounded Y=-36 World Floor!
 		buildBiomeEnvironment(biomeFolder, theme, slot, zBiomeStart, zBiomeEnd)
 
 		-- Active drivable ribbon bounds (leave room for Entry Plaza, Mid-Hubs & Gate Plazas)
 		local zRunA = if slot == 1 then -296 else (zBiomeStart - 29)
 		local zRunB = zBiomeEnd + 29
+		local runLen = zRunA - zRunB
+		table.insert(slotProfiles, { ThemeId = theme.Id, ZRunA = zRunA, ZRunB = zRunB })
 
-		-- Mandatory WallRun Chasm Gap (M10-19) placed right in the middle of each biome!
-		local zWallMid = (zRunA + zRunB) * 0.5 - 35
-		local wallSide = if slot % 2 == 1 then -1 else 1
-		local gapMaxZ = zWallMid + 40
-		local gapMinZ = zWallMid - 40
-		table.insert(wallRunCenters, { Z = zWallMid, Side = wallSide })
+		local function zAt(u: number): number
+			return zRunA - u * runLen
+		end
+		local function spineX(z: number): number
+			local x = getTrackXYForSlot(theme.Id, zRunA, zRunB, z)
+			return x
+		end
+		local function spineY(z: number): number
+			local _, y = getTrackXYForSlot(theme.Id, zRunA, zRunB, z)
+			return y
+		end
+		local function spineCF(z: number): CFrame
+			return getTrackCFForSlot(theme.Id, zRunA, zRunB, z)
+		end
 
-		-- Main 13-stud Winding Ribbon Spine (with mandatory WallRun chasm gap cut out!)
-		addCurvedRibbon(
-			biomeFolder,
-			string.format("B%02d_Spine", slot),
-			zRunA,
-			zRunB,
-			42,
-			13,
-			function(z)
-				return (getSpineXY(z))
-			end,
-			function(z)
-				local _, y = getSpineXY(z)
-				return y
-			end,
-			theme.DeckColor,
-			theme.DeckMaterial,
-			theme.BaseColor,
-			theme.NeonRailColor,
-			gapMinZ,
-			gapMaxZ
+		local westOff = makeSplitOffsetFn(zRunA, zRunB, -52)
+		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 52)
+		local tag = string.format("B%02d_%s", slot, theme.Id)
+		local id = theme.Id
+
+		-- Helper to cleanly register a WallRun + Boost + Chasm Gap without ever colliding with side lanes
+		local function addSignatureWallRun(
+			zMid: number,
+			wallLen: number,
+			gapHalf: number,
+			sideSign: number,
+			laneW: number,
+			gaps: { ZGap }
 		)
+			table.insert(gaps, { MinZ = zMid - gapHalf, MaxZ = zMid + gapHalf })
+			table.insert(wallRunCenters, { Z = zMid, Side = sideSign })
+			addBoostAtCF(biomeFolder, spineCF(zMid + gapHalf + 18), 26, math.min(10, laneW - 2))
+			addWallRunAtCF(
+				biomeFolder,
+				spineCF(zMid),
+				wallLen,
+				26,
+				sideSign,
+				laneW * 0.5,
+				theme.WallRunBody,
+				theme.WallRunStripe
+			)
+		end
 
-		-- Curved WallRun panel + Boost launch strip right before the chasm!
-		addBoostAtCF(biomeFolder, getSpineCFrame(gapMaxZ + 20), 26, 9)
-		addWallRunAtCF(
-			biomeFolder,
-			getSpineCFrame(zWallMid),
-			104,
-			26,
-			wallSide,
-			6.5,
-			theme.WallRunBody,
-			theme.WallRunStripe
-		)
+		local function addSignatureSlide(zPos: number, laneW: number)
+			table.insert(slideCenters, zPos)
+			addSlideGateAtCF(biomeFolder, spineCF(zPos), laneW, theme.SlideBarColor)
+		end
 
-		-- SlideGate & VaultBlock rhythm on the main spine
-		local zSlide = zRunA - 125
-		local zVault = zRunA - 172
-		table.insert(slideCenters, zSlide)
-		table.insert(vaultCenters, zVault)
-		addSlideGateAtCF(biomeFolder, getSpineCFrame(zSlide), 13, theme.SlideBarColor)
-		addVaultAtCF(biomeFolder, getSpineCFrame(zVault), 11, theme.VaultColor)
-		addBoostAtCF(biomeFolder, getSpineCFrame(zRunB + 48), 28, 9)
+		local function addSignatureVault(zPos: number, laneW: number)
+			table.insert(vaultCenters, zPos)
+			addVaultAtCF(biomeFolder, spineCF(zPos), math.max(9, laneW - 1.5), theme.VaultColor)
+		end
 
-		-- Wide +-48..52 stud Flat-Topped Side Splits (M10-18) with high rotating gameplay variety!
-		local westOff = makeSplitOffsetFn(zRunA, zRunB, -50)
-		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 50)
-		local variant = ((slot - 1) % 4) + 1
-
-		if variant == 1 then
-			-- Variant 1: West Stepping-Stone Hops + East Winding Express Ribbon + Diagonal Crossover
+		-- =====================================================================
+		-- 10 COMPLETELY UNIQUE BESPOKE BIOME TRACK ARCHITECTURES (M11-09!)
+		-- =====================================================================
+		if id == "Winter" then
+			-- 1. WINTER: Glacier Roller-Coaster + Double SlideGate Ice Tunnel + Alpine Slalom Floes + Glass Ice Slide!
+			local laneW = 13.5
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.64), 104, 38, -1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_IceCoaster",
+				zRunA,
+				zRunB,
+				30,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				Color3.fromRGB(140, 242, 255),
+				nil,
+				nil,
+				gaps
+			)
+			-- Double SlideGate Ice Tunnel + Triple Boost Speed Hills
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.12)), 26, 9)
+			addSignatureSlide(zAt(0.24), laneW)
+			addSignatureSlide(zAt(0.36), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.46)), 24, 9)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 9)
+			for _, uArch in { 0.18, 0.42, 0.84 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: 7 Zig-Zagging Alpine Ice Floes
 			addSteppingChain(
 				biomeFolder,
-				string.format("B%02d_WestHops", slot),
-				zRunA - 28,
-				zRunB + 28,
-				6,
-				13,
+				tag .. "_WestIceFloes",
+				zRunA - 24,
+				zRunB + 24,
+				7,
+				12,
 				10.5,
 				function(z, idx)
-					return getSpineXY(z) + westOff(z) + (if idx % 2 == 0 then -3.5 else 3.5)
+					return getSpineXY(z) + westOff(z) + (if idx % 2 == 0 then -5.5 else 5.5)
 				end,
 				function(z, idx)
 					local _, sy = getSpineXY(z)
-					return sy + (if idx % 2 == 0 then 5.5 else 1.5)
+					return sy + 2 + (idx % 3) * 3.2
 				end,
 				theme.AltDeckColor,
-				theme.AltDeckMaterial,
+				Enum.Material.Ice,
 				theme.BaseColor,
-				theme.NeonRailColor
+				theme.AccentColor
 			)
+			-- East: High Sweeping Frozen Glass Sky-Slide (+13 studs)
 			addCurvedRibbon(
 				biomeFolder,
-				string.format("B%02d_EastLane", slot),
+				tag .. "_EastIceGlassSlide",
 				zRunA,
 				zRunB,
-				46,
+				38,
 				10.5,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					return sy
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 13 * math.sin(u * math.pi)
 				end,
-				theme.AltDeckColor,
-				theme.AltDeckMaterial,
-				theme.BaseColor,
-				theme.NeonRailColor
-			)
-		elseif variant == 2 then
-			-- Variant 2: West Elevated Wave Coaster + East Elevated Glass Skybridge (+13.5 studs!)
-			-- (Center spine WallRun chasm stays 100% open & unobstructed!)
-			addCurvedRibbon(
-				biomeFolder,
-				string.format("B%02d_WestWave", slot),
-				zRunA,
-				zRunB,
-				44,
-				10,
-				function(z)
-					return getSpineXY(z) + westOff(z)
-				end,
-				function(z)
-					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
-					return sy + 11 * math.abs(math.sin(u * math.pi * 2)) * math.sin(u * math.pi)
-				end,
-				theme.AltDeckColor,
-				theme.AltDeckMaterial,
-				theme.BaseColor,
-				theme.NeonRailColor
-			)
-			addCurvedRibbon(
-				biomeFolder,
-				string.format("B%02d_EastGlassBridge", slot),
-				zRunA,
-				zRunB,
-				46,
-				9.5,
-				function(z)
-					return getSpineXY(z) + eastOff(z)
-				end,
-				function(z)
-					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
-					return sy + 13.5 * math.sin(u * math.pi)
-				end,
-				theme.AltDeckColor,
+				Color3.fromRGB(196, 242, 255),
 				Enum.Material.Glass,
 				nil,
 				theme.AccentColor
 			)
-		elseif variant == 3 then
-			-- Variant 3: West High Arch (+14 studs) + East Twin Narrow Skill Beams (6.5 studs) + Safe Catch Deck!
+		elseif id == "PrehistoricForest" then
+			-- 2. PREHISTORIC FOREST: Dino Rib-Cage Canyon + Dual Alternating WallRuns + High Canopy Stumps + Sunken Riverbed!
+			local laneW = 13
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.42), 86, 30, -1, laneW, gaps)
+			addSignatureWallRun(zAt(0.74), 86, 30, 1, laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
-				string.format("B%02d_WestArch", slot),
+				tag .. "_JungleTrail",
 				zRunA,
 				zRunB,
-				46,
-				10,
-				function(z)
-					return getSpineXY(z) + westOff(z)
+				28,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.NeonRailColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureVault(zAt(0.16), laneW)
+			addSignatureVault(zAt(0.25), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.57)), 22, 9)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 26, 9)
+			for _, uArch in { 0.12, 0.30, 0.58, 0.88 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Elevated Canopy Tree-Stump Platforms (+10..+16 studs)
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_WestCanopyHops",
+				zRunA - 26,
+				zRunB + 26,
+				6,
+				13,
+				11.5,
+				function(z, idx)
+					return getSpineXY(z) + westOff(z) + (if idx % 2 == 0 then 3.5 else -3.5)
 				end,
-				function(z)
+				function(z, idx)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
-					return sy + 14 * math.sin(u * math.pi)
+					local heights = { 8, 13, 16, 12, 15, 9 }
+					return sy + (heights[idx] or 10)
 				end,
-				theme.AltDeckColor,
-				theme.AltDeckMaterial,
+				Color3.fromRGB(142, 96, 56),
+				Enum.Material.WoodPlanks,
 				theme.BaseColor,
 				theme.AccentColor
 			)
-			for _, bOff in { -4.5, 4.5 } do
+			-- East: Sunken Riverbed Causeway (-5 studs below spine) with 2 Fallen-Log SlideGates!
+			addCurvedRibbon(biomeFolder, tag .. "_EastRiverbed", zRunA, zRunB, 42, 11, function(z)
+				return getSpineXY(z) + eastOff(z)
+			end, function(z)
+				local _, sy = getSpineXY(z)
+				local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+				return sy - 5.5 * math.sin(u * math.pi)
+			end, theme.AltDeckColor, theme.AltDeckMaterial, theme.BaseColor, nil)
+			for _, uLog in { 0.34, 0.68 } do
+				local lz = zAt(uLog)
+				local lx, ly = getSpineXY(lz)
+				local dip = -5.5 * math.sin(uLog * math.pi)
+				addSlideGateAtCF(
+					biomeFolder,
+					CFrame.new(lx + eastOff(lz), ly + dip, lz),
+					11,
+					theme.SlideBarColor
+				)
+			end
+		elseif id == "DeepWaters" then
+			-- 3. DEEP WATERS: -9.5 Stud Sunken Coral Trench + Bioluminescent Coral Rings + Bubble Stepping Pearls + Twin Aqua Tubes!
+			local laneW = 14
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.56), 106, 40, 1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_CoralTrench",
+				zRunA,
+				zRunB,
+				32,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.AccentColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureSlide(zAt(0.20), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.30)), 26, 10)
+			addSignatureSlide(zAt(0.78), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			for _, uArch in { 0.14, 0.34, 0.72, 0.86 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Bubble-Stream Coral Atoll Pads bouncing high above the trench
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_WestCoralAtolls",
+				zRunA - 28,
+				zRunB + 28,
+				6,
+				14,
+				11,
+				function(z, idx)
+					return getSpineXY(z) + westOff(z) + (if idx % 2 == 0 then -4 else 4)
+				end,
+				function(z, idx)
+					local _, sy = getSpineXY(z)
+					return sy + 5 + 6 * math.abs(math.sin(idx * 1.1))
+				end,
+				Color3.fromRGB(72, 206, 224),
+				Enum.Material.SmoothPlastic,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+			-- East: Twin Narrow Bioluminescent Glass Aqua-Bridges (+6 studs)
+			for _, bOff in { -5.2, 5.2 } do
 				addCurvedRibbon(
 					biomeFolder,
-					string.format("B%02d_SkillBeam_%d", slot, if bOff < 0 then 1 else 2),
+					string.format("%s_EastAquaTube_%d", tag, if bOff < 0 then 1 else 2),
 					zRunA,
 					zRunB,
-					48,
-					6.5,
+					42,
+					7.2,
 					function(z)
 						return getSpineXY(z) + eastOff(z) + bOff
 					end,
 					function(z)
 						local _, sy = getSpineXY(z)
-						return sy + 1.5
+						local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+						return sy + 7.5 * math.sin(u * math.pi)
+					end,
+					Color3.fromRGB(64, 218, 242),
+					Enum.Material.Glass,
+					nil,
+					theme.AccentColor
+				)
+			end
+		elseif id == "Hell" then
+			-- 4. HELL: Narrow Lava-Leap Gauntlet (3 Magma Hops + Alternating Twin WallRuns) + Iron Skywalk + Basalt Columns!
+			local laneW = 11.5
+			local gaps: { ZGap } = {}
+			-- 2 Magma Boost-Leap Chasms in first half
+			for _, uHop in { 0.19, 0.34 } do
+				local zh = zAt(uHop)
+				table.insert(gaps, { MinZ = zh - 11, MaxZ = zh + 11 })
+				addBoostAtCF(biomeFolder, spineCF(zh + 24), 22, 8.5)
+			end
+			-- Back-to-back Alternating Obsidian WallRuns in second half!
+			addSignatureWallRun(zAt(0.55), 82, 29, -1, laneW, gaps)
+			addSignatureWallRun(zAt(0.80), 82, 29, 1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_ObsidianGauntlet",
+				zRunA,
+				zRunB,
+				24,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.AccentColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureVault(zAt(0.11), laneW)
+			addSignatureVault(zAt(0.43), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.68)), 20, 8.5)
+			for _, uArch in { 0.14, 0.38, 0.68, 0.92 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: High Narrow Iron Chain-Beam Skywalk (+12 studs)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_WestIronSkywalk",
+				zRunA,
+				zRunB,
+				40,
+				8.2,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 12 * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(58, 36, 40),
+				Enum.Material.Metal,
+				nil,
+				theme.AccentColor
+			)
+			-- East: 7 Staggered Basalt Magma Columns
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_EastBasaltColumns",
+				zRunA - 24,
+				zRunB + 24,
+				7,
+				12,
+				9.8,
+				function(z, idx)
+					return getSpineXY(z) + eastOff(z) + (if idx % 2 == 0 then 4.5 else -4.5)
+				end,
+				function(z, idx)
+					local _, sy = getSpineXY(z)
+					local colH = { 2, 7, 12, 6, 11, 8, 3 }
+					return sy + (colH[idx] or 6)
+				end,
+				theme.AltDeckColor,
+				Enum.Material.Basalt,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+		elseif id == "AncientRuins" then
+			-- 5. ANCIENT RUINS: +15 Stud Ziggurat Pyramid Ascent (Vault-Slide-Vault Temple Traps) + Rune WallRun + Catacombs!
+			local laneW = 14.5
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.70), 104, 38, -1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_ZigguratSpine",
+				zRunA,
+				zRunB,
+				32,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				nil,
+				nil,
+				nil,
+				gaps
+			)
+			-- Classic Vault -> Slide -> Vault Temple Gauntlet along the soaring Ziggurat peak!
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.10)), 26, 10)
+			addSignatureVault(zAt(0.22), laneW)
+			addSignatureSlide(zAt(0.35), laneW)
+			addSignatureVault(zAt(0.48), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			for _, uArch in { 0.16, 0.42, 0.56, 0.88 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Low Flat Sandstone Catacomb Tunnel (-6 studs) with 3 Temple SlideGates
+			addCurvedRibbon(biomeFolder, tag .. "_WestCatacomb", zRunA, zRunB, 42, 11, function(z)
+				return getSpineXY(z) + westOff(z)
+			end, function(z)
+				local _, sy = getSpineXY(z)
+				local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+				return sy - 6 * math.sin(u * math.pi)
+			end, theme.AltDeckColor, Enum.Material.Cobblestone, theme.BaseColor, nil)
+			for _, uGate in { 0.25, 0.50, 0.75 } do
+				local gz = zAt(uGate)
+				local gx, gy = getSpineXY(gz)
+				addSlideGateAtCF(
+					biomeFolder,
+					CFrame.new(gx + westOff(gz), gy - 6 * math.sin(uGate * math.pi), gz),
+					11,
+					theme.SlideBarColor
+				)
+			end
+			-- East: 6 Broken Temple Pillar Tops
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_EastBrokenPillars",
+				zRunA - 28,
+				zRunB + 28,
+				6,
+				14,
+				10.5,
+				function(z, idx)
+					return getSpineXY(z) + eastOff(z) + (if idx % 2 == 0 then -3 else 3)
+				end,
+				function(z, idx)
+					local _, sy = getSpineXY(z)
+					local pH = { 4, 9, 14, 14, 9, 4 }
+					return sy + (pH[idx] or 8)
+				end,
+				theme.DeckColor,
+				Enum.Material.Sandstone,
+				theme.BaseColor,
+				theme.WallRunStripe
+			)
+		elseif id == "MythicalParadise" then
+			-- 6. MYTHICAL PARADISE: Wide 16-Stud Marble Boulevard with Golden Median Divider + Royal Arches + Cloud Balconies!
+			local laneW = 16.5
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.66), 106, 40, 1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_RoyalBoulevard",
+				zRunA,
+				zRunB,
+				34,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.NeonRailColor,
+				nil,
+				nil,
+				gaps
+			)
+			-- Ornate Golden Fountain Median splitting the first half of the boulevard (weave Left or Right!)
+			for _, uMed in { 0.16, 0.28, 0.40 } do
+				local mCf = spineCF(zAt(uMed))
+				makePart({
+					Name = "RoyalMedianPlanter",
+					Size = Vector3.new(3.2, 3.6, 26),
+					CFrame = mCf * CFrame.new(0, 1.8, 0),
+					Color = Color3.fromRGB(255, 214, 72),
+					Material = Enum.Material.Metal,
+					Parent = biomeFolder,
+				})
+				makePart({
+					Name = "RoyalMedianCrystal",
+					Size = Vector3.new(2.0, 4.8, 2.0),
+					CFrame = mCf * CFrame.new(0, 4.6, 0) * CFrame.Angles(0, math.rad(45), 0),
+					Color = Color3.fromRGB(116, 224, 255),
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					CanQuery = false,
+					CastShadow = false,
+					Parent = biomeFolder,
+				})
+			end
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.08)), 26, 12)
+			addSignatureSlide(zAt(0.50), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 12)
+			for _, uArch in { 0.10, 0.34, 0.54, 0.88 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Ascending Floating Golden Cloud-Balconies (+12..+19 studs!)
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_WestCloudBalconies",
+				zRunA - 28,
+				zRunB + 28,
+				6,
+				14,
+				12,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z, idx)
+					local _, sy = getSpineXY(z)
+					local cH = { 10, 15, 19, 19, 14, 9 }
+					return sy + (cH[idx] or 12)
+				end,
+				Color3.fromRGB(250, 248, 255),
+				Enum.Material.Marble,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+			-- East: Graceful Undulating Sakura Garden Bridge
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_EastSakuraBridge",
+				zRunA,
+				zRunB,
+				40,
+				11.5,
+				function(z)
+					return getSpineXY(z) + eastOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 6.5 * math.sin(u * math.pi * 2) * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(246, 206, 238),
+				Enum.Material.SmoothPlastic,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+		elseif id == "ShadowRealm" then
+			-- 7. SHADOW REALM: Sharp Zig-Zag Fractured Void Shards + Long 116-Stud Void WallRun + Twin Razor Rails!
+			local laneW = 12
+			local gaps: { ZGap } = {}
+			-- 3 Fractured Void Shard leaps in first half
+			for _, uShard in { 0.17, 0.30, 0.43 } do
+				local zs = zAt(uShard)
+				table.insert(gaps, { MinZ = zs - 10, MaxZ = zs + 10 })
+				addBoostAtCF(biomeFolder, spineCF(zs + 22), 20, 8.5)
+			end
+			-- Extra-Long 116-Stud Void WallRun Chasm!
+			addSignatureWallRun(zAt(0.70), 116, 44, -1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_VoidFracture",
+				zRunA,
+				zRunB,
+				24,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				nil,
+				theme.AccentColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureSlide(zAt(0.54), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.91)), 26, 9)
+			for _, uArch in { 0.12, 0.36, 0.56, 0.90 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Twin Narrow Razor Rails (6.2 studs) + Dark-Matter Catch Deck (-6 studs)
+			for _, bOff in { -4.8, 4.8 } do
+				addCurvedRibbon(
+					biomeFolder,
+					string.format("%s_WestRazorRail_%d", tag, if bOff < 0 then 1 else 2),
+					zRunA,
+					zRunB,
+					44,
+					6.2,
+					function(z)
+						return getSpineXY(z) + westOff(z) + bOff
+					end,
+					function(z)
+						local _, sy = getSpineXY(z)
+						return sy + 2.5
 					end,
 					theme.AltDeckColor,
 					Enum.Material.Metal,
@@ -1902,78 +2688,302 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			end
 			addCurvedRibbon(
 				biomeFolder,
-				string.format("B%02d_SafeFallback", slot),
-				zRunA - 25,
-				zRunB + 25,
-				56,
+				tag .. "_WestCatchDeck",
+				zRunA - 24,
+				zRunB + 24,
+				54,
+				18,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					return sy - 6.0
+				end,
+				theme.BaseColor,
+				Enum.Material.SmoothPlastic,
+				nil,
+				nil
+			)
+			-- East: Rising Void Monolith Staircase (-3 up to +16 studs!)
+			addSteppingChain(
+				biomeFolder,
+				tag .. "_EastVoidMonoliths",
+				zRunA - 26,
+				zRunB + 26,
+				6,
+				13,
+				10,
+				function(z, idx)
+					return getSpineXY(z) + eastOff(z) + (if idx % 2 == 0 then 4 else -4)
+				end,
+				function(z, idx)
+					local _, sy = getSpineXY(z)
+					local vH = { -2, 3, 9, 15, 11, 4 }
+					return sy + (vH[idx] or 6)
+				end,
+				theme.AltDeckColor,
+				Enum.Material.SmoothPlastic,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+		elseif id == "HarvestFields" then
+			-- 8. HARVEST FIELDS: 4 Golden Hay-Bale Hurdles + Red Barn Tunnel (2 SlideGates) + Silo WallRun + Pumpkin Coaster!
+			local laneW = 14
+			local gaps: { ZGap } = {}
+			addSignatureWallRun(zAt(0.72), 102, 38, 1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_CountryPlankRoad",
+				zRunA,
+				zRunB,
+				34,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				nil,
+				nil,
+				nil,
+				gaps
+			)
+			-- Rhythmic 4-Hurdle Golden Hay-Bale Sprint in first half!
+			for _, uHay in { 0.12, 0.20, 0.28, 0.36 } do
+				addSignatureVault(zAt(uHay), laneW)
+			end
+			-- Enclosed Red Barn Tunnel Section (u = 0.44..0.58) with 2 SlideGates inside!
+			addSignatureSlide(zAt(0.47), laneW)
+			addSignatureSlide(zAt(0.55), laneW)
+			for _, uBarn in { 0.44, 0.49, 0.54, 0.58 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uBarn)), laneW * 0.5)
+			end
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 28, 10)
+			-- West: Fast Rolling Pumpkin-Patch Coaster Hills (+9 * |sin(4*pi*u)|)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_WestPumpkinHills",
+				zRunA,
+				zRunB,
+				34,
+				10.5,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 9.5 * math.abs(math.sin(u * math.pi * 3)) * math.sin(u * math.pi)
+				end,
+				theme.AltDeckColor,
+				Enum.Material.Grass,
+				theme.BaseColor,
+				nil
+			)
+			-- East: Elevated Rustic Timber Hayloft Trestle Bridge (+10.5 studs)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_EastHayloftTrestle",
+				zRunA,
+				zRunB,
+				42,
+				10,
+				function(z)
+					return getSpineXY(z) + eastOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 10.5 * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(168, 104, 52),
+				Enum.Material.WoodPlanks,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+		elseif id == "PhantomHarbor" then
+			-- 9. PHANTOM HARBOR: Wide Ship-Deck Island Hops + Ghost Hull WallRun + High Mast Rigging Catwalk + Smuggler Pier!
+			local laneW = 15.5
+			local gaps: { ZGap } = {}
+			-- 2 Wide Boosted Galleon Water-Gap Leaps
+			for _, uGap in { 0.24, 0.44 } do
+				local zg = zAt(uGap)
+				table.insert(gaps, { MinZ = zg - 12, MaxZ = zg + 12 })
+				addBoostAtCF(biomeFolder, spineCF(zg + 26), 24, 10)
+			end
+			addSignatureWallRun(zAt(0.70), 108, 40, -1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_GalleonDecks",
+				zRunA,
+				zRunB,
+				26,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.NeonRailColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureVault(zAt(0.14), laneW)
+			addSignatureSlide(zAt(0.35), laneW)
+			addSignatureVault(zAt(0.55), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 28, 11)
+			for _, uArch in { 0.12, 0.34, 0.56, 0.88 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: High Narrow Mast Rigging Catwalk (+13.5 studs)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_WestRiggingWalk",
+				zRunA,
+				zRunB,
+				40,
+				8.5,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 13.5 * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(78, 60, 46),
+				Enum.Material.WoodPlanks,
+				nil,
+				theme.AccentColor
+			)
+			-- East: Low Dockside Smuggler Pier (-5 studs) with Cargo Crate Vaults
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_EastSmugglerPier",
+				zRunA,
+				zRunB,
+				42,
+				11,
+				function(z)
+					return getSpineXY(z) + eastOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy - 5 * math.sin(u * math.pi)
+				end,
+				theme.AltDeckColor,
+				Enum.Material.WoodPlanks,
+				theme.BaseColor,
+				theme.AccentColor
+			)
+			for _, uCrate in { 0.30, 0.62 } do
+				local cz = zAt(uCrate)
+				local cx, cy = getSpineXY(cz)
+				addVaultAtCF(
+					biomeFolder,
+					CFrame.new(cx + eastOff(cz), cy - 5 * math.sin(uCrate * math.pi), cz),
+					9.5,
+					theme.VaultColor
+				)
+			end
+		else
+			-- 10. NUCLEAR WASTELAND: Collapsed Double-Decker Highway + Toxic Crater Leap + 2 Hazard SlideGates + Steel Overpass & Twin Pipelines!
+			local laneW = 13.5
+			local gaps: { ZGap } = {}
+			-- Toxic Crater Jump Gap in first half
+			local zCrater = zAt(0.30)
+			table.insert(gaps, { MinZ = zCrater - 13, MaxZ = zCrater + 13 })
+			addBoostAtCF(biomeFolder, spineCF(zCrater + 26), 26, 9.5)
+			-- Reactor-Wall WallRun in second half
+			addSignatureWallRun(zAt(0.66), 106, 40, 1, laneW, gaps)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_CollapsedHighway",
+				zRunA,
+				zRunB,
+				26,
+				laneW,
+				spineX,
+				spineY,
+				theme.DeckColor,
+				theme.DeckMaterial,
+				theme.BaseColor,
+				theme.AccentColor,
+				nil,
+				nil,
+				gaps
+			)
+			addSignatureSlide(zAt(0.16), laneW)
+			addSignatureVault(zAt(0.42), laneW)
+			addSignatureSlide(zAt(0.50), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			for _, uArch in { 0.14, 0.44, 0.84 } do
+				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+			end
+			-- West: Elevated Steel Truss Industrial Overpass (+14 studs)
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_WestSteelOverpass",
+				zRunA,
+				zRunB,
+				40,
+				10.5,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					return sy + 14 * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(78, 84, 90),
+				Enum.Material.Metal,
+				nil,
+				SHARED_COLORS.SlideYellow
+			)
+			-- East: Twin Industrial Toxic Pipelines (6.5 studs) + Gridded Catch Deck
+			for _, bOff in { -4.8, 4.8 } do
+				addCurvedRibbon(
+					biomeFolder,
+					string.format("%s_EastPipe_%d", tag, if bOff < 0 then 1 else 2),
+					zRunA,
+					zRunB,
+					44,
+					6.5,
+					function(z)
+						return getSpineXY(z) + eastOff(z) + bOff
+					end,
+					function(z)
+						local _, sy = getSpineXY(z)
+						return sy + 2.0
+					end,
+					Color3.fromRGB(68, 76, 72),
+					Enum.Material.Metal,
+					nil,
+					theme.AccentColor
+				)
+			end
+			addCurvedRibbon(
+				biomeFolder,
+				tag .. "_EastMaintenanceCatch",
+				zRunA - 24,
+				zRunB + 24,
+				54,
 				18,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					return sy - 6.5
+					return sy - 6.0
 				end,
 				theme.BaseColor,
-				Enum.Material.Slate,
+				Enum.Material.DiamondPlate,
 				nil,
 				nil
-			)
-		else
-			-- Variant 4: West Low Ribbon + East Stepped High Pillars + Diagonal Mid-Biome Crossover!
-			addCurvedRibbon(
-				biomeFolder,
-				string.format("B%02d_WestLane", slot),
-				zRunA,
-				zRunB,
-				46,
-				10,
-				function(z)
-					return getSpineXY(z) + westOff(z)
-				end,
-				function(z)
-					local _, sy = getSpineXY(z)
-					return sy
-				end,
-				theme.AltDeckColor,
-				theme.AltDeckMaterial,
-				theme.BaseColor,
-				theme.NeonRailColor
-			)
-			addSteppingChain(
-				biomeFolder,
-				string.format("B%02d_EastPillars", slot),
-				zRunA - 28,
-				zRunB + 28,
-				6,
-				13,
-				10,
-				function(z, idx)
-					return getSpineXY(z) + eastOff(z) + (if idx % 2 == 0 then 3.5 else -3.5)
-				end,
-				function(z, idx)
-					local _, sy = getSpineXY(z)
-					local stepH = { 3, 8, 12, 7, 11, 4 }
-					return sy + (stepH[idx] or 6)
-				end,
-				theme.DeckColor,
-				theme.DeckMaterial,
-				theme.BaseColor,
-				theme.AccentColor
-			)
-			local cz = zRunA - 65
-			local cx, cy = getSpineXY(cz)
-			addFlushSegment(
-				biomeFolder,
-				string.format("B%02d_DiagCross", slot),
-				Vector3.new(cx + westOff(cz), cy, cz),
-				Vector3.new(cx - 5, cy, cz - 42),
-				9.5,
-				theme.AltDeckColor,
-				theme.AltDeckMaterial,
-				nil,
-				theme.AccentColor,
-				0
 			)
 		end
 
@@ -2005,13 +3015,22 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		buildTieredExtractionPortal(extFolder, trackFolder, spec, theme, nextTheme)
 	end
 
-	-- 3. 256 Tangent-Aligned Curved TrackWaypoints (AI Guards + 64 RunLettuces!)
+	-- 3. 256 Tangent-Aligned Curved TrackWaypoints following EACH BIOME'S EXACT UNIQUE X/Y PROFILE (M11-09)!
+	local function getFullTrackXY(z: number): (number, number)
+		for _, prof in slotProfiles do
+			if z <= prof.ZRunA and z >= prof.ZRunB then
+				return getTrackXYForSlot(prof.ThemeId, prof.ZRunA, prof.ZRunB, z)
+			end
+		end
+		return getSpineXY(z)
+	end
+
 	local stepDist = TOTAL_LENGTH / WAYPOINT_COUNT
 	for i = 1, WAYPOINT_COUNT do
 		local dist = (i - 0.5) * stepDist
 		local z = START_Z - dist
-		local sx, sy = getSpineXY(z)
-		local nx, ny = getSpineXY(z - 12)
+		local sx, sy = getFullTrackXY(z)
+		local nx, ny = getFullTrackXY(z - 12)
 
 		local action = "Run"
 		local speedMult = 1.08

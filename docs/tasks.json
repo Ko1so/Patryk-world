@@ -2114,6 +2114,26 @@
       ],
       "spec": "Päivitä kaikki M11-keskusaukion uudet 3D-rakennelmat (`LobbyPlazaUpgradeService.luau`, `TARGET_VERSION = 3`) yhtä yksityiskohtaisiksi ja viimeistellyiksi kuin tonttien Bio-Pod Incubatorit ja Arcade/DJ Dance Padit (säilyttäen 100 % kaikki `CollectionService`-tagit, `ProximityPrompt`:it, `SurfaceGui`-taulut ja attribuutit!):\n1) **VIP Golden Lounge:** pylväskuviolliset marmori-/kultapilarit, 5-sakaraiseksi veistetty 3D-kultakruunu jalokivillä, punainen matto kultareunuksilla, näkyvät messinkiset samettiköysitolpat (korvaa umpinaiset punaiset seinät, säilyttäen törmäyssuojan), koristeellinen aarrearkku kolikkopinoineen ja luksustason **3x VIP Golden DJ Dance Stage** (DDR-nuolilaatat, 2 kultaista bassokaiutintornia & 2 kohdevaloa!).\n2) **Starter Pack Pedestal:** porrastettu marmori-/kultalava, 4 viistettyä kulmatukea hohtokristalleilla, etukonsoli, neon-aura & leijuva kultainen kruunurengas pyörivän 3D-munan ympärillä.\n3) **Server Boost Totem:** 8-kulmainen cyber-temppelitoteemi kahdella etukonsolilla (`2x LUCK` / `2x CASH`), 4 pystysuoralla energiakanavalla, monikerroksisilla kultasiivillä & tuplakristallikruunulla.\n4) **Pet Fuse Machine:** tieteiskartoon-reaktori kahdella sivukapselilla ja putkistoilla (Golden + Rainbow), etukonsolilla, 4 panssarikaarella, lasikammiolla & kaksoisrengas-plasmaorbilla.\n5) **Daily Prize Wheel:** karnevaali-onnenpyörä 8 värikkäällä sektorikiilalla, 16 kultanastalla, yläosoitinnuolella, A-tukirungolla & kahdella kohdevalolla.\n6) **Free Rewards Chest:** korokkeellinen puu- ja kultavanteinen aarrearkku kaarevalla kannella, smaragdilukolla & 4 lahjapaketilla.\n7) **Giant Leaderboards, Champion Podium & Plaza Props:** jumbotron-kehykset yläkohdevaloilla, viistetty 3-portainen palkintopodium `#1/#2/#3`-laatoilla ja pokaalilla sekä yksityiskohtaiset katulyhdyt & kukkalaatikot.",
       "acceptance": "check.ps1 = 0 virhettä; live Studio Playtest & kuvakaappaukset vahvistavat kaikki 7 päivitettyä 3D-maamerkkiä 0 konsolivirheellä; Team Create tallennettu."
+    },
+    {
+      "id": "M11-09",
+      "title": "10 Unique Bespoke Biome Track Layouts, Obstacles & On-Track Set Pieces (Escape Highway Overhaul)",
+      "milestone": "M11",
+      "wave": 50,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-25"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Korvaa Escape Highwayn 4 kiertävää yleiskaistamallia **10 täysin uniikilla biomikohtaisella radalla** (`tools/Builders/EscapeTrackWorldBuilder.luau` + live Studio -rakennus), niin että jokaisella 10 biomilla on oma ainutlaatuinen geometria, korkeusprofiili, esteyhdistelmä, sivukaistansa ja radan yli kaartuvat teema-arkkitehtuurit (`theme.Id`-pohjainen rakentaja):\n1) **Winter:** Vuoristoratamaiset jäätikkökummut (`+8` stud aallot), tupla-SlideGate-jäätunneli, jääkristallikaaret, läntiset jäälauttaloikat & itäinen lasinen jääliukumäki.\n2) **Prehistoric Forest:** Dinosaurus-kylkiluukaaret radan yli, kaksois-WallRun-kanjoni (vasen + oikea), korkeat latvuspuustohypyt & matala juoksuojakaista.\n3) **Deep Waters:** `-9` stud syvyyteen laskeutuva merihautarata hohtavilla korallirenkailla, kuplaloikkakivet & kaksoislasiputket.\n4) **Hell:** Kapea laavaloikkagauntlet 3 magmahypyllä, peräkkäinen kaksois-WallRun (länsi → saari → itä), tulisarvikaaret & porrastetut basalttipilarit.\n5) **Ancient Ruins:** `+15` stud korkeuteen nouseva Ziggurat-temppeliporras (Vault–Slide–Vault-rytmi), riimu-WallRun, matala katakombikaista & kallistuneet pylväshypyt.\n6) **Mythical Paradise:** Leveä `16`-stud marmoripromenadi kultaisella keskipylväsjakajalla, riemukaaret, leijuvat kultapilviparvekkeet & kirsikkapuusilta.\n7) **Shadow Realm:** Siksak-murtuva tyhjiörata 4 leijuvalla varjosaarekkeella, pitkä `116`-stud Void WallRun, vinot portaalitimantit & kaksoiskapea teräskaista.\n8) **Harvest Fields:** 4 kultaista heinäpaali-Vaultia rytmissä, punainen lato-katostunneli (2 SlideGatea), siilo-WallRun & kurpitsakumpukaista.\n9) **Phantom Harbor:** Kallistuneet merirosvolaivan kansisaarekkeet hyppyrakoineen, aavelaivarungon WallRun, purjemastojen takilakaaret & salakuljettajalaituri.\n10) **Nuclear Wasteland:** Romahtanut ylikulkutie myrkkytynnyrikraatterihypyllä, 2 keltamustaa säteily-SlideGatea, reaktoriseinä-WallRun, teräsristikkosilta & kaksoisputkikaista.\nVarmista 100 % esteettömät WallRun-kuilut ja päivitä 256 `TrackWaypoints`-solmua seuraamaan tarkasti kunkin biomin yksilöllistä X/Y-profiilia!",
+      "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; kaikki 10 uniikkia biomirataa rakennettu livenä Studioon, kuvakaappaukset vahvistavat selkeän varianssin & esteettömät WallRunit, Playtest PASS (0 virhettä) ja Team Create tallennettu."
     }
   ]
 }
