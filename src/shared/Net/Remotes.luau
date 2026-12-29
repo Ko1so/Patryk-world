@@ -64,6 +64,17 @@ local EventNames = table.freeze({
 
 	-- Tachyon Flow & AI (Lane C)
 	FlowStateSync = "Pupu_FlowStateSync",
+
+	-- [DEV 2] Economy, Global Restock Shop, Rebirth, Pet Enchant, Lock & Index Milestones
+	RequestBuyRestockItem = "Pupu_RequestBuyRestockItem",
+	RestockShopSync = "Pupu_RestockShopSync",
+	RequestRebirth = "Pupu_RequestRebirth",
+	RebirthResult = "Pupu_RebirthResult",
+	RequestEnchantPet = "Pupu_RequestEnchantPet",
+	EnchantPetResult = "Pupu_EnchantPetResult",
+	RequestTogglePetLock = "Pupu_RequestTogglePetLock",
+	RequestClaimIndexMilestone = "Pupu_RequestClaimIndexMilestone",
+	IndexMilestoneResult = "Pupu_IndexMilestoneResult",
 })
 
 local UnreliableEventNames = table.freeze({

@@ -41,6 +41,8 @@ export type EggDef = {
 	DisplayName: string,
 	ThemeTag: string,
 	ShopPrice: number?,
+	-- [DEV 2] Shop Lock: Epic..Cosmic are Sky Heist Exclusive!
+	ShopPurchasable: boolean?,
 	MinY: number,
 	RingRadius: number,
 	AnchorCount: number,
@@ -95,6 +97,14 @@ export type IncubatorSlot = {
 	Rarity: EggRarity?,
 	StartedAt: number,
 	FinishesAt: number,
+	-- [DEV 2] Optional Heist context carried into Hatch (Gate Tier, Shield Clutch, Biome/Event!)
+	GateMultiplier: number?,
+	TierPrefix: string?,
+	FromHeist: boolean?,
+	RemainingShields: number?,
+	GateTier: number?,
+	BiomeName: string?,
+	ActiveEventId: string?,
 }
 
 export type HatchedPetRecord = {
@@ -102,6 +112,15 @@ export type HatchedPetRecord = {
 	Name: string,
 	Rarity: EggRarity,
 	CashPerSec: number,
+	-- [DEV 2 / DEV 3] Optional endgame fields (100% backwards-compatible with existing DataStore saves!)
+	GateMultiplier: number?,
+	FuseTier: number?,
+	WeightKg: number?,
+	Mutation: string?,
+	IsHuge: boolean?,
+	IsSecret: boolean?,
+	Trait: string?,
+	Locked: boolean?,
 }
 
 export type PupupomppuProfile = {
@@ -129,6 +148,13 @@ export type PupupomppuProfile = {
 	JumpPower: number,
 	BestAltitude: number,
 	DancePadLevel: number,
+	-- [DEV 2] Endgame Economy, Rebirth, Index Milestones, Promo Codes, Quests & Titles
+	Rebirths: number?,
+	ClaimedIndexMilestones: { [string]: boolean }?,
+	RedeemedCodes: { [string]: boolean }?,
+	DailyQuestState: { DateKey: string, Quests: { any } }?,
+	UnlockedTitles: { [string]: boolean }?,
+	EquippedTitle: string?,
 }
 
 export type CarriedEggState = {
@@ -196,6 +222,12 @@ export type EggHatchedPayload = {
 	AutoEquipped: boolean,
 	SoldForOverflow: boolean,
 	SellValue: number,
+	-- [DEV 2] Endgame reveal details
+	WeightKg: number?,
+	WeightLabel: string?,
+	Mutation: string?,
+	IsHuge: boolean?,
+	IsSecret: boolean?,
 }
 
 export type AntiCheatWindowKind = "InSkyDrop" | "InterceptLaunch"

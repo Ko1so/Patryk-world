@@ -1,169 +1,150 @@
 --!strict
+-- [DEV 2] M12-02: Revived AchievementAndTitleService (Order = 37) on PlotAndEconomyService Cash!
+-- Speedrun-for-Pets Achievements & Overhead Titles: First Heist, Clutch Thief, Mythic Runner,
+-- Titanic Breeder, Rebirth Master & Golden Patrik! Persisted in profile.UnlockedTitles/EquippedTitle.
 
-local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
-local DataFolder = Shared:WaitForChild("Data")
-local TitlesData = require(DataFolder:WaitForChild("TitlesAndAchievements") :: ModuleScript)
 
-local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local PlotAndEconomyService =
+	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
-local StageService = require(script.Parent:WaitForChild("StageService") :: ModuleScript)
 
-type PlayerTitlesState = {
-	StageClears: number,
-	FlawlessStreak: number,
-	BestFlawlessStreak: number,
-	RunHadFall: boolean,
-	UnlockedTitles: { [string]: boolean },
-	EquippedTitle: string,
-	Dirty: boolean,
+export type SpeedrunTitleDef = {
+	Id: string,
+	TitleText: string,
+	Description: string,
+	GoalCount: number,
+	RewardCash: number,
+	Color: Color3,
+	UnlockQuote: string,
 }
 
-local DATASTORE_NAME = "PatrykWorld_Titles_v1"
 local BILLBOARD_NAME = "PatrikTitleBillboard"
 
-local playerStates: { [Player]: PlayerTitlesState } = {}
+local TITLE_DEFS: { SpeedrunTitleDef } = table.freeze({
+	table.freeze({
+		Id = "FirstHeist",
+		TitleText = "[FIRST HEIST]",
+		Description = "Extract your first Sky Egg safely to Home",
+		GoalCount = 1,
+		RewardCash = 1000,
+		Color = Color3.fromRGB(88, 248, 132),
+		UnlockQuote = "First egg secured. The heist begins.",
+	}),
+	table.freeze({
+		Id = "ClutchThief",
+		TitleText = "[CLUTCH THIEF]",
+		Description = "Steal 1 Sky Egg from a rival in PvP",
+		GoalCount = 1,
+		RewardCash = 2500,
+		Color = Color3.fromRGB(255, 118, 64),
+		UnlockQuote = "Yoinked. *ear twitch* Respect.",
+	}),
+	table.freeze({
+		Id = "MythicRunner",
+		TitleText = "[MYTHIC RUNNER]",
+		Description = "Own a Mythic or Cosmic rarity Pet",
+		GoalCount = 1,
+		RewardCash = 5000,
+		Color = Color3.fromRGB(255, 86, 244),
+		UnlockQuote = "Mythic speed. Unstoppable.",
+	}),
+	table.freeze({
+		Id = "TitanicBreeder",
+		TitleText = "[TITANIC BREEDER]",
+		Description = "Hatch a TITANIC (40+ kg), HUGE, or SECRET Pet",
+		GoalCount = 1,
+		RewardCash = 10000,
+		Color = Color3.fromRGB(255, 212, 54),
+		UnlockQuote = "Massive unit. Ground is shaking.",
+	}),
+	table.freeze({
+		Id = "RebirthMaster",
+		TitleText = "[REBIRTH MASTER]",
+		Description = "Ascend to Rebirth #1 or higher",
+		GoalCount = 1,
+		RewardCash = 7500,
+		Color = Color3.fromRGB(64, 224, 255),
+		UnlockQuote = "*slow blink* Ascended. Faster now.",
+	}),
+	table.freeze({
+		Id = "IndexLegend",
+		TitleText = "[INDEX LEGEND]",
+		Description = "Discover 15+ unique Pets in the Egg Index",
+		GoalCount = 15,
+		RewardCash = 4000,
+		Color = Color3.fromRGB(255, 234, 112),
+		UnlockQuote = "Pet collector supreme.",
+	}),
+})
+
+local TITLE_BY_ID: { [string]: SpeedrunTitleDef } = {}
+for _, def in TITLE_DEFS do
+	TITLE_BY_ID[def.Id] = def
+end
+
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 local globalConnections: { RBXScriptConnection } = {}
-
-local dataStore: DataStore? = nil
-local memoryFallback = false
-
 local titlesSyncRemote: RemoteEvent? = nil
 local memeEventRemote: RemoteEvent? = nil
 
-local function createDefaultState(): PlayerTitlesState
-	return {
-		StageClears = 0,
-		FlawlessStreak = 0,
-		BestFlawlessStreak = 0,
-		RunHadFall = false,
-		UnlockedTitles = {},
-		EquippedTitle = "None",
-		Dirty = false,
-	}
+local function getTitleMaps(player: Player): ({ [string]: boolean }, string)
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
+		return {}, "None"
+	end
+	if not profile.UnlockedTitles then
+		profile.UnlockedTitles = {}
+	end
+	local eq = if typeof(profile.EquippedTitle) == "string" and #profile.EquippedTitle > 0
+		then profile.EquippedTitle
+		else "None"
+	return profile.UnlockedTitles :: { [string]: boolean }, eq
 end
 
-local function sanitizeState(raw: unknown): PlayerTitlesState
-	local state = createDefaultState()
-	if typeof(raw) ~= "table" then
-		return state
+local function computeProgress(player: Player, id: string): number
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
+		return 0
 	end
-
-	local tbl = raw :: { [string]: unknown }
-	if RateLimitGuard.IsFiniteNumber(tbl.StageClears) then
-		state.StageClears = math.max(0, math.floor(tbl.StageClears :: number))
-	end
-	if RateLimitGuard.IsFiniteNumber(tbl.BestFlawlessStreak) then
-		state.BestFlawlessStreak = math.max(0, math.floor(tbl.BestFlawlessStreak :: number))
-	end
-	if typeof(tbl.UnlockedTitles) == "table" then
-		for id, unlocked in tbl.UnlockedTitles :: { [unknown]: unknown } do
-			if typeof(id) == "string" and unlocked == true and TitlesData.GetById(id) then
-				state.UnlockedTitles[id] = true
+	if id == "FirstHeist" then
+		return profile.TotalExtractions
+	elseif id == "ClutchThief" then
+		return profile.TotalSteals
+	elseif id == "MythicRunner" then
+		for _, pet in profile.Pets do
+			if pet.Rarity == "Mythic" or pet.Rarity == "Cosmic" then
+				return 1
 			end
 		end
-	end
-	if typeof(tbl.EquippedTitle) == "string" then
-		local eq = tbl.EquippedTitle :: string
-		if eq == "None" or (TitlesData.GetById(eq) ~= nil and state.UnlockedTitles[eq] == true) then
-			state.EquippedTitle = eq
+		return 0
+	elseif id == "TitanicBreeder" then
+		for _, pet in profile.Pets do
+			if
+				pet.IsHuge == true
+				or pet.IsSecret == true
+				or (typeof(pet.WeightKg) == "number" and pet.WeightKg >= 40.1)
+			then
+				return 1
+			end
 		end
-	end
-
-	return state
-end
-
-local function loadState(userId: number): PlayerTitlesState
-	if memoryFallback or not dataStore then
-		return createDefaultState()
-	end
-
-	local key = string.format("titles_%d", userId)
-	local ok, result = pcall(function()
-		return (dataStore :: DataStore):GetAsync(key)
-	end)
-	if not ok then
-		local errStr = tostring(result)
-		if RunService:IsStudio() and string.find(errStr, "API", 1, true) then
-			memoryFallback = true
-		end
-		return createDefaultState()
-	end
-
-	return sanitizeState(result)
-end
-
-local function saveState(userId: number, state: PlayerTitlesState)
-	if memoryFallback or not dataStore or not state.Dirty then
-		return
-	end
-
-	state.Dirty = false
-	local key = string.format("titles_%d", userId)
-	local payload = {
-		StageClears = state.StageClears,
-		BestFlawlessStreak = state.BestFlawlessStreak,
-		UnlockedTitles = state.UnlockedTitles,
-		EquippedTitle = state.EquippedTitle,
-	}
-
-	local ok, err = pcall(function()
-		(dataStore :: DataStore):SetAsync(key, payload)
-	end)
-	if not ok then
-		local errStr = tostring(err)
-		if RunService:IsStudio() and string.find(errStr, "API", 1, true) then
-			memoryFallback = true
-		end
-	end
-end
-
-local function getOrCreateState(player: Player): PlayerTitlesState
-	local existing = playerStates[player]
-	if existing then
-		return existing
-	end
-	local created = createDefaultState()
-	playerStates[player] = created
-	return created
-end
-
-local function getGoalProgress(
-	player: Player,
-	state: PlayerTitlesState,
-	def: TitlesData.TitleAchievementDef
-): number
-	if def.GoalKind == "StageClears" then
-		return state.StageClears
-	elseif def.GoalKind == "TotalKapustochka" then
-		local attr = player:GetAttribute("TotalKapustochka")
-		return if typeof(attr) == "number" then math.max(0, math.floor(attr)) else 0
-	elseif def.GoalKind == "BestFlawlessStreak" then
-		return math.max(state.FlawlessStreak, state.BestFlawlessStreak)
-	elseif def.GoalKind == "MirrorBossDefeats" then
-		local profile = PlayerDataService.GetProfile(player)
-		if not profile then
-			return 0
-		end
-		return profile.DefeatedBosses.World4PatrikMirror or 0
-	elseif def.GoalKind == "RebirthCount" then
-		local attr = player:GetAttribute("RebirthCount")
-		return if typeof(attr) == "number" then math.max(0, math.floor(attr)) else 0
-	elseif def.GoalKind == "BestBossRushWave" then
-		local profile = PlayerDataService.GetProfile(player)
-		return if profile then profile.BestBossRushWave else 0
+		return 0
+	elseif id == "RebirthMaster" then
+		return profile.Rebirths or 0
+	elseif id == "IndexLegend" then
+		return PlotAndEconomyService.GetDiscoveredIndexCount(player)
 	end
 	return 0
 end
 
-local function updateOverheadTitleBillboard(player: Player, state: PlayerTitlesState)
+local function updateOverheadTitleBillboard(player: Player, equippedId: string)
 	local character = player.Character
 	if not character then
 		return
@@ -174,9 +155,7 @@ local function updateOverheadTitleBillboard(player: Player, state: PlayerTitlesS
 	end
 
 	local existing = head:FindFirstChild(BILLBOARD_NAME)
-	local def = if state.EquippedTitle ~= "None"
-		then TitlesData.GetById(state.EquippedTitle)
-		else nil
+	local def = if equippedId ~= "None" then TITLE_BY_ID[equippedId] else nil
 
 	if not def then
 		if existing then
@@ -191,9 +170,9 @@ local function updateOverheadTitleBillboard(player: Player, state: PlayerTitlesS
 	else
 		billboard = Instance.new("BillboardGui")
 		billboard.Name = BILLBOARD_NAME
-		billboard.Size = UDim2.fromOffset(210, 32)
-		billboard.StudsOffset = Vector3.new(0, 2.7, 0)
-		billboard.MaxDistance = 85
+		billboard.Size = UDim2.fromOffset(220, 34)
+		billboard.StudsOffset = Vector3.new(0, 2.8, 0)
+		billboard.MaxDistance = 90
 		billboard.AlwaysOnTop = false
 		billboard.Adornee = head
 		billboard.Parent = head
@@ -204,7 +183,7 @@ local function updateOverheadTitleBillboard(player: Player, state: PlayerTitlesS
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true
-		label.TextStrokeTransparency = 0.25
+		label.TextStrokeTransparency = 0.15
 		label.TextStrokeColor3 = Color3.fromRGB(10, 10, 18)
 		label.Parent = billboard
 	end
@@ -217,69 +196,71 @@ local function updateOverheadTitleBillboard(player: Player, state: PlayerTitlesS
 end
 
 local function syncState(player: Player)
-	local state = getOrCreateState(player)
-	local equippedDef = if state.EquippedTitle ~= "None"
-		then TitlesData.GetById(state.EquippedTitle)
-		else nil
-	local titleText = if equippedDef then equippedDef.TitleText else ""
+	if player.Parent ~= Players then
+		return
+	end
+	local unlocked, equippedId = getTitleMaps(player)
+	local eqDef = if equippedId ~= "None" then TITLE_BY_ID[equippedId] else nil
+	local titleText = if eqDef then eqDef.TitleText else ""
 
-	player:SetAttribute("FlawlessStreak", state.FlawlessStreak)
-	player:SetAttribute("BestFlawlessStreak", state.BestFlawlessStreak)
-	player:SetAttribute("StageClears", state.StageClears)
-	player:SetAttribute("EquippedTitle", state.EquippedTitle)
+	player:SetAttribute("EquippedTitle", equippedId)
 	player:SetAttribute("EquippedTitleText", titleText)
+	updateOverheadTitleBillboard(player, equippedId)
 
-	updateOverheadTitleBillboard(player, state)
-
-	if titlesSyncRemote and player.Parent == Players then
+	if titlesSyncRemote then
 		local progressMap: { [string]: number } = {}
-		for _, def in TitlesData.List do
-			progressMap[def.Id] = math.min(def.GoalCount, getGoalProgress(player, state, def))
+		for _, def in TITLE_DEFS do
+			progressMap[def.Id] = math.min(def.GoalCount, computeProgress(player, def.Id))
 		end
-
 		titlesSyncRemote:FireClient(player, {
-			EquippedTitle = state.EquippedTitle,
+			EquippedTitle = equippedId,
 			EquippedTitleText = titleText,
-			UnlockedTitles = table.clone(state.UnlockedTitles),
+			UnlockedTitles = table.clone(unlocked),
 			Progress = progressMap,
-			FlawlessStreak = state.FlawlessStreak,
-			BestFlawlessStreak = state.BestFlawlessStreak,
-			StageClears = state.StageClears,
-			Definitions = TitlesData.List,
+			Definitions = TITLE_DEFS,
 		})
 	end
 end
 
-local function evaluateAchievements(player: Player)
+local AchievementAndTitleService = {
+	Order = 37,
+	Definitions = TITLE_DEFS,
+}
+
+function AchievementAndTitleService.Evaluate(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
-	local state = getOrCreateState(player)
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
+		return
+	end
+	local unlocked, equippedId = getTitleMaps(player)
 	local unlockedAny = false
 
-	for _, def in TitlesData.List do
-		if not state.UnlockedTitles[def.Id] then
-			local progress = getGoalProgress(player, state, def)
+	for _, def in TITLE_DEFS do
+		if not unlocked[def.Id] then
+			local progress = computeProgress(player, def.Id)
 			if progress >= def.GoalCount then
-				state.UnlockedTitles[def.Id] = true
-				state.Dirty = true
+				unlocked[def.Id] = true
 				unlockedAny = true
 
-				if state.EquippedTitle == "None" then
-					state.EquippedTitle = def.Id
+				if equippedId == "None" then
+					equippedId = def.Id
+					profile.EquippedTitle = def.Id
 				end
 
-				PlayerDataService.AddCoins(player, def.RewardCoins)
-				PlayerDataService.SendToast(
-					player,
-					"Unlock",
-					string.format("TITLE UNLOCKED: %s (+%d Coins)", def.TitleText, def.RewardCoins)
-				)
+				PlotAndEconomyService.AddCash(player, def.RewardCash)
 				if memeEventRemote and player.Parent == Players then
 					memeEventRemote:FireClient(player, {
 						Kind = "TitleUnlock",
-						Caption = def.UnlockQuote,
-						Amount = def.RewardCoins,
+						Caption = string.format(
+							"TITLE UNLOCKED: %s (+%s Cash)! %s",
+							def.TitleText,
+							PetMutationConfig.FormatCash(def.RewardCash),
+							def.UnlockQuote
+						),
+						Amount = def.RewardCash,
 					})
 				end
 			end
@@ -287,128 +268,56 @@ local function evaluateAchievements(player: Player)
 	end
 
 	if unlockedAny then
-		syncState(player)
-	end
-end
-
-local function onStageFall(player: Player, _worldId: string)
-	local state = getOrCreateState(player)
-	local hadStreak = state.FlawlessStreak > 0
-	state.RunHadFall = true
-	state.FlawlessStreak = 0
-
-	if hadStreak then
-		PlayerDataService.SendToast(player, "Info", "Flawless Streak reset. Back to Start Line!")
+		PlotAndEconomyService.SyncProfileNow(player)
 	end
 	syncState(player)
 end
 
-local function onStageClear(player: Player, _worldId: string, stageOrder: number)
-	local state = getOrCreateState(player)
-	state.StageClears += 1
-	state.Dirty = true
-
-	if not state.RunHadFall then
-		state.FlawlessStreak += 1
-		if state.FlawlessStreak > state.BestFlawlessStreak then
-			state.BestFlawlessStreak = state.FlawlessStreak
+function AchievementAndTitleService.EquipTitle(player: Player, titleId: string): (boolean, string)
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
+		return false, "Profile loading..."
+	end
+	local unlocked = getTitleMaps(player)
+	if titleId ~= "None" then
+		local def = TITLE_BY_ID[titleId]
+		if not def then
+			return false, "Unknown title."
 		end
-
-		local streakMult = math.clamp(state.FlawlessStreak, 1, TitlesData.MaxFlawlessMultiplier)
-		local coinMultAttr = player:GetAttribute("CoinMultiplier")
-		local coinMult = if typeof(coinMultAttr) == "number" and coinMultAttr > 0
-			then coinMultAttr
-			else 1
-		local flawlessBonus = math.max(
-			1,
-			math.round(
-				TitlesData.FlawlessBaseBonusCoins * math.max(1, stageOrder) * streakMult * coinMult
-			)
-		)
-
-		PlayerDataService.AddCoins(player, flawlessBonus)
-		PlayerDataService.SendToast(
-			player,
-			"Reward",
-			string.format(
-				"FLAWLESS RUN x%d! (+%d Bonus Coins)",
-				state.FlawlessStreak,
-				flawlessBonus
-			)
-		)
-		if memeEventRemote and player.Parent == Players then
-			memeEventRemote:FireClient(player, {
-				Kind = "FlawlessRun",
-				Caption = string.format(
-					"*slow blink* Zero falls (x%d). Acceptable.",
-					state.FlawlessStreak
-				),
-				Amount = state.FlawlessStreak,
-			})
+		if not unlocked[titleId] then
+			return false, "Title is still locked!"
 		end
+		profile.EquippedTitle = titleId
+	else
+		profile.EquippedTitle = "None"
 	end
 
-	-- Next run starts clean
-	state.RunHadFall = false
-	evaluateAchievements(player)
+	PlotAndEconomyService.SyncProfileNow(player)
 	syncState(player)
+	return true, "Updated title!"
 end
 
 local function onRequestEquipTitle(player: Player, payload: unknown)
 	if not RateLimitGuard.Allow(player, "EquipTitle", 0.25) then
 		return
 	end
-	if typeof(payload) ~= "table" then
-		return
+	local rawId: unknown = nil
+	if typeof(payload) == "table" then
+		rawId = (payload :: { [string]: unknown }).TitleId
+	elseif typeof(payload) == "string" then
+		rawId = payload
 	end
-
-	local rawId = (payload :: { [string]: unknown }).TitleId
 	if not RateLimitGuard.IsValidString(rawId, 48) then
 		return
 	end
-
-	local titleId = rawId :: string
-	local state = getOrCreateState(player)
-	if titleId ~= "None" then
-		local def = TitlesData.GetById(titleId)
-		if not def then
-			return
-		end
-		if not state.UnlockedTitles[titleId] then
-			PlayerDataService.SendToast(
-				player,
-				"Error",
-				string.format("Title %s is still locked.", def.TitleText)
-			)
-			return
-		end
-	end
-
-	state.EquippedTitle = titleId
-	state.Dirty = true
-	syncState(player)
-
-	local label = if titleId == "None"
-		then "Title hidden."
-		else string.format("Equipped title: %s", TitlesData.GetById(titleId).TitleText)
-	PlayerDataService.SendToast(player, "Info", label)
+	AchievementAndTitleService.EquipTitle(player, rawId :: string)
 end
 
-local function onRequestTitlesState(player: Player, _payload: unknown)
-	if not RateLimitGuard.Allow(player, "TitlesState", 0.4) then
+local function onRequestTitlesState(player: Player)
+	if not RateLimitGuard.Allow(player, "TitlesState", 0.35) then
 		return
 	end
-	evaluateAchievements(player)
-	syncState(player)
-end
-
-local AchievementAndTitleService = {
-	Order = 37,
-}
-
-function AchievementAndTitleService.GetFlawlessStreak(player: Player): number
-	local state = playerStates[player]
-	return if state then state.FlawlessStreak else 0
+	AchievementAndTitleService.Evaluate(player)
 end
 
 function AchievementAndTitleService.Init()
@@ -417,72 +326,61 @@ function AchievementAndTitleService.Init()
 
 	local equipRemote = Registry.GetOrCreateEvent("RequestEquipTitle")
 	local stateRemote = Registry.GetOrCreateEvent("RequestTitlesState")
-
 	table.insert(globalConnections, equipRemote.OnServerEvent:Connect(onRequestEquipTitle))
 	table.insert(globalConnections, stateRemote.OnServerEvent:Connect(onRequestTitlesState))
-
-	local ok, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(DATASTORE_NAME)
-	end)
-	if ok and storeOrErr then
-		dataStore = storeOrErr :: DataStore
-	else
-		memoryFallback = true
-	end
-
-	StageService.RegisterStageFallHandler(onStageFall)
-	StageService.RegisterStageClearHandler(onStageClear)
 end
 
-function AchievementAndTitleService.Start() end
+function AchievementAndTitleService.Start()
+	local busMod = script.Parent:FindFirstChild("GameEventBus")
+	if busMod and busMod:IsA("ModuleScript") then
+		local ok, bus = pcall(require, busMod)
+		if ok and typeof(bus) == "table" and typeof(bus.Connect) == "function" then
+			local function evalPlayer(p: any)
+				if typeof(p) == "Instance" and p:IsA("Player") then
+					AchievementAndTitleService.Evaluate(p)
+				end
+			end
+			pcall(bus.Connect, "HeistExtracted", evalPlayer)
+			pcall(bus.Connect, "PetHatched", evalPlayer)
+			pcall(bus.Connect, "EggStolen", evalPlayer)
+			pcall(bus.Connect, "PlayerRebirthed", evalPlayer)
+		end
+	end
+end
 
 function AchievementAndTitleService.OnPlayerAdded(player: Player)
-	local loaded = loadState(player.UserId)
-	if player.Parent ~= Players then
-		return
-	end
-	playerStates[player] = loaded
-
-	local conns: { RBXScriptConnection } = {}
-	table.insert(
-		conns,
-		player.CharacterAdded:Connect(function()
-			task.defer(function()
-				if player.Parent == Players then
-					updateOverheadTitleBillboard(player, getOrCreateState(player))
-				end
+	task.defer(function()
+		if player.Parent ~= Players then
+			return
+		end
+		local conns: { RBXScriptConnection } = {}
+		table.insert(
+			conns,
+			player.CharacterAdded:Connect(function()
+				task.defer(function()
+					if player.Parent == Players then
+						local _, eq = getTitleMaps(player)
+						updateOverheadTitleBillboard(player, eq)
+					end
+				end)
 			end)
-		end)
-	)
-	table.insert(
-		conns,
-		player:GetAttributeChangedSignal("CurrentWorldId"):Connect(function()
-			local st = getOrCreateState(player)
-			st.RunHadFall = false
-		end)
-	)
-	table.insert(
-		conns,
-		player:GetAttributeChangedSignal("TotalKapustochka"):Connect(function()
-			evaluateAchievements(player)
-		end)
-	)
-	table.insert(
-		conns,
-		player:GetAttributeChangedSignal("RebirthCount"):Connect(function()
-			evaluateAchievements(player)
-		end)
-	)
-	table.insert(
-		conns,
-		player:GetAttributeChangedSignal("GameState"):Connect(function()
-			evaluateAchievements(player)
-		end)
-	)
-	playerConnections[player] = conns
+		)
+		table.insert(
+			conns,
+			player:GetAttributeChangedSignal("RebirthCount"):Connect(function()
+				AchievementAndTitleService.Evaluate(player)
+			end)
+		)
+		table.insert(
+			conns,
+			player:GetAttributeChangedSignal("IndexDiscoveredCount"):Connect(function()
+				AchievementAndTitleService.Evaluate(player)
+			end)
+		)
+		playerConnections[player] = conns
 
-	evaluateAchievements(player)
-	syncState(player)
+		AchievementAndTitleService.Evaluate(player)
+	end)
 end
 
 function AchievementAndTitleService.OnPlayerRemoving(player: Player)
@@ -493,12 +391,6 @@ function AchievementAndTitleService.OnPlayerRemoving(player: Player)
 		end
 		playerConnections[player] = nil
 	end
-
-	local state = playerStates[player]
-	playerStates[player] = nil
-	if state and state.Dirty then
-		saveState(player.UserId, state)
-	end
 end
 
 function AchievementAndTitleService.OnShutdown()
@@ -507,10 +399,11 @@ function AchievementAndTitleService.OnShutdown()
 	end
 	table.clear(globalConnections)
 
-	for player, state in playerStates do
-		if state.Dirty then
-			saveState(player.UserId, state)
+	for player, conns in playerConnections do
+		for _, conn in conns do
+			conn:Disconnect()
 		end
+		playerConnections[player] = nil
 	end
 end
 

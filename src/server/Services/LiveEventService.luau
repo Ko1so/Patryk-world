@@ -1,4 +1,8 @@
 --!strict
+-- [DEV 2] M12-02: Revived LiveEventService (Order = 38) on Workspace.World.Lobby & Cash economy!
+-- Drops glowing Golden Kapustochka pickups in Workspace.World.Lobby (awarding Rebirth-scaled Cash
+-- + TotalKapustochka), sets Workspace.ActiveGlobalEvent for Mutation rolls (KapustochkaBlessed 12x
+-- / PhonkOvercharged 5x), and listens to optional GameEventBus GlobalEventChanged from DEV 3!
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -7,12 +11,15 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
-local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local PlotAndEconomyService =
+	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
-local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
 
 export type LiveEventId = "None" | "KapustochkaRain" | "PhonkFever2x"
 
@@ -21,32 +28,33 @@ type LiveEventDef = {
 	Title: string,
 	Subtitle: string,
 	Quote: string,
-	CoinMultiplier: number,
-	ExtraWalkSpeed: number,
+	CashMultiplier: number,
+	AccentColor: Color3,
 }
 
 local EVENT_INTERVAL_SECONDS = 480 -- 8 minutes between server-wide events
-local INITIAL_DELAY_SECONDS = if RunService:IsStudio() then 45 else 120
+local INITIAL_DELAY_SECONDS = if RunService:IsStudio() then 60 else 120
 local DEFAULT_EVENT_DURATION = 90
-local MAX_RAIN_DROPS = 12
+local MAX_RAIN_DROPS = 14
+local BASE_KAPUSTOCHKA_CASH = 250
 local DROP_FOLDER_NAME = "LiveEventDrops"
 
 local EVENT_DEFS: { [LiveEventId]: LiveEventDef } = {
 	KapustochkaRain = table.freeze({
 		Id = "KapustochkaRain",
-		Title = "KAPUSTOCHKA RAIN",
-		Subtitle = "Golden Kapustochka drops across Lobby & Worlds!",
+		Title = "KAPUSTOCHKA METEOR RAIN",
+		Subtitle = "Golden Kapustochka drops in Lobby + 12x KapustochkaBlessed Egg Mutation!",
 		Quote = "...It is raining cabbage. Run.",
-		CoinMultiplier = 1.0,
-		ExtraWalkSpeed = 0,
+		CashMultiplier = 1.0,
+		AccentColor = Color3.fromRGB(255, 224, 62),
 	}),
 	PhonkFever2x = table.freeze({
 		Id = "PhonkFever2x",
 		Title = "2x PHONK FEVER",
-		Subtitle = "2x Coins & +3 WalkSpeed for every runner!",
-		Quote = "Bass up. Double coins. Still standing.",
-		CoinMultiplier = 2.0,
-		ExtraWalkSpeed = 3.0,
+		Subtitle = "2x Server Cash + 5x Phonk Overcharged Egg Mutation!",
+		Quote = "Bass up. Double Cash. Still standing.",
+		CashMultiplier = 2.0,
+		AccentColor = Color3.fromRGB(186, 78, 255),
 	}),
 }
 
@@ -85,19 +93,38 @@ local function clearRainDrops()
 	end
 end
 
+local function findLobbyAnchorPosition(): Vector3
+	local world = Workspace:FindFirstChild("World")
+	local lobby = if world then world:FindFirstChild("Lobby") else Workspace:FindFirstChild("Lobby")
+	if lobby then
+		local candidates = {
+			lobby:FindFirstChild("LobbySpawn"),
+			lobby:FindFirstChild("SpawnLocation"),
+			lobby:FindFirstChild("Spawn"),
+			lobby:FindFirstChild("PlazaFloor"),
+		}
+		for _, inst in candidates do
+			if inst and inst:IsA("BasePart") then
+				return inst.Position
+			end
+		end
+	end
+	return Vector3.new(0, 6, 42)
+end
+
 local function spawnSingleRainDrop(folder: Folder, center: Vector3, spreadRadius: number)
 	dropCounter += 1
 	local offset = Vector3.new(
 		rng:NextNumber(-spreadRadius, spreadRadius),
-		rng:NextNumber(2.5, 4.5),
+		rng:NextNumber(2.8, 4.2),
 		rng:NextNumber(-spreadRadius, spreadRadius)
 	)
 
 	local part = Instance.new("Part")
 	part.Name = string.format("LiveRainKapustochka_%d", dropCounter)
 	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.new(3.0, 3.0, 3.0)
-	part.Color = Color3.fromRGB(255, 220, 72)
+	part.Size = Vector3.new(3.2, 3.2, 3.2)
+	part.Color = Color3.fromRGB(255, 224, 68)
 	part.Material = Enum.Material.Neon
 	part.Anchored = true
 	part.CanCollide = false
@@ -111,9 +138,45 @@ local function spawnSingleRainDrop(folder: Folder, center: Vector3, spreadRadius
 
 	part:SetAttribute("NodeId", string.format("LiveRain_%d", dropCounter))
 	part:SetAttribute("IsGolden", true)
-	part:SetAttribute("Value", 3)
+	part:SetAttribute("Value", 1)
 	part.Parent = folder
 	CollectionService:AddTag(part, "Kapustochka")
+
+	local collected = false
+	part.Touched:Connect(function(hit: BasePart)
+		if collected or not part.Parent then
+			return
+		end
+		local char = hit.Parent
+		local player = if char then Players:GetPlayerFromCharacter(char) else nil
+		if not player then
+			return
+		end
+		collected = true
+
+		local profile = PlotAndEconomyService.GetProfile(player)
+		local rebirths = if profile and profile.Rebirths then profile.Rebirths else 0
+		local cashGain =
+			math.floor(BASE_KAPUSTOCHKA_CASH * RebirthConfig.GetCashMultiplier(rebirths) + 0.5)
+		PlotAndEconomyService.AddCash(player, cashGain)
+
+		local prevKap = player:GetAttribute("TotalKapustochka")
+		local nextKap = (if typeof(prevKap) == "number" then prevKap else 0) + 1
+		player:SetAttribute("TotalKapustochka", nextKap)
+
+		if memeEventRemote and player.Parent == Players then
+			memeEventRemote:FireClient(player, {
+				Kind = "KapustochkaPickup",
+				Caption = string.format(
+					"+%s Cash! Golden Kapustochka!",
+					PetMutationConfig.FormatCash(cashGain)
+				),
+				Amount = cashGain,
+			})
+		end
+
+		part:Destroy()
+	end)
 end
 
 local function spawnKapustochkaRainDrops()
@@ -121,22 +184,17 @@ local function spawnKapustochkaRainDrops()
 	local folder = getOrCreateDropFolder()
 	local spawned = 0
 
-	-- Spawn a cluster around Lobby so lobby players see rain immediately
-	local lobby = Workspace:FindFirstChild("Lobby")
-	local lobbySpawn = if lobby
-		then (lobby:FindFirstChild("SpawnLocation") or lobby:FindFirstChild("Spawn"))
-		else nil
-	if lobbySpawn and lobbySpawn:IsA("BasePart") then
-		for _ = 1, 4 do
-			if spawned >= MAX_RAIN_DROPS then
-				break
-			end
-			spawnSingleRainDrop(folder, lobbySpawn.Position, 34)
-			spawned += 1
+	-- Spawn a cluster right in Workspace.World.Lobby so lobby players see rain immediately!
+	local lobbyPos = findLobbyAnchorPosition()
+	for _ = 1, 8 do
+		if spawned >= MAX_RAIN_DROPS then
+			break
 		end
+		spawnSingleRainDrop(folder, lobbyPos, 52)
+		spawned += 1
 	end
 
-	-- Spawn bonus drops near active players in Worlds
+	-- Spawn bonus drops near active players
 	for _, player in Players:GetPlayers() do
 		if spawned >= MAX_RAIN_DROPS then
 			break
@@ -169,7 +227,7 @@ local function buildSyncPayload(): { [string]: unknown }
 		RemainingSeconds = math.ceil(remaining),
 		DurationSeconds = activeEventDuration,
 		NextEventInSeconds = math.ceil(nextIn),
-		CoinMultiplier = if def then def.CoinMultiplier else 1.0,
+		CashMultiplier = if def then def.CashMultiplier else 1.0,
 	}
 end
 
@@ -179,6 +237,10 @@ local function syncWorkspaceAttributes()
 	local def = EVENT_DEFS[activeEventId]
 
 	Workspace:SetAttribute("ActiveLiveEvent", activeEventId)
+	Workspace:SetAttribute(
+		"ActiveGlobalEvent",
+		if activeEventId ~= "None" then activeEventId else ""
+	)
 	Workspace:SetAttribute("LiveEventTitle", if def then def.Title else "")
 	Workspace:SetAttribute(
 		"LiveEventEndsAt",
@@ -188,18 +250,21 @@ local function syncWorkspaceAttributes()
 		"NextLiveEventAt",
 		if activeEventId == "None" then serverNow + math.max(0, nextScheduledAt - now) else 0
 	)
+
+	-- During 2x Phonk Fever, also activate ServerCashBoostUntil for PlotAndEconomyService!
+	if activeEventId == "PhonkFever2x" then
+		local endUnix = os.time() + math.max(1, math.ceil(activeEventEndsAt - now))
+		local existingBoost = Workspace:GetAttribute("ServerCashBoostUntil")
+		if typeof(existingBoost) ~= "number" or endUnix > existingBoost then
+			Workspace:SetAttribute("ServerCashBoostUntil", endUnix)
+		end
+	end
 end
 
 local function broadcastEventState()
 	syncWorkspaceAttributes()
 	if liveEventSyncRemote then
 		liveEventSyncRemote:FireAllClients(buildSyncPayload())
-	end
-end
-
-local function refreshAllPlayerStats()
-	for _, player in Players:GetPlayers() do
-		StatService.ApplyPlayerStats(player)
 	end
 end
 
@@ -216,17 +281,13 @@ local function endActiveEvent()
 	nextScheduledAt = os.clock() + EVENT_INTERVAL_SECONDS
 
 	clearRainDrops()
-	refreshAllPlayerStats()
 	broadcastEventState()
 
 	if endedDef then
-		for _, player in Players:GetPlayers() do
-			PlayerDataService.SendToast(
-				player,
-				"Info",
-				string.format("%s ended. Next live event in 8 minutes.", endedDef.Title)
-			)
-		end
+		PlotAndEconomyService.BroadcastServerBanner(
+			string.format("%s ENDED! Next Live Event in 8 minutes.", endedDef.Title),
+			Color3.fromRGB(168, 212, 255)
+		)
 	end
 end
 
@@ -261,15 +322,18 @@ function LiveEventService.TriggerEvent(eventId: LiveEventId, durationOverride: n
 		clearRainDrops()
 	end
 
-	refreshAllPlayerStats()
 	broadcastEventState()
+	PlotAndEconomyService.BroadcastServerBanner(
+		string.format(
+			"🌟 LIVE EVENT: %s! %s (%ds)",
+			def.Title,
+			def.Subtitle,
+			math.round(duration)
+		),
+		def.AccentColor
+	)
 
 	for _, player in Players:GetPlayers() do
-		PlayerDataService.SendToast(
-			player,
-			"Unlock",
-			string.format("LIVE EVENT: %s! %s (%ds)", def.Title, def.Subtitle, math.round(duration))
-		)
 		if memeEventRemote then
 			memeEventRemote:FireClient(player, {
 				Kind = "LiveEventStart",
@@ -292,34 +356,29 @@ local function onRequestLiveEventState(player: Player, _payload: unknown)
 end
 
 function LiveEventService.Init()
-	if workspace:FindFirstChild("World") then
-		return
-	end
 	liveEventSyncRemote = Registry.GetOrCreateEvent("LiveEventSync")
 	memeEventRemote = Registry.GetOrCreateEvent("PatrikMemeEvent")
 
 	local reqRemote = Registry.GetOrCreateEvent("RequestLiveEventState")
 	table.insert(globalConnections, reqRemote.OnServerEvent:Connect(onRequestLiveEventState))
-
-	StatService.RegisterBonusProvider(function(_player: Player): StatService.BonusSnapshot?
-		local def = EVENT_DEFS[activeEventId]
-		if not def or (def.CoinMultiplier <= 1.0 and def.ExtraWalkSpeed <= 0) then
-			return nil
-		end
-		return {
-			ExtraWalkSpeed = def.ExtraWalkSpeed,
-			RebirthCoinMultiplier = def.CoinMultiplier,
-			GetPetTierMultiplier = nil,
-		}
-	end)
 end
 
 function LiveEventService.Start()
-	if workspace:FindFirstChild("World") then
-		return
-	end
 	nextScheduledAt = os.clock() + INITIAL_DELAY_SECONDS
 	syncWorkspaceAttributes()
+
+	-- Listen to optional DEV 3 GlobalEventChanged bus so weather events sync ActiveGlobalEvent!
+	local busMod = script.Parent:FindFirstChild("GameEventBus")
+	if busMod and busMod:IsA("ModuleScript") then
+		local ok, bus = pcall(require, busMod)
+		if ok and typeof(bus) == "table" and typeof(bus.Connect) == "function" then
+			pcall(bus.Connect, "GlobalEventChanged", function(eventName: any)
+				if typeof(eventName) == "string" then
+					Workspace:SetAttribute("ActiveGlobalEvent", eventName)
+				end
+			end)
+		end
+	end
 
 	if schedulerThread then
 		return
@@ -349,9 +408,6 @@ end
 function LiveEventService.OnPlayerAdded(player: Player)
 	if liveEventSyncRemote and player.Parent == Players then
 		liveEventSyncRemote:FireClient(player, buildSyncPayload())
-	end
-	if activeEventId == "PhonkFever2x" then
-		StatService.ApplyPlayerStats(player)
 	end
 end
 
