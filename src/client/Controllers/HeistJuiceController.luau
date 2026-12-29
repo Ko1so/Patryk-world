@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -22,6 +23,11 @@ local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+
+local ClientRoot = script.Parent.Parent
+local CameraEngine =
+	require(ClientRoot:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript)
+local Theme = require(ClientRoot:WaitForChild("UI"):WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type CarriedEggState = PupupomppuTypes.CarriedEggState
 type RigJoint = Motor6D | AnimationConstraint
@@ -47,6 +53,21 @@ local carryRigs: { [Player]: CarryRigCache } = {}
 local vignetteGui: ScreenGui? = nil
 local vignetteEdges: { Frame } = {}
 local vignetteClock = 0
+
+-- [DEV 1] TikTok "Clutch Steal" Clip VFX (deadpan Patrik popup + FOV punch + mute-safe Phonk bassdrop!)
+local DEADPAN_CLUTCH_LINES = {
+	"...Brutal.",
+	"Acceptable theft.",
+	"Skill issue. Good.",
+	"*ear twitch* Mine now.",
+}
+local clutchCard: Frame? = nil
+local clutchQuoteLabel: TextLabel? = nil
+local clutchSubLabel: TextLabel? = nil
+local clutchCardStroke: UIStroke? = nil
+local clutchSound: Sound? = nil
+local clutchPopupGen = 0
+local clutchRng = Random.new()
 
 local CARRY_JOINT_NAMES: { [string]: boolean } = {
 	LeftShoulder = true,
@@ -310,6 +331,153 @@ local function buildTensionVignette()
 		bar.Parent = gui
 		table.insert(vignetteEdges, bar)
 	end
+
+	-- [DEV 1] Bottom-left deadpan Patrik Clutch Steal popup card (2.5s)
+	local cCard = Instance.new("Frame")
+	cCard.Name = "PatrikClutchPopup"
+	cCard.AnchorPoint = Vector2.new(0, 1)
+	cCard.Position = UDim2.new(0, 18, 1, -18)
+	cCard.Size = UDim2.fromOffset(312, 74)
+	cCard.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+	cCard.BackgroundTransparency = 0.06
+	cCard.BorderSizePixel = 0
+	cCard.Visible = false
+	cCard.ZIndex = 16
+	cCard.Parent = gui
+	clutchCard = cCard
+	Theme.AddCorner(cCard, 12)
+	clutchCardStroke = Theme.AddBorderStroke(cCard, Color3.fromRGB(82, 248, 128), 3.6, 0)
+	Theme.AddStudSurface(cCard, 12, 0.72, 22, false)
+
+	local cTag = Instance.new("TextLabel")
+	cTag.Position = UDim2.fromOffset(12, 4)
+	cTag.Size = UDim2.new(1, -24, 0, 16)
+	cTag.BackgroundTransparency = 1
+	cTag.Font = Enum.Font.GothamBlack
+	cTag.Text = "PATRIK · CLUTCH STEAL"
+	cTag.TextColor3 = Color3.fromRGB(82, 248, 128)
+	cTag.TextSize = 11
+	cTag.TextXAlignment = Enum.TextXAlignment.Left
+	cTag.ZIndex = 18
+	cTag.Parent = cCard
+
+	local cQuote = Instance.new("TextLabel")
+	cQuote.Position = UDim2.fromOffset(12, 20)
+	cQuote.Size = UDim2.new(1, -24, 0, 28)
+	cQuote.BackgroundTransparency = 1
+	cQuote.Font = Enum.Font.FredokaOne
+	cQuote.Text = "...Brutal."
+	cQuote.TextColor3 = Color3.fromRGB(255, 255, 255)
+	cQuote.TextScaled = true
+	cQuote.TextXAlignment = Enum.TextXAlignment.Left
+	cQuote.ZIndex = 18
+	cQuote.Parent = cCard
+	Theme.AddTextOutline(cQuote, 2.8, Theme.Palette.OutlineBlack)
+	clutchQuoteLabel = cQuote
+
+	local cSub = Instance.new("TextLabel")
+	cSub.Position = UDim2.fromOffset(12, 50)
+	cSub.Size = UDim2.new(1, -24, 0, 18)
+	cSub.BackgroundTransparency = 1
+	cSub.Font = Enum.Font.GothamBold
+	cSub.Text = ""
+	cSub.TextColor3 = Color3.fromRGB(255, 228, 102)
+	cSub.TextScaled = true
+	cSub.TextXAlignment = Enum.TextXAlignment.Left
+	cSub.ZIndex = 18
+	cSub.Parent = cCard
+	clutchSubLabel = cSub
+
+	-- Reusable pooled bassdrop cue sound (respects [M] mute!)
+	local sfx = Instance.new("Sound")
+	sfx.Name = "PupuClutchBassdrop"
+	sfx.SoundId = "rbxassetid://9119713951"
+	sfx.Volume = 0.75
+	sfx.PlaybackSpeed = 0.72
+	sfx.Parent = SoundService
+	clutchSound = sfx
+	globalJanitor:Add(sfx)
+end
+
+local function onClutchStealVfx(payload: unknown)
+	if typeof(payload) ~= "table" then
+		return
+	end
+	local data = payload :: { [string]: unknown }
+	local thiefId = if typeof(data.ThiefUserId) == "number" then data.ThiefUserId :: number else 0
+	local victimId = if typeof(data.VictimUserId) == "number"
+		then data.VictimUserId :: number
+		else 0
+	local thiefName = if typeof(data.ThiefName) == "string"
+		then data.ThiefName :: string
+		else "RUNNER"
+	local rarity = if typeof(data.Rarity) == "string" then data.Rarity :: string else "Mythic"
+	local dist = if typeof(data.DistanceToGate) == "number"
+		then math.max(0, math.floor(data.DistanceToGate :: number))
+		else 0
+
+	local isInvolved = thiefId == localPlayer.UserId or victimId == localPlayer.UserId
+	local eggDef = EggConfig.GetByRarity(rarity)
+	local accent = if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 88, 244)
+
+	-- 1. Client-side FOV punch + Camera Shake (zero server physics stall!)
+	if isInvolved then
+		CameraEngine.TriggerFovPunch(14, 0.44)
+		CameraEngine.TriggerShake(1.45, 0.40)
+		local char = localPlayer.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+		if root and root:IsA("BasePart") then
+			spawnRingVfx(root.Position, accent, 3.0, 22.0, 0.45)
+			spawnSparkBurst(root.Position, accent, 32)
+		end
+	else
+		CameraEngine.TriggerFovPunch(6, 0.28)
+		CameraEngine.TriggerShake(0.55, 0.24)
+	end
+
+	-- 2. Phonk bassdrop hit (strictly respects [M] audio mute!)
+	local sfxMuted = localPlayer:GetAttribute("SfxMuted") == true
+		or localPlayer:GetAttribute("MusicMuted") == true
+	if not sfxMuted and clutchSound then
+		clutchSound.TimePosition = 0
+		clutchSound:Play()
+	end
+
+	-- 3. 2.5s Deadpan Patrik Bottom-Left Popup Card
+	if clutchCard and clutchQuoteLabel and clutchSubLabel and clutchCardStroke then
+		clutchPopupGen += 1
+		local myGen = clutchPopupGen
+		local quote = DEADPAN_CLUTCH_LINES[clutchRng:NextInteger(1, #DEADPAN_CLUTCH_LINES)]
+		clutchQuoteLabel.Text = quote
+		clutchSubLabel.Text =
+			string.format("%s stole %s (%dm from gate!)", thiefName, string.upper(rarity), dist)
+		clutchCardStroke.Color = accent
+		clutchCard.Position = UDim2.new(0, -330, 1, -18)
+		clutchCard.Visible = true
+
+		TweenService:Create(
+			clutchCard,
+			TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0, 18, 1, -18) }
+		):Play()
+
+		task.delay(2.5, function()
+			if clutchPopupGen ~= myGen or not clutchCard then
+				return
+			end
+			local tw = TweenService:Create(
+				clutchCard,
+				TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = UDim2.new(0, -330, 1, -18) }
+			)
+			tw:Play()
+			tw.Completed:Once(function()
+				if clutchPopupGen == myGen and clutchCard then
+					clutchCard.Visible = false
+				end
+			end)
+		end)
+	end
 end
 
 local function clearCarrierBillboard(userId: number)
@@ -538,6 +706,11 @@ function HeistJuiceController.Start()
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)
 	if alertRemote then
 		globalJanitor:Add(alertRemote.OnClientEvent:Connect(onHeistAlert))
+	end
+
+	local clutchRemote = Remotes.WaitForEvent(Remotes.EventNames.ClutchStealVFX, 10)
+	if clutchRemote then
+		globalJanitor:Add(clutchRemote.OnClientEvent:Connect(onClutchStealVfx))
 	end
 
 	for _, existingPlayer in Players:GetPlayers() do

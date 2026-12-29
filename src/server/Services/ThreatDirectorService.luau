@@ -304,9 +304,25 @@ local function stepGuards(dt: number)
 		local speedRampMult = GUARD_INITIAL_SPEED_SCALE
 			+ (1.0 - GUARD_INITIAL_SPEED_SCALE) * rampAlpha
 
-		-- Soft rubber-banding (+0..+12% when > 70 studs behind carrier) only after opening ramp!
+		-- [DEV 1] Hyper Speed Escalation scaling + FTUE slow dramatic guard (0.78x, no rubber-band!)
+		local isTargetFTUE = target:GetAttribute("IsInFTUE") == true
+		local distAlongTrack = math.max(0, GameConfig.WorldCoordinates.DropInStart.Z - targetPos.Z)
+		local zoneIdx = math.clamp(
+			math.floor(distAlongTrack / GameConfig.GATE_INTERVAL_STUDS) + 1,
+			1,
+			#GameConfig.HyperSpeedZoneMultipliers
+		)
+		local zoneSpeedMult = if isTargetFTUE
+			then GameConfig.FTUEGuardSpeedScale
+			else (GameConfig.HyperSpeedZoneMultipliers[zoneIdx] or 1.0)
+
+		-- Soft rubber-banding (+0..+12% when > 70 studs behind carrier) only after opening ramp & non-FTUE!
 		local rubberMult = 1.0
-		if rampAlpha >= 1 and distToCarrier > GameConfig.AIGuardRubberBandDistance then
+		if
+			not isTargetFTUE
+			and rampAlpha >= 1
+			and distToCarrier > GameConfig.AIGuardRubberBandDistance
+		then
 			local excess =
 				math.clamp((distToCarrier - GameConfig.AIGuardRubberBandDistance) / 90, 0, 1)
 			rubberMult += excess * GameConfig.AIGuardRubberBandMaxBonus
@@ -319,7 +335,10 @@ local function stepGuards(dt: number)
 			and hasClearLineOfSight(g.Position, targetPos, targetChar)
 
 		local desiredAction: WaypointAction | "Swing" = "Run"
-		local moveSpeed = baseSpeed * speedRampMult * rubberMult
+		local moveSpeed = math.min(
+			GameConfig.MAX_SAFE_RUN_SPEED * 0.94,
+			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult
+		)
 
 		if useDirectChase then
 			if distToCarrier > 2.2 then
@@ -357,9 +376,10 @@ local function stepGuards(dt: number)
 			end
 		end
 
-		-- CarrotBat melee strike within 10 studs!
+		-- CarrotBat melee strike within 10 studs (never confiscates a new player's FTUE egg!)
 		if
-			distToCarrier <= GameConfig.AIGuardAttackRange
+			not isTargetFTUE
+			and distToCarrier <= GameConfig.AIGuardAttackRange
 			and g.AttackCooldown <= 0
 			and combatSvc
 			and typeof(combatSvc.ApplyAIGuardHit) == "function"
@@ -394,7 +414,14 @@ function ThreatDirectorService.ComputeGuardCountForServer(
 		return if eggDef then eggDef.SoloGuardCount else 1
 	end
 	if playerCount <= thresholds.MidMaxPlayers then
-		if rarity == "Epic" or rarity == "Legendary" or rarity == "Mythic" then
+		if
+			rarity == "Epic"
+			or rarity == "Brainrot"
+			or rarity == "Legendary"
+			or rarity == "Creator"
+			or rarity == "Mythic"
+			or rarity == "Cosmic"
+		then
 			return 1
 		end
 		return 0
@@ -410,8 +437,11 @@ function ThreatDirectorService.OnEggPickedUp(carrier: Player, rarity: EggRarity)
 	-- Reset any previous guards targeting this carrier
 	clearGuardsForPlayerInternal(carrier)
 
+	local isFTUE = carrier:GetAttribute("IsInFTUE") == true
 	local playerCount = #Players:GetPlayers()
-	local guardCount = ThreatDirectorService.ComputeGuardCountForServer(playerCount, rarity)
+	local guardCount = if isFTUE
+		then 1
+		else ThreatDirectorService.ComputeGuardCountForServer(playerCount, rarity)
 	if guardCount <= 0 then
 		return
 	end
@@ -442,6 +472,45 @@ end
 
 function ThreatDirectorService.GetWaypointCount(): number
 	return #waypoints
+end
+
+-- [DEV 1] Dynamic waypoint lookup helpers for Intercept PvP & FTUE void-rescue!
+function ThreatDirectorService.FindClosestWaypointIndex(pos: Vector3): number
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+	local bestIdx = 1
+	local bestDist = math.huge
+	for i = 1, #waypoints do
+		local d = (waypoints[i].Pos - pos).Magnitude
+		if d < bestDist then
+			bestDist = d
+			bestIdx = i
+		end
+	end
+	return bestIdx
+end
+
+function ThreatDirectorService.GetWaypointData(index: number): {
+	Order: number,
+	Pos: Vector3,
+	LookDir: Vector3,
+	FloorY: number,
+}?
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+	local clamped = math.clamp(math.floor(index), 1, #waypoints)
+	local wp = waypoints[clamped]
+	if not wp then
+		return nil
+	end
+	return {
+		Order = wp.Order,
+		Pos = wp.Pos,
+		LookDir = wp.LookDir,
+		FloorY = wp.FloorY,
+	}
 end
 
 function ThreatDirectorService.Init()

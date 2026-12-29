@@ -64,6 +64,12 @@ local EventNames = table.freeze({
 
 	-- Tachyon Flow & AI (Lane C)
 	FlowStateSync = "Pupu_FlowStateSync",
+
+	-- [DEV 1] Live Intercept Alert PvP, Clutch Steal VFX & Guided 60s FTUE
+	InterceptAlert = "Pupu_InterceptAlert",
+	RequestIntercept = "Pupu_RequestIntercept",
+	ClutchStealVFX = "Pupu_ClutchStealVFX",
+	FTUEStateSync = "Pupu_FTUEStateSync",
 })
 
 local UnreliableEventNames = table.freeze({

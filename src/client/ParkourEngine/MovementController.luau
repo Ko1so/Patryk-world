@@ -168,6 +168,12 @@ local lastBoostAt = -10
 local boostBonusUntil = 0
 local stumbleEndsAt = 0
 
+-- [DEV 1] Mobile-friendly Coyote Time (0.14s) & Jump Input Buffering (0.14s)
+local lastGroundedAt = -10
+local jumpBufferUntil = -10
+local coyoteUsed = false
+local wasGroundedLastFrame = false
+
 local flowSyncRemote: RemoteEvent? = nil
 local lastFlowSyncAt = 0
 local lastSyncedTier = 1
@@ -212,19 +218,36 @@ local function getMoveOrLookFlat(hum: Humanoid, root: BasePart): Vector3
 	return if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 end
 
+local function computeHyperSpeedZoneMultiplier(root: BasePart?): number
+	if not root then
+		return 1.0
+	end
+	local distAlongTrack = math.max(0, GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z)
+	local zoneIdx = math.clamp(
+		math.floor(distAlongTrack / GameConfig.GATE_INTERVAL_STUDS) + 1,
+		1,
+		#GameConfig.HyperSpeedZoneMultipliers
+	)
+	return GameConfig.HyperSpeedZoneMultipliers[zoneIdx] or 1.0
+end
+
 local function computeTargetRunSpeed(now: number): number
 	local carrier = isPlayerCarrier()
-	local base = if carrier then GameConfig.CarrierBaseSpeed else GameConfig.ChaserBaseSpeed
-	local maxFlow = if carrier
-		then GameConfig.CarrierMaxFlowSpeed
-		else GameConfig.ChaserMaxFlowSpeed
+	local zoneMult = computeHyperSpeedZoneMultiplier(cachedRoot)
+	local base = (if carrier then GameConfig.CarrierBaseSpeed else GameConfig.ChaserBaseSpeed)
+		* zoneMult
+	local maxFlow = math.min(
+		GameConfig.MAX_SAFE_RUN_SPEED,
+		(if carrier then GameConfig.CarrierMaxFlowSpeed else GameConfig.ChaserMaxFlowSpeed)
+			* zoneMult
+	)
 
 	local mults = GameConfig.FlowComboMultipliers
 	local mult = mults[math.clamp(flowTier, 1, #mults)] or 1.0
 	local speed = math.min(maxFlow, base * mult)
 
 	if now < boostBonusUntil then
-		speed = math.min(maxFlow + 6, speed + 8)
+		speed = math.min(GameConfig.MAX_SAFE_RUN_SPEED, speed + 8)
 	end
 
 	-- Server-driven StickyCabbage 35% slow check
@@ -233,7 +256,7 @@ local function computeTargetRunSpeed(now: number): number
 		speed *= 0.65
 	end
 
-	return speed
+	return math.min(GameConfig.MAX_SAFE_RUN_SPEED, speed)
 end
 
 local function bumpFlowCombo(now: number)
@@ -581,6 +604,22 @@ local function onPreSimulation(dt: number)
 	local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 
+	-- [DEV 1] Coyote Time (0.14s) & Jump Input Buffering (0.14s) state tracking
+	if grounded then
+		lastGroundedAt = now
+		coyoteUsed = false
+		if not wasGroundedLastFrame and now <= jumpBufferUntil and canStartManeuver() then
+			jumpBufferUntil = -10
+			coyoteUsed = true
+			if state == "Slide" then
+				restoreHipHeight()
+				state = "Airborne"
+			end
+			hum.Jump = true
+		end
+	end
+	wasGroundedLastFrame = grounded
+
 	-- 2. Active Dash State (works seamlessly in BOTH Lobby & Escape Highway, zero HipHeight drop!)
 	if state == "Dash" then
 		if now < dashEndsAt and localPlayer:GetAttribute("IsDanceTraining") ~= true then
@@ -735,6 +774,19 @@ local function onPreSimulation(dt: number)
 	-- 9. Standard AutoSprint / Airborne / AirBounce
 	else
 		hum.WalkSpeed = targetRunSpeed
+		-- [DEV 1] Mobile Auto-Sprint assist: smoothly sprint forward along camera look if no thumbstick push
+		if
+			UserInputService.TouchEnabled
+			and hum.MoveDirection.Magnitude < 0.06
+			and localPlayer:GetAttribute("IsDanceTraining") ~= true
+		then
+			local cam = Workspace.CurrentCamera
+			local camLook = if cam then cam.CFrame.LookVector else root.CFrame.LookVector
+			local autoDir = Vector3.new(camLook.X, 0, camLook.Z)
+			if autoDir.Magnitude > 1e-3 then
+				hum:Move(autoDir.Unit, false)
+			end
+		end
 		currentSpeed = math.max(horizSpeed, hum.MoveDirection.Magnitude * targetRunSpeed)
 
 		if not grounded then
@@ -815,20 +867,45 @@ function MovementController.RequestSlide()
 	enterSlide(os.clock())
 end
 
-function MovementController.RequestJump()
-	local now = os.clock()
+local function handleJumpInput(now: number)
+	local hum = cachedHum
+	local root = cachedRoot
+	if not hum or not root then
+		return
+	end
 	if state == "WallRun" then
 		performWallKick(now)
-	elseif state == "Slide" then
+		return
+	end
+	if state == "Slide" then
 		-- Slide-jump cancel preserves full Slide momentum!
 		restoreHipHeight()
 		state = "Airborne"
-		if cachedHum then
-			cachedHum.Jump = true
-		end
-	elseif cachedHum then
-		cachedHum.Jump = true
+		coyoteUsed = true
+		hum.Jump = true
+		return
 	end
+
+	local grounded = hum.FloorMaterial ~= Enum.Material.Air
+	if grounded then
+		coyoteUsed = true
+		hum.Jump = true
+	elseif not coyoteUsed and (now - lastGroundedAt) <= GameConfig.CoyoteTimeSeconds then
+		-- [DEV 1] Coyote Time (0.14s) grace jump after running off a ledge!
+		coyoteUsed = true
+		jumpBufferUntil = -10
+		local curVel = root.AssemblyLinearVelocity
+		local jumpVel = math.sqrt(2 * Workspace.Gravity * math.max(5.5, hum.JumpHeight))
+		root.AssemblyLinearVelocity = Vector3.new(curVel.X, math.max(curVel.Y, jumpVel), curVel.Z)
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	else
+		-- [DEV 1] Queue Jump Input Buffer (0.14s) so tapping jump right before landing fires instantly!
+		jumpBufferUntil = now + GameConfig.JumpBufferSeconds
+	end
+end
+
+function MovementController.RequestJump()
+	handleJumpInput(os.clock())
 end
 
 function MovementController.GetTelemetry(): FlowTelemetry
@@ -939,27 +1016,17 @@ function MovementController.Start()
 			elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
 				enterSlide(os.clock())
 			elseif input.KeyCode == Enum.KeyCode.Space then
-				if state == "WallRun" then
-					performWallKick(os.clock())
-				elseif state == "Slide" then
-					restoreHipHeight()
-					state = "Airborne"
-				end
+				handleJumpInput(os.clock())
 			end
 		end)
 	)
 
-	-- Mobile Jump button also triggers WallKick / Slide-Jump seamlessly!
+	-- Mobile Jump button also triggers WallKick / Slide-Jump / Coyote Time / Jump Buffer seamlessly!
 	globalJanitor:Add(UserInputService.JumpRequest:Connect(function()
 		if not isPupuWorldActive() then
 			return
 		end
-		if state == "WallRun" then
-			performWallKick(os.clock())
-		elseif state == "Slide" then
-			restoreHipHeight()
-			state = "Airborne"
-		end
+		handleJumpInput(os.clock())
 	end))
 
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacter))

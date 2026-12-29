@@ -1,33 +1,32 @@
 --!strict
--- M10-21: 10-Biome Randomized Detailed 6,400-Stud Winding Multi-Lane Escape Highway
---   - ALL 10 Theme Biomes from the design list placed in SHUFFLED RANDOM ORDER across
---     the 10 x 640-stud stretches of the 6,400-stud winding highway (2x portal spacing = 1,280m!):
+-- [DEV 1] 10-Biome Randomized Detailed 3,000-Stud Hyper-Gauntlet Multi-Lane Escape Highway
+--   - Preserves ALL 10 bespoke M11-09 Theme Biome layouts & environmental framing in SHUFFLED RANDOM
+--     ORDER across 10 x 300-stud stretches (40-45s adrenaline run, biome shifts every 4-5 seconds!):
 --       1. Winter              6. Mythical Paradise (Ornate Gold/Blue Palace + Sakura Trees!)
 --       2. Prehistoric Forest  7. Shadow Realm
 --       3. Deep Waters         8. Harvest Fields
 --       4. Hell                9. Phantom Harbor
 --       5. Ancient Ruins      10. Nuclear Wasteland (Ruined Toxic-Green City Corridor!)
---   - Rich Roblox-Simulator environmental framing on BOTH sides of every biome:
---     Studded terraced cliffs + dripping blocky overhangs, Palace crown medallions & banners,
---     Ruined radioactive skyscrapers, harbor docks/masts, coral reefs, obsidian lava falls!
---   - Preserves M10-15/18/19/20 gameplay wins: sweeping S-curves, slim 13-stud main spine,
---     wide +-48..52 stud flat-topped split lanes (zero cramped overlap), mandatory WallRun
---     chasm gaps, continuous grounded Y=-36 world floor (zero floating mid-air water slabs!),
---     5 Tiered Extraction Portals & 256 tangent-aligned TrackWaypoints (AI + 64 RunLettuces).
+--   - Mobile-First "Low Skill Floor, High Skill Ceiling":
+--       * Wide 15.5-16.5 stud continuous Main Lane (ZERO mandatory WallRun/Dash chasms!)
+--       * High-speed WallRun walls, Boost strips, stepping chains & narrow 6.5-stud skill rails on
+--         side/upper shortcuts so skilled runners outplay chasers!
+--   - 5 Tiered Extraction Portals every 600m (600m / 1,200m / 1,800m / 2,400m / 3,000m) +
+--     136 tangent-aligned TrackWaypoints (~22 studs apart) following each biome's exact X/Y profile!
 
 local CollectionService = game:GetService("CollectionService")
 
 local START_Z = -125
-local DROPIN_LEN = 120 -- Z = -125 .. -245 (Y = 95 -> 22)
+local DROPIN_LEN = 88 -- Z = -125 .. -213 (Y = 95 -> 22)
 local HIGHWAY_Y = 22
 local WORLD_FLOOR_Y = -36
-local ZONE_LEN = 1280 -- Distance between Extraction Portals (2x spacing)
-local BIOME_LEN = 640 -- 10 distinct randomized biomes (2 per Portal Tier!)
-local TOTAL_LENGTH = ZONE_LEN * 5 -- 6,400 studs
+local ZONE_LEN = 600 -- Distance between Extraction Portals (5 gates = 3,000m Hyper-Gauntlet!)
+local BIOME_LEN = 300 -- 10 distinct randomized bespoke biomes (2 per Portal Tier!)
+local TOTAL_LENGTH = ZONE_LEN * 5 -- 3,000 studs
 local DECK_THICKNESS = 2.6
 local SLIDE_GATE_CLEARANCE = 4.2
 local VAULT_BLOCK_HEIGHT = 2.8
-local WAYPOINT_COUNT = 256
+local WAYPOINT_COUNT = 136 -- ~22 studs per waypoint across 3,000m
 
 local SHARED_COLORS = {
 	WallRunCyan = Color3.fromRGB(0, 225, 255),
@@ -354,7 +353,7 @@ local function getSpineXY(z: number): (number, number)
 		local t = math.clamp(dist / DROPIN_LEN, 0, 1)
 		return 0, 95 + (HIGHWAY_Y - 95) * t
 	end
-	if dist <= DROPIN_LEN + 45 then
+	if dist <= DROPIN_LEN + 34 then
 		return 0, HIGHWAY_Y
 	end
 
@@ -372,14 +371,14 @@ local function getSpineXY(z: number): (number, number)
 	local env = math.sin(u * math.pi)
 	local env2 = env * env
 
-	local waveAmp = 34 + zoneIdx * 6
-	local waveFreq = if zoneIdx % 2 == 1 then 2.0 else 2.5
+	local waveAmp = 24 + zoneIdx * 4
+	local waveFreq = if zoneIdx % 2 == 1 then 1.75 else 2.0
 	local waveSign = if zoneIdx % 2 == 1 then 1 else -1
 	local swayX = waveSign * waveAmp * math.sin(u * math.pi * waveFreq) * env2
-	local hillY = 5.5 * math.sin(u * math.pi * 2) * env2
+	local hillY = 4.8 * math.sin(u * math.pi * 2) * env2
 
-	if zoneIdx == 1 and localDist < 175 then
-		local blend = math.clamp((localDist - 120) / 55, 0, 1)
+	if zoneIdx == 1 and localDist < 140 then
+		local blend = math.clamp((localDist - DROPIN_LEN) / 52, 0, 1)
 		local bSmooth = blend * blend * (3 - 2 * blend)
 		return (baseX + swayX) * bSmooth, HIGHWAY_Y + hillY * bSmooth
 	end
@@ -431,9 +430,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 1,
 		Name = "ExtractionPortal_Tier1_Bronze",
-		Label = "BRONZE GATE (1,280m)",
-		DistanceStuds = 1280,
-		PlazaHalfWidth = 38,
+		Label = "BRONZE GATE (600m)",
+		DistanceStuds = 600,
+		PlazaHalfWidth = 36,
 		QualityMultiplier = 1.0,
 		RarityBoost = 0,
 		TierPrefix = "",
@@ -445,9 +444,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 2,
 		Name = "ExtractionPortal_Tier2_Silver",
-		Label = "SILVER GATE (2,560m)",
-		DistanceStuds = 2560,
-		PlazaHalfWidth = 38,
+		Label = "SILVER GATE (1,200m)",
+		DistanceStuds = 1200,
+		PlazaHalfWidth = 36,
 		QualityMultiplier = 1.5,
 		RarityBoost = 0,
 		TierPrefix = "Silver ",
@@ -459,9 +458,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 3,
 		Name = "ExtractionPortal_Tier3_Gold",
-		Label = "GOLD GATE (3,840m)",
-		DistanceStuds = 3840,
-		PlazaHalfWidth = 40,
+		Label = "GOLD GATE (1,800m)",
+		DistanceStuds = 1800,
+		PlazaHalfWidth = 38,
 		QualityMultiplier = 2.25,
 		RarityBoost = 1,
 		TierPrefix = "Golden ",
@@ -473,9 +472,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 4,
 		Name = "ExtractionPortal_Tier4_Diamond",
-		Label = "DIAMOND GATE (5,120m)",
-		DistanceStuds = 5120,
-		PlazaHalfWidth = 40,
+		Label = "DIAMOND GATE (2,400m)",
+		DistanceStuds = 2400,
+		PlazaHalfWidth = 38,
 		QualityMultiplier = 3.5,
 		RarityBoost = 1,
 		TierPrefix = "Diamond ",
@@ -487,9 +486,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 5,
 		Name = "ExtractionPortal_Tier5_Mythic",
-		Label = "MYTHIC END GATE (6,400m)",
-		DistanceStuds = 6400,
-		PlazaHalfWidth = 42,
+		Label = "MYTHIC END GATE (3,000m)",
+		DistanceStuds = 3000,
+		PlazaHalfWidth = 40,
 		QualityMultiplier = 5.0,
 		RarityBoost = 2,
 		TierPrefix = "Prismatic ",
@@ -2005,6 +2004,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 	local trackFolder = Instance.new("Folder")
 	trackFolder.Name = "EscapeTrack"
+	trackFolder:SetAttribute("TrackTotalLengthStuds", TOTAL_LENGTH)
+	trackFolder:SetAttribute("GateIntervalStuds", ZONE_LEN)
+	trackFolder:SetAttribute("BiomeLengthStuds", BIOME_LEN)
+	trackFolder:SetAttribute("WaypointCount", WAYPOINT_COUNT)
 	trackFolder.Parent = worldRoot
 
 	local waypointsFolder = Instance.new("Folder")
@@ -2047,8 +2050,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	})
 	CollectionService:AddTag(dropBoost, "BoostRamp")
 
-	buildHubPlaza(trackFolder, "EntryLaunchPlaza", 0, HIGHWAY_Y, -270, 76, 52, firstTheme)
-	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -275), 24, 12)
+	buildHubPlaza(trackFolder, "EntryLaunchPlaza", 0, HIGHWAY_Y, -232, 72, 38, firstTheme)
+	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -236), 22, 12)
 
 	-- 1. Build ALL 10 Randomized Biomes — EACH WITH ITS OWN BESPOKE TRACK LAYOUT & SET PIECES (M11-09)!
 	type SlotProfile = { ThemeId: string, ZRunA: number, ZRunB: number }
@@ -2107,8 +2110,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		buildBiomeEnvironment(biomeFolder, theme, slot, zBiomeStart, zBiomeEnd)
 
 		-- Active drivable ribbon bounds (leave room for Entry Plaza, Mid-Hubs & Gate Plazas)
-		local zRunA = if slot == 1 then -296 else (zBiomeStart - 29)
-		local zRunB = zBiomeEnd + 29
+		local zRunA = if slot == 1 then -252 else (zBiomeStart - 22)
+		local zRunB = zBiomeEnd + 22
 		local runLen = zRunA - zRunB
 		table.insert(slotProfiles, { ThemeId = theme.Id, ZRunA = zRunA, ZRunB = zRunB })
 
@@ -2127,27 +2130,34 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			return getTrackCFForSlot(theme.Id, zRunA, zRunB, z)
 		end
 
-		local westOff = makeSplitOffsetFn(zRunA, zRunB, -52)
-		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 52)
+		local westOff = makeSplitOffsetFn(zRunA, zRunB, -46)
+		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 46)
 		local tag = string.format("B%02d_%s", slot, theme.Id)
 		local id = theme.Id
 
-		-- Helper to cleanly register a WallRun + Boost + Chasm Gap without ever colliding with side lanes
+		-- [DEV 1] Low Skill Floor, High Skill Ceiling WallRun:
+		-- Main Lane stays 100% CONTINUOUS (zero deadly forced WallRun chasms for mobile players!),
+		-- while skilled runners can chain the flanking WallRun wall + Boost strip for massive Flow speed!
 		local function addSignatureWallRun(
 			zMid: number,
 			wallLen: number,
-			gapHalf: number,
+			_gapHalf: number,
 			sideSign: number,
 			laneW: number,
-			gaps: { ZGap }
+			_gaps: { ZGap }
 		)
-			table.insert(gaps, { MinZ = zMid - gapHalf, MaxZ = zMid + gapHalf })
+			local compactLen = math.clamp(math.floor(wallLen * 0.62), 48, 72)
 			table.insert(wallRunCenters, { Z = zMid, Side = sideSign })
-			addBoostAtCF(biomeFolder, spineCF(zMid + gapHalf + 18), 26, math.min(10, laneW - 2))
+			addBoostAtCF(
+				biomeFolder,
+				spineCF(zMid + compactLen * 0.5 + 10),
+				20,
+				math.min(10, laneW - 2)
+			)
 			addWallRunAtCF(
 				biomeFolder,
 				spineCF(zMid),
-				wallLen,
+				compactLen,
 				26,
 				sideSign,
 				laneW * 0.5,
@@ -2171,7 +2181,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		-- =====================================================================
 		if id == "Winter" then
 			-- 1. WINTER: Glacier Roller-Coaster + Double SlideGate Ice Tunnel + Alpine Slalom Floes + Glass Ice Slide!
-			local laneW = 13.5
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			addSignatureWallRun(zAt(0.64), 104, 38, -1, laneW, gaps)
 			addCurvedRibbon(
@@ -2244,7 +2254,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		elseif id == "PrehistoricForest" then
 			-- 2. PREHISTORIC FOREST: Dino Rib-Cage Canyon + Dual Alternating WallRuns + High Canopy Stumps + Sunken Riverbed!
-			local laneW = 13
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			addSignatureWallRun(zAt(0.42), 86, 30, -1, laneW, gaps)
 			addSignatureWallRun(zAt(0.74), 86, 30, 1, laneW, gaps)
@@ -2315,7 +2325,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			end
 		elseif id == "DeepWaters" then
 			-- 3. DEEP WATERS: -9.5 Stud Sunken Coral Trench + Bioluminescent Coral Rings + Bubble Stepping Pearls + Twin Aqua Tubes!
-			local laneW = 14
+			local laneW = 16.0
 			local gaps: { ZGap } = {}
 			addSignatureWallRun(zAt(0.56), 106, 40, 1, laneW, gaps)
 			addCurvedRibbon(
@@ -2387,14 +2397,14 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				)
 			end
 		elseif id == "Hell" then
-			-- 4. HELL: Narrow Lava-Leap Gauntlet (3 Magma Hops + Alternating Twin WallRuns) + Iron Skywalk + Basalt Columns!
-			local laneW = 11.5
+			-- 4. HELL: Wide Mobile-Friendly Lava-Leap Gauntlet (2 Jumpable Hops + Twin Flanking WallRuns) + Iron Skywalk + Basalt Columns!
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			-- 2 Magma Boost-Leap Chasms in first half
-			for _, uHop in { 0.19, 0.34 } do
+			-- 2 Clean Mobile-Jumpable Magma Hops (14-stud gap + Boost strip right before!)
+			for _, uHop in { 0.22, 0.40 } do
 				local zh = zAt(uHop)
-				table.insert(gaps, { MinZ = zh - 11, MaxZ = zh + 11 })
-				addBoostAtCF(biomeFolder, spineCF(zh + 24), 22, 8.5)
+				table.insert(gaps, { MinZ = zh - 7, MaxZ = zh + 7 })
+				addBoostAtCF(biomeFolder, spineCF(zh + 18), 18, 10)
 			end
 			-- Back-to-back Alternating Obsidian WallRuns in second half!
 			addSignatureWallRun(zAt(0.55), 82, 29, -1, laneW, gaps)
@@ -2467,7 +2477,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		elseif id == "AncientRuins" then
 			-- 5. ANCIENT RUINS: +15 Stud Ziggurat Pyramid Ascent (Vault-Slide-Vault Temple Traps) + Rune WallRun + Catacombs!
-			local laneW = 14.5
+			local laneW = 16.0
 			local gaps: { ZGap } = {}
 			addSignatureWallRun(zAt(0.70), 104, 38, -1, laneW, gaps)
 			addCurvedRibbon(
@@ -2631,14 +2641,14 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				theme.AccentColor
 			)
 		elseif id == "ShadowRealm" then
-			-- 7. SHADOW REALM: Sharp Zig-Zag Fractured Void Shards + Long 116-Stud Void WallRun + Twin Razor Rails!
-			local laneW = 12
+			-- 7. SHADOW REALM: Mobile-Friendly Void Shard Hops + Flanking Void WallRun + Twin Razor Rails (6.5-stud Skill Shortcut)!
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			-- 3 Fractured Void Shard leaps in first half
-			for _, uShard in { 0.17, 0.30, 0.43 } do
+			-- 2 Crisp Mobile-Jumpable Void Shard Hops (14-stud gap + Boost strip!)
+			for _, uShard in { 0.22, 0.42 } do
 				local zs = zAt(uShard)
-				table.insert(gaps, { MinZ = zs - 10, MaxZ = zs + 10 })
-				addBoostAtCF(biomeFolder, spineCF(zs + 22), 20, 8.5)
+				table.insert(gaps, { MinZ = zs - 7, MaxZ = zs + 7 })
+				addBoostAtCF(biomeFolder, spineCF(zs + 18), 18, 10)
 			end
 			-- Extra-Long 116-Stud Void WallRun Chasm!
 			addSignatureWallRun(zAt(0.70), 116, 44, -1, laneW, gaps)
@@ -2729,7 +2739,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		elseif id == "HarvestFields" then
 			-- 8. HARVEST FIELDS: 4 Golden Hay-Bale Hurdles + Red Barn Tunnel (2 SlideGates) + Silo WallRun + Pumpkin Coaster!
-			local laneW = 14
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			addSignatureWallRun(zAt(0.72), 102, 38, 1, laneW, gaps)
 			addCurvedRibbon(
@@ -2804,13 +2814,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		elseif id == "PhantomHarbor" then
 			-- 9. PHANTOM HARBOR: Wide Ship-Deck Island Hops + Ghost Hull WallRun + High Mast Rigging Catwalk + Smuggler Pier!
-			local laneW = 15.5
+			local laneW = 16.0
 			local gaps: { ZGap } = {}
-			-- 2 Wide Boosted Galleon Water-Gap Leaps
+			-- 2 Clean Mobile-Jumpable Galleon Water-Gap Hops
 			for _, uGap in { 0.24, 0.44 } do
 				local zg = zAt(uGap)
-				table.insert(gaps, { MinZ = zg - 12, MaxZ = zg + 12 })
-				addBoostAtCF(biomeFolder, spineCF(zg + 26), 24, 10)
+				table.insert(gaps, { MinZ = zg - 7.5, MaxZ = zg + 7.5 })
+				addBoostAtCF(biomeFolder, spineCF(zg + 18), 20, 10)
 			end
 			addSignatureWallRun(zAt(0.70), 108, 40, -1, laneW, gaps)
 			addCurvedRibbon(
@@ -2890,13 +2900,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				)
 			end
 		else
-			-- 10. NUCLEAR WASTELAND: Collapsed Double-Decker Highway + Toxic Crater Leap + 2 Hazard SlideGates + Steel Overpass & Twin Pipelines!
-			local laneW = 13.5
+			-- 10. NUCLEAR WASTELAND: Collapsed Double-Decker Highway + Toxic Crater Hop + 2 Hazard SlideGates + Steel Overpass & Twin Pipelines!
+			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			-- Toxic Crater Jump Gap in first half
+			-- Mobile-Jumpable Toxic Crater Hop in first half
 			local zCrater = zAt(0.30)
-			table.insert(gaps, { MinZ = zCrater - 13, MaxZ = zCrater + 13 })
-			addBoostAtCF(biomeFolder, spineCF(zCrater + 26), 26, 9.5)
+			table.insert(gaps, { MinZ = zCrater - 8, MaxZ = zCrater + 8 })
+			addBoostAtCF(biomeFolder, spineCF(zCrater + 18), 20, 10)
 			-- Reactor-Wall WallRun in second half
 			addSignatureWallRun(zAt(0.66), 106, 40, 1, laneW, gaps)
 			addCurvedRibbon(
@@ -2987,7 +2997,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		end
 
-		-- Mid-Tier Convergence Hub between odd & even biomes (at 640m, 1,920m, 3,200m, 4,480m, 5,760m!)
+		-- Mid-Tier Convergence Hub between odd & even biomes (at 300m, 900m, 1,500m, 2,100m, 2,700m!)
 		if slot % 2 == 1 then
 			local hx, hy = getSpineXY(zBiomeEnd)
 			buildHubPlaza(
@@ -2996,18 +3006,18 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				hx,
 				hy,
 				zBiomeEnd,
-				76,
-				56,
+				72,
+				42,
 				theme
 			)
-			addBoostAtCF(biomeFolder, CFrame.new(hx, hy, zBiomeEnd), 28, 14)
+			addBoostAtCF(biomeFolder, CFrame.new(hx, hy, zBiomeEnd), 24, 14)
 		end
 
 		biomeFolder.Parent = trackFolder
 		task.wait()
 	end
 
-	-- 2. All 5 Tiered Extraction Portals (spaced 1,280m apart = every 2 biomes!)
+	-- 2. All 5 Tiered Extraction Portals (spaced 600m apart = every 2 biomes across 3,000m!)
 	for _, spec in PORTAL_TIERS do
 		local biomeIdx = spec.Tier * 2
 		local theme = biomes[biomeIdx]
@@ -3015,7 +3025,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		buildTieredExtractionPortal(extFolder, trackFolder, spec, theme, nextTheme)
 	end
 
-	-- 3. 256 Tangent-Aligned Curved TrackWaypoints following EACH BIOME'S EXACT UNIQUE X/Y PROFILE (M11-09)!
+	-- 3. 136 Tangent-Aligned Curved TrackWaypoints (~22 studs apart) following EACH BIOME'S EXACT UNIQUE X/Y PROFILE!
 	local function getFullTrackXY(z: number): (number, number)
 		for _, prof in slotProfiles do
 			if z <= prof.ZRunA and z >= prof.ZRunB then

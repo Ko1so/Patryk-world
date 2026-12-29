@@ -78,12 +78,14 @@ local carriedLocks: { [Player]: boolean } = {}
 local lastBounceAt: { [Player]: number } = {}
 local lastTrainAt: { [Player]: number } = {}
 local lastInterceptAt: { [Player]: number } = {}
+local lastLiveInterceptAt: { [Player]: number } = {}
 local activeSkyLaunches: { [Player]: PendingSkyLaunch } = {}
 local danceSessions: { [Player]: DanceTrainingSession } = {}
 local danceExitCooldownUntil: { [Player]: number } = {}
 local danceOverdriveUntil: { [Player]: number } = {}
 local danceOverdriveCombo: { [Player]: number } = {}
 local lastDanceBoostClickAt: { [Player]: number } = {}
+local partyBillboards: { [BasePart]: BillboardGui } = {}
 local nextLaunchId = 0
 local launchRng = Random.new()
 
@@ -101,6 +103,7 @@ local danceOverdriveSyncRemote: RemoteEvent? = nil
 local interceptApprovedRemote: RemoteEvent? = nil
 local carriedEggSyncRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
+local interceptAlertRemote: RemoteEvent? = nil
 local mythicTimerSyncRemote: RemoteEvent? = nil
 
 local initialized = false
@@ -163,6 +166,181 @@ local function findNearestTaggedPad(tagName: string, pos: Vector3, maxDist: numb
 		end
 	end
 	return best
+end
+
+local EPIC_PLUS_RARITIES: { [string]: boolean } = {
+	Epic = true,
+	Brainrot = true,
+	Legendary = true,
+	Creator = true,
+	Mythic = true,
+	Cosmic = true,
+}
+
+local function isEpicPlusRarity(rarity: string): boolean
+	return EPIC_PLUS_RARITIES[rarity] == true
+end
+
+local function isPositionInsideNoCampZone(pos: Vector3): boolean
+	for _, zone in CollectionService:GetTagged(Remotes.Tags.NoCampZone) do
+		if zone:IsA("BasePart") and zone.Parent then
+			local rel = zone.CFrame:PointToObjectSpace(pos)
+			local half = zone.Size * 0.5
+			if
+				math.abs(rel.X) <= half.X + 2
+				and math.abs(rel.Y) <= half.Y + 4
+				and math.abs(rel.Z) <= half.Z + 2
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function getMythicEndGateZ(): number
+	for _, portal in CollectionService:GetTagged(Remotes.Tags.ExtractionPortal) do
+		if portal:IsA("BasePart") and portal.Parent then
+			local tier = portal:GetAttribute("PortalTier")
+			if typeof(tier) == "number" and tier >= 5 then
+				return portal.Position.Z
+			end
+		end
+	end
+	return GameConfig.WorldCoordinates.DropInStart.Z - GameConfig.TRACK_LENGTH_STUDS
+end
+
+local function getDancePartyInfo(player: Player): (number, number)
+	local root = getCharacterRoot(player)
+	if not root then
+		return 1, 0
+	end
+	local myPos = root.Position
+	local myPlot = PlotAndEconomyService.GetPlotIndex(player)
+	local extraDancers = 0
+	local maxExtra = GameConfig.DancePartyMaxExtraDancers
+	local radius = GameConfig.DancePartyRadiusStuds
+
+	for _, other in Players:GetPlayers() do
+		if other == player then
+			continue
+		end
+		local otherDancing = danceSessions[other] ~= nil
+			or other:GetAttribute("OnVipDancePad") == true
+		if not otherDancing then
+			continue
+		end
+		local otherRoot = getCharacterRoot(other)
+		if not otherRoot then
+			continue
+		end
+		local samePlot = myPlot ~= nil and PlotAndEconomyService.GetPlotIndex(other) == myPlot
+		if samePlot or (otherRoot.Position - myPos).Magnitude <= radius then
+			extraDancers += 1
+			if extraDancers >= maxExtra then
+				break
+			end
+		end
+	end
+
+	local totalDancers = 1 + extraDancers
+	local bonusFrac = extraDancers * GameConfig.DancePartyBonusPerDancer
+	return totalDancers, bonusFrac
+end
+
+local function updatePadPartySign(pad: BasePart, totalDancers: number, bonusFrac: number)
+	local existing = partyBillboards[pad]
+	if totalDancers <= 1 or bonusFrac <= 0 then
+		if existing then
+			existing.Enabled = false
+		end
+		return
+	end
+
+	if not existing or not existing.Parent then
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "PhonkPartyBillboard"
+		bb.Adornee = pad
+		bb.Size = UDim2.fromScale(11.5, 2.4)
+		bb.StudsOffset = Vector3.new(0, 8.6, 0)
+		bb.AlwaysOnTop = true
+		bb.MaxDistance = 120
+		bb.Parent = pad
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "PartyLabel"
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundColor3 = Color3.fromRGB(22, 16, 42)
+		lbl.BackgroundTransparency = 0.14
+		lbl.Font = Enum.Font.FredokaOne
+		lbl.TextColor3 = Color3.fromRGB(115, 255, 162)
+		lbl.TextScaled = true
+		lbl.Parent = bb
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = lbl
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 214, 62)
+		stroke.Thickness = 2.4
+		stroke.Parent = lbl
+
+		partyBillboards[pad] = bb
+		existing = bb
+	end
+
+	existing.Enabled = true
+	local lbl = existing:FindFirstChild("PartyLabel")
+	if lbl and lbl:IsA("TextLabel") then
+		local pct = math.floor(bonusFrac * 100 + 0.5)
+		lbl.Text = string.format("PHONK PARTY: +%d%% SPEED (%d Dancers)", pct, totalDancers)
+	end
+end
+
+local function broadcastInterceptAlertFor(carrier: Player, rarity: EggRarity)
+	if not interceptAlertRemote or not isEpicPlusRarity(rarity) then
+		return
+	end
+	if carrier:GetAttribute("IsInFTUE") == true then
+		return
+	end
+	local eggDef = EggConfig.GetByRarity(rarity)
+	if not eggDef then
+		return
+	end
+	local carrierRoot = getCharacterRoot(carrier)
+	local carrierPos = if carrierRoot
+		then carrierRoot.Position
+		else GameConfig.WorldCoordinates.DropInStart
+	local now = os.clock()
+
+	for _, other in Players:GetPlayers() do
+		if other == carrier then
+			continue
+		end
+		if carriedEggs[other] ~= nil or other:GetAttribute("IsInFTUE") == true then
+			continue
+		end
+		if
+			(now - (lastLiveInterceptAt[other] or 0)) < GameConfig.InterceptPersonalCooldownSeconds
+		then
+			continue
+		end
+		local otherRoot = getCharacterRoot(other)
+		local dist = if otherRoot
+			then math.floor((otherRoot.Position - carrierPos).Magnitude + 0.5)
+			else 0
+		interceptAlertRemote:FireClient(other, {
+			TargetUserId = carrier.UserId,
+			TargetName = carrier.DisplayName,
+			Rarity = rarity,
+			DisplayName = eggDef.DisplayName,
+			DistanceStuds = dist,
+			AccentColor = eggDef.BeaconColor,
+			DurationSeconds = GameConfig.InterceptAlertDurationSeconds,
+		})
+	end
 end
 
 local function getInterceptTargetCFrame(targetSector: number): CFrame
@@ -418,7 +596,7 @@ function BounceAndEggService.AssignCarriedEgg(
 				),
 				AccentColor = eggDef.BeaconColor,
 			})
-		elseif rarity == "Epic" or rarity == "Legendary" or rarity == "Mythic" then
+		elseif isEpicPlusRarity(rarity) then
 			heistAlertRemote:FireAllClients({
 				Kind = "EggPickedUp",
 				PlayerName = player.DisplayName,
@@ -433,10 +611,19 @@ function BounceAndEggService.AssignCarriedEgg(
 		end
 	end
 
+	-- [DEV 1] Fire live PvP INTERCEPT ALERT! banner to eligible chasers for Epic+ eggs!
+	broadcastInterceptAlertFor(player, rarity)
+
 	-- Notify Lane C ThreatDirectorService to spawn CFrame AI guards if player count <= 6
 	local threatSvc = getOptionalService("ThreatDirectorService")
 	if threatSvc and typeof(threatSvc.OnEggPickedUp) == "function" then
 		pcall(threatSvc.OnEggPickedUp, player, rarity)
+	end
+
+	-- [DEV 1] Advance Guided 60s FTUE Step 1 -> Step 2 immediately upon grabbing first egg!
+	local ftueSvc = getOptionalService("FTUEService")
+	if ftueSvc and typeof(ftueSvc.OnEggClaimed) == "function" then
+		pcall(ftueSvc.OnEggClaimed, player, rarity)
 	end
 
 	return state
@@ -743,10 +930,22 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 
 	local overdrive = isPlayerInDanceOverdrive(player)
 	local overdriveMult = if overdrive then 2.0 else 1.0
+	-- [DEV 1] Social Phonk Party Dance Pad (+15% per extra dancer within 35 studs, max +75%!)
+	local totalDancers, partyBonusFrac = getDancePartyInfo(player)
+	local partyMult = 1.0 + partyBonusFrac
+	player:SetAttribute("DancePartyCount", totalDancers)
+	player:SetAttribute("DancePartyBonusPct", math.floor(partyBonusFrac * 100 + 0.5))
+	local session = danceSessions[player]
+	if session and session.Pad.Parent then
+		updatePadPartySign(session.Pad, totalDancers, partyBonusFrac)
+	end
+
 	local rawGain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
 	local gain = math.max(
 		1,
-		math.floor(rawGain * GamepassService.GetPowerMultiplier(player) * overdriveMult + 0.5)
+		math.floor(
+			rawGain * GamepassService.GetPowerMultiplier(player) * overdriveMult * partyMult + 0.5
+		)
 	)
 	local newPower = PlotAndEconomyService.AddJumpPower(player, gain)
 
@@ -757,6 +956,8 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 			OnGymPad = onGymPad,
 			Overdrive = overdrive,
 			Combo = if overdrive then (danceOverdriveCombo[player] or 1) else 0,
+			PartyDancers = totalDancers,
+			PartyBonusPct = math.floor(partyBonusFrac * 100 + 0.5),
 		})
 	end
 end
@@ -764,9 +965,14 @@ end
 local function stopDanceTraining(player: Player, stepOffPad: boolean)
 	clearDanceOverdrive(player)
 	local session = danceSessions[player]
+	player:SetAttribute("DancePartyCount", 1)
+	player:SetAttribute("DancePartyBonusPct", 0)
 	if not session then
 		player:SetAttribute("IsDanceTraining", false)
 		return
+	end
+	if session.Pad.Parent then
+		updatePadPartySign(session.Pad, 1, 0)
 	end
 	danceSessions[player] = nil
 	danceExitCooldownUntil[player] = os.clock() + SkyBiomeConfig.DanceExitCooldownSeconds
@@ -1067,6 +1273,169 @@ local function handleInterceptRequest(player: Player)
 	end)
 end
 
+-- [DEV 1] Zero-Trust Live PvP Intercept Teleport from INTERCEPT ALERT! banner!
+local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
+	local now = os.clock()
+	if
+		carriedEggs[player] ~= nil
+		or activeSkyLaunches[player] ~= nil
+		or player:GetAttribute("IsInFTUE") == true
+	then
+		return
+	end
+	if (now - (lastLiveInterceptAt[player] or 0)) < GameConfig.InterceptPersonalCooldownSeconds then
+		return
+	end
+	local requesterRoot = getCharacterRoot(player)
+	if not requesterRoot then
+		return
+	end
+
+	if danceSessions[player] ~= nil then
+		stopDanceTraining(player, false)
+	end
+
+	local requestedUserId: number? = nil
+	if typeof(payload) == "table" then
+		local rawId = (payload :: { [string]: unknown }).TargetUserId
+		if isFiniteNumber(rawId) then
+			requestedUserId = math.floor(rawId :: number)
+		end
+	end
+
+	local targetPlayer: Player? = nil
+	local targetState: CarriedEggState? = nil
+	if requestedUserId then
+		local p = Players:GetPlayerByUserId(requestedUserId)
+		if p and p ~= player and carriedEggs[p] and isEpicPlusRarity(carriedEggs[p].Rarity) then
+			targetPlayer = p
+			targetState = carriedEggs[p]
+		end
+	else
+		local bestRank = 0
+		for carrier, st in carriedEggs do
+			if carrier ~= player and isEpicPlusRarity(st.Rarity) then
+				local rank = table.find(EggConfig.Order, st.Rarity) or 0
+				if rank > bestRank then
+					bestRank = rank
+					targetPlayer = carrier
+					targetState = st
+				end
+			end
+		end
+	end
+
+	local function notifyTooLate(msg: string)
+		if heistAlertRemote and player.Parent == Players then
+			heistAlertRemote:FireClient(player, {
+				Kind = "EggExtracted",
+				PlayerName = player.DisplayName,
+				Rarity = "Common",
+				Message = msg,
+				AccentColor = Color3.fromRGB(255, 145, 75),
+			})
+		end
+	end
+
+	if
+		not targetPlayer
+		or not targetState
+		or targetPlayer:GetAttribute("IsInFTUE") == true
+		or not CollisionService.IsPlayerInRun(targetPlayer)
+	then
+		notifyTooLate("Too late — target escaped!")
+		return
+	end
+
+	local targetRoot = getCharacterRoot(targetPlayer)
+	if not targetRoot then
+		notifyTooLate("Too late — target escaped!")
+		return
+	end
+
+	local endGateZ = getMythicEndGateZ()
+	if
+		isPositionInsideNoCampZone(targetRoot.Position)
+		or targetRoot.Position.Z <= (endGateZ + GameConfig.InterceptEndGateProtectStuds)
+	then
+		notifyTooLate("Too late — target reached the safe extraction threshold!")
+		return
+	end
+
+	local threatSvc = getOptionalService("ThreatDirectorService")
+	local spawnPos: Vector3? = nil
+	if
+		threatSvc
+		and typeof(threatSvc.FindClosestWaypointIndex) == "function"
+		and typeof(threatSvc.GetWaypointData) == "function"
+		and typeof(threatSvc.GetWaypointCount) == "function"
+	then
+		local wpCount = threatSvc.GetWaypointCount() :: number
+		if wpCount > 0 then
+			local baseIdx = threatSvc.FindClosestWaypointIndex(targetRoot.Position) :: number
+			local stepAhead = launchRng:NextInteger(4, 7)
+			local chosenIdx = math.clamp(baseIdx + stepAhead, 1, wpCount)
+			for offset = 0, 5 do
+				local probeIdx = math.clamp(chosenIdx - offset, 1, wpCount)
+				local wp = threatSvc.GetWaypointData(probeIdx)
+				if wp then
+					local candidate = Vector3.new(wp.Pos.X, wp.FloorY + 4.0, wp.Pos.Z)
+					if
+						not isPositionInsideNoCampZone(candidate)
+						and candidate.Z > (endGateZ + 32)
+					then
+						spawnPos = candidate
+						break
+					end
+				end
+			end
+		end
+	end
+
+	if not spawnPos then
+		local fallbackZ = math.max(endGateZ + 60, targetRoot.Position.Z - 75)
+		spawnPos =
+			Vector3.new(targetRoot.Position.X, math.max(26, targetRoot.Position.Y + 2), fallbackZ)
+	end
+
+	lastLiveInterceptAt[player] = now
+	CollisionService.SetPlayerInRun(player)
+
+	local finalPos = spawnPos :: Vector3
+	local faceTarget = Vector3.new(targetRoot.Position.X, finalPos.Y, targetRoot.Position.Z)
+	local spawnCf = if (faceTarget - finalPos).Magnitude > 0.5
+		then CFrame.lookAt(finalPos, faceTarget)
+		else CFrame.new(finalPos)
+
+	local antiCheat = getOptionalService("AntiCheatService")
+	if antiCheat and typeof(antiCheat.RegisterAuthorizedTeleport) == "function" then
+		pcall(antiCheat.RegisterAuthorizedTeleport, player, finalPos, 1.0)
+	elseif antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
+		pcall(antiCheat.GrantExemptionWindow, player, "InterceptLaunch", 1.0, finalPos)
+	end
+
+	requesterRoot.AssemblyLinearVelocity = Vector3.zero
+	requesterRoot.AssemblyAngularVelocity = Vector3.zero
+	if player.Character then
+		player.Character:PivotTo(spawnCf)
+	end
+
+	player:SetAttribute("InterceptSettleUntil", now + GameConfig.InterceptSpawnSettleSeconds)
+
+	if heistAlertRemote and player.Parent == Players then
+		heistAlertRemote:FireClient(player, {
+			Kind = "EggPickedUp",
+			PlayerName = targetPlayer.DisplayName,
+			Rarity = targetState.Rarity,
+			Message = string.format(
+				"INTERCEPTED AHEAD OF %s! HIT THEM WITH CARROT BAT!",
+				string.upper(targetPlayer.DisplayName)
+			),
+			AccentColor = GameConfig.Colors.ChaserInterceptPad,
+		})
+	end
+end
+
 local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | "PlotTraining")
 	if not inst:IsA("BasePart") or padJanitors[inst] then
 		return
@@ -1115,6 +1484,7 @@ function BounceAndEggService.Init()
 	interceptApprovedRemote = Remotes.GetEvent(Remotes.EventNames.InterceptApproved)
 	carriedEggSyncRemote = Remotes.GetEvent(Remotes.EventNames.CarriedEggSync)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
+	interceptAlertRemote = Remotes.GetEvent(Remotes.EventNames.InterceptAlert)
 	mythicTimerSyncRemote = Remotes.GetEvent(Remotes.EventNames.MythicTimerSync)
 
 	local reqBounce = Remotes.GetEvent(Remotes.EventNames.RequestBounceLaunch)
@@ -1124,6 +1494,7 @@ function BounceAndEggService.Init()
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
 	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
+	local reqLiveIntercept = Remotes.GetEvent(Remotes.EventNames.RequestIntercept)
 	local reqPickup = Remotes.GetEvent(Remotes.EventNames.RequestPickupEgg)
 
 	globalJanitor:Add(reqBounce.OnServerEvent:Connect(function(player: Player, payload: unknown)
@@ -1155,6 +1526,11 @@ function BounceAndEggService.Init()
 	globalJanitor:Add(reqIntercept.OnServerEvent:Connect(function(player: Player)
 		handleInterceptRequest(player)
 	end))
+	globalJanitor:Add(
+		reqLiveIntercept.OnServerEvent:Connect(function(player: Player, payload: unknown)
+			handleLiveInterceptAlertClick(player, payload)
+		end)
+	)
 	globalJanitor:Add(reqPickup.OnServerEvent:Connect(function(player: Player, payload: unknown)
 		local eggId = if typeof(payload) == "table"
 			then (payload :: { [string]: unknown }).EggId
@@ -1294,7 +1670,12 @@ function BounceAndEggService.OnPlayerRemoving(player: Player)
 	lastBounceAt[player] = nil
 	lastTrainAt[player] = nil
 	lastInterceptAt[player] = nil
+	lastLiveInterceptAt[player] = nil
 	activeSkyLaunches[player] = nil
+	local leavingSession = danceSessions[player]
+	if leavingSession and leavingSession.Pad.Parent then
+		updatePadPartySign(leavingSession.Pad, 1, 0)
+	end
 	danceSessions[player] = nil
 	danceExitCooldownUntil[player] = nil
 	danceOverdriveUntil[player] = nil
@@ -1326,6 +1707,12 @@ function BounceAndEggService.OnShutdown()
 		carriedJanitors[player] = nil
 	end
 	table.clear(carriedEggs)
+	for pad, bb in partyBillboards do
+		if bb.Parent then
+			bb:Destroy()
+		end
+		partyBillboards[pad] = nil
+	end
 end
 
 return table.freeze(BounceAndEggService)

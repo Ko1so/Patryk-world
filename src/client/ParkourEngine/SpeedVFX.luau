@@ -27,8 +27,9 @@ type WindLineEntry = {
 }
 
 local WIND_LINE_POOL_SIZE = 16
-local WIND_SPEED_THRESHOLD = 48
-local WIND_MAX_SPEED = 74
+-- [DEV 1] Zero-allocation radial speedlines kick in cleanly past 72 studs/s during Hyper Speed Escalation!
+local WIND_SPEED_THRESHOLD = 72
+local WIND_MAX_SPEED = 98
 local DASH_RING_POOL_SIZE = 3
 local HIDDEN_RING_CF = CFrame.new(0, -10000, 0)
 local DASH_RING_TWEEN = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
