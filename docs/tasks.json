@@ -1922,6 +1922,26 @@
       "acceptance": "check.ps1 = 0 virhettä; rojo build PASS; kaikki 9 3D-munaa, 64 teemapettiä, 18 live-trailia & RequestBuyEgg toimivat 0 konsolivirheellä."
     },
     {
+      "id": "M10-27",
+      "title": "Relocate Plot Incubators to Front of Fence, Shift Dance Pad to Side & High-Detail 3D Models",
+      "milestone": "M10",
+      "wave": 45,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M10-26"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Päivitä kaikkien 8 tontin (`Plot_1..Plot_8`) etupihan asettelu ja 3D-mallien yksityiskohtaisuus (`tools/Builders/LobbyWorldBuilder.luau` + live Studio):\n1) **Incubatorit aitauksen eteen (`EggIncubator_1..3`):** siirrä kaikki 3 hautomoa ulos etuaidan eteen siistiin riviin (`local X = -11.2, -18.8, -26.4, Z = -34.5`, 100 % vapaa kulku pääportista `X = -9..+9`) ja keskitä sisäpihan `PetEnclosure`-niittykehä (`local X = 0, Z = 5`).\n2) **Yksityiskohtainen Sci-Fi Bio-Pod Incubator -3D-malli:** porrastettu metalli-/valkoinen jalusta, hehkuva alarengas, etupaneelin näyttö + 3 tilapainiketta, 4 kaarevaa metallitukikaarta lasikuvun ympärillä, kristallinen sylinteri+kupukammio, valaistu munapesärengas `EggAnchor`:in alla sekä yläkansi energia-anturilla (säilyttää `Pedestal`, `IncubatorPrompt`, `EggAnchor`, `TimerGui` 100 % yhteensopivina).\n3) **Dance Pad sivummalle + yksityiskohtainen Arcade/DJ-tanssilava (`PlotTrainingPad`):** siirrä tanssipadi portin vasemmalle puolelle sivummalle (`local X = +18.5, Z = -36.5`) ja päivitä malli yksityiskohtaiseksi neon-tanssilavaksi: porrastettu metallijalusta kulmasuojilla, 4 valaistua DDR-nuolilaattaa lattiassa `DanceInnerRing`:in ympärillä, 2 takakulman minikaiutintornia bassoelementeillä ja 2 etukulman kohdevaloa (säilyttää `DancePadTrigger`, `PlotTrainingPad`/`LegTrainingPad`-tagit, `StandPosition`/`StandForward`, `DanceInnerRing` ja `DancePadSign` 100 % yhteensopivina).",
+      "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; kaikki 8 tonttia päivitetty livenä Studioon, kuvakaappaus vahvistaa uuden sijoittelun & yksityiskohtaiset mallit, Playtest PASS (Dance Pad + Incubator-prompt toimivat 0 virheellä) ja Team Create tallennettu."
+    },
+    {
       "id": "M11-01",
       "title": "[Ko1so] Sculta 3D Lobby Hero Landmark Pack (6 Watertight GLB Models)",
       "milestone": "M11",
