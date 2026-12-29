@@ -1,0 +1,6 @@
+M13-05 DONE — Closed-Loop Art Direction Verification & QA
+- check.ps1 (selene src/ tools/, stylua --check src/ tools/, rojo sourcemap, luau-lsp analyze = 0 SyntaxErrors) = 4/4 PASS (EXIT=0)
+- Static forensics: zero legacy waits, zero TODOs, zero Highlight leaks, MAX_HIGHLIGHTS hard-capped at 24
+- Lighting.Technology requires RobloxScript capability (verified safely untouched at runtime; set ShadowMap in Studio Lighting Properties)
+- Zero-conflict with M12-05 (EscapeTrackWorldBuilder) & M12-06 (SkyBiomeController/SkyBiomeConfig)
+- Live Playtest & 3-view screenshot QA ready immediately after Team Create Rojo host (Tappaja567) pulls origin/main

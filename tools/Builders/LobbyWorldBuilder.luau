@@ -9,8 +9,8 @@
 local CollectionService = game:GetService("CollectionService")
 
 local PALETTE = {
-	GrassLight = Color3.fromRGB(126, 224, 78),
-	GrassDark = Color3.fromRGB(106, 206, 66),
+	GrassLight = Color3.fromRGB(92, 178, 86),
+	GrassDark = Color3.fromRGB(82, 166, 78),
 	HillGrass = Color3.fromRGB(92, 194, 58),
 	HillGrassTop = Color3.fromRGB(116, 218, 72),
 	CliffDirt = Color3.fromRGB(184, 134, 86),
@@ -156,10 +156,10 @@ local function createFloatingTitle(
 )
 	local bb = Instance.new("BillboardGui")
 	bb.Name = name
-	bb.Size = UDim2.fromScale(15.5, 4.4)
+	bb.Size = UDim2.fromScale(13.5, 3.9)
 	bb.StudsOffset = offset
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 160
+	bb.MaxDistance = 75
 	bb.Parent = parent
 
 	local tLbl = Instance.new("TextLabel")
@@ -202,14 +202,14 @@ local function createBillboardCard(
 	bb.Size = UDim2.fromScale(sizeScale.X, sizeScale.Y)
 	bb.StudsOffset = offset
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 120
+	bb.MaxDistance = 32
 	bb.Parent = parent
 
 	local card = Instance.new("Frame")
 	card.Name = "Card"
 	card.Size = UDim2.fromScale(1, 1)
 	card.BackgroundColor3 = Color3.fromRGB(20, 26, 38)
-	card.BackgroundTransparency = 0.14
+	card.BackgroundTransparency = 0.22
 	card.BorderSizePixel = 0
 	card.Parent = bb
 
@@ -795,8 +795,8 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		)
 	end
 
-	-- Ornate Golden CashCollector Chest on a glowing circular ring right near the gate!
-	local colCf = originCf * CFrame.new(17.5, 0.2, -16.5)
+	-- Ornate Golden CashCollector Chest placed cleanly in the front-left corner (clear of Dance Pad & SAFE HOME!)
+	local colCf = originCf * CFrame.new(-17.5, 0.2, -15.5)
 	local collectorModel = Instance.new("Model")
 	collectorModel.Name = "CashCollector"
 	collectorModel:SetAttribute("PlotIndex", plotIndex)
@@ -841,8 +841,8 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	createBillboardCard(
 		chestBody,
 		"CollectorGui",
-		Vector2.new(11.5, 3.6),
-		Vector3.new(0, 5.2, 0),
+		Vector2.new(9.5, 2.8),
+		Vector3.new(0, 3.6, 0),
 		"$0 / $0",
 		"8m Storage Cap · 1x Rate",
 		PALETTE.GoldGlow

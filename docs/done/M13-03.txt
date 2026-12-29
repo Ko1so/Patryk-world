@@ -1,0 +1,3 @@
+M13-03 DONE — Centralized HighlightBudgetManager (MAX_HIGHLIGHTS = 24)
+- Retired mass static Borderlands outlines (28 Highlights on players, incubators, dance pads, wheels & normal pets) via clean BorderlandsOutlineController shim
+- Built HighlightBudgetManager.luau (Order=66, hard cap 24 pooled Highlights, zero Heartbeat allocations, clean Destroying/CharacterRemoving teardown) with strict priority: (1) FTUE target soft gold pulse, (2) closest interactive station <12 studs, (3) nearest Huge/Secret/Mutated flex pets tagged by PlotPetMeadowController

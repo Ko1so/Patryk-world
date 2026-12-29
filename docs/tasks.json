@@ -2408,6 +2408,110 @@
       ],
       "spec": "Significantly upgrade all 3D models across the Escape Track in tools/Builders/EscapeTrackWorldBuilder.luau while preserving all CollectionService tags & hitboxes: VaultBlocks -> Heavy Spiked Hazard Barricades with razor-sharp ^ WedgePart metallic spikes, glowing red tips, hazard stripes & end beacons; SlideGates -> Industrial Laser-Beam Gates with 3 horizontal red/yellow laser cylinders, downward v v v neon arrows, armored footings & beacons; WallRuns -> Armored Cyber-Parkour panels with steel frames, end pylon beacons, rear ribs & inner 3D >>> arrows; ExtractionPortals -> Sci-Fi Stargate arches with stepped plinths, swept WedgePart wings, energy strips & crown crystals; Bridge Piers -> metal cross-beam pier caps.",
       "acceptance": "check.ps1 4/4 PASS, live Studio rebuild + close-up screenshots confirm sharp ^ spikes & horizontal laser beams, Playtest 0 script errors, Team Create saved."
+    },
+    {
+      "id": "M13-01",
+      "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
+      "milestone": "M13",
+      "wave": 59,
+      "lane": "A",
+      "priority": 100,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M12-03"
+      ],
+      "files": [
+        "src/server/Services/VisualAtmosphereService.luau",
+        "src/client/Controllers/VisualAtmosphereController.luau",
+        "src/client/Controllers/GlobalEventController.luau"
+      ],
+      "spec": "Implement 2026 Top-100 Vibrant Stylized Lighting baseline (Brightness=2.0, ExposureCompensation=-0.12, ClockTime=13.8, ShadowSoftness=0.25, StylizedBloom Threshold=1.25, StylizedColor, StylizedAtmosphere, StylizedSunRays) and priority-stack client VisualAtmosphereController (SpaceBiomeOverride > ActiveLiveEvent 2.5s Tween > LobbyDefault) without touching SkyBiomeController/SkyBiomeConfig.",
+      "acceptance": "check.ps1 4/4 PASS; zero blown-out plaza stone; zero duplicate Lighting effects; Space Jump sky overrides smoothly and returns cleanly."
+    },
+    {
+      "id": "M13-02",
+      "title": "[DEV 1] Billboard Text Soup Hygiene, CashCollector De-Overlap & Top Event Banner Fix",
+      "milestone": "M13",
+      "wave": 59,
+      "lane": "A",
+      "priority": 99,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M13-01"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/server/Services/LobbyStationsService.luau",
+        "src/client/Controllers/PlotPetMeadowController.luau",
+        "src/client/Controllers/GlobalEventController.luau",
+        "src/client/UI/LiveEventBannerView.luau",
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Enforce AlwaysOnTop=false, stud-based UDim2 sizing, strict MaxDistance (75 landmarks, 32 plot stations, 26 pets), dark readable pill/stroke + UITextSizeConstraint across Lobby/Plots; move CashCollector clear of PlotTrainingPad & SAFE HOME sign; fix top GlobalEventBanner CoreUISafeInsets & Y margin so zero clipping occurs on PC/mobile.",
+      "acceptance": "check.ps1 4/4 PASS; no overlapping plot/plaza billboards; CashCollector unobstructed; top event pill cleanly inside safe insets."
+    },
+    {
+      "id": "M13-03",
+      "title": "[DEV 1] Centralized HighlightBudgetManager (MAX_HIGHLIGHTS = 24)",
+      "milestone": "M13",
+      "wave": 59,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M13-01"
+      ],
+      "files": [
+        "src/client/Controllers/HighlightBudgetManager.luau",
+        "src/client/Controllers/BorderlandsOutlineController.luau",
+        "src/client/Controllers/PlotPetMeadowController.luau"
+      ],
+      "spec": "Replace mass static Highlights (players, incubators, dance pads, wheels, normal pets) with a centralized HighlightBudgetManager capped at MAX_HIGHLIGHTS=24 in strict priority order: (1) FTUE target soft gold pulse, (2) closest interactive prompt within 12 studs, (3) nearest Huge/Secret/Mutated flex pets. Zero memory leaks or Heartbeat allocations.",
+      "acceptance": "check.ps1 4/4 PASS; live Studio Highlight count <= 24; zero leaks on Destroying/CharacterRemoving."
+    },
+    {
+      "id": "M13-04",
+      "title": "[DEV 1] Plaza 60-30-10 Contrast, Canyon Rock/Tree Framing & Weightless Sky Vista",
+      "milestone": "M13",
+      "wave": 59,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M13-02"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Upgrade Central Plaza to warm mid-tone sandstone (175,168,158) + dark curb (115,110,105) + thin matte gold Patrik ring (Reflectance=0), deepen lawn to emerald (92,178,86 / 82,166,78), add layered canyon boulders/trees/shrubs & world-edge rails, and add weightless Sky Vista (Y=180..900 floating cloud islands, golden altitude rings, distant moon silhouette; all Anchored, CanCollide/Touch/Query/CastShadow=false).",
+      "acceptance": "check.ps1 4/4 PASS; sharp 60-30-10 plaza contrast; zero world-edge void cuts; Sky Vista visible from Spawn with zero flight collision."
+    },
+    {
+      "id": "M13-05",
+      "title": "[DEV 1] Closed-Loop Art Direction Verification & 3-View Visual QA",
+      "milestone": "M13",
+      "wave": 59,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 15,
+      "depends_on": [
+        "M13-01",
+        "M13-02",
+        "M13-03",
+        "M13-04"
+      ],
+      "files": [
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/done/M13-01.txt",
+        "docs/done/M13-02.txt",
+        "docs/done/M13-03.txt",
+        "docs/done/M13-04.txt",
+        "docs/done/M13-05.txt"
+      ],
+      "spec": "Run full check.ps1 (4/4 gates), rojo sourcemap, Studio Playtest console check (0 errors), live Highlight count verification (<=24), and 3-view visual inspection (Central Plaza, Player Plot, Space Jump/Event).",
+      "acceptance": "All 5 M13 tasks verified live with 0 errors and <=24 active Highlights."
     }
   ]
 }

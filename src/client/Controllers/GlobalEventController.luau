@@ -4,11 +4,9 @@
 -- Reads the Workspace attributes published by GlobalEventScheduler. Everything here is local.
 
 local CollectionService = game:GetService("CollectionService")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -42,7 +40,6 @@ local HIDDEN_POSITION = Vector3.new(0, -4000, 0)
 local GIANT_SCALE = 9
 local GIANT_OFFSET = Vector3.new(0, 110, 520)
 local PHONK_BEATS_PER_SECOND = 130 / 60
-local TINT_NAME = "GlobalEventTint"
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
@@ -50,7 +47,6 @@ local eventJanitor = Janitor.new()
 local rng = Random.new()
 local pillLabel: TextLabel? = nil
 local pillStroke: UIStroke? = nil
-local tint: ColorCorrectionEffect? = nil
 local boardLabels: { [Instance]: { Title: TextLabel, Countdown: TextLabel, Detail: TextLabel } } =
 	{}
 
@@ -246,10 +242,8 @@ local function startPhonkSky()
 	end
 	eventJanitor:Add(RunService.PreRender:Connect(function()
 		local now = os.clock()
-		if tint then
-			local beat = 1 - (now * PHONK_BEATS_PER_SECOND) % 1
-			tint.Brightness = beat * beat * 0.06
-		end
+		local beat = 1 - (now * PHONK_BEATS_PER_SECOND) % 1
+		Workspace:SetAttribute("PhonkBeatBrightnessPulse", beat * beat * 0.05)
 		local origin = getRootPosition()
 		if giant and origin then
 			-- Stays on the horizon wherever the player is, staring at them
@@ -261,16 +255,9 @@ end
 
 local function applyEvent()
 	eventJanitor:Cleanup()
+	Workspace:SetAttribute("PhonkBeatBrightnessPulse", 0)
 	local id = Workspace:GetAttribute("GlobalEventId")
 	local def = if typeof(id) == "string" then GlobalEventConfig.GetById(id) else nil
-	if tint then
-		tint.Brightness = 0
-		TweenService:Create(tint, TweenInfo.new(2), {
-			TintColor = if def then def.SkyTint else Color3.new(1, 1, 1),
-			Saturation = if def then 0.18 else 0,
-			Contrast = if def then 0.06 else 0,
-		}):Play()
-	end
 	if not def then
 		return
 	end
@@ -357,8 +344,8 @@ local function buildPill()
 	local pill = Instance.new("Frame")
 	pill.Name = "EventCountdown"
 	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.new(0.5, 0, 0, 6)
-	pill.Size = UDim2.fromOffset(310, 30)
+	pill.Position = UDim2.new(0.5, 0, 0, 14)
+	pill.Size = UDim2.fromOffset(344, 36)
 	pill.BorderSizePixel = 0
 	pill.Parent = gui
 	Theme.AddCorner(pill, 12)
@@ -366,18 +353,19 @@ local function buildPill()
 	pillStroke = Theme.AddBorderStroke(pill, Theme.Palette.LimeTop, 2.6, 0)
 	pillLabel = MonetizationUi.Label(pill, {
 		Text = "",
-		Size = UDim2.new(1, -18, 1, -8),
-		Position = UDim2.fromOffset(9, 4),
+		Size = UDim2.new(1, -20, 1, -8),
+		Position = UDim2.fromOffset(10, 4),
 	})
+	if pillLabel then
+		local tSize = Instance.new("UITextSizeConstraint")
+		tSize.MinTextSize = 11
+		tSize.MaxTextSize = 18
+		tSize.Parent = pillLabel
+	end
 end
 
 function GlobalEventController.Init()
 	buildPill()
-	local effect = Instance.new("ColorCorrectionEffect")
-	effect.Name = TINT_NAME
-	effect.Parent = Lighting
-	tint = effect
-	janitor:Add(effect)
 end
 
 function GlobalEventController.Start()

@@ -118,9 +118,16 @@ local function buildStylizedBunnyPet(
 	})
 	local s = built.Scale
 
+	-- Tag Flex Pets (Huge, Secret, or Mutated) for HighlightBudgetManager Priority 3!
+	local isFlexPet = record.IsHuge == true or record.IsSecret == true or record.Mutation ~= nil
+	local eggDef = EggConfig.GetByRarity(record.Rarity)
+	local tagAccent = built.TierColor
+		or (if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 255, 255))
+	built.Model:SetAttribute("IsFlexPet", isFlexPet)
+	built.Model:SetAttribute("FlexAccentColor", tagAccent)
+
 	-- Sparkle aura for Festive/Brainrot/Creator/Legendary/Mythic/Cosmic or Tiered pets (auto-LOD'd!)
 	if record.Rarity ~= "Common" and record.Rarity ~= "Rare" or built.TierColor ~= nil then
-		local eggDef = EggConfig.GetByRarity(record.Rarity)
 		local sparkCol = built.TierColor
 			or (if eggDef then eggDef.BeaconColor else built.AccentColor)
 		local pe = Instance.new("ParticleEmitter")
@@ -135,33 +142,52 @@ local function buildStylizedBunnyPet(
 		pe.Parent = built.Body
 	end
 
-	-- Crisp floating Name & $/s tag cleanly above the pet's ears/hat
-	local eggDef = EggConfig.GetByRarity(record.Rarity)
-	local tagAccent = built.TierColor
-		or (if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 255, 255))
+	-- M13-02 Billboard Standard: AlwaysOnTop = false, stud-sized, MaxDistance = 26, readable dark pill
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PetTag"
-	local tagScale = math.clamp(s, 1, 2.2)
-	bb.Size = UDim2.fromScale(5.8 * tagScale, 1.75 * tagScale)
-	bb.StudsOffset = Vector3.new(0, 2.75 * s, 0)
-	bb.MaxDistance = 64
+	local tagScale = math.clamp(s, 1, 2.0)
+	bb.Size = UDim2.fromScale(5.2 * tagScale, 1.6 * tagScale)
+	bb.StudsOffset = Vector3.new(0, 2.65 * s, 0)
+	bb.MaxDistance = 26
 	bb.AlwaysOnTop = false
 	bb.Parent = built.Head
 
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.Size = UDim2.fromScale(1, 1)
+	pill.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
+	pill.BackgroundTransparency = 0.22
+	pill.BorderSizePixel = 0
+	pill.Parent = bb
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = pill
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = tagAccent
+	stroke.Thickness = 1.6
+	stroke.Parent = pill
+
 	local nLbl = Instance.new("TextLabel")
-	nLbl.Size = UDim2.fromScale(1, 0.58)
+	nLbl.Size = UDim2.fromScale(0.92, 0.54)
+	nLbl.Position = UDim2.fromScale(0.04, 0.04)
 	nLbl.BackgroundTransparency = 1
 	nLbl.Font = Enum.Font.FredokaOne
 	nLbl.Text = record.Name
 	nLbl.TextColor3 = tagAccent
 	nLbl.TextStrokeColor3 = Color3.fromRGB(16, 20, 28)
-	nLbl.TextStrokeTransparency = 0.15
+	nLbl.TextStrokeTransparency = 0.12
 	nLbl.TextScaled = true
-	nLbl.Parent = bb
+	nLbl.Parent = pill
+	local nConstraint = Instance.new("UITextSizeConstraint")
+	nConstraint.MinTextSize = 8
+	nConstraint.MaxTextSize = 24
+	nConstraint.Parent = nLbl
 
 	local rLbl = Instance.new("TextLabel")
-	rLbl.Size = UDim2.fromScale(1, 0.42)
-	rLbl.Position = UDim2.fromScale(0, 0.56)
+	rLbl.Size = UDim2.fromScale(0.92, 0.40)
+	rLbl.Position = UDim2.fromScale(0.04, 0.56)
 	rLbl.BackgroundTransparency = 1
 	rLbl.Font = Enum.Font.GothamBlack
 	rLbl.Text = if record.WeightKg
@@ -169,9 +195,13 @@ local function buildStylizedBunnyPet(
 		else string.format("+$%d/s", record.CashPerSec)
 	rLbl.TextColor3 = Color3.fromRGB(115, 255, 130)
 	rLbl.TextStrokeColor3 = Color3.fromRGB(16, 20, 28)
-	rLbl.TextStrokeTransparency = 0.2
+	rLbl.TextStrokeTransparency = 0.18
 	rLbl.TextScaled = true
-	rLbl.Parent = bb
+	rLbl.Parent = pill
+	local rConstraint = Instance.new("UITextSizeConstraint")
+	rConstraint.MinTextSize = 7
+	rConstraint.MaxTextSize = 20
+	rConstraint.Parent = rLbl
 
 	return built.Model, built.Parts, s
 end

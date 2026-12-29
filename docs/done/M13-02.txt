@@ -1,0 +1,4 @@
+M13-02 DONE — Billboard Text Soup Hygiene, CashCollector De-Overlap & Top Event Banner Fix
+- Enforced AlwaysOnTop=false, stud-based UDim2 sizing, readable dark pill + UITextSizeConstraint, and strict MaxDistance (75 landmarks, 32 plot stations, 26 pets) across LobbyPlazaUpgradeService, LobbyStationsService, PlotPetMeadowController & LobbyWorldBuilder
+- Relocated CashCollector cleanly to front-left open plot corner (-17.5, 0.2, -15.5) with lowered CollectorGui (StudsOffset Y=3.6, MaxDistance=32), completely clear of PlotTrainingPad & SAFE HOME sign
+- Fixed PupuGlobalEventHud EventCountdown & LiveEventBannerView top-edge clipping (CoreUISafeInsets, Y=14, H=36, UITextSizeConstraint)

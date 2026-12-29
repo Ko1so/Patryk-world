@@ -1,0 +1,4 @@
+M13-01 DONE — Vibrant Stylized Lighting, Idempotent Post-Processing & Priority VisualAtmosphereController
+- VisualAtmosphereService.luau (Order=13): Brightness=2.0, ExposureCompensation=-0.12, ClockTime=13.8, ShadowSoftness=0.25, Ambient/OutdoorAmbient/ColorShift_Top, idempotent StylizedBloom (Threshold=1.25, Intensity=0.38, Size=20), StylizedColor, StylizedAtmosphere, StylizedSunRays
+- VisualAtmosphereController.luau (Order=74): 3-tier priority stack (SpaceBiomeOverride > ActiveLiveEvent 2.5s Tween > LobbyDefault) with zero conflict with SkyBiomeController (M12-06)
+- GlobalEventController.luau: removed duplicate ColorCorrectionEffect, routes Phonk beat pulse safely to VisualAtmosphereController
