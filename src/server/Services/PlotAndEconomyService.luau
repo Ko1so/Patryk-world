@@ -16,6 +16,8 @@ local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleSc
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
@@ -46,6 +48,7 @@ local memoryProfiles: { [number]: PupupomppuProfile } = {}
 
 local profiles: { [Player]: PupupomppuProfile } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
+local loadFailedPlayers: { [Player]: boolean } = {}
 local plotOwnerByIndex: { [number]: Player } = {}
 local plotIndexByPlayer: { [Player]: number } = {}
 local plotLock = false
@@ -58,11 +61,38 @@ local rng = Random.new()
 local profileSyncRemote: RemoteEvent? = nil
 local plotsSyncRemote: RemoteEvent? = nil
 local eggHatchedRemote: RemoteEvent? = nil
+local heistAlertRemote: RemoteEvent? = nil
+local indexMilestoneResultRemote: RemoteEvent? = nil
+
+local cachedEventBus: any = nil
+local checkedEventBus = false
+
+local function getGameEventBus(): any
+	if checkedEventBus then
+		return cachedEventBus
+	end
+	checkedEventBus = true
+	local mod = script.Parent:FindFirstChild("GameEventBus")
+	if mod and mod:IsA("ModuleScript") then
+		local ok, bus = pcall(require, mod)
+		if ok and typeof(bus) == "table" then
+			cachedEventBus = bus
+		end
+	end
+	return cachedEventBus
+end
+
+local function emitGameEvent(eventName: string, ...: any)
+	local bus = getGameEventBus()
+	if bus and typeof(bus.Fire) == "function" then
+		pcall(bus.Fire, eventName, ...)
+	end
+end
 
 local function createDefaultProfile(): PupupomppuProfile
 	local now = os.time()
 	local incubators: { IncubatorSlot } = {}
-	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+	for slot = 1, RebirthConfig.MaxIncubators do
 		incubators[slot] = {
 			SlotIndex = slot,
 			Rarity = nil,
@@ -111,6 +141,12 @@ local function createDefaultProfile(): PupupomppuProfile
 		JumpPower = SkyBiomeConfig.StartingJumpPower,
 		BestAltitude = 0,
 		DancePadLevel = 1,
+		Rebirths = 0,
+		ClaimedIndexMilestones = {},
+		RedeemedCodes = {},
+		DailyQuestState = nil,
+		UnlockedTitles = {},
+		EquippedTitle = nil,
 	}
 end
 
@@ -184,7 +220,7 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 		end
 	end
 	if typeof(data.Incubators) == "table" then
-		for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+		for slot = 1, RebirthConfig.MaxIncubators do
 			local savedSlot = data.Incubators[slot]
 			if typeof(savedSlot) == "table" then
 				local r = savedSlot.Rarity
@@ -198,6 +234,25 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 						FinishesAt = if typeof(savedSlot.FinishesAt) == "number"
 							then savedSlot.FinishesAt
 							else os.time(),
+						GateMultiplier = if typeof(savedSlot.GateMultiplier) == "number"
+							then savedSlot.GateMultiplier
+							else nil,
+						TierPrefix = if typeof(savedSlot.TierPrefix) == "string"
+							then savedSlot.TierPrefix
+							else nil,
+						FromHeist = savedSlot.FromHeist == true,
+						RemainingShields = if typeof(savedSlot.RemainingShields) == "number"
+							then savedSlot.RemainingShields
+							else nil,
+						GateTier = if typeof(savedSlot.GateTier) == "number"
+							then savedSlot.GateTier
+							else nil,
+						BiomeName = if typeof(savedSlot.BiomeName) == "string"
+							then savedSlot.BiomeName
+							else nil,
+						ActiveEventId = if typeof(savedSlot.ActiveEventId) == "string"
+							then savedSlot.ActiveEventId
+							else nil,
 					}
 				end
 			end
@@ -215,11 +270,33 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 				and EggConfig.IsValidRarity(petRaw.Rarity)
 				and typeof(petRaw.CashPerSec) == "number"
 			then
+				local validMut = if PetMutationConfig.GetMutationDef(petRaw.Mutation)
+					then petRaw.Mutation :: string
+					else nil
+				local validTrait = if PetMutationConfig.GetTraitDef(petRaw.Trait)
+					then petRaw.Trait :: string
+					else nil
 				table.insert(base.Pets, {
 					Uid = petRaw.Uid,
 					Name = petRaw.Name,
 					Rarity = petRaw.Rarity :: EggRarity,
 					CashPerSec = math.max(1, math.floor(petRaw.CashPerSec)),
+					GateMultiplier = if typeof(petRaw.GateMultiplier) == "number"
+						then petRaw.GateMultiplier
+						else nil,
+					FuseTier = if typeof(petRaw.FuseTier) == "number"
+						then math.clamp(math.floor(petRaw.FuseTier), 0, 2)
+						else nil,
+					WeightKg = if typeof(petRaw.WeightKg) == "number"
+							and petRaw.WeightKg == petRaw.WeightKg
+							and petRaw.WeightKg > 0
+						then math.clamp(petRaw.WeightKg, 0.5, 100.0)
+						else nil,
+					Mutation = validMut,
+					IsHuge = petRaw.IsHuge == true,
+					IsSecret = petRaw.IsSecret == true,
+					Trait = validTrait,
+					Locked = petRaw.Locked == true,
 				})
 			end
 		end
@@ -304,6 +381,103 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 		base.DancePadLevel =
 			math.clamp(math.floor(data.DancePadLevel), 1, SkyBiomeConfig.MaxDancePadLevel)
 	end
+	if
+		typeof(data.Rebirths) == "number"
+		and data.Rebirths == data.Rebirths
+		and data.Rebirths >= 0
+	then
+		base.Rebirths = math.floor(data.Rebirths)
+	end
+	if typeof(data.ClaimedIndexMilestones) == "table" then
+		local claimed: { [string]: boolean } = {}
+		for mId, okVal in data.ClaimedIndexMilestones do
+			if
+				okVal == true
+				and typeof(mId) == "string"
+				and EggConfig.GetIndexMilestoneById(mId)
+			then
+				claimed[mId] = true
+			end
+		end
+		base.ClaimedIndexMilestones = claimed
+	end
+	if typeof(data.RedeemedCodes) == "table" then
+		local codes: { [string]: boolean } = {}
+		for codeKey, okVal in data.RedeemedCodes do
+			if okVal == true and typeof(codeKey) == "string" and #codeKey <= 32 then
+				codes[codeKey] = true
+			end
+		end
+		base.RedeemedCodes = codes
+	end
+	if typeof(data.DailyQuestState) == "table" then
+		base.DailyQuestState = data.DailyQuestState
+	end
+	if typeof(data.UnlockedTitles) == "table" then
+		local titles: { [string]: boolean } = {}
+		for tId, okVal in data.UnlockedTitles do
+			if okVal == true and typeof(tId) == "string" and #tId <= 48 then
+				titles[tId] = true
+			end
+		end
+		base.UnlockedTitles = titles
+	end
+	if typeof(data.EquippedTitle) == "string" and #data.EquippedTitle <= 48 then
+		base.EquippedTitle = data.EquippedTitle
+	end
+	if data.FTUECompleted == true then
+		base.FTUECompleted = true
+	end
+
+	-- [DEV 3] Preserve monetization / Forever Pack / Season Pass / Gifting fields across reloads!
+	local monHelper = UtilsFolder:FindFirstChild("MonetizationProfile")
+	if monHelper and monHelper:IsA("ModuleScript") then
+		local okMon, mod = pcall(require, monHelper)
+		if
+			okMon
+			and typeof(mod) == "table"
+			and typeof((mod :: any).ReconcileInto) == "function"
+		then
+			pcall((mod :: any).ReconcileInto, base, raw)
+		end
+	else
+		if typeof(data.ProcessedReceipts) == "table" then
+			base.ProcessedReceipts = data.ProcessedReceipts
+		end
+		if typeof(data.ForeverPackStep) == "number" then
+			base.ForeverPackStep = math.max(0, math.floor(data.ForeverPackStep))
+		end
+		if typeof(data.ForeverPackDayKey) == "string" then
+			base.ForeverPackDayKey = data.ForeverPackDayKey
+		end
+		if typeof(data.SeasonPassXP) == "number" then
+			base.SeasonPassXP = math.max(0, math.floor(data.SeasonPassXP))
+		end
+		if typeof(data.SeasonPassPremium) == "boolean" then
+			base.SeasonPassPremium = data.SeasonPassPremium
+		end
+		if typeof(data.SeasonPassSeasonId) == "string" then
+			base.SeasonPassSeasonId = data.SeasonPassSeasonId
+		end
+		if typeof(data.ClaimedFreeTiers) == "table" then
+			base.ClaimedFreeTiers = data.ClaimedFreeTiers
+		end
+		if typeof(data.ClaimedPremiumTiers) == "table" then
+			base.ClaimedPremiumTiers = data.ClaimedPremiumTiers
+		end
+		if typeof(data.LifetimeRobuxSpent) == "number" then
+			base.LifetimeRobuxSpent = math.max(0, math.floor(data.LifetimeRobuxSpent))
+		end
+		if typeof(data.StarterPackClaimed) == "boolean" then
+			base.StarterPackClaimed = data.StarterPackClaimed
+		end
+		if typeof(data.GiftedPasses) == "table" then
+			base.GiftedPasses = data.GiftedPasses
+		end
+		if typeof(data.BonusWheelSpins) == "number" then
+			base.BonusWheelSpins = math.max(0, math.floor(data.BonusWheelSpins))
+		end
+	end
 
 	base.LastCollectorTickAt = os.time()
 	return base
@@ -334,19 +508,163 @@ local function getEquippedPetRecords(profile: PupupomppuProfile): { HatchedPetRe
 	return result
 end
 
+local function stripDisplayPrefixes(name: string): string
+	local current = name
+	local prefixes = {
+		"HUGE ",
+		"Prismatic ",
+		"Rainbow ",
+		"Diamond ",
+		"Golden ",
+		"Silver ",
+	}
+	local changed = true
+	while changed do
+		changed = false
+		for _, p in prefixes do
+			if string.sub(current, 1, #p) == p then
+				current = string.sub(current, #p + 1)
+				changed = true
+				break
+			end
+		end
+	end
+	return current
+end
+
+local function getDiscoveredIndexCount(profile: PupupomppuProfile): number
+	local uniqueBase: { [string]: boolean } = {}
+	local count = 0
+	for petName, discovered in profile.DiscoveredPetNames do
+		if discovered == true then
+			local baseName = stripDisplayPrefixes(petName)
+			if EggConfig.GetRarityForPetName(baseName) ~= nil and not uniqueBase[baseName] then
+				uniqueBase[baseName] = true
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
+type IndexBonuses = {
+	DiscoveredCount: number,
+	LuckBonus: number,
+	ExtraPetSlots: number,
+	CashBonus: number,
+	PermanentDoubleHeat: boolean,
+}
+
+local function getIndexBonuses(profile: PupupomppuProfile): IndexBonuses
+	local luck = 0
+	local extraSlots = 0
+	local cashBonus = 0
+	local permHeat = false
+	local claimed = profile.ClaimedIndexMilestones
+	if claimed then
+		for _, m in EggConfig.IndexMilestones do
+			if claimed[m.Id] == true then
+				luck += m.LuckBonus
+				extraSlots += m.ExtraPetSlots
+				cashBonus += m.CashMultiplierBonus
+				if m.PermanentDoubleHeat then
+					permHeat = true
+				end
+			end
+		end
+	end
+	return {
+		DiscoveredCount = getDiscoveredIndexCount(profile),
+		LuckBonus = luck,
+		ExtraPetSlots = extraSlots,
+		CashBonus = cashBonus,
+		PermanentDoubleHeat = permHeat,
+	}
+end
+
+type TraitBonuses = {
+	MagnetCashCount: number,
+	LuckyAuraBonus: number,
+	FastHatchReduction: number,
+	HeatExtenderBonus: number,
+	HeavyWeightBonus: number,
+}
+
+local function getEquippedTraitBonuses(profile: PupupomppuProfile): TraitBonuses
+	local magnet = 0
+	local lucky = 0
+	local fastHatch = 0
+	local heatExt = 0
+	local heavyW = 0
+	for _, pet in getEquippedPetRecords(profile) do
+		local t = pet.Trait
+		if t == "MagnetCash" then
+			magnet += 1
+		elseif t == "LuckyAura" then
+			lucky += 1
+		elseif t == "FastHatch" then
+			fastHatch += 1
+		elseif t == "HeatExtender" then
+			heatExt += 1
+		elseif t == "HeavyWeight" then
+			heavyW += 1
+		end
+	end
+	return {
+		MagnetCashCount = magnet,
+		LuckyAuraBonus = math.min(0.60, lucky * 0.12),
+		FastHatchReduction = math.min(0.40, fastHatch * 0.08),
+		HeatExtenderBonus = heatExt * 0.15,
+		HeavyWeightBonus = math.min(0.80, heavyW * 0.20),
+	}
+end
+
+local function getBestNormalPetRate(profile: PupupomppuProfile): number
+	local best = 0
+	for _, pet in profile.Pets do
+		if pet.IsHuge ~= true and pet.CashPerSec > best then
+			best = pet.CashPerSec
+		end
+	end
+	return best
+end
+
+local function getEffectivePetRate(pet: HatchedPetRecord, bestNormalRate: number): number
+	if pet.IsHuge == true and bestNormalRate > 0 then
+		local mutMult = PetMutationConfig.GetMutationMultiplier(pet.Mutation)
+		local dyn =
+			math.floor(bestNormalRate * PetMutationConfig.HugeDynamicMultiplier * mutMult + 0.5)
+		return math.max(pet.CashPerSec, dyn)
+	end
+	return pet.CashPerSec
+end
+
 local function computeBaseCashPerSec(profile: PupupomppuProfile): number
+	local bestNormal = getBestNormalPetRate(profile)
 	local total = 0
 	for _, pet in getEquippedPetRecords(profile) do
-		total += pet.CashPerSec
+		total += getEffectivePetRate(pet, bestNormal)
 	end
-	return total
+	local rebirthMult = RebirthConfig.GetCashMultiplier(profile.Rebirths or 0)
+	local idxBonuses = getIndexBonuses(profile)
+	return math.floor(total * rebirthMult * (1 + idxBonuses.CashBonus) + 0.5)
 end
 
 local function getEffectiveMaxPetSlots(player: Player, profile: PupupomppuProfile): number
-	return profile.MaxEquippedPets + GamepassService.GetExtraPetSlots(player)
+	local idxBonuses = getIndexBonuses(profile)
+	return profile.MaxEquippedPets
+		+ GamepassService.GetExtraPetSlots(player)
+		+ idxBonuses.ExtraPetSlots
+end
+
+local function getUnlockedIncubatorCount(profile: PupupomppuProfile): number
+	return RebirthConfig.GetUnlockedIncubatorCount(profile.Rebirths or 0)
 end
 
 local function getHeatMultiplier(profile: PupupomppuProfile, nowUnix: number): number
+	if getIndexBonuses(profile).PermanentDoubleHeat then
+		return GameConfig.HeatMultiplier
+	end
 	if profile.HeatExpiresAt > nowUnix then
 		return GameConfig.HeatMultiplier
 	end
@@ -363,7 +681,19 @@ end
 
 local function computeStorageCap(profile: PupupomppuProfile): number
 	local baseRate = computeBaseCashPerSec(profile)
-	return math.max(0, math.floor(baseRate * GameConfig.CashStorageCapSeconds))
+	local tBonuses = getEquippedTraitBonuses(profile)
+	local magnetMult = 1 + (tBonuses.MagnetCashCount * 0.15)
+	return math.max(0, math.floor(baseRate * GameConfig.CashStorageCapSeconds * magnetMult))
+end
+
+local function computeHatchSeconds(
+	player: Player,
+	profile: PupupomppuProfile,
+	baseSeconds: number
+): number
+	local gpMult = GamepassService.GetHatchTimeMultiplier(player)
+	local tBonuses = getEquippedTraitBonuses(profile)
+	return math.max(3, math.floor(baseSeconds * gpMult * (1 - tBonuses.FastHatchReduction) + 0.5))
 end
 
 local function getPlotModel(plotIndex: number): Model?
@@ -435,17 +765,36 @@ local function updatePlotWorldVisuals(plotIndex: number)
 		if titleLbl and titleLbl:IsA("TextLabel") and subLbl and subLbl:IsA("TextLabel") then
 			if profile and owner then
 				local cap = computeStorageCap(profile)
-				local mult = getHeatMultiplier(profile, now)
+				local mult = getHeatMultiplier(profile, now) * getServerCashBoostMultiplier(now)
 				local gpMult = GamepassService.GetCashMultiplier(owner)
 				local rate = math.floor(computeBaseCashPerSec(profile) * mult * gpMult)
-				titleLbl.Text = string.format("$%d / $%d", profile.StoredCollectorCash, cap)
+				titleLbl.Text = string.format(
+					"%s / %s",
+					PetMutationConfig.FormatCash(profile.StoredCollectorCash),
+					PetMutationConfig.FormatCash(cap)
+				)
 				if GamepassService.HasAutoCollect(owner) then
-					subLbl.Text = string.format("AUTO-COLLECT ACTIVE · +$%d/s", rate)
+					subLbl.Text = string.format(
+						"AUTO-COLLECT ACTIVE · +%s/s",
+						PetMutationConfig.FormatCash(rate)
+					)
+				elseif getIndexBonuses(profile).PermanentDoubleHeat then
+					subLbl.Text = string.format(
+						"👑 PERM 2x HEAT · +%s/s",
+						PetMutationConfig.FormatCash(rate)
+					)
 				elseif mult > 1.0 then
 					local rem = formatSeconds(profile.HeatExpiresAt - now)
-					subLbl.Text = string.format("2x HEAT (%s) · +$%d/s", rem, rate)
+					subLbl.Text = string.format(
+						"2x HEAT (%s) · +%s/s",
+						rem,
+						PetMutationConfig.FormatCash(rate)
+					)
 				else
-					subLbl.Text = string.format("+$%d/s · Run track for 2x Heat!", rate)
+					subLbl.Text = string.format(
+						"+%s/s · Run track for 2x Heat!",
+						PetMutationConfig.FormatCash(rate)
+					)
 				end
 			else
 				titleLbl.Text = "$0 / $0"
@@ -588,6 +937,11 @@ local function syncPlayerProfile(player: Player)
 	if not profile or player.Parent ~= Players then
 		return
 	end
+	local rebirths = profile.Rebirths or 0
+	local idxBonuses = getIndexBonuses(profile)
+	local tBonuses = getEquippedTraitBonuses(profile)
+	local plotTier = RebirthConfig.GetPlotTier(rebirths)
+
 	player:SetAttribute("PupuCash", profile.Cash)
 	player:SetAttribute("EquippedLegs", profile.EquippedLegs)
 	player:SetAttribute("EquippedTrail", profile.EquippedTrail)
@@ -595,6 +949,16 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("PlotIndex", plotIndexByPlayer[player] or 0)
 	player:SetAttribute("HeatExpiresAt", profile.HeatExpiresAt)
 	player:SetAttribute("DancePadLevel", profile.DancePadLevel)
+	player:SetAttribute("RebirthCount", rebirths)
+	player:SetAttribute("RebirthCashMult", RebirthConfig.GetCashMultiplier(rebirths))
+	player:SetAttribute("RebirthJumpApexMult", RebirthConfig.GetJumpApexMultiplier(rebirths))
+	player:SetAttribute("PlotTier", plotTier.Id)
+	player:SetAttribute("ActiveIncubatorSlots", getUnlockedIncubatorCount(profile))
+	player:SetAttribute("IndexDiscoveredCount", idxBonuses.DiscoveredCount)
+	player:SetAttribute("IndexLuckBonus", idxBonuses.LuckBonus)
+	player:SetAttribute("TraitLuckBonus", tBonuses.LuckyAuraBonus)
+	player:SetAttribute("HasGoldenCrown", idxBonuses.PermanentDoubleHeat)
+	player:SetAttribute("EquippedTitle", profile.EquippedTitle or "")
 
 	if profileSyncRemote then
 		profileSyncRemote:FireClient(player, profile)
@@ -607,9 +971,9 @@ local function broadcastPlots()
 	end
 end
 
-local function loadProfileAsync(userId: number): PupupomppuProfile
+local function loadProfileAsync(userId: number): (PupupomppuProfile, boolean)
 	if useMemoryFallback or not profileStore then
-		return reconcileProfile(memoryProfiles[userId])
+		return reconcileProfile(memoryProfiles[userId]), false
 	end
 
 	local key = "player_" .. tostring(userId)
@@ -618,7 +982,7 @@ local function loadProfileAsync(userId: number): PupupomppuProfile
 			return (profileStore :: DataStore):GetAsync(key)
 		end)
 		if ok then
-			return reconcileProfile(result)
+			return reconcileProfile(result), false
 		end
 		local errStr = tostring(result)
 		if
@@ -626,18 +990,18 @@ local function loadProfileAsync(userId: number): PupupomppuProfile
 			or string.find(errStr, "Studio access to APIs is not allowed", 1, true)
 		then
 			useMemoryFallback = true
-			return reconcileProfile(memoryProfiles[userId])
+			return reconcileProfile(memoryProfiles[userId]), false
 		end
 		task.wait(0.5 * attempt)
 	end
 
 	warn(
 		string.format(
-			"[PlotAndEconomyService] Failed to load profile for %d; using fresh fallback.",
+			"[PlotAndEconomyService] Failed to load profile for %d; blocking saves this session to prevent overwrite.",
 			userId
 		)
 	)
-	return createDefaultProfile()
+	return createDefaultProfile(), true
 end
 
 -- Always uses DataStoreService:UpdateAsync with retry backoff (never blind SetAsync!).
@@ -747,8 +1111,10 @@ function PlotAndEconomyService.ActivateHeatMultiplier(player: Player, durationSe
 	if not profile then
 		return
 	end
-	local dur = durationSeconds or GameConfig.HeatDurationSeconds
-	local target = os.time() + math.floor(dur)
+	local tBonuses = getEquippedTraitBonuses(profile)
+	local baseDur = durationSeconds or GameConfig.HeatDurationSeconds
+	local dur = math.floor(baseDur * (1 + tBonuses.HeatExtenderBonus) + 0.5)
+	local target = os.time() + dur
 	if target > profile.HeatExpiresAt then
 		profile.HeatExpiresAt = target
 		dirtyPlayers[player] = true
@@ -760,10 +1126,21 @@ function PlotAndEconomyService.ActivateHeatMultiplier(player: Player, durationSe
 	end
 end
 
+export type HeistDepositMeta = {
+	GateTier: number?,
+	GateMultiplier: number?,
+	TierPrefix: string?,
+	RemainingShields: number?,
+	BiomeName: string?,
+	ActiveEventId: string?,
+}
+
 -- Deposits an extracted egg safely into the player's first open incubator or EggInventory.
+-- Backwards-compatible: 3rd param `heistMeta` is optional for DEV 1 ExtractionService!
 function PlotAndEconomyService.DepositExtractedEgg(
 	player: Player,
-	rarity: EggRarity
+	rarity: EggRarity,
+	heistMeta: HeistDepositMeta?
 ): (boolean, boolean)
 	local profile = profiles[player]
 	local eggDef = EggConfig.GetByRarity(rarity)
@@ -776,16 +1153,28 @@ function PlotAndEconomyService.DepositExtractedEgg(
 
 	local placedInIncubator = false
 	local now = os.time()
-	local hatchSec = math.max(
-		3,
-		math.floor(eggDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5)
-	)
-	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+	local hatchSec = computeHatchSeconds(player, profile, eggDef.HatchSeconds)
+	local unlockedSlots = getUnlockedIncubatorCount(profile)
+	local liveEventAttr = Workspace:GetAttribute("ActiveGlobalEventId")
+		or Workspace:GetAttribute("ActiveGlobalEvent")
+	local activeEv = if heistMeta and typeof(heistMeta.ActiveEventId) == "string"
+		then heistMeta.ActiveEventId
+		elseif typeof(liveEventAttr) == "string" and #liveEventAttr > 0 then liveEventAttr
+		else nil
+
+	for slot = 1, unlockedSlots do
 		local inc = profile.Incubators[slot]
 		if inc and inc.Rarity == nil then
 			inc.Rarity = rarity
 			inc.StartedAt = now
 			inc.FinishesAt = now + hatchSec
+			inc.FromHeist = true
+			inc.GateMultiplier = if heistMeta then heistMeta.GateMultiplier else nil
+			inc.TierPrefix = if heistMeta then heistMeta.TierPrefix else nil
+			inc.RemainingShields = if heistMeta then heistMeta.RemainingShields else nil
+			inc.GateTier = if heistMeta then heistMeta.GateTier else nil
+			inc.BiomeName = if heistMeta then heistMeta.BiomeName else nil
+			inc.ActiveEventId = activeEv
 			placedInIncubator = true
 			break
 		end
@@ -850,11 +1239,12 @@ function PlotAndEconomyService.InteractIncubator(
 	if slotIndex ~= slotIndex or math.abs(slotIndex) == math.huge then
 		return false
 	end
-	if slotIndex < 1 or slotIndex > GameConfig.MaxIncubatorsPerPlot then
-		return false
-	end
 	local profile = profiles[player]
 	if not profile then
+		return false
+	end
+	local unlockedSlots = getUnlockedIncubatorCount(profile)
+	if slotIndex < 1 or slotIndex > unlockedSlots then
 		return false
 	end
 
@@ -873,19 +1263,80 @@ function PlotAndEconomyService.InteractIncubator(
 			return false
 		end
 
-		local petName = EggConfig.PickPetName(hatchedRarity, rng)
-		local isNewPet = profile.DiscoveredPetNames[petName] ~= true
+		local idxBonuses = getIndexBonuses(profile)
+		local tBonuses = getEquippedTraitBonuses(profile)
+		local elixirUntil = player:GetAttribute("LuckElixirUntil")
+		local elixirBonus = if typeof(elixirUntil) == "number" and elixirUntil > now
+			then 0.35
+			else 0
+		local totalLuck = 1.0 + idxBonuses.LuckBonus + tBonuses.LuckyAuraBonus + elixirBonus
+
+		local liveEv = Workspace:GetAttribute("ActiveGlobalEventId")
+			or Workspace:GetAttribute("ActiveGlobalEvent")
+		local rollCtx: PetMutationConfig.HeistRollContext = {
+			FromHeist = inc.FromHeist == true,
+			GateTier = inc.GateTier,
+			RemainingShields = inc.RemainingShields,
+			BiomeName = inc.BiomeName,
+			ActiveEventId = inc.ActiveEventId
+				or (if typeof(liveEv) == "string" and #liveEv > 0 then liveEv else nil),
+			LuckMultiplier = totalLuck,
+			HeavyWeightBonus = tBonuses.HeavyWeightBonus,
+			Rarity = hatchedRarity,
+		}
+
+		local weightKg, weightTier = PetMutationConfig.RollWeight(rng, tBonuses.HeavyWeightBonus)
+		local mutDef = PetMutationConfig.RollMutation(rng, rollCtx)
+		local isHuge, isSecret, secretName = PetMutationConfig.RollHugeAndSecret(rng, rollCtx)
+
+		local basePetName = EggConfig.PickPetName(hatchedRarity, rng)
+		local tierPrefix = if typeof(inc.TierPrefix) == "string" and #inc.TierPrefix > 0
+			then inc.TierPrefix .. " "
+			else ""
+		local petName = if isSecret and secretName
+			then secretName
+			elseif isHuge then "HUGE " .. tierPrefix .. basePetName
+			else tierPrefix .. basePetName
+
+		local isNewPet = profile.DiscoveredPetNames[basePetName] ~= true
+			and profile.DiscoveredPetNames[petName] ~= true
+		profile.DiscoveredPetNames[basePetName] = true
 		profile.DiscoveredPetNames[petName] = true
+
+		local gateMult = if typeof(inc.GateMultiplier) == "number"
+				and inc.GateMultiplier > 0
+			then inc.GateMultiplier
+			else 1.0
+		local mutMult = if mutDef then mutDef.CashMultiplier else 1.0
+		local secretMult = if isSecret then PetMutationConfig.SecretIncomeMultiplier else 1.0
+		local finalCashPerSec = math.max(
+			1,
+			math.floor(
+				eggDef.BaseCashPerSec * gateMult * weightTier.CashMultiplier * mutMult * secretMult
+					+ 0.5
+			)
+		)
 
 		local autoEquipped = false
 		local soldForOverflow = false
+		local hatchedRecord: HatchedPetRecord? = nil
 		if #profile.Pets < GameConfig.MaxPetInventory then
+			local autoLock = isHuge or isSecret or weightTier.AnnounceServer
 			local petRec: HatchedPetRecord = {
 				Uid = string.format("%d_%d_%d", player.UserId, now, rng:NextInteger(1000, 9999)),
 				Name = petName,
 				Rarity = hatchedRarity,
-				CashPerSec = eggDef.BaseCashPerSec,
+				CashPerSec = finalCashPerSec,
+				GateMultiplier = inc.GateMultiplier,
+				FuseTier = 0,
+				WeightKg = weightKg,
+				Mutation = if mutDef then mutDef.Id else nil,
+				IsHuge = isHuge,
+				IsSecret = isSecret,
+				Trait = nil,
+				Locked = autoLock,
 			}
+			hatchedRecord = petRec
 			table.insert(profile.Pets, petRec)
 			-- Auto-equip freshly hatched pet if an open equip slot is available!
 			if #profile.EquippedPetUids < getEffectiveMaxPetSlots(player, profile) then
@@ -901,20 +1352,80 @@ function PlotAndEconomyService.InteractIncubator(
 		inc.Rarity = nil
 		inc.StartedAt = 0
 		inc.FinishesAt = 0
+		inc.GateMultiplier = nil
+		inc.TierPrefix = nil
+		inc.FromHeist = nil
+		inc.RemainingShields = nil
+		inc.GateTier = nil
+		inc.BiomeName = nil
+		inc.ActiveEventId = nil
+
 		dirtyPlayers[player] = true
 		syncPlayerProfile(player)
 		updatePlotWorldVisuals(myPlot)
 		broadcastPlots()
 
+		if hatchedRecord then
+			emitGameEvent("PetHatched", player, hatchedRecord)
+			-- Server-wide celebration banner for TITANIC / HUGE / SECRET / Ultra Mutations!
+			if isSecret then
+				PlotAndEconomyService.BroadcastServerBanner(
+					string.format(
+						"🌌 SECRET PET! %s hatched %s (%.1f kg)!",
+						player.DisplayName,
+						petName,
+						weightKg
+					),
+					Color3.fromRGB(255, 86, 244)
+				)
+			elseif isHuge then
+				PlotAndEconomyService.BroadcastServerBanner(
+					string.format(
+						"👑 HUGE PET! %s hatched %s (%.1f kg)!",
+						player.DisplayName,
+						petName,
+						weightKg
+					),
+					Color3.fromRGB(255, 212, 54)
+				)
+			elseif weightTier.AnnounceServer then
+				PlotAndEconomyService.BroadcastServerBanner(
+					string.format(
+						"⚡ TITANIC HATCH! %s hatched a %.1f kg %s (3x Cash/s)!",
+						player.DisplayName,
+						weightKg,
+						petName
+					),
+					weightTier.Color
+				)
+			elseif mutDef and mutDef.CashMultiplier >= 8.0 then
+				PlotAndEconomyService.BroadcastServerBanner(
+					string.format(
+						"%s MUTATION! %s hatched %s %s!",
+						mutDef.ShortTag,
+						player.DisplayName,
+						mutDef.DisplayName,
+						petName
+					),
+					mutDef.Color
+				)
+			end
+		end
+
 		if eggHatchedRemote and player.Parent == Players then
 			eggHatchedRemote:FireClient(player, {
 				PetName = petName,
 				Rarity = hatchedRarity,
-				CashPerSec = eggDef.BaseCashPerSec,
+				CashPerSec = finalCashPerSec,
 				IsNew = isNewPet,
 				AutoEquipped = autoEquipped,
 				SoldForOverflow = soldForOverflow,
 				SellValue = if soldForOverflow then eggDef.SellValueEstimate else 0,
+				WeightKg = weightKg,
+				WeightLabel = weightTier.Label,
+				Mutation = if mutDef then mutDef.Id else nil,
+				IsHuge = isHuge,
+				IsSecret = isSecret,
 			})
 		end
 		return true
@@ -945,13 +1456,15 @@ function PlotAndEconomyService.InteractIncubator(
 	profile.EggInventory[chosenRarity] -= 1
 	inc.Rarity = chosenRarity
 	inc.StartedAt = now
-	inc.FinishesAt = now
-		+ math.max(
-			3,
-			math.floor(
-				chosenDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5
-			)
-		)
+	inc.FinishesAt = now + computeHatchSeconds(player, profile, chosenDef.HatchSeconds)
+	-- Eggs stored in inventory from non-shop rarities (Epic+) came from Heists!
+	inc.FromHeist = not EggConfig.IsShopPurchasable(chosenRarity)
+	inc.GateMultiplier = nil
+	inc.TierPrefix = nil
+	inc.RemainingShields = nil
+	inc.GateTier = nil
+	inc.BiomeName = nil
+	inc.ActiveEventId = nil
 	dirtyPlayers[player] = true
 	syncPlayerProfile(player)
 	updatePlotWorldVisuals(myPlot)
@@ -1066,6 +1579,17 @@ local function handleBuyEgg(player: Player, rarity: unknown)
 	if not profile or not eggDef or typeof(eggDef.ShopPrice) ~= "number" then
 		return
 	end
+	-- [DEV 2] M12-02 Shop Lock: Epic..Cosmic eggs are SKY HEIST ONLY!
+	if not EggConfig.IsShopPurchasable(eggDef.Rarity) then
+		warn(
+			string.format(
+				"[PlotAndEconomyService] Blocked locked egg shop purchase attempt by %s (%s)",
+				player.Name,
+				eggDef.Rarity
+			)
+		)
+		return
+	end
 	local cost = math.max(1, math.floor(eggDef.ShopPrice))
 	if profile.Cash < cost then
 		return
@@ -1154,6 +1678,8 @@ function PlotAndEconomyService.Init()
 	profileSyncRemote = Remotes.GetEvent(Remotes.EventNames.ProfileSync)
 	plotsSyncRemote = Remotes.GetEvent(Remotes.EventNames.PlotsSync)
 	eggHatchedRemote = Remotes.GetEvent(Remotes.EventNames.EggHatched)
+	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
+	indexMilestoneResultRemote = Remotes.GetEvent(Remotes.EventNames.IndexMilestoneResult)
 
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestCollectCash).OnServerEvent
@@ -1241,6 +1767,22 @@ function PlotAndEconomyService.Init()
 				PlotAndEconomyService.TryUpgradePetSlots(player)
 			end)
 	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestTogglePetLock).OnServerEvent
+			:Connect(function(player: Player, petUid: unknown)
+				if typeof(petUid) == "string" then
+					PlotAndEconomyService.TogglePetLock(player, petUid)
+				end
+			end)
+	)
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.RequestClaimIndexMilestone).OnServerEvent
+			:Connect(function(player: Player, milestoneId: unknown)
+				if typeof(milestoneId) == "string" then
+					PlotAndEconomyService.ClaimIndexMilestone(player, milestoneId)
+				end
+			end)
+	)
 
 	local initFn = Remotes.GetFunction(Remotes.FunctionNames.RequestInitialState)
 	initFn.OnServerInvoke = function(player: Player)
@@ -1268,7 +1810,7 @@ function PlotAndEconomyService.Start()
 				profile.StoredCollectorCash = 0
 			end
 			local now = os.time()
-			for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+			for slot = 1, RebirthConfig.MaxIncubators do
 				local inc = profile.Incubators[slot]
 				if inc and inc.Rarity and inc.FinishesAt > now then
 					local rem = inc.FinishesAt - now
@@ -1339,6 +1881,34 @@ function PlotAndEconomyService.Start()
 								math.min(cap, profile.StoredCollectorCash + earned)
 							dirtyPlayers[player] = true
 						end
+						-- MagnetCash trait: auto-collect when player walks near their CashCollector!
+						if
+							profile.StoredCollectorCash > 0
+							and player:GetAttribute("InRunZone") ~= true
+							and getEquippedTraitBonuses(profile).MagnetCashCount > 0
+						then
+							local pIdx = plotIndexByPlayer[player]
+							local pModel = if pIdx then getPlotModel(pIdx) else nil
+							local col = if pModel
+								then pModel:FindFirstChild("CashCollector")
+								else nil
+							local ch = if col then col:FindFirstChild("ChestBody") else nil
+							local hrp = if player.Character
+								then player.Character:FindFirstChild("HumanoidRootPart")
+								else nil
+							if
+								ch
+								and ch:IsA("BasePart")
+								and hrp
+								and hrp:IsA("BasePart")
+								and (hrp.Position - ch.Position).Magnitude <= 28
+							then
+								profile.Cash += profile.StoredCollectorCash
+								profile.StoredCollectorCash = 0
+								dirtyPlayers[player] = true
+								syncPlayerProfile(player)
+							end
+						end
 					end
 				end
 
@@ -1352,7 +1922,7 @@ function PlotAndEconomyService.Start()
 		if autosaveAccum >= AUTOSAVE_INTERVAL_SECONDS then
 			autosaveAccum = 0
 			for player, isDirty in dirtyPlayers do
-				if isDirty and profiles[player] then
+				if isDirty and profiles[player] and not loadFailedPlayers[player] then
 					dirtyPlayers[player] = nil
 					task.spawn(saveProfileAsync, player.UserId, profiles[player])
 				end
@@ -1365,7 +1935,7 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	local pJan = Janitor.new()
 	playerJanitors[player] = pJan
 
-	local profile = loadProfileAsync(player.UserId)
+	local profile, loadFailed = loadProfileAsync(player.UserId)
 	if player.Parent ~= Players then
 		pJan:Destroy()
 		playerJanitors[player] = nil
@@ -1373,6 +1943,9 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	end
 
 	profiles[player] = profile
+	if loadFailed then
+		loadFailedPlayers[player] = true
+	end
 	local plotIdx = allocatePlotAtomic(player)
 
 	-- Teleport character cleanly to their Safe Home Plot SpawnPad on every respawn
@@ -1495,10 +2068,13 @@ function PlotAndEconomyService.EquipBestPets(player: Player): boolean
 		return false
 	end
 
+	local bestNormal = getBestNormalPetRate(profile)
 	local sorted = table.clone(profile.Pets)
 	table.sort(sorted, function(a: HatchedPetRecord, b: HatchedPetRecord): boolean
-		if a.CashPerSec ~= b.CashPerSec then
-			return a.CashPerSec > b.CashPerSec
+		local rateA = getEffectivePetRate(a, bestNormal)
+		local rateB = getEffectivePetRate(b, bestNormal)
+		if rateA ~= rateB then
+			return rateA > rateB
 		end
 		return a.Uid < b.Uid
 	end)
@@ -1606,11 +2182,9 @@ function PlotAndEconomyService.AddEggToInventory(
 	-- Auto-place into an open incubator if available, remainder goes to EggInventory
 	local remaining = qty
 	local now = os.time()
-	local hatchSec = math.max(
-		3,
-		math.floor(eggDef.HatchSeconds * GamepassService.GetHatchTimeMultiplier(player) + 0.5)
-	)
-	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+	local hatchSec = computeHatchSeconds(player, profile, eggDef.HatchSeconds)
+	local unlockedSlots = getUnlockedIncubatorCount(profile)
+	for slot = 1, unlockedSlots do
 		if remaining <= 0 then
 			break
 		end
@@ -1619,6 +2193,13 @@ function PlotAndEconomyService.AddEggToInventory(
 			inc.Rarity = rarity
 			inc.StartedAt = now
 			inc.FinishesAt = now + hatchSec
+			inc.FromHeist = false
+			inc.GateMultiplier = nil
+			inc.TierPrefix = nil
+			inc.RemainingShields = nil
+			inc.GateTier = nil
+			inc.BiomeName = nil
+			inc.ActiveEventId = nil
 			remaining -= 1
 		end
 	end
@@ -1641,7 +2222,11 @@ function PlotAndEconomyService.AddJumpPower(player: Player, amount: number): num
 	if not profile or typeof(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return if profile then profile.JumpPower else SkyBiomeConfig.StartingJumpPower
 	end
-	local gain = math.max(1, math.floor(amount + 0.5))
+	local espressoUntil = player:GetAttribute("LaunchEspressoUntil")
+	local mult = if typeof(espressoUntil) == "number" and espressoUntil > os.time()
+		then 2.0
+		else 1.0
+	local gain = math.max(1, math.floor(amount * mult + 0.5))
 	profile.JumpPower = math.clamp(
 		profile.JumpPower + gain,
 		SkyBiomeConfig.StartingJumpPower,
@@ -1651,6 +2236,192 @@ function PlotAndEconomyService.AddJumpPower(player: Player, amount: number): num
 	player:SetAttribute("JumpPower", profile.JumpPower)
 	syncPlayerProfile(player)
 	return profile.JumpPower
+end
+
+function PlotAndEconomyService.TogglePetLock(player: Player, petUid: string): boolean
+	if not isActionAllowed(player) or typeof(petUid) ~= "string" or #petUid == 0 then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	for _, pet in profile.Pets do
+		if pet.Uid == petUid then
+			pet.Locked = not (pet.Locked == true)
+			dirtyPlayers[player] = true
+			syncPlayerProfile(player)
+			return true
+		end
+	end
+	return false
+end
+
+function PlotAndEconomyService.ClaimIndexMilestone(player: Player, milestoneId: string): boolean
+	if not isActionAllowed(player) then
+		return false
+	end
+	local profile = profiles[player]
+	local def = EggConfig.GetIndexMilestoneById(milestoneId)
+	if not profile or not def then
+		return false
+	end
+	if not profile.ClaimedIndexMilestones then
+		profile.ClaimedIndexMilestones = {}
+	end
+	local claimed = profile.ClaimedIndexMilestones :: { [string]: boolean }
+	if claimed[def.Id] == true then
+		return false
+	end
+	local discovered = getDiscoveredIndexCount(profile)
+	if discovered < def.RequiredCount then
+		if indexMilestoneResultRemote and player.Parent == Players then
+			indexMilestoneResultRemote:FireClient(player, {
+				Success = false,
+				MilestoneId = def.Id,
+				Message = string.format(
+					"Discover %d/%d unique pets first!",
+					discovered,
+					def.RequiredCount
+				),
+			})
+		end
+		return false
+	end
+
+	claimed[def.Id] = true
+	if def.ExtraPetSlots > 0 then
+		PlotAndEconomyService.EquipBestPets(player)
+	else
+		dirtyPlayers[player] = true
+		syncPlayerProfile(player)
+		local plotIdx = plotIndexByPlayer[player]
+		if plotIdx then
+			updatePlotWorldVisuals(plotIdx)
+		end
+		broadcastPlots()
+	end
+
+	if indexMilestoneResultRemote and player.Parent == Players then
+		indexMilestoneResultRemote:FireClient(player, {
+			Success = true,
+			MilestoneId = def.Id,
+			Message = "CLAIMED! " .. def.RewardSummary,
+		})
+	end
+	if def.PermanentDoubleHeat then
+		PlotAndEconomyService.BroadcastServerBanner(
+			string.format(
+				"👑 %s COMPLETED THE FULL PET INDEX & UNLOCKED THE GOLDEN PATRIK CROWN!",
+				player.DisplayName
+			),
+			Color3.fromRGB(255, 212, 54)
+		)
+	end
+	return true
+end
+
+function PlotAndEconomyService.GrantTrail(player: Player, trailId: string): boolean
+	local profile = profiles[player]
+	local tDef = ToolConfig.GetTrail(trailId)
+	if not profile or not tDef then
+		return false
+	end
+	profile.OwnedTrails[tDef.Id] = true
+	profile.EquippedTrail = tDef.Id
+	dirtyPlayers[player] = true
+	syncPlayerProfile(player)
+	return true
+end
+
+function PlotAndEconomyService.GrantRestockConsumable(
+	player: Player,
+	consumableKind: string
+): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local now = os.time()
+	if consumableKind == "StickyCabbage" then
+		profile.OwnedTools["StickyCabbage"] = true
+		profile.Cash += 250
+		dirtyPlayers[player] = true
+		syncPlayerProfile(player)
+		return true
+	elseif consumableKind == "LuckElixir" then
+		local cur = player:GetAttribute("LuckElixirUntil")
+		local baseTs = if typeof(cur) == "number" and cur > now then cur else now
+		player:SetAttribute("LuckElixirUntil", baseTs + 300)
+		return true
+	elseif consumableKind == "ExtraShield" then
+		local cur = player:GetAttribute("BonusHeistShields")
+		local nextVal = math.min(2, (if typeof(cur) == "number" then cur else 0) + 1)
+		player:SetAttribute("BonusHeistShields", nextVal)
+		return true
+	elseif consumableKind == "LaunchEspresso" then
+		local cur = player:GetAttribute("LaunchEspressoUntil")
+		local baseTs = if typeof(cur) == "number" and cur > now then cur else now
+		player:SetAttribute("LaunchEspressoUntil", baseTs + 300)
+		return true
+	end
+	return false
+end
+
+function PlotAndEconomyService.BroadcastServerBanner(message: string, color: Color3?)
+	if heistAlertRemote then
+		heistAlertRemote:FireAllClients({
+			Text = message,
+			Message = message,
+			Color = color or Color3.fromRGB(255, 212, 54),
+		})
+	end
+end
+
+function PlotAndEconomyService.SyncProfileNow(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	dirtyPlayers[player] = true
+	player:SetAttribute("JumpPower", profile.JumpPower)
+	player:SetAttribute("BestAltitude", profile.BestAltitude)
+	syncPlayerProfile(player)
+	local plotIdx = plotIndexByPlayer[player]
+	if plotIdx then
+		updatePlotWorldVisuals(plotIdx)
+	end
+	broadcastPlots()
+end
+
+-- [DEV 3] Alias for granting pets/rewards directly into profile and refreshing visuals/sync
+function PlotAndEconomyService.CommitProfile(player: Player)
+	PlotAndEconomyService.SyncProfileNow(player)
+end
+
+-- [DEV 3] Synchronous UpdateAsync save for ProcessReceipt atomicity (respects loadFailed guard!)
+function PlotAndEconomyService.SaveProfileNow(player: Player): boolean
+	local profile = profiles[player]
+	if not profile or loadFailedPlayers[player] then
+		return false
+	end
+	local saved = saveProfileAsync(player.UserId, profile)
+	if saved then
+		dirtyPlayers[player] = nil
+	end
+	return saved
+end
+
+function PlotAndEconomyService.GetDiscoveredIndexCount(player: Player): number
+	local profile = profiles[player]
+	return if profile then getDiscoveredIndexCount(profile) else 0
+end
+
+function PlotAndEconomyService.GetEffectivePetRateForProfile(
+	profile: PupupomppuProfile,
+	pet: HatchedPetRecord
+): number
+	return getEffectivePetRate(pet, getBestNormalPetRate(profile))
 end
 
 function PlotAndEconomyService.RecordBestAltitude(player: Player, altitudeY: number): number
@@ -1670,12 +2441,13 @@ end
 
 function PlotAndEconomyService.OnPlayerRemoving(player: Player)
 	local profile = profiles[player]
-	if profile then
+	if profile and not loadFailedPlayers[player] then
 		saveProfileAsync(player.UserId, profile)
 	end
 
 	profiles[player] = nil
 	dirtyPlayers[player] = nil
+	loadFailedPlayers[player] = nil
 	actionCooldowns[player] = nil
 
 	local pJan = playerJanitors[player]
@@ -1690,7 +2462,9 @@ end
 
 function PlotAndEconomyService.OnShutdown()
 	for player, profile in profiles do
-		saveProfileAsync(player.UserId, profile)
+		if not loadFailedPlayers[player] then
+			saveProfileAsync(player.UserId, profile)
+		end
 	end
 	globalJanitor:Cleanup()
 	for player, pJan in playerJanitors do

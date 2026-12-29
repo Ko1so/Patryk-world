@@ -27,6 +27,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Cloud Egg",
 		ThemeTag = "CLASSIC",
 		ShopPrice = 150,
+		ShopPurchasable = true,
 		MinY = 150,
 		RingRadius = 46,
 		AnchorCount = 6,
@@ -52,6 +53,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Emerald Sky Egg",
 		ThemeTag = "NATURE & FOOD",
 		ShopPrice = 650,
+		ShopPurchasable = true,
 		MinY = 360,
 		RingRadius = 56,
 		AnchorCount = 3,
@@ -77,6 +79,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "North Pole Egg",
 		ThemeTag = "CHRISTMAS",
 		ShopPrice = 1400,
+		ShopPurchasable = true,
 		MinY = 500,
 		RingRadius = 58,
 		AnchorCount = 2,
@@ -105,6 +108,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Storm Volt Egg",
 		ThemeTag = "CYBER & GAMER",
 		ShopPrice = 2600,
+		ShopPurchasable = false,
 		MinY = 660,
 		RingRadius = 62,
 		AnchorCount = 2,
@@ -130,6 +134,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Sigma Brainrot Egg",
 		ThemeTag = "BRAINROT",
 		ShopPrice = 5500,
+		ShopPurchasable = false,
 		MinY = 780,
 		RingRadius = 64,
 		AnchorCount = 2,
@@ -159,6 +164,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Sunburst Gold Egg",
 		ThemeTag = "ROYAL & DRIP",
 		ShopPrice = 12000,
+		ShopPurchasable = false,
 		MinY = 960,
 		RingRadius = 68,
 		AnchorCount = 2,
@@ -184,6 +190,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Creator PlayButton Egg",
 		ThemeTag = "YOUTUBER & STREAMER",
 		ShopPrice = 28000,
+		ShopPurchasable = false,
 		MinY = 1220,
 		RingRadius = 64,
 		AnchorCount = 2,
@@ -212,6 +219,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Prismatic Mythic Egg",
 		ThemeTag = "MYTHIC MEME",
 		ShopPrice = 75000,
+		ShopPurchasable = false,
 		MinY = 1650,
 		RingRadius = 42,
 		AnchorCount = 1,
@@ -237,6 +245,7 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		DisplayName = "Multiverse Cosmic Egg",
 		ThemeTag = "COSMIC SECRET",
 		ShopPrice = 180000,
+		ShopPurchasable = false,
 		MinY = 2150,
 		RingRadius = 40,
 		AnchorCount = 1,
@@ -269,10 +278,70 @@ for _, rarity in RARITY_ORDER do
 	end
 end
 
+export type IndexMilestoneDef = {
+	Id: string,
+	RequiredCount: number,
+	Title: string,
+	RewardSummary: string,
+	LuckBonus: number,
+	ExtraPetSlots: number,
+	CashMultiplierBonus: number,
+	PermanentDoubleHeat: boolean,
+	AccentColor: Color3,
+}
+
+local INDEX_MILESTONES: { IndexMilestoneDef } = table.freeze({
+	table.freeze({
+		Id = "Index_15",
+		RequiredCount = 15,
+		Title = "15 / 64 PETS DISCOVERED",
+		RewardSummary = "+10% Permanent Space Jump Luck!",
+		LuckBonus = 0.10,
+		ExtraPetSlots = 0,
+		CashMultiplierBonus = 0,
+		PermanentDoubleHeat = false,
+		AccentColor = Color3.fromRGB(78, 245, 128),
+	}),
+	table.freeze({
+		Id = "Index_30",
+		RequiredCount = 30,
+		Title = "30 / 64 PETS DISCOVERED",
+		RewardSummary = "+1 Permanent Pet Equip Slot!",
+		LuckBonus = 0,
+		ExtraPetSlots = 1,
+		CashMultiplierBonus = 0,
+		PermanentDoubleHeat = false,
+		AccentColor = Color3.fromRGB(64, 224, 255),
+	}),
+	table.freeze({
+		Id = "Index_45",
+		RequiredCount = 45,
+		Title = "45 / 64 PETS DISCOVERED",
+		RewardSummary = "+25% Permanent Pet Cash/s!",
+		LuckBonus = 0,
+		ExtraPetSlots = 0,
+		CashMultiplierBonus = 0.25,
+		PermanentDoubleHeat = false,
+		AccentColor = Color3.fromRGB(255, 206, 54),
+	}),
+	table.freeze({
+		Id = "Index_64",
+		RequiredCount = TOTAL_PET_COUNT,
+		Title = "FULL INDEX COMPLETE!",
+		RewardSummary = "Golden Patrik Crown + Permanent 2x Heat!",
+		LuckBonus = 0.15,
+		ExtraPetSlots = 0,
+		CashMultiplierBonus = 0.25,
+		PermanentDoubleHeat = true,
+		AccentColor = Color3.fromRGB(255, 86, 244),
+	}),
+})
+
 local EggConfig = {
 	Order = RARITY_ORDER,
 	ByRarity = EGG_DEFS,
 	TotalPetCount = TOTAL_PET_COUNT,
+	IndexMilestones = INDEX_MILESTONES,
 }
 
 function EggConfig.GetByRarity(rarity: string): EggDef?
@@ -281,6 +350,23 @@ end
 
 function EggConfig.IsValidRarity(rarity: unknown): boolean
 	return typeof(rarity) == "string" and (EGG_DEFS :: { [string]: EggDef })[rarity] ~= nil
+end
+
+function EggConfig.IsShopPurchasable(rarity: unknown): boolean
+	if typeof(rarity) ~= "string" then
+		return false
+	end
+	local def = (EGG_DEFS :: { [string]: EggDef })[rarity]
+	return def ~= nil and def.ShopPurchasable == true
+end
+
+function EggConfig.GetIndexMilestoneById(id: string): IndexMilestoneDef?
+	for _, m in INDEX_MILESTONES do
+		if m.Id == id then
+			return m
+		end
+	end
+	return nil
 end
 
 function EggConfig.GetRarityForPetName(petName: string): EggRarity?

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -34,6 +35,25 @@ local rng = Random.new()
 
 local fuseResultRemote: RemoteEvent? = nil
 local eggHatchedRemote: RemoteEvent? = nil
+
+local cachedEventBus: any = nil
+local checkedEventBus = false
+
+local function emitPetHatched(player: Player, petRec: HatchedPetRecord)
+	if not checkedEventBus then
+		checkedEventBus = true
+		local mod = script.Parent:FindFirstChild("GameEventBus")
+		if mod and mod:IsA("ModuleScript") then
+			local ok, bus = pcall(require, mod)
+			if ok and typeof(bus) == "table" then
+				cachedEventBus = bus
+			end
+		end
+	end
+	if cachedEventBus and typeof(cachedEventBus.Fire) == "function" then
+		pcall(cachedEventBus.Fire, "PetHatched", player, petRec)
+	end
+end
 
 local function isGoldenPet(name: string): boolean
 	return string.sub(name, 1, 7) == "Golden "
@@ -72,9 +92,12 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	end
 	fuseLocks[player] = true
 
-	-- Group eligible pets by rarity, picking the highest-rarity eligible group with >= 5 pets!
+	-- Group eligible unlocked non-Huge/non-Secret pets by rarity!
 	local byRarity: { [EggRarity]: { HatchedPetRecord } } = {}
 	for _, pet in profile.Pets do
+		if pet.Locked == true or pet.IsHuge == true or pet.IsSecret == true then
+			continue
+		end
 		local eligible = if targetTier == "Golden"
 			then (not isGoldenPet(pet.Name) and not isRainbowOrPrismatic(pet.Name))
 			else isGoldenPet(pet.Name)
@@ -121,9 +144,27 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	local consumeSet: { [string]: boolean } = {}
 	local avgRate = 0
 	local bestBaseName = stripPrefix(chosenGroup[FUSE_REQUIRED_COUNT].Name)
+	local bestWeightKg: number? = nil
+	local bestMutation: string? = nil
+	local bestMutMult = 1.0
+	local inheritedTrait: string? = nil
 	for i = 1, FUSE_REQUIRED_COUNT do
-		consumeSet[chosenGroup[i].Uid] = true
-		avgRate += chosenGroup[i].CashPerSec
+		local p = chosenGroup[i]
+		consumeSet[p.Uid] = true
+		avgRate += p.CashPerSec
+		if typeof(p.WeightKg) == "number" and (not bestWeightKg or p.WeightKg > bestWeightKg) then
+			bestWeightKg = p.WeightKg
+		end
+		if p.Mutation then
+			local mMult = PetMutationConfig.GetMutationMultiplier(p.Mutation)
+			if mMult > bestMutMult then
+				bestMutMult = mMult
+				bestMutation = p.Mutation
+			end
+		end
+		if p.Trait and not inheritedTrait then
+			inheritedTrait = p.Trait
+		end
 	end
 	avgRate /= FUSE_REQUIRED_COUNT
 
@@ -151,6 +192,11 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 		Name = newName,
 		Rarity = chosenRarity,
 		CashPerSec = newRate,
+		FuseTier = if targetTier == "Golden" then 1 else 2,
+		WeightKg = bestWeightKg,
+		Mutation = bestMutation,
+		Trait = inheritedTrait,
+		Locked = targetTier == "Rainbow",
 	}
 	table.insert(profile.Pets, fusedPet)
 	local isNew = profile.DiscoveredPetNames[newName] ~= true
@@ -158,6 +204,7 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 
 	-- Auto-equip best pets so the shiny new Golden/Rainbow pet hops straight into the Meadow!
 	PlotAndEconomyService.EquipBestPets(player)
+	emitPetHatched(player, fusedPet)
 
 	local accent = if targetTier == "Golden"
 		then Color3.fromRGB(255, 212, 54)
@@ -165,7 +212,11 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	sendResult(
 		player,
 		true,
-		string.format("FUSE SUCCESS! Created %s (+$%d/s)!", newName, newRate),
+		string.format(
+			"FUSE SUCCESS! Created %s (+%s/s)!",
+			newName,
+			PetMutationConfig.FormatCash(newRate)
+		),
 		accent
 	)
 
@@ -178,6 +229,13 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 			AutoEquipped = true,
 			SoldForOverflow = false,
 			SellValue = 0,
+			WeightKg = bestWeightKg,
+			WeightLabel = if bestWeightKg
+				then PetMutationConfig.GetWeightLabel(bestWeightKg)
+				else nil,
+			Mutation = bestMutation,
+			IsHuge = false,
+			IsSecret = false,
 		})
 	end
 
@@ -229,6 +287,10 @@ end
 
 function PetFuseService.OnPlayerRemoving(player: Player)
 	fuseLocks[player] = nil
+end
+
+function PetFuseService.TryFuse(player: Player, targetTier: "Golden" | "Rainbow")
+	tryFuse(player, targetTier)
 end
 
 function PetFuseService.OnShutdown()

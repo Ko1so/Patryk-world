@@ -13,6 +13,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -22,9 +23,14 @@ local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScri
 local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
+local RestockShopConfig = require(ConfigFolder:WaitForChild("RestockShopConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
+local LegacyRemotesFolder = Shared:WaitForChild("Remotes")
+local Registry = require(LegacyRemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
@@ -42,7 +48,17 @@ type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type EggRarity = PupupomppuTypes.EggRarity
 
-type TabId = "Legs" | "Gear" | "Dances" | "Pets" | "Robux" | "Index" | "Home"
+type TabId =
+	"Legs"
+	| "Restock"
+	| "Gear"
+	| "Dances"
+	| "Pets"
+	| "Rebirth"
+	| "Robux"
+	| "Index"
+	| "Quests"
+	| "Home"
 
 type SideTabEntry = {
 	Button: TextButton,
@@ -53,11 +69,14 @@ type SideTabEntry = {
 
 local TAB_TITLES: { [TabId]: string } = {
 	Legs = "Shop",
+	Restock = "5-Min Restock",
 	Gear = "Gear Shop",
 	Dances = "Dances",
-	Pets = "Pets",
+	Pets = "Pets & Enchant",
+	Rebirth = "Rebirth",
 	Robux = "Robux Shop",
 	Index = "Egg Index",
+	Quests = "Quests & Codes",
 	Home = "Safe Home",
 }
 
@@ -67,8 +86,12 @@ local promptJanitors: { [Instance]: Janitor.Janitor } = {}
 
 local currentProfile: PupupomppuProfile? = nil
 local ownedGamepasses: { [string]: boolean } = {}
+local restockSnapshot: { [string]: any }? = nil
+local dailyQuestSnapshot: { [string]: any }? = nil
+local titlesSnapshot: { [string]: any }? = nil
 local activeTab: TabId = "Legs"
 local isModalOpen = false
+local restockCountdownLabel: TextLabel? = nil
 
 local modalBackdrop: TextButton? = nil
 local modalContainer: Frame? = nil
@@ -89,16 +112,28 @@ local bannerText: TextLabel? = nil
 local sideTabs: { [TabId]: SideTabEntry } = {}
 
 local function formatCash(n: number): string
-	if n >= 1_000_000_000_000 then
-		return string.format("$%.1fT", n / 1_000_000_000_000)
-	elseif n >= 1_000_000_000 then
-		return string.format("$%.1fB", n / 1_000_000_000)
-	elseif n >= 1_000_000 then
-		return string.format("$%.2fM", n / 1_000_000)
-	elseif n >= 1_000 then
-		return string.format("$%.1fK", n / 1_000)
+	return PetMutationConfig.FormatCash(n)
+end
+
+local function formatMMSS(sec: number): string
+	local clamped = math.max(0, math.ceil(sec))
+	return string.format("%02d:%02d", math.floor(clamped / 60), clamped % 60)
+end
+
+local function countDiscoveredBasePets(profile: PupupomppuProfile): number
+	local attr = localPlayer:GetAttribute("IndexDiscoveredCount")
+	if typeof(attr) == "number" and attr >= 0 then
+		return math.floor(attr)
 	end
-	return "$" .. tostring(math.floor(n))
+	local count = 0
+	if profile.DiscoveredPetNames then
+		for _, found in profile.DiscoveredPetNames do
+			if found == true then
+				count += 1
+			end
+		end
+	end
+	return math.min(EggConfig.TotalPetCount, count)
 end
 
 local function formatCompactPower(n: number): string
@@ -122,7 +157,11 @@ end
 local function getEffectiveMaxPetSlots(profile: PupupomppuProfile): number
 	local base = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
 	local bonus = if ownsPass("ExtraPetSlots") then 4 else 0
-	return base + bonus
+	local idxBonus = if profile.ClaimedIndexMilestones
+			and profile.ClaimedIndexMilestones["Index_30"] == true
+		then 1
+		else 0
+	return base + bonus + idxBonus
 end
 
 local function getCashMultiplier(): number
@@ -132,6 +171,19 @@ local function getCashMultiplier(): number
 	end
 	if ownsPass("DoubleCash") then
 		mult *= 2.0
+	end
+	if currentProfile then
+		mult *= RebirthConfig.GetCashMultiplier(currentProfile.Rebirths or 0)
+		local claimed = currentProfile.ClaimedIndexMilestones
+		if claimed then
+			local idxBonus = 0
+			for _, m in EggConfig.IndexMilestones do
+				if claimed[m.Id] == true then
+					idxBonus += m.CashMultiplierBonus
+				end
+			end
+			mult *= (1 + idxBonus)
+		end
 	end
 	return mult
 end
@@ -473,8 +525,12 @@ local function refreshStatusBar()
 		bounceLabel.Text = formatCompactPower(jp)
 	end
 	if heatBadge then
+		local permHeat = localPlayer:GetAttribute("HasGoldenCrown") == true
 		local rem = math.max(0, profile.HeatExpiresAt - os.time())
-		if rem > 0 then
+		if permHeat then
+			heatBadge.Visible = true
+			heatBadge.Text = "👑 PERM 2x HEAT"
+		elseif rem > 0 then
 			local m = math.floor(rem / 60)
 			local s = rem % 60
 			heatBadge.Visible = true
@@ -482,6 +538,13 @@ local function refreshStatusBar()
 		else
 			heatBadge.Visible = false
 		end
+	end
+	if restockCountdownLabel and restockCountdownLabel.Parent then
+		local ok, now = pcall(function()
+			return Workspace:GetServerTimeNow()
+		end)
+		local sec = RestockShopConfig.GetSecondsUntilNextRestock(if ok then now else os.time())
+		restockCountdownLabel.Text = "GLOBAL 5-MIN RESTOCK  ·  NEXT IN " .. formatMMSS(sec)
 	end
 	if indexBadge then
 		local count = 0
@@ -778,6 +841,7 @@ local function rebuildTabContent()
 		return
 	end
 	clearListChildren(scrollList)
+	restockCountdownLabel = nil
 
 	if modalHeaderTitle then
 		modalHeaderTitle.Text = TAB_TITLES[activeTab] or "Shop"
@@ -857,6 +921,351 @@ local function rebuildTabContent()
 						Remotes.GetEvent(Remotes.EventNames.RequestBuyLegUpgrade):FireServer(leg.Id)
 					end
 				)
+			end
+		end
+	elseif activeTab == "Restock" then
+		local ok, srvTime = pcall(function()
+			return Workspace:GetServerTimeNow()
+		end)
+		local nowSec = if ok and typeof(srvTime) == "number" then srvTime else os.time()
+		local remSec = RestockShopConfig.GetSecondsUntilNextRestock(nowSec)
+
+		local topCard = makeRowCard(scrollList, 72, Theme.Palette.CyanTop)
+		local cTitle = Instance.new("TextLabel")
+		cTitle.Size = UDim2.new(1, -28, 0, 26)
+		cTitle.Position = UDim2.fromOffset(22, 8)
+		cTitle.BackgroundTransparency = 1
+		cTitle.Font = Enum.Font.FredokaOne
+		cTitle.Text = "GLOBAL 5-MIN RESTOCK  ·  NEXT IN " .. formatMMSS(remSec)
+		cTitle.TextColor3 = Theme.Palette.CyanTop
+		cTitle.TextXAlignment = Enum.TextXAlignment.Left
+		cTitle.TextScaled = true
+		cTitle.Parent = topCard
+		Theme.AddTextOutline(cTitle, 2.4, Theme.Palette.OutlineBlack)
+		restockCountdownLabel = cTitle
+
+		local cDesc = Instance.new("TextLabel")
+		cDesc.Size = UDim2.new(1, -28, 0, 26)
+		cDesc.Position = UDim2.fromOffset(22, 38)
+		cDesc.BackgroundTransparency = 1
+		cDesc.Font = Enum.Font.GothamBold
+		cDesc.Text =
+			"Synced worldwide across every server! Grab limited Fusion Eggs, Elixirs, Shields & 25% OFF Trails!"
+		cDesc.TextColor3 = Color3.fromRGB(218, 228, 242)
+		cDesc.TextXAlignment = Enum.TextXAlignment.Left
+		cDesc.TextWrapped = true
+		cDesc.TextSize = 12
+		cDesc.Parent = topCard
+
+		local offers = if restockSnapshot and typeof(restockSnapshot.Offers) == "table"
+			then restockSnapshot.Offers :: { { [string]: any } }
+			else RestockShopConfig.GenerateCycleOffers(RestockShopConfig.GetCycleId(nowSec))
+
+		for _, offer in offers do
+			local remaining = if typeof(offer.Remaining) == "number"
+				then offer.Remaining
+				else offer.MaxStock
+			local alreadyOwned = offer.AlreadyOwned == true
+			local accent = if typeof(offer.AccentColor) == "Color3"
+				then offer.AccentColor
+				else Theme.Palette.GoldTop
+			local card = makeRowCard(scrollList, 84, accent)
+			local stockText = if alreadyOwned
+				then "OWNED ✓"
+				elseif remaining <= 0 then "SOLD OUT!"
+				else string.format("STOCK: %d / %d", remaining, offer.MaxStock)
+			addCardText(
+				card,
+				string.format("%s  [%s]", offer.DisplayName, offer.Tag or "STOCK"),
+				string.format("%s · %s", stockText, offer.Description),
+				accent
+			)
+			if alreadyOwned then
+				makeActionButton(
+					card,
+					"OWNED ✓",
+					Theme.Palette.CyanTop,
+					Theme.Palette.CyanBottom,
+					Theme.Palette.OutlineCyan,
+					function() end
+				)
+			elseif remaining <= 0 then
+				makeActionButton(
+					card,
+					"SOLD OUT",
+					Color3.fromRGB(110, 118, 132),
+					Color3.fromRGB(72, 78, 90),
+					Theme.Palette.OutlineBlack,
+					function() end
+				)
+			else
+				local canAfford = profile.Cash >= offer.PriceCash
+				local offerId = tostring(offer.Id)
+				makeActionButton(
+					card,
+					"BUY " .. formatCash(offer.PriceCash),
+					if canAfford then Theme.Palette.LimeTop else Color3.fromRGB(110, 120, 136),
+					if canAfford then Theme.Palette.LimeBottom else Color3.fromRGB(76, 84, 98),
+					if canAfford then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
+					function()
+						Remotes.GetEvent(Remotes.EventNames.RequestBuyRestockItem)
+							:FireServer(offerId)
+					end
+				)
+			end
+		end
+	elseif activeTab == "Rebirth" then
+		local rebirths = profile.Rebirths or 0
+		local nextCost = RebirthConfig.GetNextRebirthCost(rebirths)
+		local curCashMult = RebirthConfig.GetCashMultiplier(rebirths)
+		local nextCashMult = RebirthConfig.GetCashMultiplier(rebirths + 1)
+		local curJumpMult = RebirthConfig.GetJumpApexMultiplier(rebirths)
+		local nextJumpMult = RebirthConfig.GetJumpApexMultiplier(rebirths + 1)
+		local curInc = RebirthConfig.GetUnlockedIncubatorCount(rebirths)
+		local nextInc = RebirthConfig.GetUnlockedIncubatorCount(rebirths + 1)
+		local curTier = RebirthConfig.GetPlotTier(rebirths)
+		local nextTier = RebirthConfig.GetPlotTier(rebirths + 1)
+		local canAfford = profile.Cash >= nextCost
+
+		local heroCard = makeRowCard(scrollList, 96, nextTier.AccentColor)
+		addCardText(
+			heroCard,
+			string.format("REBIRTH #%d -> #%d  (%s)", rebirths, rebirths + 1, curTier.DisplayName),
+			string.format(
+				"Permanent Cash: %.1fx -> %.1fx · Jump Apex: %.2fx -> %.2fx · Incubators: %d -> %d (Max 6!)",
+				curCashMult,
+				nextCashMult,
+				curJumpMult,
+				nextJumpMult,
+				curInc,
+				nextInc
+			),
+			nextTier.AccentColor
+		)
+		makeActionButton(
+			heroCard,
+			if canAfford then "REBIRTH! " .. formatCash(nextCost) else formatCash(nextCost),
+			if canAfford then Theme.Palette.PinkTop else Color3.fromRGB(110, 120, 136),
+			if canAfford then Theme.Palette.PinkBottom else Color3.fromRGB(76, 84, 98),
+			if canAfford then Theme.Palette.OutlinePurple else Theme.Palette.OutlineBlack,
+			function()
+				Remotes.GetEvent(Remotes.EventNames.RequestRebirth):FireServer()
+			end
+		)
+
+		local keptCard = makeRowCard(scrollList, 78, Theme.Palette.LimeTop)
+		addCardText(
+			keptCard,
+			"KEPT FOREVER (NEVER RESET!)",
+			"All Hatched Pets (Weights, Mutations, Traits, Huge/Secret), Pet Slots, Eggs, Incubators, Gamepasses, Trails, Dances, Egg Index, Codes & Titles!",
+			Theme.Palette.LimeTop
+		)
+
+		local resetCard = makeRowCard(scrollList, 74, Theme.Palette.OrangeTop)
+		addCardText(
+			resetCard,
+			"RESETS ON REBIRTH (FOR HUGE PERMANENT BOOSTS)",
+			"Cash resets to $100, Jump Power resets to base, Dance Pad resets to Lv.1, and Leg Upgrades reset.",
+			Theme.Palette.OrangeTop
+		)
+
+		local tierCard = makeRowCard(scrollList, 80, Theme.Palette.GoldTop)
+		addCardText(
+			tierCard,
+			"PLOT TIERS & INCUBATOR UNLOCKS",
+			"R1: Stone Ranch + 4th Incubator · R3: Golden Fence + 5th Incubator · R5: Patrik Mansion + 6th Incubator!",
+			Theme.Palette.GoldTop
+		)
+	elseif activeTab == "Quests" then
+		-- 1. Promo Codes Card
+		local codeCard = makeRowCard(scrollList, 92, Theme.Palette.LimeTop)
+		local codeTitle = Instance.new("TextLabel")
+		codeTitle.Size = UDim2.new(1, -28, 0, 24)
+		codeTitle.Position = UDim2.fromOffset(22, 8)
+		codeTitle.BackgroundTransparency = 1
+		codeTitle.Font = Enum.Font.FredokaOne
+		codeTitle.Text = "REDEEM PROMO CODE (TRY: PATRIK, KAPUSTOCHKA, SPEEDRUN)"
+		codeTitle.TextColor3 = Theme.Palette.LimeTop
+		codeTitle.TextXAlignment = Enum.TextXAlignment.Left
+		codeTitle.TextScaled = true
+		codeTitle.Parent = codeCard
+		Theme.AddTextOutline(codeTitle, 2.2, Theme.Palette.OutlineBlack)
+
+		local codeBox = Instance.new("TextBox")
+		codeBox.Size = UDim2.new(1, -196, 0, 38)
+		codeBox.Position = UDim2.fromOffset(22, 42)
+		codeBox.BackgroundColor3 = Color3.fromRGB(22, 28, 38)
+		codeBox.BorderSizePixel = 0
+		codeBox.Font = Enum.Font.FredokaOne
+		codeBox.PlaceholderText = "Enter code here..."
+		codeBox.PlaceholderColor3 = Color3.fromRGB(130, 146, 168)
+		codeBox.Text = ""
+		codeBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+		codeBox.TextSize = 18
+		codeBox.ClearTextOnFocus = false
+		codeBox.Parent = codeCard
+		Theme.AddCorner(codeBox, 8)
+		Theme.AddBorderStroke(codeBox, Theme.Palette.OutlineBlack, 2.6, 0)
+
+		makeActionButton(
+			codeCard,
+			"REDEEM",
+			Theme.Palette.LimeTop,
+			Theme.Palette.LimeBottom,
+			Theme.Palette.OutlineGreen,
+			function()
+				local raw = codeBox.Text
+				if #raw > 0 then
+					Registry.GetOrCreateEvent("RequestRedeemCode"):FireServer({ Code = raw })
+					codeBox.Text = ""
+				end
+			end
+		)
+
+		-- 2. Daily Quests Section
+		local dqHeader = makeRowCard(scrollList, 54, Theme.Palette.GoldTop)
+		addCardText(
+			dqHeader,
+			"DAILY SPEEDRUN QUESTS (REBIRTH-SCALED CASH!)",
+			"Complete Sky Heists, Hatch Eggs, Steal in PvP & Climb Altitude for huge daily payouts!",
+			Theme.Palette.GoldTop
+		)
+
+		local qSnap = dailyQuestSnapshot
+		if qSnap and typeof(qSnap.Quests) == "table" then
+			local progMap = if typeof(qSnap.Progress) == "table" then qSnap.Progress else {}
+			local claimMap = if typeof(qSnap.Claimed) == "table" then qSnap.Claimed else {}
+			for _, q in qSnap.Quests :: { { [string]: any } } do
+				local qId = tostring(q.Id)
+				local prog = progMap[qId] or 0
+				local goal = q.Goal or 1
+				local claimed = claimMap[qId] == true
+				local ready = prog >= goal and not claimed
+				local card = makeRowCard(
+					scrollList,
+					78,
+					if claimed
+						then Theme.Palette.CyanTop
+						elseif ready then Theme.Palette.LimeTop
+						else Theme.Palette.GoldTop
+				)
+				addCardText(
+					card,
+					string.format("%s  (%d / %d)", tostring(q.Title), prog, goal),
+					string.format(
+						"%s · Reward: %s Cash",
+						tostring(q.Description),
+						formatCash(q.RewardCash or 0)
+					),
+					if ready then Theme.Palette.LimeTop else Color3.fromRGB(255, 228, 120)
+				)
+				if claimed then
+					makeActionButton(
+						card,
+						"CLAIMED ✓",
+						Theme.Palette.CyanTop,
+						Theme.Palette.CyanBottom,
+						Theme.Palette.OutlineCyan,
+						function() end
+					)
+				elseif ready then
+					makeActionButton(
+						card,
+						"CLAIM!",
+						Theme.Palette.LimeTop,
+						Theme.Palette.LimeBottom,
+						Theme.Palette.OutlineGreen,
+						function()
+							Registry.GetOrCreateEvent("RequestClaimDailyQuest"):FireServer({
+								QuestId = qId,
+							})
+						end
+					)
+				else
+					makeActionButton(
+						card,
+						string.format("%d/%d", prog, goal),
+						Color3.fromRGB(108, 118, 134),
+						Color3.fromRGB(72, 80, 94),
+						Theme.Palette.OutlineBlack,
+						function() end
+					)
+				end
+			end
+		end
+
+		-- 3. Overhead Achievements & Titles Section
+		local titleHeader = makeRowCard(scrollList, 54, Theme.Palette.PinkTop)
+		addCardText(
+			titleHeader,
+			"OVERHEAD TITLES & ACHIEVEMENTS",
+			"Unlock prestige overhead titles above your head + instant Cash bonuses!",
+			Theme.Palette.PinkTop
+		)
+
+		local tSnap = titlesSnapshot
+		if tSnap and typeof(tSnap.Definitions) == "table" then
+			local unlockedMap = if typeof(tSnap.UnlockedTitles) == "table"
+				then tSnap.UnlockedTitles
+				else {}
+			local progMap = if typeof(tSnap.Progress) == "table" then tSnap.Progress else {}
+			local eqId = tostring(tSnap.EquippedTitle or "None")
+			for _, def in tSnap.Definitions :: { { [string]: any } } do
+				local tId = tostring(def.Id)
+				local isUnlocked = unlockedMap[tId] == true
+				local isEquipped = eqId == tId
+				local prog = progMap[tId] or 0
+				local goal = def.GoalCount or 1
+				local accent = if typeof(def.Color) == "Color3"
+					then def.Color
+					else Theme.Palette.CyanTop
+				local card = makeRowCard(scrollList, 76, accent)
+				addCardText(
+					card,
+					string.format("%s  (%d/%d)", tostring(def.TitleText), prog, goal),
+					string.format(
+						"%s · Bonus: %s Cash",
+						tostring(def.Description),
+						formatCash(def.RewardCash or 0)
+					),
+					accent
+				)
+				if isEquipped then
+					makeActionButton(
+						card,
+						"EQUIPPED",
+						Theme.Palette.LimeTop,
+						Theme.Palette.LimeBottom,
+						Theme.Palette.OutlineGreen,
+						function()
+							Registry.GetOrCreateEvent("RequestEquipTitle"):FireServer({
+								TitleId = "None",
+							})
+						end
+					)
+				elseif isUnlocked then
+					makeActionButton(
+						card,
+						"EQUIP TITLE",
+						Theme.Palette.CyanTop,
+						Theme.Palette.CyanBottom,
+						Theme.Palette.OutlineCyan,
+						function()
+							Registry.GetOrCreateEvent("RequestEquipTitle"):FireServer({
+								TitleId = tId,
+							})
+						end
+					)
+				else
+					makeActionButton(
+						card,
+						"LOCKED",
+						Color3.fromRGB(108, 118, 134),
+						Color3.fromRGB(72, 80, 94),
+						Theme.Palette.OutlineBlack,
+						function() end
+					)
+				end
 			end
 		end
 	elseif activeTab == "Gear" then
@@ -1031,10 +1440,25 @@ local function rebuildTabContent()
 			eqLookup[uid] = true
 		end
 
+		local bestNormalRate = 0
+		for _, pet in profile.Pets do
+			if pet.IsHuge ~= true and pet.CashPerSec > bestNormalRate then
+				bestNormalRate = pet.CashPerSec
+			end
+		end
+
 		local totalRate = 0
 		for _, pet in profile.Pets do
 			if eqLookup[pet.Uid] then
-				totalRate += pet.CashPerSec
+				if pet.IsHuge == true and bestNormalRate > 0 then
+					local mutMult = PetMutationConfig.GetMutationMultiplier(pet.Mutation)
+					local dyn = math.floor(
+						bestNormalRate * PetMutationConfig.HugeDynamicMultiplier * mutMult + 0.5
+					)
+					totalRate += math.max(pet.CashPerSec, dyn)
+				else
+					totalRate += pet.CashPerSec
+				end
 			end
 		end
 		local boostedRate = math.floor(totalRate * getCashMultiplier())
@@ -1042,9 +1466,14 @@ local function rebuildTabContent()
 		local summaryCard = makeRowCard(scrollList, 78, Theme.Palette.PurpleTop)
 		addCardText(
 			summaryCard,
-			string.format("EQUIPPED PETS: %d / %d  (+$%d/s)", #eqList, maxEq, boostedRate),
 			string.format(
-				"Bag: %d / %d Pets · Equipped pets roam your Safe Pet Meadow & earn Cash!",
+				"EQUIPPED PETS: %d / %d  (+%s/s)",
+				#eqList,
+				maxEq,
+				formatCash(boostedRate)
+			),
+			string.format(
+				"Bag: %d / %d Pets · Enchant Odds: 24%% Magnet · 22%% FastHatch · 20%% Lucky · 18%% Heat · 16%% Heavy",
 				#profile.Pets,
 				GameConfig.MaxPetInventory
 			),
@@ -1159,59 +1588,181 @@ local function rebuildTabContent()
 				return a.Uid < b.Uid
 			end)
 
+			local rebirths = profile.Rebirths or 0
 			for _, pet in sortedPets do
 				local isEquipped = eqLookup[pet.Uid] == true
+				local isLocked = pet.Locked == true
 				local eggDef = EggConfig.GetByRarity(pet.Rarity)
 				local accent = if eggDef then eggDef.BeaconColor else Theme.Palette.CyanTop
-				local card = makeRowCard(scrollList, 74, accent)
-				local desc = string.format(
-					"%s · +$%d/s · %s",
-					pet.Rarity,
-					pet.CashPerSec,
-					if isEquipped
-						then "Roaming in your Safe Pet Meadow!"
-						else "In Inventory — Tap EQUIP to deploy!"
-				)
-				addCardText(card, pet.Name, desc, accent)
+				local card = makeRowCard(scrollList, 92, accent)
 
-				if isEquipped then
-					makeActionButton(
-						card,
-						"EQUIPPED",
-						Theme.Palette.LimeTop,
-						Theme.Palette.LimeBottom,
-						Theme.Palette.OutlineGreen,
-						function()
-							Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet)
-								:FireServer(pet.Uid)
-						end
-					)
-				else
-					local hasRoom = #eqList < maxEq
-					makeActionButton(
-						card,
-						if hasRoom then "EQUIP" else "SLOTS FULL",
-						if hasRoom then Theme.Palette.CyanTop else Color3.fromRGB(110, 120, 136),
-						if hasRoom then Theme.Palette.CyanBottom else Color3.fromRGB(76, 84, 98),
-						if hasRoom then Theme.Palette.OutlineCyan else Theme.Palette.OutlineBlack,
-						function()
-							Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet)
-								:FireServer(pet.Uid)
-						end
+				local tags: { string } = {}
+				if pet.IsSecret then
+					table.insert(tags, "SECRET")
+				elseif pet.IsHuge then
+					table.insert(tags, "HUGE")
+				end
+				if typeof(pet.WeightKg) == "number" then
+					local wt = PetMutationConfig.GetWeightTier(pet.WeightKg)
+					table.insert(tags, string.format("%.1fkg %s", pet.WeightKg, wt.Label))
+				end
+				local mutDef = PetMutationConfig.GetMutationDef(pet.Mutation)
+				if mutDef then
+					table.insert(tags, mutDef.ShortTag)
+				end
+				local traitDef = PetMutationConfig.GetTraitDef(pet.Trait)
+				local traitTag = if traitDef then " · ✨ " .. traitDef.DisplayName else ""
+				local metaStr = if #tags > 0 then " [" .. table.concat(tags, " · ") .. "]" else ""
+
+				local effRate = pet.CashPerSec
+				if pet.IsHuge == true and bestNormalRate > 0 then
+					local mMult = PetMutationConfig.GetMutationMultiplier(pet.Mutation)
+					effRate = math.max(
+						effRate,
+						math.floor(
+							bestNormalRate * PetMutationConfig.HugeDynamicMultiplier * mMult + 0.5
+						)
 					)
 				end
+
+				local tLbl = Instance.new("TextLabel")
+				tLbl.Size = UDim2.new(1, -264, 0, 26)
+				tLbl.Position = UDim2.fromOffset(22, 8)
+				tLbl.BackgroundTransparency = 1
+				tLbl.Font = Enum.Font.FredokaOne
+				tLbl.Text = (if isLocked then "🔒 " else "") .. pet.Name .. metaStr
+				tLbl.TextColor3 = accent
+				tLbl.TextXAlignment = Enum.TextXAlignment.Left
+				tLbl.TextScaled = true
+				tLbl.Parent = card
+				Theme.AddTextOutline(tLbl, 2.2, Theme.Palette.OutlineBlack)
+
+				local dLbl = Instance.new("TextLabel")
+				dLbl.Size = UDim2.new(1, -264, 0, 46)
+				dLbl.Position = UDim2.fromOffset(22, 36)
+				dLbl.BackgroundTransparency = 1
+				dLbl.Font = Enum.Font.GothamBold
+				dLbl.Text = string.format(
+					"%s · +%s/s%s · %s",
+					pet.Rarity,
+					formatCash(effRate),
+					traitTag,
+					if isEquipped then "Roaming in Safe Meadow!" else "In Inventory"
+				)
+				dLbl.TextColor3 = Color3.fromRGB(218, 228, 242)
+				dLbl.TextXAlignment = Enum.TextXAlignment.Left
+				dLbl.TextWrapped = true
+				dLbl.TextSize = 11
+				dLbl.Parent = card
+
+				local petUid = pet.Uid
+				-- Lock / Unlock protection button
+				local lockBtn = Instance.new("TextButton")
+				lockBtn.Size = UDim2.fromOffset(40, 38)
+				lockBtn.AnchorPoint = Vector2.new(1, 0.5)
+				lockBtn.Position = UDim2.new(1, -198, 0.5, 0)
+				lockBtn.Text = ""
+				lockBtn.ZIndex = 4
+				lockBtn.Parent = card
+				Theme.StyleStudButton(
+					lockBtn,
+					if isLocked then Theme.Palette.GoldTop else Color3.fromRGB(96, 106, 122),
+					if isLocked then Theme.Palette.GoldBottom else Color3.fromRGB(64, 72, 86),
+					if isLocked then Theme.Palette.OutlineGold else Theme.Palette.OutlineBlack,
+					8,
+					0.45
+				)
+				local lockLbl = Instance.new("TextLabel")
+				lockLbl.Size = UDim2.fromScale(1, 1)
+				lockLbl.BackgroundTransparency = 1
+				lockLbl.Font = Enum.Font.FredokaOne
+				lockLbl.Text = if isLocked then "🔒" else "🔓"
+				lockLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+				lockLbl.TextSize = 18
+				lockLbl.ZIndex = 7
+				lockLbl.Parent = lockBtn
+				lockBtn.Activated:Connect(function()
+					Remotes.GetEvent(Remotes.EventNames.RequestTogglePetLock):FireServer(petUid)
+				end)
+
+				-- Enchant Trait button
+				local enchCost = PetMutationConfig.GetEnchantCost(rebirths, pet.Rarity)
+				local canEnch = profile.Cash >= enchCost
+				local enchBtn = Instance.new("TextButton")
+				enchBtn.Size = UDim2.fromOffset(82, 38)
+				enchBtn.AnchorPoint = Vector2.new(1, 0.5)
+				enchBtn.Position = UDim2.new(1, -110, 0.5, 0)
+				enchBtn.Text = ""
+				enchBtn.ZIndex = 4
+				enchBtn.Parent = card
+				Theme.StyleStudButton(
+					enchBtn,
+					if canEnch then Theme.Palette.PurpleTop else Color3.fromRGB(96, 106, 122),
+					if canEnch then Theme.Palette.PurpleBottom else Color3.fromRGB(64, 72, 86),
+					if canEnch then Theme.Palette.OutlinePurple else Theme.Palette.OutlineBlack,
+					8,
+					0.45
+				)
+				local enchLbl = Instance.new("TextLabel")
+				enchLbl.Size = UDim2.new(1, -6, 1, -4)
+				enchLbl.Position = UDim2.fromOffset(3, 2)
+				enchLbl.BackgroundTransparency = 1
+				enchLbl.Font = Enum.Font.FredokaOne
+				enchLbl.Text = "✨ " .. formatCash(enchCost)
+				enchLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+				enchLbl.TextScaled = true
+				enchLbl.ZIndex = 7
+				enchLbl.Parent = enchBtn
+				Theme.AddTextOutline(enchLbl, 2.0, Theme.Palette.OutlineBlack)
+				enchBtn.Activated:Connect(function()
+					Remotes.GetEvent(Remotes.EventNames.RequestEnchantPet):FireServer(petUid)
+				end)
+
+				-- Equip / Unequip button
+				local eqBtn = Instance.new("TextButton")
+				eqBtn.Size = UDim2.fromOffset(92, 38)
+				eqBtn.AnchorPoint = Vector2.new(1, 0.5)
+				eqBtn.Position = UDim2.new(1, -12, 0.5, 0)
+				eqBtn.Text = ""
+				eqBtn.ZIndex = 4
+				eqBtn.Parent = card
+				local hasRoom = #eqList < maxEq
+				Theme.StyleStudButton(
+					eqBtn,
+					if isEquipped
+						then Theme.Palette.LimeTop
+						elseif hasRoom then Theme.Palette.CyanTop
+						else Color3.fromRGB(110, 120, 136),
+					if isEquipped
+						then Theme.Palette.LimeBottom
+						elseif hasRoom then Theme.Palette.CyanBottom
+						else Color3.fromRGB(76, 84, 98),
+					if isEquipped
+						then Theme.Palette.OutlineGreen
+						elseif hasRoom then Theme.Palette.OutlineCyan
+						else Theme.Palette.OutlineBlack,
+					8,
+					0.45
+				)
+				local eqLbl = Instance.new("TextLabel")
+				eqLbl.Size = UDim2.new(1, -8, 1, -4)
+				eqLbl.Position = UDim2.fromOffset(4, 2)
+				eqLbl.BackgroundTransparency = 1
+				eqLbl.Font = Enum.Font.FredokaOne
+				eqLbl.Text = if isEquipped then "EQUIPPED" elseif hasRoom then "EQUIP" else "FULL"
+				eqLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+				eqLbl.TextScaled = true
+				eqLbl.ZIndex = 7
+				eqLbl.Parent = eqBtn
+				Theme.AddTextOutline(eqLbl, 2.2, Theme.Palette.OutlineBlack)
+				eqBtn.Activated:Connect(function()
+					Remotes.GetEvent(Remotes.EventNames.RequestToggleEquipPet):FireServer(petUid)
+				end)
 			end
 		end
 	elseif activeTab == "Index" then
 		buildEggShowcaseBanner(scrollList, profile)
-		local discoveredPets = 0
-		if profile.DiscoveredPetNames then
-			for _, found in profile.DiscoveredPetNames do
-				if found == true then
-					discoveredPets += 1
-				end
-			end
-		end
+		local discoveredPets = countDiscoveredBasePets(profile)
 		local idxHeader = makeRowCard(scrollList, 62, Theme.Palette.CyanTop)
 		addCardText(
 			idxHeader,
@@ -1220,9 +1771,55 @@ local function rebuildTabContent()
 				discoveredPets,
 				EggConfig.TotalPetCount
 			),
-			"Buy themed eggs directly into your Incubators OR jump into Space & extract for upgrades!",
+			"Starter eggs are buyable for Fusion. Epic–Cosmic eggs are SKY HEIST ONLY!",
 			Color3.fromRGB(145, 245, 255)
 		)
+
+		-- [DEV 2] Claimable Egg Index Milestones (15 / 30 / 45 / 64)!
+		local claimedMap = profile.ClaimedIndexMilestones or {}
+		for _, m in EggConfig.IndexMilestones do
+			local isClaimed = claimedMap[m.Id] == true
+			local isReady = discoveredPets >= m.RequiredCount and not isClaimed
+			local mCard = makeRowCard(scrollList, 70, m.AccentColor)
+			addCardText(
+				mCard,
+				string.format("%s  (%d/%d)", m.Title, discoveredPets, m.RequiredCount),
+				m.RewardSummary,
+				m.AccentColor
+			)
+			local mId = m.Id
+			if isClaimed then
+				makeActionButton(
+					mCard,
+					"CLAIMED ✓",
+					Theme.Palette.CyanTop,
+					Theme.Palette.CyanBottom,
+					Theme.Palette.OutlineCyan,
+					function() end
+				)
+			elseif isReady then
+				makeActionButton(
+					mCard,
+					"CLAIM!",
+					Theme.Palette.LimeTop,
+					Theme.Palette.LimeBottom,
+					Theme.Palette.OutlineGreen,
+					function()
+						Remotes.GetEvent(Remotes.EventNames.RequestClaimIndexMilestone)
+							:FireServer(mId)
+					end
+				)
+			else
+				makeActionButton(
+					mCard,
+					string.format("%d/%d", discoveredPets, m.RequiredCount),
+					Color3.fromRGB(108, 118, 134),
+					Color3.fromRGB(72, 80, 94),
+					Theme.Palette.OutlineBlack,
+					function() end
+				)
+			end
+		end
 
 		for _, rarity in EggConfig.Order do
 			local def = EggConfig.GetByRarity(rarity)
@@ -1231,7 +1828,8 @@ local function rebuildTabContent()
 			end
 			local discovered = profile.DiscoveredRarities[rarity] == true
 			local bagCount = profile.EggInventory[rarity] or 0
-			local card = makeRowCard(scrollList, 88, def.BeaconColor)
+			local canBuyInShop = EggConfig.IsShopPurchasable(rarity)
+			local card = makeRowCard(scrollList, 90, def.BeaconColor)
 			local samplePets = {}
 			for i = 1, math.min(4, #def.PetNames) do
 				table.insert(samplePets, def.PetNames[i])
@@ -1240,10 +1838,15 @@ local function rebuildTabContent()
 				.. (
 					if #def.PetNames > 4 then " +" .. tostring(#def.PetNames - 4) .. " more" else ""
 				)
+			local altInfo = if not canBuyInShop
+				then string.format("Min Altitude: %dm · ", def.MinY)
+				else ""
+			local petPct = math.floor((100 / math.max(1, #def.PetNames)) * 10 + 0.5) / 10
 			local info = string.format(
-				"+$%d/s · Hatch %ds · Bag: %d%s · Pets: %s",
-				def.BaseCashPerSec,
-				def.HatchSeconds,
+				"%s+%s/s · %.1f%%/pet (Wt: 72%% Std/20%% Hvy/6.5%% Gnt/1.5%% Tit) · Bag: %d%s · %s",
+				altInfo,
+				formatCash(def.BaseCashPerSec),
+				petPct,
 				bagCount,
 				if discovered then " · FOUND ✓" else "",
 				petPreview
@@ -1254,7 +1857,7 @@ local function rebuildTabContent()
 				info,
 				def.BeaconColor
 			)
-			if typeof(def.ShopPrice) == "number" then
+			if canBuyInShop and typeof(def.ShopPrice) == "number" then
 				local canAfford = profile.Cash >= def.ShopPrice
 				makeActionButton(
 					card,
@@ -1269,11 +1872,20 @@ local function rebuildTabContent()
 			else
 				makeActionButton(
 					card,
-					if discovered then "FOUND ✓" else "SKY ONLY",
-					if discovered then Theme.Palette.LimeTop else Color3.fromRGB(98, 106, 120),
-					if discovered then Theme.Palette.LimeBottom else Color3.fromRGB(68, 74, 86),
-					if discovered then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
-					function() end
+					"SKY HEIST 🚀",
+					Theme.Palette.PurpleTop,
+					Theme.Palette.PurpleBottom,
+					Theme.Palette.OutlinePurple,
+					function()
+						showBanner(
+							string.format(
+								"%s is SKY HEIST ONLY! Reach %dm on the Space Jump Pad!",
+								def.DisplayName,
+								def.MinY
+							),
+							def.BeaconColor
+						)
+					end
 				)
 			end
 		end
@@ -1308,7 +1920,8 @@ local function rebuildTabContent()
 		)
 
 		local now = os.time()
-		for slot = 1, GameConfig.MaxIncubatorsPerPlot do
+		local unlockedInc = RebirthConfig.GetUnlockedIncubatorCount(profile.Rebirths or 0)
+		for slot = 1, unlockedInc do
 			local inc = profile.Incubators[slot]
 			local card = makeRowCard(scrollList, 76, Theme.Palette.CyanTop)
 			if inc and inc.Rarity then
@@ -1948,11 +2561,11 @@ local function buildGui()
 	listLayout.Padding = UDim.new(0, 10)
 	listLayout.Parent = scroll
 
-	-- Floating Right-Side Cartoon Icon Tabs (EXACT Reference Image 3 sidebar!)
+	-- Floating Right-Side Cartoon Icon Tabs (10 crisp tabs fitting cleanly inside 480px!)
 	local sideCol = Instance.new("Frame")
 	sideCol.Name = "FloatingRightTabs"
-	sideCol.Size = UDim2.fromOffset(82, 480)
-	sideCol.Position = UDim2.fromOffset(674, 2)
+	sideCol.Size = UDim2.fromOffset(86, 482)
+	sideCol.Position = UDim2.fromOffset(672, 0)
 	sideCol.BackgroundTransparency = 1
 	sideCol.ZIndex = 8
 	sideCol.Parent = wrap
@@ -1960,14 +2573,17 @@ local function buildGui()
 	local sideLayout = Instance.new("UIListLayout")
 	sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	sideLayout.Padding = UDim.new(0, 6)
+	sideLayout.Padding = UDim.new(0, 3)
 	sideLayout.Parent = sideCol
 
 	local tabs: { { Id: TabId, Label: string, Icon: string } } = {
 		{ Id = "Legs", Label = "Speed", Icon = Theme.Assets.Sneaker },
-		{ Id = "Robux", Label = "Featured", Icon = Theme.Assets.RobuxTag },
+		{ Id = "Restock", Label = "Restock", Icon = Theme.Assets.ShopCart },
+		{ Id = "Robux", Label = "Robux", Icon = Theme.Assets.RobuxTag },
 		{ Id = "Pets", Label = "Pets", Icon = Theme.Assets.PetBunny },
+		{ Id = "Rebirth", Label = "Rebirth", Icon = Theme.Assets.StarWheel },
 		{ Id = "Index", Label = "Index", Icon = Theme.Assets.IndexBook },
+		{ Id = "Quests", Label = "Quests", Icon = Theme.Assets.CashStack },
 		{ Id = "Gear", Label = "Gear", Icon = Theme.Assets.GearBat },
 		{ Id = "Dances", Label = "Dances", Icon = Theme.Assets.MusicDance },
 		{ Id = "Home", Label = "Home", Icon = Theme.Assets.HomeHouse },
@@ -1976,7 +2592,7 @@ local function buildGui()
 		local btn = Instance.new("TextButton")
 		btn.Name = "SideTab_" .. t.Id
 		btn.LayoutOrder = i
-		btn.Size = UDim2.fromOffset(78, 62)
+		btn.Size = UDim2.fromOffset(82, 45)
 		btn.BackgroundTransparency = 1
 		btn.Text = ""
 		btn.AutoButtonColor = false
@@ -1988,7 +2604,7 @@ local function buildGui()
 		tScale.Parent = btn
 
 		local glowFrame = Instance.new("Frame")
-		glowFrame.Size = UDim2.fromOffset(50, 50)
+		glowFrame.Size = UDim2.fromOffset(34, 34)
 		glowFrame.AnchorPoint = Vector2.new(0.5, 0)
 		glowFrame.Position = UDim2.fromScale(0.5, 0)
 		glowFrame.BackgroundColor3 = Color3.fromRGB(28, 34, 46)
@@ -1996,11 +2612,11 @@ local function buildGui()
 		glowFrame.BorderSizePixel = 0
 		glowFrame.ZIndex = 9
 		glowFrame.Parent = btn
-		Theme.AddCorner(glowFrame, 14)
-		local glowStroke = Theme.AddBorderStroke(glowFrame, Color3.fromRGB(255, 230, 72), 3.0, 1)
+		Theme.AddCorner(glowFrame, 10)
+		local glowStroke = Theme.AddBorderStroke(glowFrame, Color3.fromRGB(255, 230, 72), 2.8, 1)
 
 		local ic = Instance.new("ImageLabel")
-		ic.Size = UDim2.fromOffset(44, 44)
+		ic.Size = UDim2.fromOffset(28, 28)
 		ic.AnchorPoint = Vector2.new(0.5, 0.5)
 		ic.Position = UDim2.fromScale(0.5, 0.5)
 		ic.BackgroundTransparency = 1
@@ -2010,16 +2626,16 @@ local function buildGui()
 		ic.Parent = glowFrame
 
 		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, 4, 0, 18)
-		lbl.Position = UDim2.new(0, -2, 1, -17)
+		lbl.Size = UDim2.new(1, 4, 0, 14)
+		lbl.Position = UDim2.new(0, -2, 1, -13)
 		lbl.BackgroundTransparency = 1
 		lbl.Font = Enum.Font.FredokaOne
 		lbl.Text = t.Label
 		lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-		lbl.TextSize = 15
+		lbl.TextSize = 12
 		lbl.ZIndex = 11
 		lbl.Parent = btn
-		Theme.AddTextOutline(lbl, 2.8, Theme.Palette.OutlineBlack)
+		Theme.AddTextOutline(lbl, 2.4, Theme.Palette.OutlineBlack)
 
 		sideTabs[t.Id] = {
 			Button = btn,
@@ -2029,6 +2645,10 @@ local function buildGui()
 		}
 		janitor:Add(btn.Activated:Connect(function()
 			activeTab = t.Id
+			if t.Id == "Quests" then
+				Registry.GetOrCreateEvent("RequestDailyState"):FireServer()
+				Registry.GetOrCreateEvent("RequestTitlesState"):FireServer()
+			end
 			rebuildTabContent()
 		end))
 	end
@@ -2123,7 +2743,15 @@ function LobbyShopAndPlotUI.Start()
 		end))
 	end
 
-	for _, eventName in { Remotes.EventNames.DevProductNotice, Remotes.EventNames.PetFuseResult } do
+	for _, eventName in
+		{
+			Remotes.EventNames.DevProductNotice,
+			Remotes.EventNames.PetFuseResult,
+			Remotes.EventNames.RebirthResult,
+			Remotes.EventNames.EnchantPetResult,
+			Remotes.EventNames.IndexMilestoneResult,
+		}
+	do
 		local rem = Remotes.WaitForEvent(eventName, 10)
 		if rem then
 			janitor:Add(rem.OnClientEvent:Connect(function(raw: unknown)
@@ -2134,11 +2762,78 @@ function LobbyShopAndPlotUI.Start()
 				if typeof(data.Message) == "string" then
 					local accent = if typeof(data.AccentColor) == "Color3"
 						then data.AccentColor
+						elseif typeof(data.TraitColor) == "Color3" then data.TraitColor
+						elseif data.Success == false then Theme.Palette.RedTop
 						else Theme.Palette.GoldTop
 					showBanner(data.Message, accent)
 				end
+				if isModalOpen then
+					rebuildTabContent()
+				end
 			end))
 		end
+	end
+
+	-- [DEV 2] 5-Min Restock Shop sync
+	local restockRem = Remotes.WaitForEvent(Remotes.EventNames.RestockShopSync, 10)
+	if restockRem then
+		janitor:Add(restockRem.OnClientEvent:Connect(function(raw: unknown)
+			if typeof(raw) ~= "table" then
+				return
+			end
+			local data = raw :: { [string]: any }
+			restockSnapshot = data
+			if typeof(data.ToastMessage) == "string" then
+				local col = if typeof(data.ToastColor) == "Color3"
+					then data.ToastColor
+					else Theme.Palette.LimeTop
+				showBanner(data.ToastMessage, col)
+			end
+			if isModalOpen and activeTab == "Restock" then
+				rebuildTabContent()
+			end
+		end))
+	end
+
+	-- [DEV 2] Revived PromoCode, DailyQuest & Titles sync listeners
+	local promoRes = Registry.WaitForEvent("PromoCodeResult", 10)
+	if promoRes then
+		janitor:Add(promoRes.OnClientEvent:Connect(function(raw: unknown)
+			if typeof(raw) == "table" and typeof((raw :: any).Message) == "string" then
+				local okVal = (raw :: any).Success == true
+				showBanner(
+					(raw :: any).Message,
+					if okVal then Theme.Palette.LimeTop else Theme.Palette.RedTop
+				)
+			end
+		end))
+	end
+
+	local dailySync = Registry.WaitForEvent("DailyStateSync", 10)
+	if dailySync then
+		janitor:Add(dailySync.OnClientEvent:Connect(function(raw: unknown)
+			if typeof(raw) == "table" then
+				dailyQuestSnapshot = raw :: { [string]: any }
+				if typeof((raw :: any).ToastMessage) == "string" then
+					showBanner((raw :: any).ToastMessage, Theme.Palette.GoldTop)
+				end
+				if isModalOpen and activeTab == "Quests" then
+					rebuildTabContent()
+				end
+			end
+		end))
+	end
+
+	local titlesSync = Registry.WaitForEvent("TitlesSync", 10)
+	if titlesSync then
+		janitor:Add(titlesSync.OnClientEvent:Connect(function(raw: unknown)
+			if typeof(raw) == "table" then
+				titlesSnapshot = raw :: { [string]: any }
+				if isModalOpen and activeTab == "Quests" then
+					rebuildTabContent()
+				end
+			end
+		end))
 	end
 
 	local extRemote = Remotes.WaitForEvent(Remotes.EventNames.ExtractionCelebration, 10)

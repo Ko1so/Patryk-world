@@ -1,92 +1,120 @@
 --!strict
+-- [DEV 2] M12-02: Revived PromoCodeService (Order = 39) on PlotAndEconomyService Cash economy!
+-- Launch codes: PATRIK, KAPUSTOCHKA, SPEEDRUN, REWOL (plus legacy PromoCodes mapped to Cash).
+-- Idempotently persisted inside profile.RedeemedCodes (never reset by Rebirth!).
 
-local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigFolder = Shared:WaitForChild("Config")
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local DataFolder = Shared:WaitForChild("Data")
-local PromoCodes = require(DataFolder:WaitForChild("PromoCodes") :: ModuleScript)
+local LegacyPromoCodes = require(DataFolder:WaitForChild("PromoCodes") :: ModuleScript)
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
-local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local PlotAndEconomyService =
+	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
-local StatService = require(script.Parent:WaitForChild("StatService") :: ModuleScript)
 
-local DATASTORE_NAME = "PatrykWorld_PromoCodes_v1"
-local REDEEM_COOLDOWN_SECONDS = 0.75
+type EggRarity = PupupomppuTypes.EggRarity
+
+type ActiveCodeDef = {
+	Code: string,
+	RewardCash: number,
+	BonusEgg: EggRarity?,
+	BonusHeatSeconds: number?,
+	BonusLuckElixir: boolean?,
+	RewardSummary: string,
+	PatrikQuote: string,
+}
+
+local ACTIVE_CODES: { [string]: ActiveCodeDef } = table.freeze({
+	PATRIK = table.freeze({
+		Code = "PATRIK",
+		RewardCash = 1000,
+		BonusEgg = nil,
+		BonusHeatSeconds = 300,
+		BonusLuckElixir = false,
+		RewardSummary = "+$1,000 Cash + 5m 2x Heat!",
+		PatrikQuote = "*slow blink* Good code. Run faster now.",
+	}),
+	KAPUSTOCHKA = table.freeze({
+		Code = "KAPUSTOCHKA",
+		RewardCash = 1500,
+		BonusEgg = "Rare" :: EggRarity,
+		BonusHeatSeconds = nil,
+		BonusLuckElixir = false,
+		RewardSummary = "+$1,500 Cash + 1x Rare Sky Egg!",
+		PatrikQuote = "...Kapustochka approved. Hatch it.",
+	}),
+	SPEEDRUN = table.freeze({
+		Code = "SPEEDRUN",
+		RewardCash = 2500,
+		BonusEgg = nil,
+		BonusHeatSeconds = nil,
+		BonusLuckElixir = true,
+		RewardSummary = "+$2,500 Cash + 5m Luck Elixir (+35% Luck)!",
+		PatrikQuote = "Speedrun for Pets. No slowing down.",
+	}),
+	REWOL = table.freeze({
+		Code = "REWOL",
+		RewardCash = 5000,
+		BonusEgg = "Festive" :: EggRarity,
+		BonusHeatSeconds = 300,
+		BonusLuckElixir = false,
+		RewardSummary = "+$5,000 Cash + 1x Festive Egg + 5m 2x Heat!",
+		PatrikQuote = "Secret dev code accepted. Respect.",
+	}),
+})
+
+local REDEEM_COOLDOWN_SECONDS = 0.6
 local MAX_CODE_LEN = 24
 
-local redeemedByPlayer: { [Player]: { [string]: boolean } } = {}
-local dirtyPlayers: { [Player]: boolean } = {}
 local globalConnections: { RBXScriptConnection } = {}
-
-local dataStore: DataStore? = nil
-local memoryFallback = false
-
 local promoResultRemote: RemoteEvent? = nil
 local memeEventRemote: RemoteEvent? = nil
 
-local function sanitizeRedeemed(raw: unknown): { [string]: boolean }
-	local out: { [string]: boolean } = {}
-	if typeof(raw) ~= "table" then
-		return out
-	end
-	for code, used in raw :: { [unknown]: unknown } do
-		if typeof(code) == "string" and used == true and PromoCodes.GetByCode(code) then
-			out[code] = true
-		end
-	end
-	return out
+local function normalizeCode(raw: string): string
+	local trimmed = string.gsub(raw, "^%s*(.-)%s*$", "%1")
+	return string.upper(trimmed)
 end
 
-local function loadRedeemed(userId: number): { [string]: boolean }
-	if memoryFallback or not dataStore then
+local function lookupCode(code: string): ActiveCodeDef?
+	local direct = ACTIVE_CODES[code]
+	if direct then
+		return direct
+	end
+	local legacy = LegacyPromoCodes.GetByCode(code)
+	if legacy then
+		local cash = math.max(500, legacy.RewardCoins * 2)
+		return {
+			Code = legacy.Code,
+			RewardCash = cash,
+			BonusEgg = nil,
+			BonusHeatSeconds = 180,
+			BonusLuckElixir = false,
+			RewardSummary = string.format(
+				"+%s Cash + 3m 2x Heat!",
+				PetMutationConfig.FormatCash(cash)
+			),
+			PatrikQuote = legacy.PatrikQuote,
+		}
+	end
+	return nil
+end
+
+local function getRedeemedMap(player: Player): { [string]: boolean }
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
 		return {}
 	end
-
-	local key = string.format("promo_%d", userId)
-	local ok, result = pcall(function()
-		return (dataStore :: DataStore):GetAsync(key)
-	end)
-	if not ok then
-		local errStr = tostring(result)
-		if RunService:IsStudio() and string.find(errStr, "API", 1, true) then
-			memoryFallback = true
-		end
-		return {}
+	if not profile.RedeemedCodes then
+		profile.RedeemedCodes = {}
 	end
-
-	return sanitizeRedeemed(result)
-end
-
-local function saveRedeemed(userId: number, redeemed: { [string]: boolean })
-	if memoryFallback or not dataStore then
-		return
-	end
-
-	local key = string.format("promo_%d", userId)
-	local ok, err = pcall(function()
-		(dataStore :: DataStore):SetAsync(key, redeemed)
-	end)
-	if not ok then
-		local errStr = tostring(err)
-		if RunService:IsStudio() and string.find(errStr, "API", 1, true) then
-			memoryFallback = true
-		end
-	end
-end
-
-local function getOrCreateRedeemed(player: Player): { [string]: boolean }
-	local existing = redeemedByPlayer[player]
-	if existing then
-		return existing
-	end
-	local created: { [string]: boolean } = {}
-	redeemedByPlayer[player] = created
-	return created
+	return profile.RedeemedCodes :: { [string]: boolean }
 end
 
 local function countRedeemed(map: { [string]: boolean }): number
@@ -99,11 +127,6 @@ local function countRedeemed(map: { [string]: boolean }): number
 	return count
 end
 
-local function normalizeCode(raw: string): string
-	local trimmed = string.gsub(raw, "^%s*(.-)%s*$", "%1")
-	return string.upper(trimmed)
-end
-
 local function fireResult(
 	player: Player,
 	success: boolean,
@@ -114,14 +137,78 @@ local function fireResult(
 	if not promoResultRemote or player.Parent ~= Players then
 		return
 	end
-	local redeemed = getOrCreateRedeemed(player)
 	promoResultRemote:FireClient(player, {
 		Success = success,
 		Code = code,
 		Message = message,
 		RewardSummary = rewardSummary or "",
-		RedeemedCodes = table.clone(redeemed),
+		RedeemedCodes = table.clone(getRedeemedMap(player)),
 	})
+end
+
+local PromoCodeService = {
+	Order = 39,
+}
+
+function PromoCodeService.RedeemCode(player: Player, rawCode: unknown): (boolean, string)
+	if not RateLimitGuard.IsValidString(rawCode, MAX_CODE_LEN) then
+		fireResult(player, false, "", "Enter a valid promo code.", nil)
+		return false, "Enter a valid promo code."
+	end
+
+	local normalized = normalizeCode(rawCode :: string)
+	if #normalized == 0 then
+		fireResult(player, false, "", "Enter a valid promo code.", nil)
+		return false, "Enter a valid promo code."
+	end
+
+	local def = lookupCode(normalized)
+	if not def then
+		fireResult(player, false, normalized, "Invalid promo code!", nil)
+		return false, "Invalid promo code!"
+	end
+
+	local profile = PlotAndEconomyService.GetProfile(player)
+	if not profile then
+		return false, "Profile still loading..."
+	end
+
+	local redeemed = getRedeemedMap(player)
+	if redeemed[def.Code] == true then
+		fireResult(player, false, def.Code, "You already redeemed this code!", nil)
+		return false, "Code already redeemed!"
+	end
+
+	redeemed[def.Code] = true
+	player:SetAttribute("RedeemedCodeCount", countRedeemed(redeemed))
+
+	if def.RewardCash > 0 then
+		PlotAndEconomyService.AddCash(player, def.RewardCash)
+	end
+	if def.BonusEgg then
+		PlotAndEconomyService.AddEggToInventory(player, def.BonusEgg, 1)
+	end
+	if def.BonusHeatSeconds and def.BonusHeatSeconds > 0 then
+		PlotAndEconomyService.ActivateHeatMultiplier(player, def.BonusHeatSeconds)
+	end
+	if def.BonusLuckElixir then
+		PlotAndEconomyService.GrantRestockConsumable(player, "LuckElixir")
+	end
+
+	PlotAndEconomyService.SyncProfileNow(player)
+
+	local successMsg = string.format("REDEEMED %s: %s", def.Code, def.RewardSummary)
+	fireResult(player, true, def.Code, successMsg, def.RewardSummary)
+
+	if memeEventRemote and player.Parent == Players then
+		memeEventRemote:FireClient(player, {
+			Kind = "PromoCode",
+			Caption = def.PatrikQuote,
+			Amount = def.RewardCash,
+		})
+	end
+
+	return true, successMsg
 end
 
 local function onRequestRedeemCode(player: Player, payload: unknown)
@@ -137,66 +224,8 @@ local function onRequestRedeemCode(player: Player, payload: unknown)
 		rawCode = payload
 	end
 
-	if not RateLimitGuard.IsValidString(rawCode, MAX_CODE_LEN) then
-		fireResult(player, false, "", "Enter a valid promo code.", nil)
-		return
-	end
-
-	local normalized = normalizeCode(rawCode :: string)
-	if #normalized == 0 then
-		fireResult(player, false, "", "Enter a valid promo code.", nil)
-		return
-	end
-
-	local def = PromoCodes.GetByCode(normalized)
-	if not def then
-		fireResult(player, false, normalized, "Invalid promo code.", nil)
-		PlayerDataService.SendToast(player, "Error", "Invalid promo code.")
-		return
-	end
-
-	local redeemed = getOrCreateRedeemed(player)
-	if redeemed[def.Code] then
-		fireResult(player, false, def.Code, "You already redeemed this code!", nil)
-		PlayerDataService.SendToast(player, "Info", "Code already redeemed.")
-		return
-	end
-
-	redeemed[def.Code] = true
-	dirtyPlayers[player] = true
-	player:SetAttribute("RedeemedCodeCount", countRedeemed(redeemed))
-
-	if def.RewardCoins > 0 then
-		PlayerDataService.AddCoins(player, def.RewardCoins)
-	end
-	if def.SpeedBoostMultiplier and def.SpeedBoostDuration then
-		StatService.ApplyTempBuff(
-			player,
-			"PromoCodeSpeed",
-			def.SpeedBoostMultiplier,
-			1.0,
-			def.SpeedBoostDuration
-		)
-	end
-
-	local successMsg = string.format("Redeemed %s: %s!", def.Code, def.RewardSummary)
-	fireResult(player, true, def.Code, successMsg, def.RewardSummary)
-	PlayerDataService.SendToast(player, "Reward", successMsg)
-
-	if memeEventRemote and player.Parent == Players then
-		memeEventRemote:FireClient(player, {
-			Kind = "PromoCode",
-			Caption = def.PatrikQuote,
-			Amount = def.RewardCoins,
-		})
-	end
-
-	task.spawn(saveRedeemed, player.UserId, table.clone(redeemed))
+	PromoCodeService.RedeemCode(player, rawCode)
 end
-
-local PromoCodeService = {
-	Order = 39,
-}
 
 function PromoCodeService.Init()
 	promoResultRemote = Registry.GetOrCreateEvent("PromoCodeResult")
@@ -204,51 +233,25 @@ function PromoCodeService.Init()
 
 	local redeemRemote = Registry.GetOrCreateEvent("RequestRedeemCode")
 	table.insert(globalConnections, redeemRemote.OnServerEvent:Connect(onRequestRedeemCode))
-
-	local ok, storeOrErr = pcall(function()
-		return DataStoreService:GetDataStore(DATASTORE_NAME)
-	end)
-	if ok and storeOrErr then
-		dataStore = storeOrErr :: DataStore
-	else
-		memoryFallback = true
-	end
 end
 
 function PromoCodeService.Start() end
 
 function PromoCodeService.OnPlayerAdded(player: Player)
-	local loaded = loadRedeemed(player.UserId)
-	if player.Parent ~= Players then
-		return
-	end
-	redeemedByPlayer[player] = loaded
-	player:SetAttribute("RedeemedCodeCount", countRedeemed(loaded))
+	task.defer(function()
+		if player.Parent == Players then
+			player:SetAttribute("RedeemedCodeCount", countRedeemed(getRedeemedMap(player)))
+		end
+	end)
 end
 
-function PromoCodeService.OnPlayerRemoving(player: Player)
-	local redeemed = redeemedByPlayer[player]
-	local isDirty = dirtyPlayers[player] == true
-	redeemedByPlayer[player] = nil
-	dirtyPlayers[player] = nil
-
-	if redeemed and isDirty then
-		saveRedeemed(player.UserId, redeemed)
-	end
-end
+function PromoCodeService.OnPlayerRemoving(_player: Player) end
 
 function PromoCodeService.OnShutdown()
 	for _, conn in globalConnections do
 		conn:Disconnect()
 	end
 	table.clear(globalConnections)
-
-	for player, redeemed in redeemedByPlayer do
-		if dirtyPlayers[player] then
-			dirtyPlayers[player] = nil
-			saveRedeemed(player.UserId, redeemed)
-		end
-	end
 end
 
 return table.freeze(PromoCodeService)
