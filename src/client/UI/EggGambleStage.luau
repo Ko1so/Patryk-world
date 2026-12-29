@@ -35,6 +35,7 @@ export type EggGambleStage = {
 	SetHero: (rarity: EggRarity, accent: Color3) -> (),
 	PlaceHero: (cf: CFrame, scale: number) -> (),
 	HideHero: () -> (),
+	SetHeroSilhouette: (enabled: boolean) -> (),
 	SetTrailEnabled: (enabled: boolean) -> (),
 	AddSlot: (rarity: EggRarity) -> (),
 	PlaceCarousel: (
@@ -286,6 +287,27 @@ function EggGambleStage.new(): EggGambleStage
 		if hero then
 			hero.Model:Destroy()
 			hero = nil
+		end
+	end
+
+	-- Dropped automatically by the next SetHero, because the outline lives on the egg model
+	function stage.SetHeroSilhouette(enabled: boolean)
+		local built = hero
+		if not built then
+			return
+		end
+		heroLight.Enabled = not enabled
+		local existing = built.Model:FindFirstChild("Silhouette")
+		if enabled and not existing then
+			local outline = Instance.new("Highlight")
+			outline.Name = "Silhouette"
+			outline.FillColor = Color3.new(0, 0, 0)
+			outline.FillTransparency = 0
+			outline.OutlineColor = Color3.new(1, 1, 1)
+			outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			outline.Parent = built.Model
+		elseif existing and not enabled then
+			existing:Destroy()
 		end
 	end
 

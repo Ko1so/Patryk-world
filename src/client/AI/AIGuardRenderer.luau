@@ -1,75 +1,72 @@
 --!strict
--- Lane C (JUOKSU Client): 60 FPS Physics-Free AIGuardRenderer (Order = 55)
--- Subscribes to ThreatDirectorService's 18 Hz UnreliableRemoteEvent snapshots and renders
--- stylized Carrot-Guard Bunny 3D models at locked 60 FPS with zero Humanoids & zero physics jitter!
--- Procedural state animations: Run, Jump, Slide, WallRunLeft, WallRunRight, Swing.
+-- Lane C (JUOKSU Client): 60 FPS physics-free chaser renderer (Order = 55)
+-- Subscribes to ThreatDirectorService's 18 Hz UnreliableRemoteEvent snapshots and renders each guard as
+-- a Nightmare Hare (ChaserRig + ChaserPoses): rift entrance, gallop, telegraphed strike, stun and grab.
+-- Runs for every player's guards, so bystanders see the same chase. Screen effects that only concern
+-- the hunted player live in ChaserScareController.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("Config"):WaitForChild("GameConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local ChaserPoses = require(script.Parent:WaitForChild("ChaserPoses") :: ModuleScript)
+local ChaserRig = require(script.Parent:WaitForChild("ChaserRig") :: ModuleScript)
 
+type AIGuardAction = PupupomppuTypes.AIGuardAction
 type AIGuardSnapshot = PupupomppuTypes.AIGuardSnapshot
-type WaypointAction = PupupomppuTypes.WaypointAction
 
-type RenderedGuard = {
+export type RenderedGuard = {
 	Id: number,
-	Model: Model,
-	Torso: Part,
-	Head: Part,
-	EarL: Part,
-	EarR: Part,
-	Visor: Part,
-	Bat: Part,
+	Rig: ChaserRig.ChaserRig,
+	Pose: ChaserRig.Pose,
+	Scale: number,
+	TargetUserId: number,
 	CurrentPos: Vector3,
 	TargetPos: Vector3,
 	CurrentLook: Vector3,
 	TargetLook: Vector3,
-	Action: WaypointAction | "Swing",
+	Root: CFrame,
+	Action: AIGuardAction,
+	ActionStartedAt: number,
+	CaptureAlpha: number,
+	Fade: number,
 	Phase: number,
+	StepSound: Sound,
+	RoarSound: Sound,
 	LastSeenAt: number,
 }
 
 local GUARD_TIMEOUT_SECONDS = 1.2
 local INTERP_RATE = 18
+local TURN_RATE = 11
+-- Snapshots carry a point at character-root height; the rig's origin is on the floor
+local ROOT_TO_FLOOR = Vector3.new(0, -3, 0)
+local GALLOP_RATE = 11.5
+local ANIMATE_DISTANCE = 420
+local TAU = math.pi * 2
+-- A hare between the camera and the local player turns see-through so they can still steer
+local FADE_AMOUNT = 0.85
+local FADE_RATE = 14
+local BODY_CENTER_HEIGHT = 7
+local BODY_RADIUS = 9
+
+local STEP_SOUND = "rbxasset://sounds/impact_explosion_03.mp3"
+local ROAR_SOUND = "rbxasset://sounds/impact_explosion_03.mp3"
+local RIFT_RED = Color3.fromRGB(255, 38, 28)
 
 local globalJanitor = Janitor.new()
 local guardsFolder: Folder? = nil
 local renderedGuards: { [number]: RenderedGuard } = {}
 local initialized = false
-
-local function makeVisualPart(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	color: Color3,
-	material: Enum.Material?,
-	shape: Enum.PartType?
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	if shape then
-		part.Shape = shape
-	end
-	part.Parent = parent
-	return part
-end
 
 local function ensureGuardsFolder(): Folder
 	if guardsFolder and guardsFolder.Parent then
@@ -83,86 +80,128 @@ local function ensureGuardsFolder(): Folder
 	return folder
 end
 
-local function createGuardVisual(snap: AIGuardSnapshot, now: number): RenderedGuard
+local function makeSound(parent: Instance, id: string, volume: number, range: number): Sound
+	local sound = Instance.new("Sound")
+	sound.SoundId = id
+	sound.Volume = volume
+	sound.RollOffMinDistance = 14
+	sound.RollOffMaxDistance = range
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.Parent = parent
+	return sound
+end
+
+local function playAt(sound: Sound, speed: number)
+	if Players.LocalPlayer:GetAttribute("MusicMuted") ~= true then
+		sound.PlaybackSpeed = speed
+		sound.TimePosition = 0
+		sound:Play()
+	end
+end
+
+local function makeRiftDisc(parent: Instance, name: string, color: Color3): Part
+	local disc = Instance.new("Part")
+	disc.Name = name
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(0.2, 1, 1)
+	disc.Color = color
+	disc.Material = Enum.Material.Neon
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanQuery = false
+	disc.CanTouch = false
+	disc.CastShadow = false
+	disc.Parent = parent
+	return disc
+end
+
+-- Black hole in the air with a burning rim; the hare climbs out of it
+local function playRift(floorPos: Vector3, scale: number)
 	local container = ensureGuardsFolder()
-	local model = Instance.new("Model")
-	model.Name = "BunnyGuard_" .. tostring(snap.Id)
-	model.Parent = container
+	local rim = makeRiftDisc(container, "RiftRim", RIFT_RED)
+	local hole = makeRiftDisc(container, "RiftHole", Color3.new(0, 0, 0))
+	local flat = CFrame.Angles(0, 0, math.pi / 2)
+	rim.CFrame = CFrame.new(floorPos) * flat
+	hole.CFrame = CFrame.new(floorPos + Vector3.new(0, 0.12, 0)) * flat
 
-	local torso =
-		makeVisualPart(model, "Torso", Vector3.new(2.2, 2.6, 1.4), Color3.fromRGB(36, 44, 68))
-	local head = makeVisualPart(
-		model,
-		"Head",
-		Vector3.new(1.8, 1.8, 1.8),
-		Color3.fromRGB(246, 248, 255),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	local visor = makeVisualPart(
-		model,
-		"Visor",
-		Vector3.new(1.45, 0.45, 0.5),
-		Color3.fromRGB(255, 88, 60),
-		Enum.Material.Neon
-	)
-	local earL =
-		makeVisualPart(model, "EarL", Vector3.new(0.42, 1.85, 0.38), Color3.fromRGB(246, 248, 255))
-	local earR =
-		makeVisualPart(model, "EarR", Vector3.new(0.42, 1.85, 0.38), Color3.fromRGB(246, 248, 255))
-	local bat = makeVisualPart(
-		model,
-		"CarrotBat",
-		Vector3.new(0.55, 3.6, 0.55),
-		Color3.fromRGB(255, 138, 36),
-		Enum.Material.Neon
-	)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Color = ColorSequence.new(RIFT_RED, Color3.fromRGB(255, 170, 60))
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Size = NumberSequence.new(1.1 * scale, 0)
+	sparks.Lifetime = NumberRange.new(0.5, 1.1)
+	sparks.Speed = NumberRange.new(18, 42)
+	sparks.EmissionDirection = Enum.NormalId.Right
+	sparks.SpreadAngle = Vector2.new(38, 38)
+	sparks.Rate = 0
+	sparks.Parent = rim
+	sparks:Emit(50)
 
-	-- Danger aura billboard so carriers spot incoming guards immediately!
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromScale(5.5, 1.5)
-	bb.StudsOffset = Vector3.new(0, 3.8, 0)
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 160
-	bb.Parent = head
+	local open = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local close = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local small = Vector3.new(0.2, 0.2, 0.2)
+	TweenService:Create(rim, open, { Size = Vector3.new(0.2, 17, 17) * scale }):Play()
+	TweenService:Create(hole, open, { Size = Vector3.new(0.2, 14.5, 14.5) * scale }):Play()
+	task.delay(GameConfig.AIGuardEmergeSeconds, function()
+		TweenService:Create(rim, close, { Size = small }):Play()
+		local shut = TweenService:Create(hole, close, { Size = small })
+		shut.Completed:Once(function()
+			rim:Destroy()
+			hole:Destroy()
+		end)
+		shut:Play()
+	end)
+end
 
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
-	lbl.Text = "SKY GUARD"
-	lbl.TextColor3 = Color3.fromRGB(255, 95, 75)
-	lbl.TextStrokeTransparency = 0.25
-	lbl.TextScaled = true
-	lbl.Parent = bb
+local function onActionStarted(guard: RenderedGuard)
+	local pitch = 1 / math.max(0.5, guard.Scale)
+	local action = guard.Action
+	if action == "Emerge" then
+		playRift(guard.TargetPos + ROOT_TO_FLOOR, guard.Scale)
+		playAt(guard.RoarSound, 0.42 * pitch)
+	elseif action == "Windup" then
+		playAt(guard.RoarSound, 0.62 * pitch)
+	elseif action == "Swing" then
+		playAt(guard.StepSound, 0.9 * pitch)
+	elseif action == "Grab" then
+		playAt(guard.RoarSound, 0.36 * pitch)
+	end
+	guard.Rig.SetEffectsEnabled(action ~= "Stunned")
+end
 
-	model.PrimaryPart = torso
-
-	local look = if snap.LookDir.Magnitude > 1e-3 then snap.LookDir.Unit else Vector3.new(0, 0, -1)
-
-	return {
+local function createGuard(snap: AIGuardSnapshot, now: number): RenderedGuard
+	local scale = if typeof(snap.Scale) == "number" then math.clamp(snap.Scale, 0.3, 2) else 1
+	local rig = ChaserRig.new(Workspace, ensureGuardsFolder(), scale, true)
+	local look = if snap.LookDir.Magnitude > 1e-3 then snap.LookDir.Unit else Vector3.zAxis * -1
+	local soundParent = rig.Model:FindFirstChildWhichIsA("BasePart") or rig.Model
+	local guard: RenderedGuard = {
 		Id = snap.Id,
-		Model = model,
-		Torso = torso,
-		Head = head,
-		EarL = earL,
-		EarR = earR,
-		Visor = visor,
-		Bat = bat,
+		Rig = rig,
+		Pose = ChaserRig.newPose(),
+		Scale = scale,
+		TargetUserId = snap.TargetUserId,
 		CurrentPos = snap.Position,
 		TargetPos = snap.Position,
 		CurrentLook = look,
 		TargetLook = look,
+		Root = CFrame.new(snap.Position),
 		Action = snap.Action,
-		Phase = (snap.Id * 1.37) % (math.pi * 2),
+		ActionStartedAt = now,
+		CaptureAlpha = 0,
+		Fade = 0,
+		Phase = (snap.Id * 1.37) % TAU,
+		StepSound = makeSound(soundParent, STEP_SOUND, 0.35 * scale, 130),
+		RoarSound = makeSound(soundParent, ROAR_SOUND, 0.9 * scale, 260),
 		LastSeenAt = now,
 	}
+	onActionStarted(guard)
+	return guard
 end
 
-local function destroyGuardVisual(id: number)
+local function destroyGuard(id: number)
 	local guard = renderedGuards[id]
 	if guard then
-		guard.Model:Destroy()
+		guard.Rig.Destroy()
 		renderedGuards[id] = nil
 	end
 end
@@ -184,88 +223,130 @@ local function onSnapshotsReceived(rawList: unknown)
 		end
 
 		seenIds[snap.Id] = true
-		local existing = renderedGuards[snap.Id]
-		if existing then
-			existing.TargetPos = snap.Position
+		local guard = renderedGuards[snap.Id]
+		if guard then
+			guard.TargetPos = snap.Position
 			if snap.LookDir.Magnitude > 1e-3 then
-				existing.TargetLook = snap.LookDir.Unit
+				guard.TargetLook = snap.LookDir.Unit
 			end
-			existing.Action = snap.Action
-			existing.LastSeenAt = now
+			guard.LastSeenAt = now
+			if guard.Action ~= snap.Action then
+				guard.Action = snap.Action
+				guard.ActionStartedAt = now
+				onActionStarted(guard)
+			end
 		else
-			renderedGuards[snap.Id] = createGuardVisual(snap, now)
+			renderedGuards[snap.Id] = createGuard(snap, now)
 		end
 	end
 
 	-- Remove guards no longer present in the server snapshot
 	for id in renderedGuards do
 		if not seenIds[id] then
-			destroyGuardVisual(id)
+			destroyGuard(id)
 		end
 	end
 end
 
+-- The server anchored the caught player, so every client can carry the body in the hand it draws
+local function holdCapturedPlayer(guard: RenderedGuard)
+	local player = Players:GetPlayerByUserId(guard.TargetUserId)
+	if not player or player:GetAttribute("CapturedByGuard") ~= guard.Id then
+		return
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local hand = guard.Rig.GetHandCFrame().Position
+	local face = guard.Rig.GetJoint("Head").Position
+	local toFace = Vector3.new(face.X - hand.X, 0, face.Z - hand.Z)
+	if toFace.Magnitude < 0.1 then
+		toFace = -guard.CurrentLook
+	end
+	local kick = math.sin(os.clock() * 24) * 0.16
+	root.CFrame = CFrame.lookAt(hand, hand + toFace) * CFrame.Angles(kick, 0, kick * 0.7)
+end
+
+local function blocksView(guard: RenderedGuard, viewPos: Vector3, playerPos: Vector3): boolean
+	local toPlayer = playerPos - viewPos
+	local length = toPlayer.Magnitude
+	if length < 0.1 or guard.Action == "Grab" then
+		return false
+	end
+	local direction = toPlayer / length
+	local center = guard.CurrentPos
+		+ ROOT_TO_FLOOR
+		+ Vector3.new(0, BODY_CENTER_HEIGHT * guard.Scale, 0)
+	local along = (center - viewPos):Dot(direction)
+	local radius = BODY_RADIUS * guard.Scale
+	if along < -radius or along > length then
+		return false
+	end
+	return (viewPos + direction * along - center).Magnitude < radius
+end
+
 local function onRenderStepped(dt: number)
 	local now = os.clock()
-	local alpha = 1 - math.exp(-INTERP_RATE * math.min(dt, 0.1))
+	local moveAlpha = 1 - math.exp(-INTERP_RATE * math.min(dt, 0.1))
+	local turnAlpha = 1 - math.exp(-TURN_RATE * math.min(dt, 0.1))
+	local camera = Workspace.CurrentCamera
+	local viewPos = if camera then camera.CFrame.Position else Vector3.zero
+	local fadeAlpha = 1 - math.exp(-FADE_RATE * math.min(dt, 0.1))
+	local character = Players.LocalPlayer.Character
+	local playerRoot = if character then character.PrimaryPart else nil
 
-	for id, g in renderedGuards do
-		if (now - g.LastSeenAt) > GUARD_TIMEOUT_SECONDS then
-			destroyGuardVisual(id)
+	for id, guard in renderedGuards do
+		if (now - guard.LastSeenAt) > GUARD_TIMEOUT_SECONDS then
+			destroyGuard(id)
 			continue
 		end
 
-		g.CurrentPos = g.CurrentPos:Lerp(g.TargetPos, alpha)
-		local blendedLook = g.CurrentLook:Lerp(g.TargetLook, alpha)
+		guard.CurrentPos = guard.CurrentPos:Lerp(guard.TargetPos, moveAlpha)
+		local blendedLook = guard.CurrentLook:Lerp(guard.TargetLook, turnAlpha)
 		if blendedLook.Magnitude > 1e-3 then
-			g.CurrentLook = blendedLook.Unit
+			guard.CurrentLook = blendedLook.Unit
 		end
-		g.Phase += dt * 13
+		local floorPos = guard.CurrentPos + ROOT_TO_FLOOR
+		guard.Root = CFrame.lookAt(floorPos, floorPos + guard.CurrentLook)
 
-		-- State-specific procedural 60 FPS animation (Run / Jump / Slide / WallRun / Swing)
-		local bobY = math.abs(math.sin(g.Phase)) * 0.65
-		local pitchRad = math.rad(-10)
-		local rollRad = math.sin(g.Phase) * math.rad(4)
-		local batSwingRad = math.sin(g.Phase) * math.rad(18)
-
-		if g.Action == "Slide" then
-			bobY = -1.1
-			pitchRad = math.rad(55)
-			rollRad = math.rad(12)
-		elseif g.Action == "Jump" then
-			bobY = 1.6
-			pitchRad = math.rad(-16)
-		elseif g.Action == "WallRunLeft" then
-			bobY = 0.5
-			rollRad = math.rad(-28)
-		elseif g.Action == "WallRunRight" then
-			bobY = 0.5
-			rollRad = math.rad(28)
-		elseif g.Action == "Swing" then
-			bobY = 0.4
-			pitchRad = math.rad(-18)
-			batSwingRad = math.rad(-105)
+		local distance = (viewPos - guard.CurrentPos).Magnitude
+		if distance > ANIMATE_DISTANCE and guard.Action ~= "Grab" then
+			continue
 		end
 
-		local baseCf = CFrame.lookAt(
-			g.CurrentPos + Vector3.new(0, bobY, 0),
-			g.CurrentPos + Vector3.new(0, bobY, 0) + g.CurrentLook
-		) * CFrame.Angles(pitchRad, 0, rollRad)
+		local stateTime = now - guard.ActionStartedAt
+		local lastPhase = guard.Phase
+		guard.Phase += dt * GALLOP_RATE / math.sqrt(guard.Scale)
+		guard.CaptureAlpha = if guard.Action == "Grab"
+			then math.clamp(stateTime / GameConfig.AIGuardCaptureSeconds, 0, 1)
+			else 0
+		ChaserPoses.Fill(guard.Pose, guard.Action, guard.Phase, stateTime, guard.CaptureAlpha)
+		-- Strikes and bites must snap; everything else flows
+		local rate = if guard.Action == "Swing" or guard.CaptureAlpha > 0.68
+			then 34
+			elseif guard.Action == "Emerge" then 24
+			else 15
+		guard.Rig.Step(guard.Root, guard.Pose, rate, dt)
+		local wantedFade = if playerRoot and blocksView(guard, viewPos, playerRoot.Position)
+			then FADE_AMOUNT
+			else 0
+		guard.Fade += (wantedFade - guard.Fade) * fadeAlpha
+		guard.Rig.SetFade(guard.Fade)
 
-		local earSway = math.sin(g.Phase * 1.2) * math.rad(10)
-
-		g.Torso.CFrame = baseCf
-		g.Head.CFrame = baseCf * CFrame.new(0, 2.0, -0.05)
-		g.Visor.CFrame = baseCf * CFrame.new(0, 2.05, -0.82)
-		g.EarL.CFrame = baseCf
-			* CFrame.new(-0.52, 3.35, 0.15)
-			* CFrame.Angles(math.rad(-18) + earSway, 0, math.rad(-12))
-		g.EarR.CFrame = baseCf
-			* CFrame.new(0.52, 3.35, 0.15)
-			* CFrame.Angles(math.rad(-18) - earSway, 0, math.rad(12))
-		g.Bat.CFrame = baseCf
-			* CFrame.new(1.55, 0.5, -0.9)
-			* CFrame.Angles(batSwingRad, 0, math.rad(-14))
+		-- One heavy footfall per bound, when the front claws hit the ground
+		local isRunning = guard.Action ~= "Emerge"
+			and guard.Action ~= "Windup"
+			and guard.Action ~= "Swing"
+			and guard.Action ~= "Stunned"
+			and guard.Action ~= "Grab"
+		if isRunning and math.floor(guard.Phase / TAU) ~= math.floor(lastPhase / TAU) then
+			playAt(guard.StepSound, 1.5 / math.max(0.5, guard.Scale))
+		end
+		if guard.Action == "Grab" then
+			holdCapturedPlayer(guard)
+		end
 	end
 end
 
@@ -279,6 +360,26 @@ function AIGuardRenderer.GetRenderedGuardCount(): number
 		count += 1
 	end
 	return count
+end
+
+function AIGuardRenderer.GetGuard(id: number): RenderedGuard?
+	return renderedGuards[id]
+end
+
+-- Closest guard hunting this player, with its distance in studs
+function AIGuardRenderer.GetClosestHunter(userId: number, from: Vector3): (RenderedGuard?, number)
+	local closest: RenderedGuard? = nil
+	local closestDistance = math.huge
+	for _, guard in renderedGuards do
+		if guard.TargetUserId == userId then
+			local distance = (guard.CurrentPos - from).Magnitude
+			if distance < closestDistance then
+				closest = guard
+				closestDistance = distance
+			end
+		end
+	end
+	return closest, closestDistance
 end
 
 function AIGuardRenderer.Init()
@@ -298,10 +399,10 @@ function AIGuardRenderer.Start()
 end
 
 function AIGuardRenderer.Cleanup()
-	globalJanitor:Cleanup()
 	for id in renderedGuards do
-		destroyGuardVisual(id)
+		destroyGuard(id)
 	end
+	globalJanitor:Cleanup()
 end
 
 return table.freeze(AIGuardRenderer)

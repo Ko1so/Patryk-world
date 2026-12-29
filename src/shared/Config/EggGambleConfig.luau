@@ -62,6 +62,8 @@ local EggGambleConfig = {
 	SpinSeconds = 1.75,
 	SpinTurns = 4,
 	ImplosionSeconds = 0.5,
+	-- The world drains of colour and the winning egg hangs there as a black silhouette
+	SilhouetteSeconds = 0.7,
 	GrabSeconds = 0.3,
 	-- Extra seconds the server waits past the full cinematic before it claims on its own
 	ServerClaimGraceSeconds = 0.65,
@@ -80,11 +82,12 @@ function EggGambleConfig.GetUpgradeSlotCount(upgradeChance: number): number
 	return math.clamp(math.floor(upgradeChance * slots + 0.5), 1, slots - 1)
 end
 
--- Full, unskipped apex cinematic length (spin -> implosion -> reveal -> grab)
+-- Full, unskipped apex cinematic length (spin -> implosion -> silhouette -> reveal -> grab)
 function EggGambleConfig.GetApexHoldSeconds(rarity: EggRarity, upgradeChance: number): number
 	local def = EggGambleConfig.GetTier(rarity)
 	return (if upgradeChance > 0 then EggGambleConfig.SpinSeconds else 0)
 		+ (if def.HasImplosion then EggGambleConfig.ImplosionSeconds else 0)
+		+ EggGambleConfig.SilhouetteSeconds
 		+ def.RevealSeconds
 		+ EggGambleConfig.GrabSeconds
 end

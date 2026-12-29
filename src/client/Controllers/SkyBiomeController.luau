@@ -1432,8 +1432,11 @@ local function onPreSimulation()
 		newBiomeFlashColor = curBiome.AccentColor
 		newBiomeFlashUntil = now + 1.45
 		spawnSonicRing(Vector3.new(curX, curY, curZ), curBiome.AccentColor, 10, 56, 0.55)
-		CameraEngine.TriggerShake(0.65, 0.24)
-		EggGambleController.EnterBiome(curBiome.RewardRarity)
+		EggGambleController.EnterBiome(
+			curBiome.RewardRarity,
+			curBiome.DisplayName,
+			curBiome.AccentColor
+		)
 	end
 
 	-- Reached Peak Altitude! Play the egg gamble, then claim & Sky-Drop!
@@ -1579,6 +1582,11 @@ function SkyBiomeController.Start()
 			if cachedRoot then
 				EggGambleController.Begin({
 					Root = cachedRoot,
+					StartPos = startPos,
+					ColumnCenter = colCenter,
+					ApexY = p.TargetApexY,
+					TimingLabel = p.TimingLabel or "GOOD",
+					TimingMultiplier = p.TimingMultiplier or 1.0,
 					Duration = math.clamp(p.Duration or 3.0, 1.5, 6.5),
 					BaseRarity = p.BaseRarity or p.RewardRarity or "Common",
 					UpgradeRarity = p.UpgradeRarity,

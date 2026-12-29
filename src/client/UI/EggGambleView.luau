@@ -19,6 +19,7 @@ export type EggGambleView = {
 	ShowOdds: (chips: { OddsChip }) -> (),
 	HighlightOdds: (rarity: string) -> (),
 	HideOdds: () -> (),
+	ShowMystery: (text: string) -> (),
 	ShowReveal: (
 		rarity: string,
 		eggName: string,
@@ -267,6 +268,16 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 
 	function view.HideOdds()
 		oddsRow.Visible = false
+	end
+
+	function view.ShowMystery(text: string)
+		oddsRow.Visible = false
+		if titleLabel.Text ~= text or not titleLabel.Visible then
+			titleLabel.Text = text
+			titleLabel.TextColor3 = Color3.new(1, 1, 1)
+			titleLabel.Visible = true
+			titleScale.Scale = 1
+		end
 	end
 
 	function view.ShowReveal(

@@ -1296,6 +1296,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 		carriedEggs[player] ~= nil
 		or activeSkyLaunches[player] ~= nil
 		or player:GetAttribute("IsInFTUE") == true
+		or player:GetAttribute("CapturedByGuard") ~= nil
 	then
 		return
 	end

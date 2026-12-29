@@ -349,6 +349,14 @@ Nostaa Lobbyn, valaistuksen, filttereiden ja visuaalisen hygienian 2026 Roblox T
 
 ---
 
+### Painajaisjänis-jahtaaja ja näyttävämpi avaruusnousu (`M12-12`, Omistaja: `iippana` / DEV 3, Aalto 63)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 63** | **`M12-12`** | **`iippana` (DEV 3)** | **DONE** | **Nightmare Hare & Sky Ascent:** `SKY GUARD` -möykyn tilalla animoitu painajaisjänis (16 niveltä, nousee portaalista). Isku näkyy 0,4 s ennakkoon ja sen voi väistää dashilla. Kilpi rikkoutuu → pelaaja sinkoutuu rataa eteenpäin (ei kuiluun) ja jänis on 3 s tainnuksissa. Viimeinen kilpi → jänis nappaa pelaajan käteen, maailma muuttuu verenpunaiseksi, leuat sulkeutuvat ja pelaaja palaa kotiin ilman munaa. Tutoriaalissa muna säilyy aina. Taustapeili, sydämenlyönnit ja `DASH!`-kehote. Nousuun rakettiliekki, komeetat, porttirenkaat biomien rajoille, avaruusromu, korkeusmittari ja musta munasiluetti ennen paljastusta. UUDET `ChaserRig`, `ChaserPoses`, `ChaserScareController`, `ChaserScareView`, `SkyAscentStage`, `SkyAscentView`, `nightmare_hare.sculta/.glb`. Ei uusia remoteja eikä latauksia. |
+
+---
+
 ### Video-Auditoitu Lobby Architecture, HUD & Centerpiece Overhaul (`M14`, Omistaja: `Ko1so` / DEV 1, Aalto 60)
 Perustuu suoraan live-Lobby-videon (`2026-12-29`) kehysanalyysiin — 0 tiedostokonfliktia `M12-06` (`EggGamble*`) ja `M12-07` (`EscapeTrackWorldBuilder`) kanssa:
 

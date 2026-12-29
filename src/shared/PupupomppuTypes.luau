@@ -206,12 +206,19 @@ export type PlotSummary = {
 	Incubators: { IncubatorSlot },
 }
 
+-- Emerge -> run states -> Windup -> Swing, then Stunned (player got away) or Grab (player was caught)
+export type AIGuardAction = WaypointAction | "Emerge" | "Windup" | "Swing" | "Stunned" | "Grab"
+
+-- What one guard strike did to the carrier
+export type AIGuardHitOutcome = "Missed" | "ShieldBroken" | "TutorialEscape" | "Captured"
+
 export type AIGuardSnapshot = {
 	Id: number,
 	Position: Vector3,
 	LookDir: Vector3,
-	Action: WaypointAction | "Swing",
+	Action: AIGuardAction,
 	TargetUserId: number,
+	Scale: number,
 }
 
 export type HeistAlertKind =
