@@ -7,10 +7,9 @@
 --       3. Deep Waters         8. Harvest Fields
 --       4. Hell                9. Phantom Harbor
 --       5. Ancient Ruins      10. Nuclear Wasteland (Ruined Toxic-Green City Corridor!)
---   - Mobile-First "Low Skill Floor, High Skill Ceiling":
---       * Wide 15.5-16.5 stud continuous Main Lane (ZERO mandatory WallRun/Dash chasms!)
---       * High-speed WallRun walls, Boost strips, stepping chains & narrow 6.5-stud skill rails on
---         side/upper shortcuts so skilled runners outplay chasers!
+--   - High-Skill Mandatory WallRun Chasms + Side/Upper Shortcuts (M12-04):
+--       * Wide 15.5-16.5 stud Main Lane with clean chasm cutouts directly beneath EVERY WallRun wall
+--         so players MUST chain WallRuns across the void, plus high-speed Boost strips & skill rails!
 --   - 5 Tiered Extraction Portals every 600m (600m / 1,200m / 1,800m / 2,400m / 3,000m) +
 --     136 tangent-aligned TrackWaypoints (~22 studs apart) following each biome's exact X/Y profile!
 
@@ -667,7 +666,10 @@ local function addCurvedRibbon(
 	gapMaxZ: number?,
 	extraGaps: { ZGap }?
 )
-	local steps = math.max(1, math.round(math.abs(zFrom - zTo) / stepLen))
+	local effectiveStep = if (extraGaps and #extraGaps > 0) or (gapMinZ and gapMaxZ)
+		then math.min(stepLen, 12)
+		else stepLen
+	local steps = math.max(1, math.round(math.abs(zFrom - zTo) / effectiveStep))
 	local dz = (zTo - zFrom) / steps
 	for i = 0, steps - 1 do
 		local zA = zFrom + dz * i
@@ -2135,25 +2137,22 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		local tag = string.format("B%02d_%s", slot, theme.Id)
 		local id = theme.Id
 
-		-- [DEV 1] Low Skill Floor, High Skill Ceiling WallRun:
-		-- Main Lane stays 100% CONTINUOUS (zero deadly forced WallRun chasms for mobile players!),
-		-- while skilled runners can chain the flanking WallRun wall + Boost strip for massive Flow speed!
+		-- [M12-04] Mandatory WallRun Chasms:
+		-- Cuts out the main road cleanly directly underneath every WallRun wall so players MUST WallRun!
+		-- Wall extends 5 studs onto solid road at both ends + pre-chasm Boost strip for smooth entry!
 		local function addSignatureWallRun(
 			zMid: number,
 			wallLen: number,
 			_gapHalf: number,
 			sideSign: number,
 			laneW: number,
-			_gaps: { ZGap }
+			gaps: { ZGap }
 		)
-			local compactLen = math.clamp(math.floor(wallLen * 0.62), 48, 72)
+			local compactLen = math.clamp(math.floor(wallLen * 0.64), 50, 74)
+			local chasmHalf = math.max(18, math.floor(compactLen * 0.5 - 5))
+			table.insert(gaps, { MinZ = zMid - chasmHalf, MaxZ = zMid + chasmHalf })
 			table.insert(wallRunCenters, { Z = zMid, Side = sideSign })
-			addBoostAtCF(
-				biomeFolder,
-				spineCF(zMid + compactLen * 0.5 + 10),
-				20,
-				math.min(10, laneW - 2)
-			)
+			addBoostAtCF(biomeFolder, spineCF(zMid + chasmHalf + 11), 16, math.min(10, laneW - 2))
 			addWallRunAtCF(
 				biomeFolder,
 				spineCF(zMid),
