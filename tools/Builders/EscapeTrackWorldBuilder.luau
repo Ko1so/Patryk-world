@@ -544,6 +544,33 @@ local function makePart(props: {
 	return part
 end
 
+local function makeWedge(props: {
+	Name: string,
+	Size: Vector3,
+	CFrame: CFrame,
+	Color: Color3,
+	Material: Enum.Material?,
+	Transparency: number?,
+	CastShadow: boolean?,
+	Parent: Instance,
+}): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Name = props.Name
+	w.Size = props.Size
+	w.CFrame = props.CFrame
+	w.Color = props.Color
+	w.Material = props.Material or Enum.Material.Metal
+	w.Transparency = props.Transparency or 0
+	w.Anchored = true
+	w.CanCollide = false
+	w.CanQuery = false
+	w.CastShadow = if props.CastShadow ~= nil then props.CastShadow else false
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Parent = props.Parent
+	return w
+end
+
 local function createFloatingSign(
 	parent: BasePart,
 	offset: Vector3,
@@ -612,15 +639,25 @@ local function addFlushSegment(
 		Parent = parent,
 	})
 
-	-- Extend grounded pier cleanly down into WORLD_FLOOR_Y (-36) so nothing floats!
+	-- Extend grounded pier cleanly down into WORLD_FLOOR_Y (-36) with architectural bridge cap!
 	if underColor then
 		local pierTop = mid.Y - DECK_THICKNESS
 		local pierH = math.max(12, pierTop - (WORLD_FLOOR_Y - 2))
+		local yaw = math.atan2(-(pB.X - pA.X), -(pB.Z - pA.Z))
+		makePart({
+			Name = name .. "_PierCap",
+			Size = Vector3.new(width + 1.4, 1.8, math.max(4.6, len * 0.72)),
+			CFrame = CFrame.new(mid.X, pierTop - 0.9, mid.Z) * CFrame.Angles(0, yaw, 0),
+			Color = Color3.fromRGB(42, 48, 58),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
 		makePart({
 			Name = name .. "_Pier",
-			Size = Vector3.new(math.max(4, width - 1.2), pierH, math.max(4, len - 0.8)),
-			CFrame = CFrame.new(mid.X, pierTop - pierH * 0.5, mid.Z)
-				* CFrame.Angles(0, math.atan2(-(pB.X - pA.X), -(pB.Z - pA.Z)), 0),
+			Size = Vector3.new(math.max(4, width - 2.4), pierH, math.max(3.6, len * 0.56)),
+			CFrame = CFrame.new(mid.X, pierTop - pierH * 0.5, mid.Z) * CFrame.Angles(0, yaw, 0),
 			Color = underColor,
 			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
@@ -1184,6 +1221,7 @@ local function addSteppingChain(
 	end
 end
 
+-- [M12-06] Armored Cyber-Parkour WallRun Panel (steel frame, end pylons, rear ribs & inner 3D >>> neon chevrons!)
 local function addWallRunAtCF(
 	parent: Instance,
 	cf: CFrame,
@@ -1200,14 +1238,76 @@ local function addWallRunAtCF(
 		Size = Vector3.new(2.2, height, length),
 		CFrame = cf * CFrame.new(wallOffset, height * 0.5, 0),
 		Color = bodyColor,
+		Material = Enum.Material.Metal,
 		Parent = parent,
 	})
 	CollectionService:AddTag(wall, "WallRun")
+
+	-- Heavy armored top & bottom steel frame beams
+	local frameDark = Color3.fromRGB(28, 34, 46)
+	for _, yBeam in { 0.85, height - 0.85 } do
+		makePart({
+			Name = "WallRunFrameBeam",
+			Size = Vector3.new(3.0, 1.7, length + 1.6),
+			CFrame = cf * CFrame.new(wallOffset, yBeam, 0),
+			Color = frameDark,
+			Material = Enum.Material.DiamondPlate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+
+	-- Armored end pylons with glowing top beacon domes
+	for _, sz in { -1, 1 } do
+		local zEnd = sz * (length * 0.5 + 0.6)
+		makePart({
+			Name = "WallRunEndPylon",
+			Size = Vector3.new(3.4, height + 2.2, 2.2),
+			CFrame = cf * CFrame.new(wallOffset, (height + 1.4) * 0.5, zEnd),
+			Color = frameDark,
+			Material = Enum.Material.DiamondPlate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "WallRunEndBeacon",
+			Size = Vector3.new(2.2, 2.2, 2.2),
+			CFrame = cf * CFrame.new(wallOffset, height + 2.6, zEnd),
+			Color = stripeColor,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- Rear structural armor ribs along outer side of wall
+	local ribCount = math.clamp(math.floor(length / 13), 3, 6)
+	local outerX = wallOffset + sideSign * 1.45
+	for i = 1, ribCount do
+		local rz = -length * 0.42 + ((i - 1) / math.max(1, ribCount - 1)) * (length * 0.84)
+		makePart({
+			Name = "WallRunRearRib",
+			Size = Vector3.new(1.4, height - 2.4, 1.5),
+			CFrame = cf * CFrame.new(outerX, height * 0.5, rz),
+			Color = Color3.fromRGB(38, 46, 62),
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+	end
+
+	-- Glowing inner speed rails (top & bottom guide bands)
 	local innerX = wallOffset - sideSign * 1.18
-	for _, yRatio in { 0.22, 0.52, 0.82 } do
+	for _, yRatio in { 0.16, 0.84 } do
 		makePart({
 			Name = "WallRunStripe",
-			Size = Vector3.new(0.18, 0.95, length - 1.5),
+			Size = Vector3.new(0.24, 0.95, length - 1.5),
 			CFrame = cf * CFrame.new(innerX, height * yRatio, 0),
 			Color = stripeColor,
 			Material = Enum.Material.Neon,
@@ -1217,61 +1317,288 @@ local function addWallRunAtCF(
 			Parent = parent,
 		})
 	end
+
+	-- 3D Glowing Forward ">>>" Wall-Run Chevrons along inner running face (pointing -Z!)
+	local arrowCount = math.clamp(math.floor(length / 14), 3, 5)
+	local arrowSpanY = height * 0.24
+	local arrowBackZ = 4.2
+	local midY = height * 0.5
+	for i = 1, arrowCount do
+		local az = (length * 0.36) - ((i - 1) / math.max(1, arrowCount - 1)) * (length * 0.72)
+		local pTip = Vector3.new(innerX, midY, az - arrowBackZ * 0.5)
+		for _, sy in { -1, 1 } do
+			local pTail = Vector3.new(innerX, midY + sy * arrowSpanY, az + arrowBackZ * 0.5)
+			local pMid = (pTip + pTail) * 0.5
+			local armLen = (pTip - pTail).Magnitude + 0.6
+			makePart({
+				Name = "WallRunArrow",
+				Size = Vector3.new(0.32, 1.15, armLen),
+				CFrame = cf * CFrame.lookAt(pMid, pTip),
+				Color = stripeColor,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	end
 end
 
+-- [M12-06] Industrial Laser-Beam SlideGate (armored pillars, hazard stripes, 3 glowing lasers & down-arrows!)
 local function addSlideGateAtCF(parent: Instance, cf: CFrame, width: number, barColor: Color3)
-	local barH = 4.4
+	local barH = 4.6
 	local barBottomY = SLIDE_GATE_CLEARANCE
+	local totalH = barBottomY + barH
+	local steelDark = Color3.fromRGB(28, 32, 42)
+	local laserRed = Color3.fromRGB(255, 58, 68)
+
 	local bar = makePart({
 		Name = "SlideGate",
 		Size = Vector3.new(width + 1.4, barH, 3.0),
 		CFrame = cf * CFrame.new(0, barBottomY + barH * 0.5, 0),
 		Color = barColor,
+		Material = Enum.Material.DiamondPlate,
 		Parent = parent,
 	})
 	CollectionService:AddTag(bar, "SlideGate")
+
+	-- Top armored cap beam
 	makePart({
-		Name = "SlideGateWarning",
-		Size = Vector3.new(width + 1.6, 1.0, 3.25),
-		CFrame = cf * CFrame.new(0, barBottomY + 0.5, 0),
-		Color = SHARED_COLORS.SlideYellow,
-		Material = Enum.Material.Neon,
+		Name = "SlideGateTopCap",
+		Size = Vector3.new(width + 4.4, 1.1, 3.8),
+		CFrame = cf * CFrame.new(0, totalH + 0.55, 0),
+		Color = steelDark,
+		Material = Enum.Material.Metal,
 		CanCollide = false,
 		CanQuery = false,
-		CastShadow = false,
 		Parent = parent,
 	})
+
+	-- Alternating Black & Neon-Yellow Hazard Stripes along bottom edge (front & back!)
+	local stripeCount = math.clamp(math.floor(width / 2.2), 5, 9)
+	local stripeW = (width + 1.0) / stripeCount
+	for i = 1, stripeCount do
+		local sxPos = -(width + 1.0) * 0.5 + (i - 0.5) * stripeW
+		local isYellow = i % 2 == 1
+		makePart({
+			Name = "SlideGateHazard",
+			Size = Vector3.new(stripeW - 0.08, 1.1, 3.32),
+			CFrame = cf * CFrame.new(sxPos, barBottomY + 0.58, 0),
+			Color = if isYellow then SHARED_COLORS.SlideYellow else Color3.fromRGB(20, 22, 26),
+			Material = if isYellow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- 3 Horizontal Glowing Laser Warning Beams spanning across front & underside of the gate!
+	-- Note: Roblox Cylinder axis is local X, so Size.X = span width with zero Z rotation!
+	for _, beamSpec in
+		{
+			{ Y = barBottomY + 0.05, Z = 0, Col = laserRed, Diam = 0.44 },
+			{ Y = barBottomY + 2.35, Z = 1.68, Col = SHARED_COLORS.SlideYellow, Diam = 0.34 },
+			{ Y = barBottomY + 3.55, Z = 1.68, Col = laserRed, Diam = 0.34 },
+		}
+	do
+		makePart({
+			Name = "SlideGateLaser",
+			Size = Vector3.new(width + 1.2, beamSpec.Diam, beamSpec.Diam),
+			CFrame = cf * CFrame.new(0, beamSpec.Y, beamSpec.Z),
+			Color = beamSpec.Col,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- 3D Downward-Pointing Neon Chevrons ("v v v") on the front face signaling SLIDE UNDER!
+	for _, cx in { -width * 0.28, 0, width * 0.28 } do
+		local tip = Vector3.new(cx, barBottomY + 1.6, 1.78)
+		for _, sx in { -1, 1 } do
+			local tail = Vector3.new(cx + sx * 1.4, barBottomY + 3.1, 1.78)
+			local mid = (tip + tail) * 0.5
+			makePart({
+				Name = "SlideDownArrow",
+				Size = Vector3.new(0.45, 0.35, (tip - tail).Magnitude + 0.25),
+				CFrame = cf * CFrame.lookAt(mid, tip),
+				Color = SHARED_COLORS.SlideYellow,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	end
+
+	-- Armored side pillars with heavy footing plates, laser emitters & top warning beacons
 	for _, sx in { -1, 1 } do
+		local px = sx * (width * 0.5 + 1.1)
 		makePart({
 			Name = "SlideGatePillar",
-			Size = Vector3.new(1.6, barBottomY + barH, 3.0),
-			CFrame = cf * CFrame.new(sx * (width * 0.5 + 0.8), (barBottomY + barH) * 0.5, 0),
+			Size = Vector3.new(2.2, totalH + 0.6, 3.4),
+			CFrame = cf * CFrame.new(px, (totalH + 0.6) * 0.5, 0),
+			Color = steelDark,
+			Material = Enum.Material.DiamondPlate,
+			Parent = parent,
+		})
+		makePart({
+			Name = "SlideGateFoot",
+			Size = Vector3.new(3.2, 1.0, 4.4),
+			CFrame = cf * CFrame.new(px, 0.5, 0),
 			Color = barColor,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "SlideGateBeacon",
+			Size = Vector3.new(1.3, 1.5, 1.5),
+			CFrame = cf * CFrame.new(px, totalH + 1.55, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = laserRed,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
 			Parent = parent,
 		})
 	end
 end
 
+-- [M12-06] Heavy Spiked Hazard Barricade (VaultBlock hitbox + 3D Metallic Spike Wall + Hazard Stripes + Side Beacons!)
 local function addVaultAtCF(parent: Instance, cf: CFrame, width: number, bodyColor: Color3)
+	local steelDark = Color3.fromRGB(30, 34, 44)
+	local spikeSilver = Color3.fromRGB(222, 232, 246)
+	local hazardRed = Color3.fromRGB(255, 72, 58)
+
 	local vault = makePart({
 		Name = "VaultBlock",
-		Size = Vector3.new(width, VAULT_BLOCK_HEIGHT, 3.2),
+		Size = Vector3.new(width, VAULT_BLOCK_HEIGHT, 3.0),
 		CFrame = cf * CFrame.new(0, VAULT_BLOCK_HEIGHT * 0.5, 0),
 		Color = bodyColor,
+		Material = Enum.Material.Metal,
 		Parent = parent,
 	})
 	CollectionService:AddTag(vault, "VaultBlock")
+
+	-- Heavy armored base footing plate
 	makePart({
-		Name = "VaultTopStripe",
-		Size = Vector3.new(width + 0.2, 0.42, 3.4),
-		CFrame = cf * CFrame.new(0, VAULT_BLOCK_HEIGHT + 0.08, 0),
-		Color = SHARED_COLORS.VaultAccent,
-		Material = Enum.Material.Neon,
+		Name = "VaultBasePlate",
+		Size = Vector3.new(width + 1.4, 0.65, 4.0),
+		CFrame = cf * CFrame.new(0, 0.32, 0),
+		Color = steelDark,
+		Material = Enum.Material.DiamondPlate,
 		CanCollide = false,
 		CanQuery = false,
-		CastShadow = false,
 		Parent = parent,
 	})
+
+	-- Alternating Black & Bright Hazard Stripes across the front & back armor face!
+	local stripeCount = math.clamp(math.floor(width / 1.9), 5, 9)
+	local stripeW = (width - 0.6) / stripeCount
+	for i = 1, stripeCount do
+		local sxPos = -(width - 0.6) * 0.5 + (i - 0.5) * stripeW
+		local isBright = i % 2 == 1
+		makePart({
+			Name = "VaultHazardStripe",
+			Size = Vector3.new(stripeW - 0.1, 1.35, 3.24),
+			CFrame = cf * CFrame.new(sxPos, VAULT_BLOCK_HEIGHT * 0.52, 0),
+			Color = if isBright then SHARED_COLORS.VaultAccent else Color3.fromRGB(20, 22, 28),
+			Material = if isBright then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- Top armored spike rail collar
+	makePart({
+		Name = "VaultSpikeRail",
+		Size = Vector3.new(width + 0.4, 0.55, 3.3),
+		CFrame = cf * CFrame.new(0, VAULT_BLOCK_HEIGHT + 0.12, 0),
+		Color = steelDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+
+	-- Row of Sharp 3D Metallic Pyramid/Blade Spikes along the top of the barricade (CanCollide = false!)
+	-- Roblox WedgePart tall back is +Z & slope goes down to -Z, so rotate front (+Z half) by pi so backs meet at Z=0!
+	local spikeCount = math.clamp(math.floor((width - 1.2) / 1.85), 4, 8)
+	local spikeSpacing = (width - 1.6) / math.max(1, spikeCount)
+	local spikeH = 2.25
+	local spikeBaseW = math.min(1.45, spikeSpacing * 0.80)
+	for i = 1, spikeCount do
+		local spX = -(width - 1.6) * 0.5 + (i - 0.5) * spikeSpacing
+		-- Twin back-to-back WedgeParts form a razor-sharp "^" metallic spike crest!
+		makeWedge({
+			Name = "VaultSpikeF",
+			Size = Vector3.new(spikeBaseW, spikeH, 1.15),
+			CFrame = cf
+				* CFrame.new(spX, VAULT_BLOCK_HEIGHT + 0.35 + spikeH * 0.5, 0.575)
+				* CFrame.Angles(0, math.pi, 0),
+			Color = spikeSilver,
+			Material = Enum.Material.Metal,
+			Parent = parent,
+		})
+		makeWedge({
+			Name = "VaultSpikeB",
+			Size = Vector3.new(spikeBaseW, spikeH, 1.15),
+			CFrame = cf * CFrame.new(spX, VAULT_BLOCK_HEIGHT + 0.35 + spikeH * 0.5, -0.575),
+			Color = spikeSilver,
+			Material = Enum.Material.Metal,
+			Parent = parent,
+		})
+		-- Glowing hot hazard blade edge along the razor crest!
+		makePart({
+			Name = "VaultSpikeGlow",
+			Size = Vector3.new(spikeBaseW * 0.82, 0.28, 0.28),
+			CFrame = cf * CFrame.new(spX, VAULT_BLOCK_HEIGHT + 0.35 + spikeH, 0),
+			Color = hazardRed,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- Armored End-Post Clamps with glowing red/gold hazard beacons on both edges
+	for _, sx in { -1, 1 } do
+		local ex = sx * (width * 0.5 + 0.55)
+		makePart({
+			Name = "VaultEndPost",
+			Size = Vector3.new(1.3, VAULT_BLOCK_HEIGHT + 1.1, 3.6),
+			CFrame = cf * CFrame.new(ex, (VAULT_BLOCK_HEIGHT + 1.1) * 0.5, 0),
+			Color = steelDark,
+			Material = Enum.Material.DiamondPlate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "VaultEndBeacon",
+			Size = Vector3.new(1.05, 1.05, 1.05),
+			CFrame = cf * CFrame.new(ex, VAULT_BLOCK_HEIGHT + 1.55, 0),
+			Color = hazardRed,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
 end
 
 -- =============================================================================
@@ -1961,27 +2288,98 @@ local function buildTieredExtractionPortal(
 		)
 	end
 
+	-- [M12-06] High-Detail Sci-Fi Stargate Extraction Portal (tiered plinths, armored wings, inner glow & crown crystal!)
 	local portalCf = CFrame.new(portalCenter) * CFrame.Angles(0, math.rad(portalYawDeg), 0)
+	local stargateDark = Color3.fromRGB(30, 36, 48)
+	for _, sx in { -1, 1 } do
+		local px = sx * (portalWidth * 0.5 + 2.0)
+		-- Stepped heavy pedestal plinth
+		makePart({
+			Name = if sx < 0 then "PlinthL" else "PlinthR",
+			Size = Vector3.new(6.2, 2.2, 6.2),
+			CFrame = portalCf * CFrame.new(px, 1.1, 0),
+			Color = stargateDark,
+			Material = Enum.Material.DiamondPlate,
+			Parent = pModel,
+		})
+		-- Armored main pillar
+		makePart({
+			Name = if sx < 0 then "PillarL" else "PillarR",
+			Size = Vector3.new(4.0, portalHeight + 2.0, 4.4),
+			CFrame = portalCf * CFrame.new(px, (portalHeight + 2.0) * 0.5, 0),
+			Color = SHARED_COLORS.CloudStone,
+			Material = Enum.Material.Metal,
+			Parent = pModel,
+		})
+		-- Glowing inner energy conduit strip
+		makePart({
+			Name = if sx < 0 then "EnergyStripL" else "EnergyStripR",
+			Size = Vector3.new(0.8, portalHeight, 1.4),
+			CFrame = portalCf * CFrame.new(sx * (portalWidth * 0.5 + 0.1), portalHeight * 0.5, 0),
+			Color = spec.Color,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = pModel,
+		})
+		-- Swept outer armored wing buttress (WedgePart!)
+		makeWedge({
+			Name = if sx < 0 then "PortalWingL" else "PortalWingR",
+			Size = Vector3.new(2.2, portalHeight * 0.72, 5.2),
+			CFrame = portalCf
+				* CFrame.new(sx * (portalWidth * 0.5 + 6.4), portalHeight * 0.36, 0)
+				* CFrame.Angles(0, if sx > 0 then -math.pi * 0.5 else math.pi * 0.5, 0),
+			Color = stargateDark,
+			Material = Enum.Material.Metal,
+			Parent = pModel,
+		})
+		-- Top tower beacon spire
+		makePart({
+			Name = if sx < 0 then "SpireOrbL" else "SpireOrbR",
+			Size = Vector3.new(2.8, 2.8, 2.8),
+			CFrame = portalCf * CFrame.new(px, portalHeight + 4.2, 0),
+			Color = spec.Color,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = pModel,
+		})
+	end
+
+	-- Multi-tiered Stargate Crown Arch + Floating Center Energy Diamond
 	makePart({
-		Name = "PillarL",
-		Size = Vector3.new(3.0, portalHeight, 3.4),
-		CFrame = portalCf * CFrame.new(-(portalWidth * 0.5 + 1.5), portalHeight * 0.5, 0),
-		Color = SHARED_COLORS.CloudStone,
-		Parent = pModel,
-	})
-	makePart({
-		Name = "PillarR",
-		Size = Vector3.new(3.0, portalHeight, 3.4),
-		CFrame = portalCf * CFrame.new(portalWidth * 0.5 + 1.5, portalHeight * 0.5, 0),
-		Color = SHARED_COLORS.CloudStone,
+		Name = "TopArchBase",
+		Size = Vector3.new(portalWidth + 9.2, 2.8, 5.2),
+		CFrame = portalCf * CFrame.new(0, portalHeight + 1.4, 0),
+		Color = stargateDark,
+		Material = Enum.Material.DiamondPlate,
 		Parent = pModel,
 	})
 	makePart({
 		Name = "TopArch",
-		Size = Vector3.new(portalWidth + 6.4, 3.2, 3.8),
-		CFrame = portalCf * CFrame.new(0, portalHeight + 1.6, 0),
+		Size = Vector3.new(portalWidth + 7.2, 1.8, 5.6),
+		CFrame = portalCf * CFrame.new(0, portalHeight + 3.2, 0),
 		Color = spec.Color,
 		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = pModel,
+	})
+	makePart({
+		Name = "CrownCrystal",
+		Size = Vector3.new(4.2, 4.2, 4.2),
+		CFrame = portalCf
+			* CFrame.new(0, portalHeight + 6.4, 0)
+			* CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Color = spec.Color,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
 		Parent = pModel,
 	})
 
