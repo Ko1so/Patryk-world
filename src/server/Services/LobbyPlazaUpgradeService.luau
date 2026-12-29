@@ -18,11 +18,19 @@ local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local PLAZA_UPGRADE_TAG = "M11_PlazaVersion"
-local TARGET_VERSION = 3
+local TARGET_VERSION = 4
 
 local PALETTE = {
-	PlazaStone = Color3.fromRGB(232, 228, 218),
-	PlazaTrim = Color3.fromRGB(206, 198, 182),
+	PlazaStone = Color3.fromRGB(175, 168, 158),
+	PlazaTrim = Color3.fromRGB(115, 110, 105),
+	GrassLight = Color3.fromRGB(92, 178, 86),
+	GrassDark = Color3.fromRGB(82, 166, 78),
+	RockWarmA = Color3.fromRGB(142, 116, 92),
+	RockWarmB = Color3.fromRGB(118, 98, 82),
+	RockSlate = Color3.fromRGB(104, 102, 108),
+	CloudWhite = Color3.fromRGB(246, 250, 255),
+	CloudShade = Color3.fromRGB(214, 228, 246),
+	MoonGlow = Color3.fromRGB(244, 236, 206),
 	GoldRoyal = Color3.fromRGB(255, 204, 48),
 	GoldDeep = Color3.fromRGB(208, 152, 28),
 	GoldGlow = Color3.fromRGB(255, 228, 86),
@@ -95,36 +103,60 @@ local function createFloatingTitle(
 )
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "LandmarkTitle"
-	bb.Size = UDim2.fromScale(scaleW or 15, 4.4)
+	bb.Size = UDim2.fromScale(scaleW or 13.5, 3.9)
 	bb.StudsOffset = offset
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 175
+	bb.MaxDistance = 75
 	bb.Parent = parent
+
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.Size = UDim2.fromScale(1, 1)
+	pill.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
+	pill.BackgroundTransparency = 0.22
+	pill.BorderSizePixel = 0
+	pill.Parent = bb
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = pill
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = titleColor
+	stroke.Thickness = 2.0
+	stroke.Parent = pill
 
 	local tLbl = Instance.new("TextLabel")
 	tLbl.Name = "TitleLabel"
-	tLbl.Size = UDim2.fromScale(1, 0.58)
+	tLbl.Size = UDim2.fromScale(0.92, 0.54)
+	tLbl.Position = UDim2.fromScale(0.04, 0.04)
 	tLbl.BackgroundTransparency = 1
 	tLbl.Font = Enum.Font.FredokaOne
 	tLbl.Text = title
 	tLbl.TextColor3 = titleColor
 	tLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-	tLbl.TextStrokeTransparency = 0
+	tLbl.TextStrokeTransparency = 0.08
 	tLbl.TextScaled = true
-	tLbl.Parent = bb
+	tLbl.Parent = pill
+	local tConstraint = Instance.new("UITextSizeConstraint")
+	tConstraint.MinTextSize = 9
+	tConstraint.MaxTextSize = 34
+	tConstraint.Parent = tLbl
 
 	local sLbl = Instance.new("TextLabel")
 	sLbl.Name = "SubLabel"
-	sLbl.Size = UDim2.fromScale(1, 0.36)
-	sLbl.Position = UDim2.fromScale(0, 0.62)
+	sLbl.Size = UDim2.fromScale(0.92, 0.34)
+	sLbl.Position = UDim2.fromScale(0.04, 0.60)
 	sLbl.BackgroundTransparency = 1
 	sLbl.Font = Enum.Font.FredokaOne
 	sLbl.Text = subtitle
 	sLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
 	sLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-	sLbl.TextStrokeTransparency = 0.05
+	sLbl.TextStrokeTransparency = 0.1
 	sLbl.TextScaled = true
-	sLbl.Parent = bb
+	sLbl.Parent = pill
+	local sConstraint = Instance.new("UITextSizeConstraint")
+	sConstraint.MinTextSize = 8
+	sConstraint.MaxTextSize = 22
+	sConstraint.Parent = sLbl
 end
 
 local function addPrompt(
@@ -174,7 +206,7 @@ local function buildPavedPath(
 
 	makePart({
 		Name = name .. "_Border",
-		Size = Vector3.new(width + 2.2, 0.14, len + 1.4),
+		Size = Vector3.new(width + 2.4, 0.14, len + 1.4),
 		CFrame = cf * CFrame.new(0, 0.07, 0),
 		Color = PALETTE.PlazaTrim,
 		Material = Enum.Material.Cobblestone,
@@ -182,7 +214,7 @@ local function buildPavedPath(
 		CanQuery = false,
 		Parent = parent,
 	})
-	makePart({
+	local deck = makePart({
 		Name = name .. "_Deck",
 		Size = Vector3.new(width, 0.18, len + 0.6),
 		CFrame = cf * CFrame.new(0, 0.10, 0),
@@ -192,6 +224,7 @@ local function buildPavedPath(
 		CanQuery = false,
 		Parent = parent,
 	})
+	deck.Reflectance = 0
 end
 
 -- Detailed Wrought-Iron & Gold Street Lantern Post
@@ -2853,6 +2886,436 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 	buildGoldenTrophyCup(podium, Vector3.new(10.8, 0.45, 147.8))
 end
 
+-- [DEV 1] M13-02: Normalize static BillboardGuis across Lobby & Plots (AlwaysOnTop=false, stud-based, MaxDistance 75/32)
+local function normalizeBillboardGui(bb: BillboardGui, maxDist: number, forceStudSize: UDim2?)
+	bb.AlwaysOnTop = false
+	bb.MaxDistance = maxDist
+	if forceStudSize then
+		bb.Size = forceStudSize
+	elseif bb.Size.X.Offset > 0 or bb.Size.Y.Offset > 0 then
+		-- Convert any fixed-pixel billboard cleanly to perspective-friendly stud sizing
+		local sx = math.clamp(bb.Size.X.Offset / 24, 4.5, 14)
+		local sy = math.clamp(bb.Size.Y.Offset / 24, 1.6, 4.2)
+		bb.Size = UDim2.fromScale(sx, sy)
+	end
+
+	-- Ensure every TextLabel inside is daylight-readable with UITextSizeConstraint
+	for _, desc in bb:GetDescendants() do
+		if desc:IsA("TextLabel") then
+			desc.TextScaled = true
+			if not desc:FindFirstChildOfClass("UITextSizeConstraint") then
+				local c = Instance.new("UITextSizeConstraint")
+				c.MinTextSize = 8
+				c.MaxTextSize = 32
+				c.Parent = desc
+			end
+		elseif desc:IsA("Frame") and (desc.Name == "Card" or desc.Name == "Pill") then
+			desc.BackgroundTransparency = 0.22
+		end
+	end
+end
+
+local function upgradeLobbyPaletteAndPlots(lobby: Instance)
+	-- 1. Deepen neon-lime lawn checkerboard to rich emerald green (M13-04)
+	local baseDeck = lobby:FindFirstChild("LobbyBaseDeck")
+	if baseDeck and baseDeck:IsA("BasePart") then
+		baseDeck.Color = PALETTE.GrassDark
+		baseDeck.Reflectance = 0
+	end
+	local checkered = lobby:FindFirstChild("CheckeredGrass")
+	if checkered then
+		for _, tile in checkered:GetChildren() do
+			if tile:IsA("BasePart") then
+				tile.Color = PALETTE.GrassLight
+				tile.Reflectance = 0
+			end
+		end
+	end
+
+	-- 2. Normalize Plaza / Shop / Monument landmark billboards (MaxDistance = 75, AlwaysOnTop = false)
+	for _, folderName in { "Shops", "HeroBunnyMonument" } do
+		local container = lobby:FindFirstChild(folderName)
+		if container then
+			for _, desc in container:GetDescendants() do
+				if desc:IsA("BillboardGui") then
+					normalizeBillboardGui(desc, 75, nil)
+				elseif desc:IsA("BasePart") and desc.Name == "StandRingInner" then
+					desc.Color = PALETTE.GrassLight
+				end
+			end
+		end
+	end
+
+	-- 3. Reposition CashCollector clear of PlotTrainingPad & SAFE HOME + enforce Plot Billboard MaxDistance = 32 (M13-02)
+	local plots = lobby:FindFirstChild("Plots")
+	if plots then
+		for _, plotModel in plots:GetChildren() do
+			if not plotModel:IsA("Model") then
+				continue
+			end
+			local plotFloor = plotModel:FindFirstChild("PlotFloor")
+			if plotFloor and plotFloor:IsA("BasePart") then
+				plotFloor.Color = PALETTE.GrassLight
+				plotFloor.Reflectance = 0
+
+				-- Move CashCollector to front-left open corner (-17.5, 0.2, -15.5), >=19 studs from Incubators & >=40 from Dance Mat!
+				local collector = plotModel:FindFirstChild("CashCollector")
+				if collector and collector:IsA("Model") then
+					local originCf = plotFloor.CFrame * CFrame.new(0, -0.12, 0)
+					local targetPadCf = originCf
+						* CFrame.new(-17.5, 0.41, -15.5)
+						* CFrame.Angles(0, 0, math.rad(90))
+					local pad = collector:FindFirstChild("CollectPad")
+					if pad and pad:IsA("BasePart") then
+						collector.PrimaryPart = pad
+						collector:PivotTo(targetPadCf)
+					end
+					local chest = collector:FindFirstChild("ChestBody")
+					local cGui = if chest then chest:FindFirstChild("CollectorGui") else nil
+					if cGui and cGui:IsA("BillboardGui") then
+						cGui.StudsOffset = Vector3.new(0, 3.6, 0)
+						normalizeBillboardGui(cGui, 32, UDim2.fromScale(9.5, 2.8))
+					end
+				end
+			end
+
+			for _, desc in plotModel:GetDescendants() do
+				if desc:IsA("BillboardGui") then
+					normalizeBillboardGui(desc, 32, nil)
+				end
+			end
+		end
+	end
+end
+
+-- [DEV 1] M13-04: Layered Canyon Boulders, Stylized Trees, Shrubs & World-Edge Framing
+local function buildCanyonAndEdgeFraming(parent: Instance)
+	local folder = Instance.new("Folder")
+	folder.Name = "CanyonAndEdgeFraming"
+	folder.Parent = parent
+
+	local function addRockCluster(pos: Vector3, scale: number, yawDeg: number, alt: boolean)
+		local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+		local colA = if alt then PALETTE.RockWarmB else PALETTE.RockWarmA
+		local colB = if alt then PALETTE.RockSlate else PALETTE.RockWarmB
+		makePart({
+			Name = "CanyonBoulderMain",
+			Size = Vector3.new(9.5, 7.2, 8.4) * scale,
+			CFrame = cf
+				* CFrame.new(0, 3.2 * scale, 0)
+				* CFrame.Angles(math.rad(6), 0, math.rad(-8)),
+			Color = colA,
+			Material = Enum.Material.Slate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		makePart({
+			Name = "CanyonBoulderSide",
+			Size = Vector3.new(6.8, 4.8, 6.2) * scale,
+			CFrame = cf
+				* CFrame.new(4.8 * scale, 2.1 * scale, 2.2 * scale)
+				* CFrame.Angles(math.rad(-10), math.rad(28), math.rad(12)),
+			Color = colB,
+			Material = Enum.Material.Slate,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		makePart({
+			Name = "CanyonBoulderCap",
+			Size = Vector3.new(5.4, 3.6, 5.0) * scale,
+			CFrame = cf
+				* CFrame.new(-3.6 * scale, 1.8 * scale, -2.4 * scale)
+				* CFrame.Angles(math.rad(8), math.rad(-24), math.rad(-14)),
+			Color = PALETTE.RockWarmA,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+	end
+
+	local function addShrubAndCabbage(pos: Vector3, scale: number)
+		local cf = CFrame.new(pos)
+		makePart({
+			Name = "MeadowShrubA",
+			Size = Vector3.new(4.8, 3.2, 4.8) * scale,
+			CFrame = cf * CFrame.new(0, 1.5 * scale, 0),
+			Color = PALETTE.BushGreenA,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		makePart({
+			Name = "MeadowShrubB",
+			Size = Vector3.new(3.4, 2.6, 3.4) * scale,
+			CFrame = cf * CFrame.new(2.2 * scale, 1.2 * scale, 1.1 * scale),
+			Color = PALETTE.BushGreenC,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+		makePart({
+			Name = "DecorKapustochka",
+			Size = Vector3.new(1.5, 1.35, 1.5) * scale,
+			CFrame = cf * CFrame.new(-1.8 * scale, 0.7 * scale, -1.4 * scale),
+			Color = PALETTE.BushGreenB,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = folder,
+		})
+	end
+
+	-- Multi-layer canyon rock clusters breaking up flat brown cliff walls (West, East & South backings)
+	local boulderSpecs = {
+		{ Pos = Vector3.new(-244, 0, 18), Scale = 1.15, Yaw = 18 },
+		{ Pos = Vector3.new(-244, 0, 92), Scale = 1.25, Yaw = -14 },
+		{ Pos = Vector3.new(-244, 0, 164), Scale = 1.20, Yaw = 26 },
+		{ Pos = Vector3.new(-244, 0, 232), Scale = 1.35, Yaw = -32 },
+		{ Pos = Vector3.new(244, 0, 18), Scale = 1.15, Yaw = -22 },
+		{ Pos = Vector3.new(244, 0, 92), Scale = 1.25, Yaw = 16 },
+		{ Pos = Vector3.new(244, 0, 164), Scale = 1.20, Yaw = -28 },
+		{ Pos = Vector3.new(244, 0, 232), Scale = 1.35, Yaw = 30 },
+		{ Pos = Vector3.new(-130, 0, 236), Scale = 1.40, Yaw = 12 },
+		{ Pos = Vector3.new(0, 0, 236), Scale = 1.45, Yaw = -8 },
+		{ Pos = Vector3.new(130, 0, 236), Scale = 1.40, Yaw = 22 },
+		-- Upper-tier angled ridge rocks breaking the flat cliff silhouette
+		{ Pos = Vector3.new(-258, 17, 62), Scale = 1.10, Yaw = 40 },
+		{ Pos = Vector3.new(-258, 17, 150), Scale = 1.25, Yaw = -35 },
+		{ Pos = Vector3.new(258, 17, 62), Scale = 1.10, Yaw = -42 },
+		{ Pos = Vector3.new(258, 17, 150), Scale = 1.25, Yaw = 38 },
+		{ Pos = Vector3.new(-86, 17, 250), Scale = 1.30, Yaw = 15 },
+		{ Pos = Vector3.new(86, 17, 250), Scale = 1.30, Yaw = -15 },
+	}
+	for idx, b in boulderSpecs do
+		addRockCluster(b.Pos, b.Scale, b.Yaw, idx % 2 == 0)
+	end
+
+	-- Low decorative shrubs & cabbages tucked cleanly into plot alleys (all walkways & plot interiors 100% clear!)
+	local shrubCoords = {
+		Vector3.new(-234, 0, 92),
+		Vector3.new(-234, 0, 164),
+		Vector3.new(234, 0, 92),
+		Vector3.new(234, 0, 164),
+		Vector3.new(-118, 0, 224),
+		Vector3.new(0, 0, 224),
+		Vector3.new(118, 0, 224),
+		Vector3.new(-152, 0, 22),
+		Vector3.new(152, 0, 22),
+	}
+	for idx, p in shrubCoords do
+		addShrubAndCabbage(p, if idx % 2 == 0 then 1.05 else 0.92)
+	end
+
+	-- World-Edge Perimeter Cedar Railings & Cliff Stone Coping along exposed North-West & North-East edges (Z = 1.5)
+	for _, side in { -1, 1 } do
+		local xStart = side * 145
+		local xEnd = side * 252
+		local xMid = (xStart + xEnd) * 0.5
+		local span = math.abs(xEnd - xStart)
+		makePart({
+			Name = "EdgeStoneCoping",
+			Size = Vector3.new(span, 1.4, 3.2),
+			CFrame = CFrame.new(xMid, 0.7, 1.5),
+			Color = PALETTE.PlazaTrim,
+			Material = Enum.Material.Cobblestone,
+			Parent = folder,
+		})
+		makePart({
+			Name = "EdgeRailTop",
+			Size = Vector3.new(span, 0.45, 0.45),
+			CFrame = CFrame.new(xMid, 4.1, 1.5),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			Parent = folder,
+		})
+		makePart({
+			Name = "EdgeRailMid",
+			Size = Vector3.new(span, 0.40, 0.40),
+			CFrame = CFrame.new(xMid, 2.5, 1.5),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			Parent = folder,
+		})
+		for p = 0, 8 do
+			local px = xStart + (xEnd - xStart) * (p / 8)
+			makePart({
+				Name = "EdgeRailPost",
+				Size = Vector3.new(0.85, 4.8, 0.85),
+				CFrame = CFrame.new(px, 2.4, 1.5),
+				Color = PALETTE.CedarDark,
+				Material = Enum.Material.Wood,
+				Parent = folder,
+			})
+		end
+	end
+end
+
+-- [DEV 1] M13-04: Weightless "WOW" Sky Vista above Space Jump Launch Pad (Y = 180 .. 900)
+-- Every single part is Anchored, CanCollide=false, CanTouch=false, CanQuery=false, CastShadow=false!
+local function buildSkyVista(parent: Instance)
+	local vista = Instance.new("Folder")
+	vista.Name = "SkyVista"
+	vista.Parent = parent
+
+	local function vistaPart(
+		name: string,
+		size: Vector3,
+		cf: CFrame,
+		color: Color3,
+		material: Enum.Material?,
+		shape: Enum.PartType?,
+		transparency: number?
+	): Part
+		local p = makePart({
+			Name = name,
+			Size = size,
+			CFrame = cf,
+			Color = color,
+			Material = material or Enum.Material.SmoothPlastic,
+			Transparency = transparency or 0,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Shape = shape,
+			Parent = vista,
+		})
+		p.CanTouch = false
+		p.Reflectance = 0
+		return p
+	end
+
+	-- 1. 5 Stylized Floating Cloud Islands flanking the Space Jump ascent column (zero flight collision!)
+	local islands = {
+		{ Pos = Vector3.new(-92, 210, -82), Scale = 1.25 },
+		{ Pos = Vector3.new(98, 310, -96), Scale = 1.35 },
+		{ Pos = Vector3.new(-118, 460, -130), Scale = 1.50 },
+		{ Pos = Vector3.new(124, 620, -145), Scale = 1.45 },
+		{ Pos = Vector3.new(-88, 790, -175), Scale = 1.65 },
+	}
+	for idx, isl in islands do
+		local s = isl.Scale
+		local cf = CFrame.new(isl.Pos)
+		-- Fluffy cloud puffs underneath
+		vistaPart(
+			"CloudBaseCenter_" .. tostring(idx),
+			Vector3.new(26, 11, 22) * s,
+			cf * CFrame.new(0, -3 * s, 0),
+			PALETTE.CloudWhite,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+		vistaPart(
+			"CloudBaseL_" .. tostring(idx),
+			Vector3.new(16, 8, 15) * s,
+			cf * CFrame.new(-12 * s, -4.5 * s, 2 * s),
+			PALETTE.CloudShade,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+		vistaPart(
+			"CloudBaseR_" .. tostring(idx),
+			Vector3.new(17, 8.5, 15) * s,
+			cf * CFrame.new(12 * s, -4 * s, -2 * s),
+			PALETTE.CloudWhite,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+		-- Stylized emerald island cap + miniature stylized tree silhouette
+		vistaPart(
+			"CloudTurf_" .. tostring(idx),
+			Vector3.new(3.2, 22, 22) * s,
+			cf * CFrame.new(0, 2.2 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			PALETTE.GrassLight,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Cylinder
+		)
+		vistaPart(
+			"CloudTreeTrunk_" .. tostring(idx),
+			Vector3.new(2.0, 8.5, 2.0) * s,
+			cf * CFrame.new(2.5 * s, 7.5 * s, 0),
+			PALETTE.CedarDark,
+			Enum.Material.Wood
+		)
+		vistaPart(
+			"CloudTreeCanopy_" .. tostring(idx),
+			Vector3.new(9.5, 6.8, 9.5) * s,
+			cf * CFrame.new(2.5 * s, 13.5 * s, 0),
+			PALETTE.BushGreenB,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+	end
+
+	-- 2. 3 Glowing Golden Altitude Rings framing the sky climb (R = 64..84 studs around (0, Y, -45))
+	local ringHeights = {
+		{ Y = 240, Radius = 64, Color = PALETTE.GoldGlow },
+		{ Y = 500, Radius = 74, Color = PALETTE.CyanGlow },
+		{ Y = 780, Radius = 84, Color = PALETTE.GoldRoyal },
+	}
+	local ringSegs = 20
+	for rIdx, rSpec in ringHeights do
+		local segLen = (2 * math.pi * rSpec.Radius / ringSegs) * 0.92
+		for i = 1, ringSegs do
+			local ang = ((i - 1) / ringSegs) * math.pi * 2
+			local rx = math.cos(ang) * rSpec.Radius
+			local rz = -45 + math.sin(ang) * rSpec.Radius
+			local segCf = CFrame.new(rx, rSpec.Y, rz) * CFrame.Angles(0, -ang, 0)
+			vistaPart(
+				string.format("SkyAltitudeRing_%d_%d", rIdx, i),
+				Vector3.new(1.8, 1.8, segLen),
+				segCf,
+				rSpec.Color,
+				Enum.Material.Neon,
+				nil,
+				0.18
+			)
+		end
+	end
+
+	-- 3. Distant Iconic Moon & Ringed Cosmic Planet Silhouette high on the North Sky Horizon!
+	local moonPos = Vector3.new(64, 860, -360)
+	vistaPart(
+		"SkyVistaMoon",
+		Vector3.new(92, 92, 92),
+		CFrame.new(moonPos),
+		PALETTE.MoonGlow,
+		Enum.Material.Neon,
+		Enum.PartType.Ball,
+		0.10
+	)
+	local planetPos = Vector3.new(-148, 720, -320)
+	vistaPart(
+		"SkyVistaPlanet",
+		Vector3.new(54, 54, 54),
+		CFrame.new(planetPos),
+		Color3.fromRGB(168, 118, 255),
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball,
+		0.05
+	)
+	-- Tilted cosmic ring around the distant planet
+	local planetRingTilt = CFrame.new(planetPos) * CFrame.Angles(math.rad(22), 0, math.rad(-18))
+	for i = 1, 16 do
+		local ang = ((i - 1) / 16) * math.pi * 2
+		local r = 46
+		local segCf = planetRingTilt * CFrame.Angles(0, ang, 0) * CFrame.new(r, 0, 0)
+		vistaPart(
+			"SkyVistaPlanetRing_" .. tostring(i),
+			Vector3.new(3.8, 1.4, 17.5),
+			segCf,
+			PALETTE.GoldGlow,
+			Enum.Material.Neon,
+			nil,
+			0.22
+		)
+	end
+end
+
 local function upgradeLobby(lobby: Instance)
 	if lobby:GetAttribute(PLAZA_UPGRADE_TAG) == TARGET_VERSION then
 		return
@@ -2871,20 +3334,22 @@ local function upgradeLobby(lobby: Instance)
 	local plaza = Instance.new("Folder")
 	plaza.Name = "M11_ConversionPlaza"
 
-	-- 1. Crisp Stone-Paved Central Plaza (R = 54 studs around Patrik & Spawn!)
+	-- 1. Warm Mid-Tone 60-30-10 Central Plaza (R = 54 studs around Patrik & Spawn, Reflectance = 0!)
 	local plazaCenter = Vector3.new(0, 0, 98)
-	makePart({
-		Name = "CentralPlazaOuterGold",
-		Size = Vector3.new(0.16, 112, 112),
+	local outerCurb = makePart({
+		Name = "CentralPlazaOuterCurb",
+		Size = Vector3.new(0.16, 113, 113),
 		CFrame = CFrame.new(plazaCenter + Vector3.new(0, 0.08, 0))
 			* CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.GoldRoyal,
+		Color = PALETTE.PlazaTrim,
+		Material = Enum.Material.Cobblestone,
 		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = plaza,
 	})
-	makePart({
+	outerCurb.Reflectance = 0
+	local mainStone = makePart({
 		Name = "CentralPlazaStone",
 		Size = Vector3.new(0.22, 108, 108),
 		CFrame = CFrame.new(plazaCenter + Vector3.new(0, 0.11, 0))
@@ -2896,9 +3361,10 @@ local function upgradeLobby(lobby: Instance)
 		CanQuery = false,
 		Parent = plaza,
 	})
-	makePart({
+	mainStone.Reflectance = 0
+	local innerRing = makePart({
 		Name = "CentralPlazaInnerRing",
-		Size = Vector3.new(0.26, 36, 36),
+		Size = Vector3.new(0.26, 38, 38),
 		CFrame = CFrame.new(Vector3.new(0, 0.13, 108)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.PlazaTrim,
 		Material = Enum.Material.Cobblestone,
@@ -2907,6 +3373,32 @@ local function upgradeLobby(lobby: Instance)
 		CanQuery = false,
 		Parent = plaza,
 	})
+	innerRing.Reflectance = 0
+	-- Thin matte golden accent ring framing Standing Patrik (Reflectance = 0, never blows out!)
+	local patrikGoldOuter = makePart({
+		Name = "PatrikGoldenAccentRing",
+		Size = Vector3.new(0.27, 31.6, 31.6),
+		CFrame = CFrame.new(Vector3.new(0, 0.135, 108)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = plaza,
+	})
+	patrikGoldOuter.Reflectance = 0
+	local patrikGoldInner = makePart({
+		Name = "PatrikGoldenAccentCore",
+		Size = Vector3.new(0.28, 29.2, 29.2),
+		CFrame = CFrame.new(Vector3.new(0, 0.14, 108)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.PlazaStone,
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = plaza,
+	})
+	patrikGoldInner.Reflectance = 0
 
 	-- Clean continuous flagstone walkways (North to Heist Border, West/East to Shops & Plots, South to Leaderboards!)
 	buildPavedPath(plaza, "Path_NorthBorder", Vector3.new(0, 0, 48), Vector3.new(0, 0, 4), 16)
@@ -2926,7 +3418,6 @@ local function upgradeLobby(lobby: Instance)
 	buildLeaderboardsAndPodium(plaza)
 
 	-- 3. Sculpted Wrought-Iron Street Lanterns & Layered Flower Planters ringing the Central Plaza!
-	-- Skip lanterns directly in front of the South Giant Leaderboards (i == 1, 2) for 100% clear sightlines.
 	for i = 0, 7 do
 		local ang = math.rad(i * 45 + 22.5)
 		local lx = plazaCenter.X + math.cos(ang) * 54
@@ -2939,7 +3430,12 @@ local function upgradeLobby(lobby: Instance)
 		buildFlowerPlanter(plaza, Vector3.new(bx, 0, bz), i % 2 == 0)
 	end
 
+	-- 4. Canyon Boulders, Shrubs, World-Edge Coping & Weightless Sky Vista (M13-04)
+	buildCanyonAndEdgeFraming(plaza)
+	buildSkyVista(plaza)
+
 	plaza.Parent = lobby
+	upgradeLobbyPaletteAndPlots(lobby)
 	lobby:SetAttribute(PLAZA_UPGRADE_TAG, TARGET_VERSION)
 end
 

@@ -1,0 +1,5 @@
+M13-04 DONE — Central Plaza 60-30-10 Contrast, Canyon Rock/Tree Framing & Weightless Sky Vista
+- Upgraded Central Plaza to warm mid-tone sandstone (175,168,158) + dark curb (115,110,105) + thin matte gold Patrik accent ring (Reflectance=0)
+- Deepened lawn checkerboard to fresh emerald (92,178,86 / 82,166,78)
+- Added layered canyon rock boulder clusters, plot-alley shrubs/cabbages & North-West/North-East world-edge perimeter railings
+- Added weightless Sky Vista (Y=180..900: 5 floating cloud islands, 3 golden altitude rings, distant moon & ringed planet silhouette; 100% Anchored, CanCollide=false, CanTouch=false, CanQuery=false, CastShadow=false)

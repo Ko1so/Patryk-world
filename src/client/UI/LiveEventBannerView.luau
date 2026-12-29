@@ -57,7 +57,7 @@ function LiveEventBannerView.new(parent: Instance): LiveEventBannerInstance
 	local root = Instance.new("Frame")
 	root.Name = "LiveEventBanner"
 	root.AnchorPoint = Vector2.new(0.5, 0)
-	root.Position = UDim2.new(0.5, 0, 0, 10)
+	root.Position = UDim2.new(0.5, 0, 0, 14)
 	root.Size = UDim2.fromOffset(390, 52)
 	root.BackgroundColor3 = UIConfig.Colors.PanelBg
 	root.BackgroundTransparency = 0.08
@@ -180,7 +180,7 @@ function LiveEventBannerView.Update(self: LiveEventBannerInstance, payload: Live
 			TweenService:Create(
 				internal._root,
 				TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Position = UDim2.new(0.5, 0, 0, 10) }
+				{ Position = UDim2.new(0.5, 0, 0, 14) }
 			):Play()
 		else
 			refreshVisibility(internal)

@@ -209,22 +209,43 @@ local function addTitle(
 	mount.WorldCFrame = CFrame.new(anchor.Position + Vector3.new(0, height, 0))
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "LandmarkTitle"
-	billboard.Size = UDim2.fromScale(15, 4.2)
-	billboard.MaxDistance = 175
+	billboard.Size = UDim2.fromScale(13, 3.8)
+	billboard.AlwaysOnTop = false
+	billboard.MaxDistance = 75
 	billboard.Parent = mount
+
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.Size = UDim2.fromScale(1, 1)
+	pill.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
+	pill.BackgroundTransparency = 0.22
+	pill.BorderSizePixel = 0
+	pill.Parent = billboard
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = pill
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = 2.0
+	stroke.Parent = pill
+
 	for index, text in { title, subtitle } do
 		local label = Instance.new("TextLabel")
 		label.Name = if index == 1 then "TitleLabel" else "SubLabel"
-		label.Size = UDim2.fromScale(1, if index == 1 then 0.58 else 0.36)
-		label.Position = UDim2.fromScale(0, if index == 1 then 0 else 0.62)
+		label.Size = UDim2.fromScale(0.92, if index == 1 then 0.54 else 0.34)
+		label.Position = UDim2.fromScale(0.04, if index == 1 then 0.04 else 0.60)
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.FredokaOne
 		label.Text = text
 		label.TextColor3 = if index == 1 then color else WHITE
 		label.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-		label.TextStrokeTransparency = 0
+		label.TextStrokeTransparency = 0.08
 		label.TextScaled = true
-		label.Parent = billboard
+		label.Parent = pill
+		local c = Instance.new("UITextSizeConstraint")
+		c.MinTextSize = 9
+		c.MaxTextSize = if index == 1 then 34 else 22
+		c.Parent = label
 	end
 end
 
