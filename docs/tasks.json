@@ -2656,6 +2656,27 @@
       "acceptance": "check 4/4 PASS; strikes during run, slide, vault and wall-run cause no falls; dash 0.35 s after the windup dodges and no dash is caught; capture releases the player at home."
     },
     {
+      "id": "M12-17",
+      "title": "Calm Track Start: Longer Entry Plaza & Straight Road Exit",
+      "milestone": "M12",
+      "wave": 64,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 15,
+      "depends_on": [
+        "M12-14",
+        "M12-15"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "EntryLaunchPlaza grows from 38 to 67 studs. The first road starts at the plaza center and bends in gradually. No vaults or slide gates in the first 190 studs from the ramp top. Walls slide forward instead of being dropped when their landing would run into the next plaza.",
+      "acceptance": "check 4/4 PASS; only biome slot 1 changes on seed 461261; real launch, slide and full-track autopilot run without falls."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",
