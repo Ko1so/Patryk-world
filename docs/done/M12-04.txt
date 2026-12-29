@@ -1,0 +1,4 @@
+M12-04 DONE by Tappaja567
+- Restored mandatory WallRun chasm cutouts cleanly underneath all 12 WallRun walls in tools/Builders/EscapeTrackWorldBuilder.luau (12-stud precision segmentation in addCurvedRibbon, 5-stud solid-road overlap at both wall ends, pre-chasm BoostPad).
+- Rebuilt EscapeTrack live in Roblox Studio (12/12 WallRun walls verified over open chasms via raycast + screenshot).
+- Verified check.ps1 (4/4 PASS), live Studio Playtest (0 script errors), saved Team Create, and announced on Discord.

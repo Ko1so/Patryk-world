@@ -2348,6 +2348,26 @@
       ],
       "spec": "Fix all FAIL and THEATER items from the Read-Only Toolchain & AI-Compliance Audit: wire luau-lsp analyze + tools/ linting into check.ps1/check.sh and post_luau_check.py, fix LobbyLeaderboardService Studio DataStore error spam, fix 4 UI RBXScriptConnection leaks and FTUEController RenderStepped root caching, create docs/CONTRACTS.md, UI rules/skill, scripts/ GLB/Blender wrappers, remove unused pesde from rokit.toml, and strengthen AGENTS.md Definition of Done.",
       "acceptance": "check.ps1 (all 4 gates including luau-lsp), validate_glb.py, finish_in_blender.py --help, hook dry-runs A & B, and static forensics scan all PASS with 0 errors."
+    },
+    {
+      "id": "M12-04",
+      "title": "Mandatory WallRun Chasm Cutouts Beneath All 12 WallRun Walls (3,000m Hyper-Gauntlet)",
+      "milestone": "M12",
+      "wave": 56,
+      "lane": "C",
+      "priority": 98,
+      "estimated_minutes": 15,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Restore mandatory WallRun chasm cutouts cleanly underneath all 12 WallRun walls in tools/Builders/EscapeTrackWorldBuilder.luau (12-stud precision segmentation in addCurvedRibbon whenever extraGaps are present, 5-stud solid-road overlap on both ends of each wall, pre-chasm BoostPad), rebuild live in Studio, verify 12/12 clear chasms + Playtest 0 errors + screenshot, and save Team Create.",
+      "acceptance": "check.ps1 4/4 PASS, 12/12 WallRun walls verified over open void chasms, Playtest 0 errors, Team Create saved."
     }
   ]
 }
