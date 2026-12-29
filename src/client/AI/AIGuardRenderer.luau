@@ -32,6 +32,7 @@ export type RenderedGuard = {
 	TargetUserId: number,
 	CurrentPos: Vector3,
 	TargetPos: Vector3,
+	Speed: number,
 	CurrentLook: Vector3,
 	TargetLook: Vector3,
 	Root: CFrame,
@@ -153,6 +154,13 @@ local function playRift(floorPos: Vector3, scale: number)
 	end)
 end
 
+local LEAD_BASE_SECONDS = 0.2
+local LEAD_MAX_DISTANCE = 90
+local LEAD_MAX_SPEED = 120
+local LEAD_RUN_GAP = 14
+local LEAD_STRIKE_GAP = 9
+local PACK_SPREAD = 5
+
 local function onActionStarted(guard: RenderedGuard)
 	local pitch = 1 / math.max(0.5, guard.Scale)
 	local action = guard.Action
@@ -182,6 +190,7 @@ local function createGuard(snap: AIGuardSnapshot, now: number): RenderedGuard
 		TargetUserId = snap.TargetUserId,
 		CurrentPos = snap.Position,
 		TargetPos = snap.Position,
+		Speed = 0,
 		CurrentLook = look,
 		TargetLook = look,
 		Root = CFrame.new(snap.Position),
@@ -225,6 +234,11 @@ local function onSnapshotsReceived(rawList: unknown)
 		seenIds[snap.Id] = true
 		local guard = renderedGuards[snap.Id]
 		if guard then
+			local elapsed = now - guard.LastSeenAt
+			if elapsed > 0.01 then
+				local speed = (snap.Position - guard.TargetPos).Magnitude / elapsed
+				guard.Speed += (math.min(speed, LEAD_MAX_SPEED) - guard.Speed) * 0.3
+			end
 			guard.TargetPos = snap.Position
 			if snap.LookDir.Magnitude > 1e-3 then
 				guard.TargetLook = snap.LookDir.Unit
@@ -287,6 +301,32 @@ local function blocksView(guard: RenderedGuard, viewPos: Vector3, playerPos: Vec
 	return (viewPos + direction * along - center).Magnitude < radius
 end
 
+-- The server sees this player late and its snapshots arrive late, so at full speed a hare that is
+-- about to strike would be drawn 20+ studs too far back. Draw our own hunters where they really are.
+local function getDrawTarget(guard: RenderedGuard, playerRoot: BasePart?): Vector3
+	if not playerRoot or guard.TargetUserId ~= Players.LocalPlayer.UserId then
+		return guard.TargetPos
+	end
+	if guard.Action == "Grab" then
+		return guard.CurrentPos
+	end
+	local toPlayer = playerRoot.Position - guard.TargetPos
+	local distance = toPlayer.Magnitude
+	if distance > LEAD_MAX_DISTANCE or distance < 0.1 then
+		return guard.TargetPos
+	end
+	local isStriking = guard.Action == "Windup" or guard.Action == "Swing"
+	local keepAway = if isStriking then LEAD_STRIKE_GAP else LEAD_RUN_GAP
+	local lead = guard.Speed * (Players.LocalPlayer:GetNetworkPing() + LEAD_BASE_SECONDS)
+	-- Fades in with distance so a hare never jumps forward when it enters the range
+	lead *= math.clamp((LEAD_MAX_DISTANCE - distance) / 30, 0, 1)
+	local position = guard.TargetPos
+		+ toPlayer / distance * math.clamp(distance - keepAway, 0, lead)
+	-- A pack closing in on the same runner spreads out instead of overlapping
+	local side = guard.CurrentLook:Cross(Vector3.yAxis) * ((guard.Id % 3) - 1) * PACK_SPREAD
+	return position + side * math.clamp((LEAD_MAX_DISTANCE - distance) / 30, 0, 1)
+end
+
 local function onRenderStepped(dt: number)
 	local now = os.clock()
 	local moveAlpha = 1 - math.exp(-INTERP_RATE * math.min(dt, 0.1))
@@ -303,7 +343,7 @@ local function onRenderStepped(dt: number)
 			continue
 		end
 
-		guard.CurrentPos = guard.CurrentPos:Lerp(guard.TargetPos, moveAlpha)
+		guard.CurrentPos = guard.CurrentPos:Lerp(getDrawTarget(guard, playerRoot), moveAlpha)
 		local blendedLook = guard.CurrentLook:Lerp(guard.TargetLook, turnAlpha)
 		if blendedLook.Magnitude > 1e-3 then
 			guard.CurrentLook = blendedLook.Unit

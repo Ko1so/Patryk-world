@@ -3,8 +3,9 @@
 -- 100% Physics-Free CFrame AI Guard Director (ZERO PathfindingService, ZERO Humanoids!).
 --   - Dynamic player-count scaling on egg pickup:
 --       1-2 players -> EggConfig.SoloGuardCount (1..3) guards staggered 1.4s behind carrier
---       3-6 players -> 1 guard ONLY for Epic+ eggs
---       7+  players -> 0 guards (0% AI CPU load)
+--       3+  players -> 1 guard for every carrier
+--   - M12-18 rage: every gate passed makes the hares faster and may add one to the pack
+--       (GameConfig.AIGuardRage, at most 3 / 2 / 1 per carrier with 1-2 / 3-6 / 7+ players)
 --   - CFrame spline advancement along Workspace/World/TrackWaypoints (Node_1..45)
 --   - DirectChase intercept (<= 24 studs + clear Raycast)
 --   - M12-12 strike: Windup (dodge window) -> Swing -> ApplyAIGuardHit decides the outcome:
@@ -50,6 +51,7 @@ type ActiveGuard = {
 	Action: AIGuardAction,
 	Scale: number,
 	SpawnedAt: number,
+	RampSeconds: number,
 	AttackCooldown: number,
 	SwingAnimUntil: number,
 	-- 0 = not winding up, otherwise the moment the strike lands
@@ -61,8 +63,8 @@ type ActiveGuard = {
 	TargetUserId: number,
 }
 
-local GUARD_ATTACK_COOLDOWN = 1.25
 local GUARD_SPAWN_ATTACK_GRACE = 2.2
+local REINFORCEMENT_ATTACK_GRACE = 1.2
 local GUARD_SWING_ANIM_SECONDS = 0.35
 local GUARD_INITIAL_SPAWN_DELAY = 3.2
 local GUARD_STAGGER_SECONDS = 1.6
@@ -70,6 +72,9 @@ local GUARD_SPAWN_BACK_OFFSET_STUDS = 65
 local GUARD_EXTRA_BACK_PER_INDEX = 28
 local GUARD_INITIAL_SPEED_SCALE = 0.55
 local GUARD_SPEED_RAMP_SECONDS = 6.5
+local REINFORCEMENT_BACK_STUDS = 60
+local REINFORCEMENT_RAMP_SECONDS = 1.2
+local REINFORCEMENT_STAGGER_SECONDS = 0.7
 local NODE_ADVANCE_RADIUS = 7.5
 local SNAPSHOT_INTERVAL = 1 / GameConfig.AIGuardSnapshotRateHz
 
@@ -77,12 +82,17 @@ local globalJanitor = Janitor.new()
 local carrierJanitors: { [Player]: Janitor.Janitor } = {}
 local waypoints: { CachedWaypoint } = {}
 local activeGuards: { ActiveGuard } = {}
+-- Highest rage level each carrier has woken during the current run
+local carrierRage: { [Player]: number } = {}
+-- Hares sent after each carrier in the current run, including those still waiting to spawn
+local carrierPackSize: { [Player]: number } = {}
 
 local nextGuardId = 0
 local snapshotAccum = 0
 local lastSnapshotWasEmpty = true
 
 local snapshotsRemote: UnreliableRemoteEvent? = nil
+local combatFeedbackRemote: RemoteEvent? = nil
 local losParams = RaycastParams.new()
 losParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -234,7 +244,39 @@ local function broadcastSnapshots(forceEmpty: boolean)
 	lastSnapshotWasEmpty = false
 end
 
+local function getTrackDistance(pos: Vector3): number
+	return math.max(0, GameConfig.WorldCoordinates.DropInStart.Z - pos.Z)
+end
+
+-- The tutorial only protects the first stretch: past the Bronze Gate the hare plays for real
+local function isTutorialRun(player: Player, pos: Vector3): boolean
+	return player:GetAttribute("IsInFTUE") == true
+		and getTrackDistance(pos) <= GameConfig.GATE_INTERVAL_STUDS
+end
+
+-- 0 = calm. Pets and upgrades can set HareCalmGates to delay the rage by that many gates.
+local function computeRageLevel(player: Player, pos: Vector3): number
+	local gatesPassed = math.floor(getTrackDistance(pos) / GameConfig.GATE_INTERVAL_STUDS)
+	local calm = player:GetAttribute("HareCalmGates")
+	if typeof(calm) == "number" and calm == calm then
+		gatesPassed -= math.max(0, math.floor(calm))
+	end
+	return math.clamp(gatesPassed, 0, #GameConfig.AIGuardRage - 1)
+end
+
+local function getPackLimit(): number
+	local playerCount = #Players:GetPlayers()
+	if playerCount <= GameConfig.ThreatThresholds.SoloMaxPlayers then
+		return GameConfig.AIGuardPackSolo
+	elseif playerCount <= GameConfig.ThreatThresholds.MidMaxPlayers then
+		return GameConfig.AIGuardPackMid
+	end
+	return GameConfig.AIGuardPackFull
+end
+
 local function clearGuardsForPlayerInternal(carrier: Player)
+	carrierRage[carrier] = nil
+	carrierPackSize[carrier] = nil
 	local cJan = carrierJanitors[carrier]
 	if cJan then
 		cJan:Cleanup()
@@ -255,7 +297,7 @@ local function clearGuardsForPlayerInternal(carrier: Player)
 	end
 end
 
-local function spawnSingleGuard(carrier: Player, guardIndex: number)
+local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforcement: boolean?)
 	if shuttingDown or carrier.Parent ~= Players then
 		return
 	end
@@ -279,8 +321,10 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 	local flatLook = Vector3.new(startLook.X, 0, startLook.Z)
 	local forwardDir = if flatLook.Magnitude > 1e-3 then flatLook.Unit else Vector3.new(0, 0, -1)
 	-- Spawn well behind the Drop-In landing zone so the carrier never gets spawn-killed!
-	local backDist = GUARD_SPAWN_BACK_OFFSET_STUDS
-		+ math.max(0, guardIndex - 1) * GUARD_EXTRA_BACK_PER_INDEX
+	local backDist = if isReinforcement
+		then REINFORCEMENT_BACK_STUDS
+		else GUARD_SPAWN_BACK_OFFSET_STUDS
+			+ math.max(0, guardIndex - 1) * GUARD_EXTRA_BACK_PER_INDEX
 	local startPos = anchorPos - forwardDir * backDist + Vector3.new(0, 2, 0)
 
 	-- A fast carrier is far down the track by now: climb out right behind them, not at the start
@@ -302,12 +346,18 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 		Position = startPos,
 		LookDir = forwardDir,
 		CurrentNodeOrder = startOrder,
-		Action = "Emerge",
+		Action = if isReinforcement then "Run" else "Emerge",
 		Scale = if guardIndex == 1
 			then GameConfig.AIGuardLeaderScale
 			else GameConfig.AIGuardPackScale,
-		SpawnedAt = os.clock(),
-		AttackCooldown = GUARD_SPAWN_ATTACK_GRACE,
+		-- Reinforcements are already running: a pause would leave them far behind for good
+		SpawnedAt = os.clock() - (if isReinforcement then GameConfig.AIGuardEmergeSeconds else 0),
+		RampSeconds = if isReinforcement
+			then REINFORCEMENT_RAMP_SECONDS
+			else GUARD_SPEED_RAMP_SECONDS,
+		AttackCooldown = if isReinforcement
+			then REINFORCEMENT_ATTACK_GRACE
+			else GUARD_SPAWN_ATTACK_GRACE,
 		SwingAnimUntil = 0,
 		StrikeAt = 0,
 		WindupAt = 0,
@@ -319,10 +369,47 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 	lastSnapshotWasEmpty = false
 end
 
+-- Each gate the carrier passes wakes a new rage level: tell them, and grow the pack
+local function updateRage(carrier: Player, pos: Vector3): number
+	local level = computeRageLevel(carrier, pos)
+	local previous = carrierRage[carrier] or 0
+	if level <= previous then
+		return level
+	end
+	carrierRage[carrier] = level
+
+	local rage = GameConfig.AIGuardRage[level + 1]
+	-- Planned, not alive: the first hares may still be waiting for their delayed spawn
+	local packSize = carrierPackSize[carrier] or 0
+	local missing = math.min(rage.Pack, getPackLimit()) - packSize
+	local cJan = carrierJanitors[carrier]
+	if missing > 0 and cJan then
+		carrierPackSize[carrier] = packSize + missing
+		for i = 1, missing do
+			cJan:Add(task.delay((i - 1) * REINFORCEMENT_STAGGER_SECONDS, function()
+				spawnSingleGuard(carrier, packSize + i, true)
+			end))
+		end
+	end
+	if combatFeedbackRemote then
+		combatFeedbackRemote:FireClient(carrier, {
+			Kind = "HareRage",
+			Level = level,
+			Cue = rage.Cue,
+		})
+	end
+	return level
+end
+
 -- The windup is over: hit the carrier if they are still in reach, then react to what happened
-local function resolveStrike(g: ActiveGuard, distToCarrier: number, now: number)
+local function resolveStrike(
+	g: ActiveGuard,
+	distToCarrier: number,
+	now: number,
+	attackCooldown: number
+)
 	g.StrikeAt = 0
-	g.AttackCooldown = GUARD_ATTACK_COOLDOWN
+	g.AttackCooldown = attackCooldown
 	g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
 	if distToCarrier > GameConfig.AIGuardAttackRange + GameConfig.AIGuardReachBonusStuds then
 		return
@@ -357,7 +444,7 @@ local function resolveStrike(g: ActiveGuard, distToCarrier: number, now: number)
 end
 
 local function stepGuards(dt: number)
-	-- 0% AI CPU load when 7+ players or no active heist!
+	-- 0% AI CPU load without an active heist!
 	if #activeGuards == 0 then
 		return
 	end
@@ -402,6 +489,9 @@ local function stepGuards(dt: number)
 		local toCarrier = targetPos - g.Position
 		local distToCarrier = toCarrier.Magnitude
 
+		local rageLevel = updateRage(target, targetPos)
+		local rage = GameConfig.AIGuardRage[rageLevel + 1]
+
 		if now - g.SpawnedAt < GameConfig.AIGuardEmergeSeconds then
 			g.Action = "Emerge"
 			continue
@@ -412,13 +502,13 @@ local function stepGuards(dt: number)
 
 		-- Gentle opening speed ramp (0.55x -> 1.0x over 6.5s) prevents unfair spawn-kills!
 		local guardAge = math.max(0, now - g.SpawnedAt)
-		local rampAlpha = math.clamp(guardAge / GUARD_SPEED_RAMP_SECONDS, 0, 1)
+		local rampAlpha = math.clamp(guardAge / g.RampSeconds, 0, 1)
 		local speedRampMult = GUARD_INITIAL_SPEED_SCALE
 			+ (1.0 - GUARD_INITIAL_SPEED_SCALE) * rampAlpha
 
 		-- [DEV 1] Hyper Speed Escalation scaling + FTUE slow dramatic guard (0.78x, no rubber-band!)
-		local isTargetFTUE = target:GetAttribute("IsInFTUE") == true
-		local distAlongTrack = math.max(0, GameConfig.WorldCoordinates.DropInStart.Z - targetPos.Z)
+		local isTargetFTUE = isTutorialRun(target, targetPos)
+		local distAlongTrack = getTrackDistance(targetPos)
 		local zoneIdx = math.clamp(
 			math.floor(distAlongTrack / GameConfig.GATE_INTERVAL_STUDS) + 1,
 			1,
@@ -448,15 +538,16 @@ local function stepGuards(dt: number)
 
 		local desiredAction: AIGuardAction = "Run"
 		local moveSpeed = math.min(
-			GameConfig.MAX_SAFE_RUN_SPEED * 0.94,
-			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult
+			rage.SpeedCap,
+			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult * rage.Speed
 		)
 
 		if useDirectChase then
 			local gap = distToCarrier - GameConfig.AIGuardStopDistance
 			if gap > 0.2 then
 				local dir = toCarrier.Unit
-				local stepDist = math.min(gap, moveSpeed * dt)
+				local sprintSpeed = math.max(moveSpeed, rage.SprintSpeed * speedRampMult)
+				local stepDist = math.min(gap, sprintSpeed * dt)
 				g.Position += dir * stepDist
 				local flatDir = Vector3.new(dir.X, 0, dir.Z)
 				if flatDir.Magnitude > 1e-3 then
@@ -491,7 +582,7 @@ local function stepGuards(dt: number)
 
 		if g.StrikeAt > 0 then
 			if now >= g.StrikeAt then
-				resolveStrike(g, distToCarrier, now)
+				resolveStrike(g, distToCarrier, now, rage.AttackCooldown)
 			end
 		elseif distToCarrier <= GameConfig.AIGuardAttackRange and g.AttackCooldown <= 0 then
 			local pingGrace = math.clamp(target:GetNetworkPing(), 0, GameConfig.AIGuardMaxPingGrace)
@@ -521,7 +612,7 @@ local ThreatDirectorService = {
 	Order = 34,
 }
 
--- Pure scaling rule: 1-2p -> SoloGuardCount (1..3), 3-6p -> 1 for Epic+, 7+p -> 0
+-- Pure scaling rule: 1-2p -> SoloGuardCount (1..3), 3+p -> 1. Rage may add more after the gates.
 function ThreatDirectorService.ComputeGuardCountForServer(
 	playerCount: number,
 	rarity: EggRarity
@@ -531,20 +622,17 @@ function ThreatDirectorService.ComputeGuardCountForServer(
 		local eggDef = EggConfig.GetByRarity(rarity)
 		return if eggDef then eggDef.SoloGuardCount else 1
 	end
-	if playerCount <= thresholds.MidMaxPlayers then
-		if
-			rarity == "Epic"
-			or rarity == "Brainrot"
-			or rarity == "Legendary"
-			or rarity == "Creator"
-			or rarity == "Mythic"
-			or rarity == "Cosmic"
-		then
-			return 1
-		end
-		return 0
-	end
-	return 0
+	return 1
+end
+
+-- True while the tutorial still keeps the hare from taking this player's egg
+function ThreatDirectorService.IsTutorialRun(player: Player, pos: Vector3): boolean
+	return isTutorialRun(player, pos)
+end
+
+-- Gates' worth of anger the hares have against this player at this spot (0 = calm)
+function ThreatDirectorService.GetRageLevel(player: Player, pos: Vector3): number
+	return computeRageLevel(player, pos)
 end
 
 function ThreatDirectorService.OnEggPickedUp(carrier: Player, rarity: EggRarity)
@@ -570,6 +658,7 @@ function ThreatDirectorService.OnEggPickedUp(carrier: Player, rarity: EggRarity)
 		carrierJanitors[carrier] = cJan
 	end
 
+	carrierPackSize[carrier] = guardCount
 	-- Stagger guard spawns starting 3.2s after egg pickup so carrier lands & gets moving cleanly!
 	for idx = 1, guardCount do
 		local delaySec = GUARD_INITIAL_SPAWN_DELAY + (idx - 1) * GUARD_STAGGER_SECONDS
@@ -625,6 +714,7 @@ function ThreatDirectorService.Init()
 	end
 	initialized = true
 	snapshotsRemote = Remotes.GetUnreliableEvent(Remotes.UnreliableEventNames.AIGuardSnapshots)
+	combatFeedbackRemote = Remotes.GetEvent(Remotes.EventNames.CombatFeedback)
 	refreshWaypointCache()
 end
 

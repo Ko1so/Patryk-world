@@ -379,6 +379,7 @@ Perustuu suoraan live-Lobby-videon (`2026-12-29`) kehysanalyysiin — 0 tiedosto
 | Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
 |---|---|---|---|---|
 | **Aalto 65** | **`M15-01`** | **`iippana` (DEV 3)** | **DONE** | **Lobbyn ja radan välialue uusiksi:** `OneWayReturnWall`, punakeltainen raja ja pylväät poistettu. Tilalla galaksikuvioinen laukaisuaukio, laukaisutelineet, munaraketit, tyhjyyden peittävät sivukukkulat vesiputouksineen ja jokikanjoni terassin ja radan välissä. Mythic- ja event-taulut siirretty polun viereen, jotta rata näkyy spawnista. Tutoriaalipelaaja, joka putoaa ilman munaa, palaa kotiin eikä radalle (`LaunchTerraceBuilder`, `JumpAndSkyWorldBuilder`, `LobbyWorldBuilder`, `LobbyStationsService`, `CombatAndStealService`, `egg_rocket.sculta/.glb`). |
+| **Aalto 66** | **`M12-18`** | **C / CHASER** | **DONE** | **Jänis suuttuu porteittain:** jokainen portti tekee jäniksistä nopeampia ja kasvattaa laumaa, ja pelaaja näkee siitä varoituksen. Silverin jälkeen väistämätön jää kiinni noin Goldin kohdalla. Ensikertalaisen munan suoja päättyy Bronzeen, ja jokaisella kantajalla on vähintään yksi jänis serverin koosta riippumatta. Peteille koukku `HareCalmGates`. |
 
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 

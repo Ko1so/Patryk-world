@@ -61,6 +61,55 @@ local GameConfig = {
 	DashReportMinInterval = 0.75, -- just under the client's 0.85 s dash cooldown
 	AIGuardReachBonusStuds = 2,
 	AIGuardStopDistance = 5,
+	-- [M12-18] The hares get angrier after every gate. Entry 1 = before Bronze, 5 = after Diamond.
+	-- SpeedCap is in studs/s before the waypoint's own SpeedMult. SprintSpeed is the final burst
+	-- once a hare is within AIGuardDirectChaseRange: below the runner's own speed it only breathes
+	-- down their neck, above it the runner must dash. Pack is limited by the AIGuardPack* values.
+	AIGuardRage = table.freeze({
+		table.freeze({
+			Speed = 1.0,
+			SpeedCap = 92,
+			SprintSpeed = 0,
+			Pack = 1,
+			AttackCooldown = 1.25,
+			Cue = "",
+		}),
+		table.freeze({
+			Speed = 1.08,
+			SpeedCap = 92,
+			SprintSpeed = 0,
+			Pack = 1,
+			AttackCooldown = 1.25,
+			Cue = "THE HARE IS ANGRY!",
+		}),
+		table.freeze({
+			Speed = 1.18,
+			SpeedCap = 95,
+			SprintSpeed = 92,
+			Pack = 2,
+			AttackCooldown = 1.15,
+			Cue = "THE HARES ARE ANGRIER!",
+		}),
+		table.freeze({
+			Speed = 1.28,
+			SpeedCap = 100,
+			SprintSpeed = 102,
+			Pack = 3,
+			AttackCooldown = 1.0,
+			Cue = "THE HARES ARE FURIOUS!",
+		}),
+		table.freeze({
+			Speed = 1.38,
+			SpeedCap = 106,
+			SprintSpeed = 112,
+			Pack = 3,
+			AttackCooldown = 0.9,
+			Cue = "NIGHTMARE RAGE!",
+		}),
+	}),
+	AIGuardPackSolo = 3, -- most hares per carrier with 1-2 / 3-6 / 7+ players on the server
+	AIGuardPackMid = 2,
+	AIGuardPackFull = 1,
 	AIGuardEmergeSeconds = 1.1,
 	AIGuardStunSeconds = 3.0,
 	AIGuardCaptureSeconds = 2.0,

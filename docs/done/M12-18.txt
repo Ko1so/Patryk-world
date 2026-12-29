@@ -1,0 +1,9 @@
+M12-18 DONE
+- The hares get angrier after every gate: faster, a bigger pack (1/1/2/3/3) and quicker strikes, with a red warning on screen. Values: GameConfig.AIGuardRage.
+- Before, a hare close behind was always slower than a flawless runner and could never catch them. From Silver on it now sprints and has to be dodged with a dash.
+- Every carrier has at least one hare on any server size (before: none with 7+ players, only Epic+ with 3-6).
+- The first-run egg is protected only up to the Bronze Gate. PvP protection is unchanged.
+- Hunting hares are drawn 15-20 studs behind at full speed instead of about 35, so the player sees the real threat.
+- Hook for pets: player attribute HareCalmGates delays the rage by that many gates.
+- Tested in Studio, one player on PC, with an autopilot that never misses a jump. 1-shield egg, no dodging: caught about 1865 studs in, just after Gold. 1-shield egg, dodging 0.25 s after each windup: caught about 2665 studs in. Mythic egg (2 shields, 3 hares), same dodging: finished with 1 shield lost. First run: strike before Bronze spared the egg, later the egg was lost just after Gold.
+- Not tested: several players, phone, gamepad, real network lag, real human players.

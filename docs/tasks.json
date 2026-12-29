@@ -2677,6 +2677,32 @@
       "acceptance": "check 4/4 PASS; only biome slot 1 changes on seed 461261; real launch, slide and full-track autopilot run without falls."
     },
     {
+      "id": "M12-18",
+      "title": "Hare Rage: Angrier Chasers After Every Gate",
+      "milestone": "M12",
+      "wave": 66,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-16",
+        "M12-17"
+      ],
+      "files": [
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "src/client/Controllers/ChaserScareController.luau",
+        "src/client/AI/AIGuardRenderer.luau",
+        "src/shared/Config/GameConfig.luau",
+        "docs/CONTRACTS.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "GameConfig.AIGuardRage sets hare speed, sprint, pack size and attack rate per gate passed. Every carrier has at least one hare on any server size. The first-run egg is only protected up to the Bronze Gate. HareCalmGates delays the rage for pets. Own hunters are drawn where they really are instead of 20+ studs behind.",
+      "acceptance": "check 4/4 PASS; autopilot without dodging is caught near Gold; with dodging it gets past Diamond; first-run egg is safe before Bronze and can be lost after it."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",
