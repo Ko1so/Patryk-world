@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Yhden komennon käyttöönotto tiimiläisille (Windows PowerShell).
@@ -212,7 +212,7 @@ try {
         exit $LASTEXITCODE
     }
     Add-PathEntryIfExists -DirPath $rokitBinDir
-    Write-Ok "Rokit-työkalut asennettu (Rojo, Selene, StyLua, Luau-LSP, Asphalt, Pesde)."
+    Write-Ok "Rokit-työkalut asennettu (Rojo, Selene, StyLua, Luau-LSP, Asphalt)."
 
     # ------------------------------------------------------------------
     # 3. Antigravity MCP-palvelimet & Sculta

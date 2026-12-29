@@ -59,6 +59,7 @@ type ViewInternal = CodesAndTitlesViewInstance & {
 	_redeemedCountLabel: TextLabel,
 	_streakLabel: TextLabel,
 	_cards: { [string]: TitleCardRefs },
+	_conns: { RBXScriptConnection },
 	_activeTab: "Codes" | "Titles",
 	_open: boolean,
 	_destroyed: boolean,
@@ -351,6 +352,7 @@ function CodesAndTitlesView.new(
 	layout.Parent = scroll
 
 	local cards: { [string]: TitleCardRefs } = {}
+	local conns: { RBXScriptConnection } = {}
 	for idx, def in TitlesData.List do
 		local card = Instance.new("Frame")
 		card.Name = "TitleCard_" .. def.Id
@@ -428,9 +430,12 @@ function CodesAndTitlesView.new(
 		actionBtn.Parent = card
 		addCorner(actionBtn, UIConfig.CornerRadius.Small)
 
-		actionBtn.Activated:Connect(function()
-			callbacks.OnEquipTitle(def.Id)
-		end)
+		table.insert(
+			conns,
+			actionBtn.Activated:Connect(function()
+				callbacks.OnEquipTitle(def.Id)
+			end)
+		)
 
 		cards[def.Id] = {
 			Def = def,
@@ -451,26 +456,42 @@ function CodesAndTitlesView.new(
 		_redeemedCountLabel = redeemedCountLabel,
 		_streakLabel = streakLabel,
 		_cards = cards,
+		_conns = conns,
 		_activeTab = "Codes",
 		_open = false,
 		_destroyed = false,
 	}, CodesAndTitlesView) :: any
 
-	closeBtn.Activated:Connect(function()
-		self:SetOpen(false)
-	end)
-	codesTabBtn.Activated:Connect(function()
-		selectTab(self, "Codes")
-	end)
-	titlesTabBtn.Activated:Connect(function()
-		selectTab(self, "Titles")
-	end)
-	redeemBtn.Activated:Connect(function()
-		callbacks.OnRedeemCode(codeBox.Text)
-	end)
-	unequipBtn.Activated:Connect(function()
-		callbacks.OnEquipTitle("None")
-	end)
+	table.insert(
+		conns,
+		closeBtn.Activated:Connect(function()
+			self:SetOpen(false)
+		end)
+	)
+	table.insert(
+		conns,
+		codesTabBtn.Activated:Connect(function()
+			selectTab(self, "Codes")
+		end)
+	)
+	table.insert(
+		conns,
+		titlesTabBtn.Activated:Connect(function()
+			selectTab(self, "Titles")
+		end)
+	)
+	table.insert(
+		conns,
+		redeemBtn.Activated:Connect(function()
+			callbacks.OnRedeemCode(codeBox.Text)
+		end)
+	)
+	table.insert(
+		conns,
+		unequipBtn.Activated:Connect(function()
+			callbacks.OnEquipTitle("None")
+		end)
+	)
 
 	return self
 end
@@ -570,6 +591,10 @@ function CodesAndTitlesView.Destroy(self: CodesAndTitlesViewInstance)
 		return
 	end
 	internal._destroyed = true
+	for _, conn in internal._conns do
+		conn:Disconnect()
+	end
+	table.clear(internal._conns)
 	if internal._backdrop.Parent then
 		internal._backdrop:Destroy()
 	end

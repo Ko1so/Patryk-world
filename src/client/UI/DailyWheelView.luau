@@ -33,6 +33,7 @@ local resultLabel: TextLabel? = nil
 local resultStroke: UIStroke? = nil
 local confettiContainer: Frame? = nil
 local confettiPieces: { Frame } = {}
+local connections: { RBXScriptConnection } = {}
 
 local onSpinCallback: ((usePaidSpin: boolean) -> ())? = nil
 local onCloseCallback: (() -> ())? = nil
@@ -181,14 +182,17 @@ function DailyWheelView.Init()
 	backdrop.Text = ""
 	backdrop.AutoButtonColor = false
 	backdrop.Parent = gui
-	backdrop.Activated:Connect(function()
-		if not isSpinning then
-			DailyWheelView.Close()
-			if onCloseCallback then
-				onCloseCallback()
+	table.insert(
+		connections,
+		backdrop.Activated:Connect(function()
+			if not isSpinning then
+				DailyWheelView.Close()
+				if onCloseCallback then
+					onCloseCallback()
+				end
 			end
-		end
-	end)
+		end)
+	)
 
 	local card = Theme.CreateDarkModal(gui, "WheelCard", UDim2.fromOffset(476, 548))
 	card.ZIndex = 2
@@ -360,17 +364,20 @@ function DailyWheelView.Init()
 	Theme.AddTextOutline(freeButton, 3.0, Theme.Palette.OutlineBlack)
 	freeBtn = freeButton
 
-	freeButton.Activated:Connect(function()
-		if isSpinning then
-			return
-		end
-		if os.time() < lastNextFreeAt then
-			return
-		end
-		if onSpinCallback then
-			onSpinCallback(false)
-		end
-	end)
+	table.insert(
+		connections,
+		freeButton.Activated:Connect(function()
+			if isSpinning then
+				return
+			end
+			if os.time() < lastNextFreeAt then
+				return
+			end
+			if onSpinCallback then
+				onSpinCallback(false)
+			end
+		end)
+	)
 
 	local paidButton = Instance.new("TextButton")
 	paidButton.Name = "PaidSpinButton"
@@ -393,14 +400,17 @@ function DailyWheelView.Init()
 	Theme.AddTextOutline(paidButton, 3.0, Theme.Palette.OutlineBlack)
 	paidBtn = paidButton
 
-	paidButton.Activated:Connect(function()
-		if isSpinning then
-			return
-		end
-		if onSpinCallback then
-			onSpinCallback(true)
-		end
-	end)
+	table.insert(
+		connections,
+		paidButton.Activated:Connect(function()
+			if isSpinning then
+				return
+			end
+			if onSpinCallback then
+				onSpinCallback(true)
+			end
+		end)
+	)
 
 	-- Pre-allocated confetti layer
 	local cLayer = Instance.new("Frame")
@@ -515,7 +525,7 @@ function DailyWheelView.PlaySpinResult(
 	)
 	activeTween = tween
 
-	tween.Completed:Connect(function(playbackState: Enum.PlaybackState)
+	tween.Completed:Once(function(playbackState: Enum.PlaybackState)
 		if activeTween == tween then
 			activeTween = nil
 		end
@@ -540,6 +550,10 @@ function DailyWheelView.PlaySpinResult(
 end
 
 function DailyWheelView.Destroy()
+	for _, conn in connections do
+		conn:Disconnect()
+	end
+	table.clear(connections)
 	if activeTween then
 		activeTween:Cancel()
 		activeTween = nil

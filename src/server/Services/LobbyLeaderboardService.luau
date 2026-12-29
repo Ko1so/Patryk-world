@@ -6,6 +6,7 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local PlotAndEconomyService =
@@ -30,6 +31,16 @@ local stores: { [string]: OrderedDataStore? } = {
 	TopSupporters = nil,
 }
 local useLiveFallback = false
+
+local function isStudioApiBlockedError(err: unknown): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	local msg = string.lower(tostring(err))
+	return string.find(msg, "studio access", 1, true) ~= nil
+		or string.find(msg, "studioaccesstoapisnotallowed", 1, true) ~= nil
+		or string.find(msg, "not allowed", 1, true) ~= nil
+end
 
 local function formatCompact(n: number): string
 	if n >= 1_000_000_000 then
@@ -200,7 +211,7 @@ local function queryOrderedBoard(
 			local ok, err = pcall(function()
 				store:SetAsync("u_" .. tostring(player.UserId), val)
 			end)
-			if not ok and string.find(tostring(err), "StudioAccessToApisNotAllowed", 1, true) then
+			if not ok and isStudioApiBlockedError(err) then
 				useLiveFallback = true
 				return buildLiveServerEntries(metric)
 			end
@@ -211,7 +222,7 @@ local function queryOrderedBoard(
 		return store:GetSortedAsync(false, 8)
 	end)
 	if not ok or not pages then
-		if string.find(tostring(pages), "StudioAccessToApisNotAllowed", 1, true) then
+		if isStudioApiBlockedError(pages) then
 			useLiveFallback = true
 		end
 		return buildLiveServerEntries(metric)

@@ -55,7 +55,26 @@ local tipHideGen = 0
 local pulseClock = 0
 local suppressedGuis: { [ScreenGui]: boolean } = {}
 local guiWatchConns: { RBXScriptConnection } = {}
+local cachedRoot: BasePart? = nil
 local initialized = false
+
+local function bindCharacterRoot(character: Model?)
+	cachedRoot = nil
+	if not character then
+		return
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:IsA("BasePart") then
+		cachedRoot = hrp
+		return
+	end
+	task.spawn(function()
+		local waited = character:WaitForChild("HumanoidRootPart", 8)
+		if localPlayer.Character == character and waited and waited:IsA("BasePart") then
+			cachedRoot = waited
+		end
+	end)
+end
 
 local function isFTUEActiveNow(): boolean
 	return currentStep == "LAUNCH" or currentStep == "ESCAPE" or currentStep == "HATCH"
@@ -340,9 +359,8 @@ local function stepFrame(dt: number)
 	end
 
 	local targetPos = currentTargetPos
-	local char = localPlayer.Character
-	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-	if not targetPos or not root or not root:IsA("BasePart") then
+	local root = cachedRoot
+	if not targetPos or not root or not root.Parent then
 		hide3DGuide()
 		return
 	end
@@ -395,11 +413,18 @@ function FTUEController.Start()
 		globalJanitor:Add(syncRemote.OnClientEvent:Connect(onFTUEStateSync))
 	end
 
+	bindCharacterRoot(localPlayer.Character)
+	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacterRoot))
+	globalJanitor:Add(localPlayer.CharacterRemoving:Connect(function()
+		cachedRoot = nil
+	end))
+
 	globalJanitor:Add(RunService.RenderStepped:Connect(stepFrame))
 end
 
 function FTUEController.Cleanup()
 	setPopupsSuppressed(false)
+	cachedRoot = nil
 	for _, conn in guiWatchConns do
 		conn:Disconnect()
 	end

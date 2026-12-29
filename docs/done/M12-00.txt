@@ -1,0 +1,8 @@
+M12-00 DONE — Toolchain, 4-Step luau-lsp Quality Gate, Studio Console Spam & AI-Compliance Cleanup
+
+Completed:
+- Upgraded scripts/check.ps1, scripts/check.sh & .agents/scripts/post_luau_check.py to run 4 real gates (selene src/ tools/, stylua --check src/ tools/, rojo sourcemap, luau-lsp analyze with Roblox globalTypes.d.luau)
+- Fixed LobbyLeaderboardService.luau Studio DataStore error spam via RunService:IsStudio() + case-insensitive studio API error detection
+- Fixed 4 UI RBXScriptConnection leaks (CartoonUiTheme, CodesAndTitlesView, DailyQuestView, DailyWheelView) and cached HumanoidRootPart in FTUEController.luau
+- Created docs/CONTRACTS.md, .agents/rules/ui-standards.md, .agents/skills/ui-polish-loop/SKILL.md, scripts/validate_glb.py & scripts/finish_in_blender.py wrappers
+- Removed unused pesde from rokit.toml and updated AGENTS.md with 3,000m Hyper-Gauntlet + mandatory Playtest/Visual Definition of Done

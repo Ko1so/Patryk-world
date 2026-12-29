@@ -16,6 +16,7 @@ luau_packages/
 # Preview / temporary assets
 assets/raw_previews/
 .asphalt-lock.toml
+.luau-lsp/
 
 # Local secrets & TeamSync state
 .env

@@ -130,17 +130,25 @@ function CartoonUiTheme.AddButtonBounce(btn: GuiButton)
 	local hoverInfo = TweenInfo.new(0.11, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local pressInfo = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
-	btn.MouseEnter:Connect(function()
-		TweenService:Create(s, hoverInfo, { Scale = 1.05 }):Play()
-	end)
-	btn.MouseLeave:Connect(function()
-		TweenService:Create(s, pressInfo, { Scale = 1.0 }):Play()
-	end)
-	btn.MouseButton1Down:Connect(function()
-		TweenService:Create(s, pressInfo, { Scale = 0.94 }):Play()
-	end)
-	btn.MouseButton1Up:Connect(function()
-		TweenService:Create(s, hoverInfo, { Scale = 1.03 }):Play()
+	local conns: { RBXScriptConnection } = {
+		btn.MouseEnter:Connect(function()
+			TweenService:Create(s, hoverInfo, { Scale = 1.05 }):Play()
+		end),
+		btn.MouseLeave:Connect(function()
+			TweenService:Create(s, pressInfo, { Scale = 1.0 }):Play()
+		end),
+		btn.MouseButton1Down:Connect(function()
+			TweenService:Create(s, pressInfo, { Scale = 0.94 }):Play()
+		end),
+		btn.MouseButton1Up:Connect(function()
+			TweenService:Create(s, hoverInfo, { Scale = 1.03 }):Play()
+		end),
+	}
+	btn.Destroying:Once(function()
+		for _, conn in conns do
+			conn:Disconnect()
+		end
+		table.clear(conns)
 	end)
 end
 
@@ -301,7 +309,10 @@ function CartoonUiTheme.CreateStudHeader(
 		0.52
 	)
 	CartoonUiTheme.AddTextOutline(closeBtn, 3.2, Palette.OutlineBlack)
-	closeBtn.Activated:Connect(onClose)
+	local closeConn = closeBtn.Activated:Connect(onClose)
+	closeBtn.Destroying:Once(function()
+		closeConn:Disconnect()
+	end)
 
 	return header, title
 end
@@ -381,10 +392,13 @@ function CartoonUiTheme.CreateStudToggle(
 	end
 
 	applyVisual(true)
-	track.Activated:Connect(function()
+	local toggleConn = track.Activated:Connect(function()
 		state = not state
 		applyVisual(false)
 		onChanged(state)
+	end)
+	track.Destroying:Once(function()
+		toggleConn:Disconnect()
 	end)
 
 	return wrap, function(nextOn: boolean)

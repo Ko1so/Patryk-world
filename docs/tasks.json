@@ -2283,6 +2283,38 @@
       ],
       "spec": "DEV 3 Top-100 Sprint (TEAM_SETUP_PROMPT.md): Robux Gifting (with offline PendingGifts), Forever Pack, Server Admin Event Trigger (12x giant sponsor avatar), 30-tier Heist Season Pass, PolicyService compliance-safe Exclusive Pets, Friend Boost (+10%/friend max +50%) + Private Server PvP Luck rule, 30-min GetServerTimeNow Global Event Scheduler + Admin Panel, Sculta 3D override loader, 0-Highlight WeightKg/Huge/Mutation Pet VFX (protecting Borderlands 31-Highlight pool!), and AnalyticsService telemetry.",
       "acceptance": "check.ps1 & rojo sourcemap PASS; idempotent ProcessReceipt; PolicyService branch tested; 16 Huge/Mutated pets hold 60 FPS without exceeding 31 Highlights."
+    },
+    {
+      "id": "M12-00",
+      "title": "[QA] Toolchain, luau-lsp Quality Gate, Studio Console Spam & AI-Compliance Cleanup",
+      "milestone": "M12",
+      "wave": 53,
+      "lane": "A",
+      "priority": 100,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "scripts/check.ps1",
+        "scripts/check.sh",
+        "scripts/validate_glb.py",
+        "scripts/finish_in_blender.py",
+        ".agents/scripts/post_luau_check.py",
+        ".agents/rules/ui-standards.md",
+        ".agents/skills/ui-polish-loop/SKILL.md",
+        "docs/CONTRACTS.md",
+        "AGENTS.md",
+        "rokit.toml",
+        "src/server/Services/LobbyLeaderboardService.luau",
+        "src/client/UI/CartoonUiTheme.luau",
+        "src/client/UI/CodesAndTitlesView.luau",
+        "src/client/UI/DailyQuestView.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/Controllers/FTUEController.luau"
+      ],
+      "spec": "Fix all FAIL and THEATER items from the Read-Only Toolchain & AI-Compliance Audit: wire luau-lsp analyze + tools/ linting into check.ps1/check.sh and post_luau_check.py, fix LobbyLeaderboardService Studio DataStore error spam, fix 4 UI RBXScriptConnection leaks and FTUEController RenderStepped root caching, create docs/CONTRACTS.md, UI rules/skill, scripts/ GLB/Blender wrappers, remove unused pesde from rokit.toml, and strengthen AGENTS.md Definition of Done.",
+      "acceptance": "check.ps1 (all 4 gates including luau-lsp), validate_glb.py, finish_in_blender.py --help, hook dry-runs A & B, and static forensics scan all PASS with 0 errors."
     }
   ]
 }

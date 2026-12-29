@@ -21,6 +21,7 @@ type QuestRow = {
 
 local screenGui: ScreenGui? = nil
 local rows: { QuestRow } = {}
+local connections: { RBXScriptConnection } = {}
 local onClaimCallback: ((questId: string) -> ())? = nil
 local onCloseCallback: (() -> ())? = nil
 
@@ -97,12 +98,15 @@ function DailyQuestView.Init()
 	closeBtn.TextSize = 18
 	closeBtn.Parent = card
 	makeCorner(closeBtn, 10)
-	closeBtn.Activated:Connect(function()
-		DailyQuestView.Close()
-		if onCloseCallback then
-			onCloseCallback()
-		end
-	end)
+	table.insert(
+		connections,
+		closeBtn.Activated:Connect(function()
+			DailyQuestView.Close()
+			if onCloseCallback then
+				onCloseCallback()
+			end
+		end)
+	)
 
 	local listFrame = Instance.new("Frame")
 	listFrame.Name = "QuestList"
@@ -189,11 +193,14 @@ function DailyQuestView.Init()
 		claimBtn.Parent = row
 		makeCorner(claimBtn, 10)
 
-		claimBtn.Activated:Connect(function()
-			if onClaimCallback then
-				onClaimCallback(def.Id)
-			end
-		end)
+		table.insert(
+			connections,
+			claimBtn.Activated:Connect(function()
+				if onClaimCallback then
+					onClaimCallback(def.Id)
+				end
+			end)
+		)
 
 		table.insert(rows, {
 			Def = def,
@@ -256,6 +263,10 @@ function DailyQuestView.IsOpen(): boolean
 end
 
 function DailyQuestView.Destroy()
+	for _, conn in connections do
+		conn:Disconnect()
+	end
+	table.clear(connections)
 	if screenGui then
 		screenGui:Destroy()
 		screenGui = nil
