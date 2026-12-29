@@ -275,7 +275,7 @@ local function buildHud()
 	dLbl.Size = UDim2.new(1, -24, 0, 24)
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.FredokaOne
-	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 1280m"
+	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 600m"
 	dLbl.TextColor3 = Color3.fromRGB(255, 232, 92)
 	dLbl.TextScaled = true
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -438,8 +438,27 @@ local function updateHud()
 	end
 	if flowSpeedLabel then
 		local role = if tel.IsCarrier then "CARRIER" else "CHASER"
-		flowSpeedLabel.Text =
-			string.format("%d STUDS/S · %s", math.floor(tel.SpeedStudsPerSec + 0.5), role)
+		local char = localPlayer.Character
+		local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+		local hyperTag = ""
+		if root and root:IsA("BasePart") then
+			local dist = math.max(0, GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z)
+			local zIdx = math.clamp(
+				math.floor(dist / GameConfig.GATE_INTERVAL_STUDS) + 1,
+				1,
+				#GameConfig.HyperSpeedZoneMultipliers
+			)
+			local zMult = GameConfig.HyperSpeedZoneMultipliers[zIdx] or 1.0
+			if zMult > 1.01 then
+				hyperTag = string.format(" · %.2fx", zMult)
+			end
+		end
+		flowSpeedLabel.Text = string.format(
+			"%d STUDS/S · %s%s",
+			math.floor(tel.SpeedStudsPerSec + 0.5),
+			role,
+			hyperTag
+		)
 	end
 	if flowBarFill then
 		flowBarFill.Size = UDim2.fromScale(if tier > 1 then tel.FlowDecayAlpha else 0.08, 1)

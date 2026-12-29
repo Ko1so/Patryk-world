@@ -1,0 +1,30 @@
+task_id: M12-01
+title: [DEV 1] 3,000m Hyper-Gauntlet, GameEventBus, Mobile Parkour, Social Dance Party, INTERCEPT ALERT PvP, Clutch Steal VFX & 60s FTUE
+milestone: M12
+lane: C
+completed_by: Ko1so
+completed_at_utc: 2026-12-29T20:48:00Z
+git: haara=feat/dev1-hyper-gauntlet-pvp-ftue
+note: Implemented complete DEV 1 Top-100 Sprint package (Speedrun for Pets!): GameEventBus Pub/Sub, 3,000m Hyper-Gauntlet rescaling all 10 bespoke M11-09 biome tracks (300m/biome, 600m Extraction Gates, 136 waypoints, mobile-friendly continuous 15.5-16.5 stud Main Lane), Hyper Speed Escalation (1.0x-1.46x, cap 98, FOV 70-86, >72 speedlines), Mobile Coyote Time (0.14s) + Jump Buffer (0.14s) + Auto-Sprint, Social Phonk Party Dance Pad (+15%/dancer max +75% preserving M11-10 x2/SSB), Zero-Trust INTERCEPT ALERT + RequestIntercept (65-110 studs ahead, NoCamp & 180m EndGate guard, 0.55s settle), ClutchStealVFX (<160m or Mythic/Cosmic + deadpan Patrik popup), and 60s guided FTUEService + FTUEController (3D floor beam, 3s first hatch, 100% PvP shield, void rescue & veteran auto-migration). check.ps1, selene tools/, rojo sourcemap & rojo build PASS (0 errors, 0 warnings).
+files:
+  - src/shared/Config/GameConfig.luau
+  - src/shared/PupupomppuTypes.luau
+  - src/shared/Net/Remotes.luau
+  - src/server/Services/GameEventBus.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/server/Services/ExtractionService.luau
+  - src/server/Services/CombatAndStealService.luau
+  - src/server/Services/ThreatDirectorService.luau
+  - src/server/Services/AntiCheatService.luau
+  - src/server/Services/FTUEService.luau
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - src/client/ParkourEngine/MovementController.luau
+  - src/client/ParkourEngine/CameraEngine.luau
+  - src/client/ParkourEngine/SpeedVFX.luau
+  - src/client/UI/FlowParkourHudView.luau
+  - src/client/UI/HeistHudView.luau
+  - src/client/Controllers/HeistJuiceController.luau
+  - src/client/Controllers/FTUEController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

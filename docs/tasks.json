@@ -2182,6 +2182,107 @@
       ],
       "spec": "Lisää Borderlands / referenssikuvan tyyliset terävät mustat `Highlight`-ääriviivat (`OutlineColor = Color3.fromRGB(0,0,0)`, `FillTransparency = 1`, `DepthMode = Occluded`) pelaajahahmoille sekä kaikille keskeisille 3D-malleille noudattaen tiukasti Robloxin **31 Highlight -laiterajaa** (`--!strict`, 0 per-frame allokaatiota):\n1) **Pelaajahahmot (max 8 slottia):** Kaikille pelaajille oma musta `BorderlandsOutline`, joka väistää automaattisesti Super Saiyan Blue -tilassa (`PupuSSBHighlight.Enabled == true`) ja palautuu heti boostin päätyttyä.\n2) **Dynaaminen 20-slottinen lähimpien Hero-mallien pooli (`BorderlandsOutlineController`):** Kierrättää esiluotuja `Highlight`-instansseja `.Adornee`-ominaisuudella (yhteensä max `28 <= 31` aktiivista Highlightia!) ja ääriviivoittaa lähimmät sankarimallit: Seisova Patrik (`HeroBunnyMonument`), kaikki tonttien pyörivät petit (`PlotRoamingPetsModel` — 1 Highlight/tontti ryhmiteltynä!), kaikki M11-maamerkit (`StarterPackPedestal`, `DailySpinStand`, `FreeRewardsChest`, `ServerBoostTotem`, `VipGoldenLounge`, `PetFuseMachine`, `ChampionPodium`), kaupat (`Shop_*`, `Board_EggIndex`), tonttien `EggIncubator_1..3` + `PlotTrainingPad` + `CashCollector`, 3D-munat (`CarriedEggModel`, `DroppedEgg`, `DisplayEggModel`), `RunLettuces` ja AI-vartijat.\n3) **Pet-ryhmittely (`PlotPetMeadowController`):** Ryhmittele kunkin tontin 3D-petit yhteen `PlotRoamingPetsModel`-malliin `PetEnclosure`:n sisällä, jotta 1 Highlight ääriviivoittaa kaikki 12 pettiä kerralla!",
       "acceptance": "check.ps1 = 0 virhettä; live Studio Playtest vahvistaa Borderlands-ääriviivat pelaajalla & ympäröivillä malleilla (aktiivisia Highlighteja <= 28, 0 virhettä) ja Super Saiyan -väistön; Team Create tallennettu."
+    },
+    {
+      "id": "M12-01",
+      "title": "[DEV 1] 3,000m Hyper-Gauntlet, GameEventBus, Mobile Parkour, Social Dance Party, INTERCEPT ALERT PvP, Clutch Steal VFX & 60s FTUE",
+      "milestone": "M12",
+      "wave": 53,
+      "lane": "C",
+      "priority": 100,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M11-09",
+        "M11-10",
+        "M11-11"
+      ],
+      "files": [
+        "src/shared/Config/GameConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/GameEventBus.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/ExtractionService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/server/Services/AntiCheatService.luau",
+        "src/server/Services/FTUEService.luau",
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/ParkourEngine/CameraEngine.luau",
+        "src/client/ParkourEngine/SpeedVFX.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/Controllers/HeistJuiceController.luau",
+        "src/client/Controllers/FTUEController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "DEV 1 Top-100 Sprint (TEAM_SETUP_PROMPT.md): GameEventBus Pub/Sub, 3,000m Hyper-Gauntlet (600m Extraction Gates, 300m x 10 bespoke M11-09 biomes, 136 waypoints, mobile-friendly continuous 15.5-16.5 stud main lane), Hyper Speed Escalation (1.0x-1.46x, cap 98), Coyote Time (0.14s) + Jump Buffer (0.14s) + Mobile Auto-Sprint, Social Phonk Party Dance Pad (+15%/dancer max +75%), Zero-Trust live PvP INTERCEPT ALERT + RequestIntercept (65-110 studs ahead, 0.55s settle), Clutch Steal TikTok VFX (<160m or Mythic/Cosmic), and 60s guided FTUE (3D floor beam, 3s first hatch, PvP shield, void rescue & veteran auto-migration).",
+      "acceptance": "check.ps1, selene tools/, rojo sourcemap & rojo build PASS (0 errors, 0 warnings); zero stale 6400/1280 track distances; clean merge into main + Discord DONE announcement."
+    },
+    {
+      "id": "M12-02",
+      "title": "[DEV 2] Shop Lock + 5m Global Restock Shop, Pet Weight/Mutations/Huge/Secret, Exponential Rebirth, Enchant Sink, Index Milestones & 5 Legacy Services Revival",
+      "milestone": "M12",
+      "wave": 54,
+      "lane": "A",
+      "priority": 99,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "src/shared/Config/EggConfig.luau",
+        "src/shared/Config/PetMutationConfig.luau",
+        "src/shared/Config/RebirthConfig.luau",
+        "src/shared/Config/RestockShopConfig.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/RestockShopService.luau",
+        "src/server/Services/RebirthService.luau",
+        "src/server/Services/PetEnchantService.luau",
+        "src/server/Services/PetFuseService.luau",
+        "src/server/Services/PromoCodeService.luau",
+        "src/server/Services/DailyQuestService.luau",
+        "src/server/Services/PetCraftAndRebirthService.luau",
+        "src/server/Services/LiveEventService.luau",
+        "src/server/Services/AchievementAndTitleService.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau"
+      ],
+      "spec": "DEV 2 Top-100 Sprint (TEAM_SETUP_PROMPT.md): Shop Lock (Epic..Cosmic Sky Heist Only), 5-min deterministic Global Restock Shop, Pet WeightKg + 4 Mutations + Huge/Secret dynamic income + Pet Locking, Exponential Rebirth (50k * 4.5^(N-1)) + 3->6 incubators, Trait/Enchant cash sink, Egg Index milestones (15/30/45/64), and full revival of all 5 legacy services onto PlotAndEconomyService.Cash.",
+      "acceptance": "check.ps1 & rojo sourcemap PASS; Epic..Cosmic Cash buy blocked on server; 10+ Rebirths safe; all 5 legacy services run on Cash with 0 errors."
+    },
+    {
+      "id": "M12-03",
+      "title": "[DEV 3] Top-100 Monetization (Gifting, Forever Pack, Admin Event Trigger, Season Pass, Compliance-Safe Exclusive Pets, Friend Boost), 30m Event Scheduler, Sculta 3D + 0-Highlight Pet VFX & Analytics",
+      "milestone": "M12",
+      "wave": 55,
+      "lane": "B",
+      "priority": 98,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "src/shared/Config/GamepassConfig.luau",
+        "src/shared/Config/DevProductConfig.luau",
+        "src/shared/Config/SeasonPassConfig.luau",
+        "src/shared/Config/ForeverPackConfig.luau",
+        "src/server/Services/DevProductService.luau",
+        "src/server/Services/ServerBoostService.luau",
+        "src/server/Services/VipLoungeService.luau",
+        "src/server/Services/GiftingService.luau",
+        "src/server/Services/ForeverPackService.luau",
+        "src/server/Services/SeasonPassService.luau",
+        "src/server/Services/FriendBoostService.luau",
+        "src/server/Services/GlobalEventScheduler.luau",
+        "src/server/Services/AnalyticsTelemetryService.luau",
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/shared/Utils/PetVisualBuilder.luau"
+      ],
+      "spec": "DEV 3 Top-100 Sprint (TEAM_SETUP_PROMPT.md): Robux Gifting (with offline PendingGifts), Forever Pack, Server Admin Event Trigger (12x giant sponsor avatar), 30-tier Heist Season Pass, PolicyService compliance-safe Exclusive Pets, Friend Boost (+10%/friend max +50%) + Private Server PvP Luck rule, 30-min GetServerTimeNow Global Event Scheduler + Admin Panel, Sculta 3D override loader, 0-Highlight WeightKg/Huge/Mutation Pet VFX (protecting Borderlands 31-Highlight pool!), and AnalyticsService telemetry.",
+      "acceptance": "check.ps1 & rojo sourcemap PASS; idempotent ProcessReceipt; PolicyService branch tested; 16 Huge/Mutated pets hold 60 FPS without exceeding 31 Highlights."
     }
   ]
 }

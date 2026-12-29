@@ -42,6 +42,17 @@ local topBannerLabel: TextLabel? = nil
 local topBannerStroke: UIStroke? = nil
 local bannerGen = 0
 
+-- [DEV 1] Live PvP "INTERCEPT ALERT!" Pulsing Clickable Banner Button (4.5s, max 1, higher rarity wins!)
+local interceptBtn: TextButton? = nil
+local interceptBtnScale: UIScale? = nil
+local interceptBtnLabel: TextLabel? = nil
+local interceptBtnSub: TextLabel? = nil
+local interceptBtnStroke: UIStroke? = nil
+local interceptActiveTargetId: number? = nil
+local interceptActiveRarityRank = 0
+local interceptExpiresAt = 0
+local requestLiveInterceptRemote: RemoteEvent? = nil
+
 local chargeFrame: Frame? = nil
 local chargeNeedle: Frame? = nil
 local chargeTitle: TextLabel? = nil
@@ -162,6 +173,88 @@ local function triggerUpgradeDancePad()
 		return
 	end
 	requestUpgradePadRemote:FireServer()
+end
+
+local function hideInterceptAlert()
+	interceptActiveTargetId = nil
+	interceptActiveRarityRank = 0
+	interceptExpiresAt = 0
+	if interceptBtn then
+		interceptBtn.Visible = false
+	end
+end
+
+local function showInterceptAlert(payload: { [string]: unknown })
+	if localPlayer:GetAttribute("IsInFTUE") == true then
+		return
+	end
+	if localPlayer:GetAttribute("CarriedEggRarity") ~= nil then
+		return
+	end
+	local rarity = if typeof(payload.Rarity) == "string" then payload.Rarity :: string else "Epic"
+	local rank = table.find(EggConfig.Order, rarity :: any) or 1
+	local now = os.clock()
+	if
+		interceptBtn
+		and interceptBtn.Visible
+		and now < interceptExpiresAt
+		and rank < interceptActiveRarityRank
+	then
+		-- Max 1 banner at a time; lower rarity does NOT override higher rarity!
+		return
+	end
+	local targetId = if typeof(payload.TargetUserId) == "number"
+		then math.floor(payload.TargetUserId :: number)
+		else nil
+	if not targetId or targetId == localPlayer.UserId then
+		return
+	end
+
+	local dist = if typeof(payload.DistanceStuds) == "number"
+		then math.max(0, math.floor(payload.DistanceStuds :: number))
+		else 0
+	local dur = if typeof(payload.DurationSeconds) == "number"
+		then math.clamp(payload.DurationSeconds :: number, 1.5, 8.0)
+		else GameConfig.InterceptAlertDurationSeconds
+	local accent = if typeof(payload.AccentColor) == "Color3"
+		then payload.AccentColor :: Color3
+		else Color3.fromRGB(255, 130, 30)
+	local targetName = if typeof(payload.TargetName) == "string"
+		then payload.TargetName :: string
+		else "RUNNER"
+
+	interceptActiveTargetId = targetId
+	interceptActiveRarityRank = rank
+	interceptExpiresAt = now + dur
+
+	if interceptBtn and interceptBtnLabel and interceptBtnSub and interceptBtnStroke then
+		interceptBtnLabel.Text = string.format("STEAL %s EGG! — %dm", string.upper(rarity), dist)
+		interceptBtnSub.Text =
+			string.format("CLICK TO INTERCEPT %s AHEAD!", string.upper(targetName))
+		interceptBtnStroke.Color = accent
+		interceptBtn.BackgroundColor3 = accent
+		interceptBtn.Visible = true
+		if interceptBtnScale then
+			interceptBtnScale.Scale = 0.25
+			TweenService:Create(
+				interceptBtnScale,
+				TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1.0 }
+			):Play()
+		end
+	end
+end
+
+local function onInterceptAlertClicked()
+	local targetId = interceptActiveTargetId
+	if not targetId or not requestLiveInterceptRemote then
+		return
+	end
+	hideInterceptAlert()
+	-- Zero client trust: send ONLY target userId (NEVER coordinates!)
+	requestLiveInterceptRemote:FireServer({
+		TargetUserId = targetId,
+	})
 end
 
 local function hideBoostPopup(immediate: boolean)
@@ -408,6 +501,59 @@ local function buildUi()
 	bLabel.Parent = banner
 	Theme.AddTextOutline(bLabel, 2.8, Theme.Palette.OutlineBlack)
 	topBannerLabel = bLabel
+
+	-- 1b. [DEV 1] Live PvP INTERCEPT ALERT! Pulsing Action Banner Button (4.5s)
+	local iBtn = Instance.new("TextButton")
+	iBtn.Name = "InterceptAlertButton"
+	iBtn.AnchorPoint = Vector2.new(0.5, 0)
+	iBtn.Position = UDim2.new(0.5, 0, 0, 112)
+	iBtn.Size = UDim2.fromOffset(396, 62)
+	iBtn.BackgroundColor3 = Color3.fromRGB(255, 110, 42)
+	iBtn.Text = ""
+	iBtn.AutoButtonColor = false
+	iBtn.BorderSizePixel = 0
+	iBtn.Visible = false
+	iBtn.ZIndex = 18
+	iBtn.Parent = gui
+	interceptBtn = iBtn
+	Theme.AddCorner(iBtn, 14)
+	interceptBtnStroke = Theme.AddBorderStroke(iBtn, Color3.fromRGB(255, 232, 85), 4.2, 0)
+	Theme.AddStudSurface(iBtn, 14, 0.52, 22, false)
+
+	local iScale = Instance.new("UIScale")
+	iScale.Scale = 1
+	iScale.Parent = iBtn
+	interceptBtnScale = iScale
+
+	local iTitle = Instance.new("TextLabel")
+	iTitle.Name = "AlertTitle"
+	iTitle.Position = UDim2.fromOffset(12, 5)
+	iTitle.Size = UDim2.new(1, -24, 0, 30)
+	iTitle.BackgroundTransparency = 1
+	iTitle.Font = Enum.Font.FredokaOne
+	iTitle.Text = "STEAL MYTHIC EGG! — 120m"
+	iTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	iTitle.TextScaled = true
+	iTitle.ZIndex = 20
+	iTitle.Parent = iBtn
+	Theme.AddTextOutline(iTitle, 3.0, Theme.Palette.OutlineBlack)
+	interceptBtnLabel = iTitle
+
+	local iSub = Instance.new("TextLabel")
+	iSub.Name = "AlertSub"
+	iSub.Position = UDim2.fromOffset(12, 37)
+	iSub.Size = UDim2.new(1, -24, 0, 19)
+	iSub.BackgroundTransparency = 1
+	iSub.Font = Enum.Font.FredokaOne
+	iSub.Text = "CLICK TO INTERCEPT AHEAD!"
+	iSub.TextColor3 = Color3.fromRGB(255, 248, 175)
+	iSub.TextScaled = true
+	iSub.ZIndex = 20
+	iSub.Parent = iBtn
+	Theme.AddTextOutline(iSub, 2.2, Theme.Palette.OutlineBlack)
+	interceptBtnSub = iSub
+
+	globalJanitor:Add(iBtn.Activated:Connect(onInterceptAlertClicked))
 
 	-- 2. BouncePad Sweet-Spot Timing Charge Meter (Bottom-Center)
 	local cFrame = Instance.new("Frame")
@@ -1205,12 +1351,25 @@ local function stepHud(dt: number)
 		stopPanel.Visible = inPupuWorld and isDancing and not launchTel.IsLaunching
 	end
 	if isDancing and stopPowerLabel then
+		local rawPartyPct = localPlayer:GetAttribute("DancePartyBonusPct")
+		local partyPct = if typeof(rawPartyPct) == "number" then rawPartyPct else 0
+		local partySuffix = if partyPct > 0 then string.format(" · PARTY +%d%%!", partyPct) else ""
 		stopPowerLabel.Text = string.format(
-			"LV.%d (%.2fx) · JUMP POWER: %d",
+			"LV.%d (%.2fx) · POWER: %d%s",
 			curPadDef.Level,
 			curPadDef.Multiplier,
-			jpNum
+			jpNum,
+			partySuffix
 		)
+	end
+
+	-- [DEV 1] Live INTERCEPT ALERT! countdown & energetic pulse
+	if interceptBtn and interceptBtn.Visible then
+		if now >= interceptExpiresAt or hasEgg or localPlayer:GetAttribute("IsInFTUE") == true then
+			hideInterceptAlert()
+		elseif interceptBtnScale then
+			interceptBtnScale.Scale = 1.0 + 0.045 * math.sin(now * 14)
+		end
 	end
 
 	local showPassivePill = inPupuWorld
@@ -1366,6 +1525,16 @@ function HeistHudView.Start()
 	requestUpgradePadRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUpgradeDancePad, 10)
 	requestDanceBoostRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestDanceBoostClick, 10)
 	requestUseToolRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUseTool, 10)
+	requestLiveInterceptRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestIntercept, 10)
+
+	local interceptAlertRemote = Remotes.WaitForEvent(Remotes.EventNames.InterceptAlert, 10)
+	if interceptAlertRemote then
+		globalJanitor:Add(interceptAlertRemote.OnClientEvent:Connect(function(payload: unknown)
+			if typeof(payload) == "table" then
+				showInterceptAlert(payload :: { [string]: unknown })
+			end
+		end))
+	end
 
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)
 	if alertRemote then

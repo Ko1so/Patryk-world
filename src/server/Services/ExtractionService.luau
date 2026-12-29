@@ -261,6 +261,10 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 		end
 	end
 
+	-- Capture remaining shields BEFORE consuming the carried egg (for GameEventBus -> DEV 2 VoidTouched & DEV 3 Analytics!)
+	local rawShields = player:GetAttribute("CarriedEggShields")
+	local remainingShields = if typeof(rawShields) == "number" then math.floor(rawShields) else 0
+
 	-- Atomically consume carried egg from BounceAndEggService
 	local bounceSvc = getOptionalService("BounceAndEggService")
 	if bounceSvc and typeof(bounceSvc.ConsumeCarriedEggForExtraction) == "function" then
@@ -363,6 +367,28 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 			),
 			AccentColor = accentColor,
 		})
+	end
+
+	-- [DEV 1] Fire GameEventBus "HeistExtracted" & advance FTUE Step 2 -> Step 3 (3s first hatch!)
+	local rawActiveEvent = workspace:GetAttribute("ActiveGlobalEventId")
+	local activeEventId = if typeof(rawActiveEvent) == "string" and #rawActiveEvent > 0
+		then rawActiveEvent
+		else nil
+	local eventBus = getOptionalService("GameEventBus")
+	if eventBus and typeof(eventBus.Fire) == "function" then
+		pcall(
+			eventBus.Fire,
+			"HeistExtracted",
+			player,
+			upgradedRarity,
+			portalTier,
+			remainingShields,
+			activeEventId
+		)
+	end
+	local ftueSvc = getOptionalService("FTUEService")
+	if ftueSvc and typeof(ftueSvc.OnHeistExtracted) == "function" then
+		pcall(ftueSvc.OnHeistExtracted, player, upgradedRarity)
 	end
 
 	extractionLocks[player] = nil

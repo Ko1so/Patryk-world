@@ -24,12 +24,13 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 type ParkourState = PupupomppuTypes.ParkourState
 
 local RENDER_STEP_NAME = "PupuTachyonCameraEngine"
-local BASE_FOV = 72
-local MAX_FOV = 104
+local BASE_FOV = 70
+local HYPER_RUN_MAX_FOV = 86
+local MAX_FOV = 96
 local WALL_RUN_TILT_DEG = 14
 local SLIDE_CAMERA_DROP = -1.15
-local DASH_FOV_BONUS = 8
-local SKY_DROP_FOV_BONUS = 10
+local DASH_FOV_BONUS = 6
+local SKY_DROP_FOV_BONUS = 8
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -49,6 +50,9 @@ local shakeIntensity = 0
 local shakeRemaining = 0
 local shakeDuration = 0.25
 local shakeSeed = 0
+local fovPunchBonus = 0
+local fovPunchRemaining = 0
+local fovPunchDuration = 0.35
 
 local cachedHumanoid: Humanoid? = nil
 local initialized = false
@@ -75,13 +79,13 @@ local function onRenderStep(dt: number)
 		return
 	end
 
-	-- 1. Compute target FOV (72..104)
-	local speedNorm = math.clamp((targetSpeed - 24) / (GameConfig.ChaserMaxFlowSpeed - 24), 0, 1.15)
-	local desiredFov = BASE_FOV + speedNorm * (MAX_FOV - BASE_FOV - 4)
+	-- 1. Compute target FOV (70 -> 86 dynamic Hyper-Gauntlet speed + Flow ramp, up to 96 on Dash/Clutch!)
+	local speedNorm = math.clamp((targetSpeed - 24) / (GameConfig.MAX_SAFE_RUN_SPEED - 24), 0, 1.0)
+	local desiredFov = BASE_FOV + speedNorm * (HYPER_RUN_MAX_FOV - BASE_FOV - 3)
 	if targetFlowTier >= 3 then
-		desiredFov += 4
+		desiredFov += 3
 	elseif targetFlowTier == 2 then
-		desiredFov += 2
+		desiredFov += 1.5
 	end
 	if targetState == "SkyDrop" or targetState == "InterceptLaunch" then
 		desiredFov = math.min(MAX_FOV, desiredFov + SKY_DROP_FOV_BONUS)
@@ -91,8 +95,13 @@ local function onRenderStep(dt: number)
 	elseif targetState == "Lobby" then
 		desiredFov = BASE_FOV
 	end
+	if fovPunchRemaining > 0 then
+		fovPunchRemaining = math.max(0, fovPunchRemaining - dt)
+		local punchAlpha = fovPunchRemaining / math.max(0.05, fovPunchDuration)
+		desiredFov += fovPunchBonus * punchAlpha
+	end
 	desiredFov = math.clamp(desiredFov, BASE_FOV, MAX_FOV)
-	currentFov = smoothExp(currentFov, desiredFov, 10, dt)
+	currentFov = smoothExp(currentFov, desiredFov, 11, dt)
 	camera.FieldOfView = currentFov
 
 	-- 2. Compute Dutch Tilt (+-14 deg on WallRun, gentle banking on Slide)
@@ -155,6 +164,13 @@ function CameraEngine.TriggerShake(intensity: number, duration: number?)
 	shakeIntensity = math.max(shakeIntensity, math.clamp(intensity, 0.1, 2.5))
 	shakeDuration = math.clamp(duration or 0.25, 0.08, 0.8)
 	shakeRemaining = shakeDuration
+end
+
+-- [DEV 1] Brief cinematic FOV punch for Clutch Steal / Intercept impact
+function CameraEngine.TriggerFovPunch(bonusFov: number, duration: number?)
+	fovPunchBonus = math.clamp(bonusFov, -12, 18)
+	fovPunchDuration = math.clamp(duration or 0.35, 0.1, 1.0)
+	fovPunchRemaining = fovPunchDuration
 end
 
 function CameraEngine.Init()

@@ -8,6 +8,7 @@
 --   - 0 Shields (AI Guard Hit): confiscates egg, notifies player & teleports cleanly to Safe Home plot
 --   - Mandatory Edge Cases: Combat Log (PlayerRemoving -> 15s waypoint drop), Humanoid.Died, Void Fall (Y < -80)
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,6 +47,7 @@ type DroppedEggRecord = {
 	Part: Part,
 	PickupReadyAt: number,
 	Claimed: boolean,
+	DroppedByPlayer: Player?,
 	Janitor: Janitor.Janitor,
 }
 
@@ -63,6 +65,7 @@ local dropCounter = 0
 
 local combatFeedbackRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
+local clutchStealVfxRemote: RemoteEvent? = nil
 
 local initialized = false
 
@@ -171,12 +174,26 @@ local function returnPlayerSafeHome(player: Player)
 	end
 end
 
+local function getDistanceToNearestExtractionGate(pos: Vector3): number
+	local bestDist = math.huge
+	for _, portal in CollectionService:GetTagged(Remotes.Tags.ExtractionPortal) do
+		if portal:IsA("BasePart") and portal.Parent then
+			local d = (portal.Position - pos).Magnitude
+			if d < bestDist then
+				bestDist = d
+			end
+		end
+	end
+	return bestDist
+end
+
 local function spawnDroppedEgg(
 	eggId: string,
 	rarity: EggRarity,
 	nearPos: Vector3,
 	lifetimeSeconds: number,
-	useWaypointSnap: boolean
+	useWaypointSnap: boolean,
+	droppedByPlayer: Player?
 )
 	local eggDef = EggConfig.GetByRarity(rarity)
 	if not eggDef then
@@ -231,6 +248,7 @@ local function spawnDroppedEgg(
 		Part = part,
 		PickupReadyAt = os.clock() + GameConfig.EggDropPickupDelay,
 		Claimed = false,
+		DroppedByPlayer = droppedByPlayer,
 		Janitor = dJan,
 	}
 	droppedEggs[dropKey] = record
@@ -254,9 +272,34 @@ local function spawnDroppedEgg(
 		-- Atomic claim: zero duplicate steals even on same-frame touch!
 		record.Claimed = true
 		droppedEggs[dropKey] = nil
+		local stealPos = part.Position
 		record.Janitor:Destroy()
 
 		BounceAndEggService.AssignCarriedEgg(stealer, eggId, rarity, true)
+
+		-- [DEV 1] Clutch Steal detection (< 160 studs from ANY Extraction Gate OR Mythic/Cosmic) + GameEventBus!
+		local victim = record.DroppedByPlayer
+		local isRealSteal = victim ~= nil and victim ~= stealer
+		local distToGate = getDistanceToNearestExtractionGate(stealPos)
+		local isClutch = distToGate <= GameConfig.ClutchStealGateRadiusStuds
+			or rarity == "Mythic"
+			or rarity == "Cosmic"
+
+		local eventBus = getOptionalService("GameEventBus")
+		if eventBus and typeof(eventBus.Fire) == "function" and isRealSteal then
+			pcall(eventBus.Fire, "EggStolen", stealer, victim, rarity, distToGate, isClutch)
+		end
+
+		if isClutch and isRealSteal and clutchStealVfxRemote then
+			clutchStealVfxRemote:FireAllClients({
+				ThiefUserId = stealer.UserId,
+				ThiefName = stealer.DisplayName,
+				VictimUserId = if victim then victim.UserId else 0,
+				VictimName = if victim then victim.DisplayName else "",
+				Rarity = rarity,
+				DistanceToGate = math.floor(distToGate + 0.5),
+			})
+		end
 	end))
 
 	dJan:Add(task.delay(lifetimeSeconds, function()
@@ -274,6 +317,10 @@ local function applyCarrierHit(
 	hitSourcePos: Vector3,
 	isAIGuard: boolean
 ): boolean
+	-- [DEV 1] 100% PvP & AI-confiscation protection during Guided 60s FTUE!
+	if target:GetAttribute("IsInFTUE") == true then
+		return false
+	end
 	local carried = BounceAndEggService.GetCarriedEgg(target)
 	if not carried then
 		return false
@@ -368,7 +415,8 @@ local function applyCarrierHit(
 		cleared.Rarity,
 		targetRoot.Position,
 		DROPPED_EGG_DEFAULT_LIFETIME,
-		false
+		false,
+		target
 	)
 
 	if combatFeedbackRemote then
@@ -411,6 +459,11 @@ local function handleCarrotBatUse(attacker: Player)
 		return
 	end
 	local now = os.clock()
+	-- [DEV 1] Enforce 0.55s post-Intercept spawn settle lock before Carrot Bat can hit!
+	local settleUntil = attacker:GetAttribute("InterceptSettleUntil")
+	if typeof(settleUntil) == "number" and now < settleUntil then
+		return
+	end
 	if (now - (lastBatUseAt[attacker] or 0)) < ToolConfig.CarrotBat.CooldownSeconds then
 		return
 	end
@@ -549,7 +602,12 @@ local function handleStickyCabbageUse(owner: Player)
 			return
 		end
 		local victim = Players:GetPlayerFromCharacter(model)
-		if not victim or victim == owner or not CollisionService.IsPlayerInRun(victim) then
+		if
+			not victim
+			or victim == owner
+			or victim:GetAttribute("IsInFTUE") == true
+			or not CollisionService.IsPlayerInRun(victim)
+		then
 			return
 		end
 
@@ -592,6 +650,31 @@ function CombatAndStealService.HandleCarrierEdgeDrop(
 	player: Player,
 	reason: "CombatLog" | "Died" | "VoidFall"
 )
+	-- [DEV 1] FTUE Step 2 Void-Fall Safety: NEVER lose your first egg — rescue back onto safe waypoint!
+	if
+		reason == "VoidFall"
+		and player:GetAttribute("IsInFTUE") == true
+		and player.Parent == Players
+	then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local refPos = if root and root:IsA("BasePart")
+			then root.Position
+			else GameConfig.WorldCoordinates.DropInStart
+		local safePos = findNearestWaypointFloorPos(refPos)
+		local antiCheat = getOptionalService("AntiCheatService")
+		if antiCheat and typeof(antiCheat.RegisterAuthorizedTeleport) == "function" then
+			pcall(antiCheat.RegisterAuthorizedTeleport, player, safePos, 0.8)
+		end
+		if root and root:IsA("BasePart") then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+		if player.Character then
+			player.Character:PivotTo(CFrame.new(safePos + Vector3.new(0, 3, 0)))
+		end
+		return
+	end
+
 	local carried = BounceAndEggService.ClearCarriedEgg(player, reason)
 	clearAIGuardsFor(player)
 
@@ -608,7 +691,8 @@ function CombatAndStealService.HandleCarrierEdgeDrop(
 				carried.Rarity,
 				refPos,
 				GameConfig.CombatLogEggLifetimeSeconds,
-				true
+				true,
+				player
 			)
 		end
 	end
@@ -645,6 +729,7 @@ function CombatAndStealService.Init()
 
 	combatFeedbackRemote = Remotes.GetEvent(Remotes.EventNames.CombatFeedback)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
+	clutchStealVfxRemote = Remotes.GetEvent(Remotes.EventNames.ClutchStealVFX)
 
 	local useToolRemote = Remotes.GetEvent(Remotes.EventNames.RequestUseTool)
 	globalJanitor:Add(useToolRemote.OnServerEvent:Connect(function(player: Player, payload: unknown)

@@ -129,6 +129,8 @@ export type PupupomppuProfile = {
 	JumpPower: number,
 	BestAltitude: number,
 	DancePadLevel: number,
+	-- [DEV 1] Guided 60s FTUE completion flag (auto-migrated for existing players)
+	FTUECompleted: boolean?,
 }
 
 export type CarriedEggState = {
@@ -171,6 +173,27 @@ export type HeistAlertKind =
 	| "EggExtracted"
 	| "EggConfiscated"
 	| "MythicSpawned"
+
+-- [DEV 1] Live PvP Intercept Alert & Guided 60s FTUE payloads
+export type InterceptAlertPayload = {
+	TargetUserId: number,
+	TargetName: string,
+	Rarity: EggRarity,
+	DisplayName: string,
+	DistanceStuds: number,
+	AccentColor: Color3,
+	DurationSeconds: number,
+}
+
+export type FTUEStep = "NONE" | "LAUNCH" | "ESCAPE" | "HATCH" | "COMPLETED"
+
+export type FTUEStatePayload = {
+	Step: FTUEStep,
+	Completed: boolean,
+	Title: string,
+	TargetPosition: Vector3?,
+	ShowCelebrateTip: boolean?,
+}
 
 export type HeistAlertPayload = {
 	Kind: HeistAlertKind,
