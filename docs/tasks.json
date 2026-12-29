@@ -2512,6 +2512,36 @@
       ],
       "spec": "Run full check.ps1 (4/4 gates), rojo sourcemap, Studio Playtest console check (0 errors), live Highlight count verification (<=24), and 3-view visual inspection (Central Plaza, Player Plot, Space Jump/Event).",
       "acceptance": "All 5 M13 tasks verified live with 0 errors and <=24 active Highlights."
+    },
+    {
+      "id": "M12-08",
+      "title": "[DEV 3] Space Launch Egg Gamble Cinematic (Run-Start Rarity Reveal)",
+      "milestone": "M12",
+      "wave": 60,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "src/shared/Config/EggGambleConfig.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/UI/EggGambleStage.luau",
+        "src/client/UI/EggGambleView.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "docs/CONTRACTS.md",
+        "docs/PUPUPOMPPU_SPEC.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/done/M12-08.txt"
+      ],
+      "spec": "Replace the 0.55 s apex pop with a run-start rarity gamble: the egg evolves through each sky biome during ascent, a 3D egg carousel spins at the apex with the real server odds on screen, and the reveal scales with rarity (shake, rings, rays, pillar, Mythic/Cosmic implosion) before the Sky-Drop. The server rolls before the client animates; the client only presents. Skippable (Space / ButtonA / SKIP), respects MusicMuted and Reduced Motion. Existing assets only, no new remotes.",
+      "acceptance": "check.ps1 4/4 PASS; displayed odds and the server roll share SkyBiomeConfig.GetUpgradeChance; carried egg equals the revealed egg; HUD, camera and sky pillar restored after the reveal, skip and death; a player who dies mid-launch does not receive the egg."
     }
   ]
 }

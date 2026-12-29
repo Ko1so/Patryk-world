@@ -310,6 +310,9 @@ export type SkyLaunchApprovedPayload = {
 	Stage: number,
 	RewardRarity: EggRarity,
 	LuckyUpgrade: boolean,
+	BaseRarity: EggRarity,
+	UpgradeRarity: EggRarity?,
+	UpgradeChance: number,
 }
 
 export type PowerTrainResultPayload = {

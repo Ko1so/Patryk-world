@@ -337,6 +337,12 @@ Nostaa Lobbyn, valaistuksen, filttereiden ja visuaalisen hygienian 2026 Roblox T
 | **Aalto 57** | **`M13-04`** | **`Ko1so` (DEV 1)** | **DONE** | **Central Plaza 60-30-10 Contrast, Canyon Framing & Weightless Sky Vista (`Y=180..900`):** Lämmin keskitumma hiekkakiviaukio (`175,168,158`), tummat reunakivet (`115,110,105`), ohut kultainen Patrik-rengas (`Reflectance=0`), luonnollisempi smaragdinurmi (`92,178,86` / `82,166,78`), kerrokselliset kalliolohkareet/puut/pensaat & maailmanreunan peitto sekä painoton **Sky Vista** (5 leijuvaa pilvisaarta, 3 kultaista korkeusrengasta & kaukainen kuu-siluetti Space Jump Padin yllä, 100 % `CanCollide=false, CastShadow=false`) (`LobbyPlazaUpgradeService`, `LobbyWorldBuilder`). |
 | **Aalto 57** | **`M13-05`** | **`Ko1so` (DEV 1)** | **DONE** | **Closed-Loop Verification & Visual QA:** `check.ps1` (`4/4 PASS`), `rojo sourcemap`, live Studio Playtest konsoli (`0` virhettä), aktiivisten `Highlight`-instanssien määrä `<= 24` sekä 3-näkymän (Keskusaukio, Oma tontti, Space Jump/Event) ruutukaappausarviointi. |
 
+### Avaruushypyn muna-arvonta (`M12-08`, Omistaja: `iippana` / DEV 3, Aalto 60)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 60** | **`M12-08`** | **`iippana` (DEV 3)** | **DONE** | **Space Launch Egg Gamble Cinematic:** Muna kehittyy nousun aikana biomi biomilta, huipulla pyörii 10 munan 3D-karuselli oikeilla serverin todennäköisyyksillä, ja paljastus kasvaa harvinaisuuden mukaan (renkaat, säteet, valopilari, Mythic/Cosmic-imploosio) ennen Sky-Dropia. Serveri arpoo tuloksen ennen animaatiota (`SkyBiomeConfig.GetUpgradeChance` = sama luku arvonnassa ja näytöllä, todennäköisyydet ennallaan). Ohitus: Space / A / SKIP. Korjattu myös: kesken laukaisun kuollut pelaaja ei enää saa munaa respawnin jälkeen. UUDET `EggGambleConfig`, `EggGambleController`, `EggGambleStage`, `EggGambleView`; muokattu `SkyBiomeController`, `BounceAndEggService`, `SkyBiomeConfig`, `HeistHudView`, `PupupomppuTypes`. Ei uusia binaareja eikä remoteja. |
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**

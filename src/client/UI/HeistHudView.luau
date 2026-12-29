@@ -1432,7 +1432,8 @@ local function stepHud(dt: number)
 
 	-- 5. Live Space-Jump Altitude, Screen Biome Vignette & Changing Biome HUD
 	if ascentPanel then
-		ascentPanel.Visible = launchTel.IsLaunching
+		-- The egg gamble owns the screen at the apex
+		ascentPanel.Visible = launchTel.IsLaunching and not launchTel.IsAtApex
 	end
 	if biomeVignette then
 		biomeVignette.Visible = launchTel.IsLaunching
