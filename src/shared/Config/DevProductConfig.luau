@@ -175,6 +175,36 @@ local LIST: { DevProductDef } = {
 	}),
 }
 
+-- [DEV 3] Creator Hub ProductIds for the products below. Paste each real ID here; 0 = not created yet
+-- (Studio gives a free test purchase, live servers say "coming soon").
+local SPECIAL_PRODUCT_IDS: { [string]: number } = {
+	TriggerPhonkFever10m = 0,
+	TriggerMeteorShower10m = 0,
+	ForeverStep49 = 0,
+	ForeverStep99 = 0,
+	ForeverStep199 = 0,
+	ForeverStep399 = 0,
+	SeasonPremium = 0,
+	SeasonSkipTier = 0,
+	SeasonUnlockAll = 0,
+	ExclusiveEgg1 = 0,
+	ExclusiveEgg3 = 0,
+	ExclusiveEgg10 = 0,
+	ExclusiveDirect1 = 0,
+	ExclusiveDirect2 = 0,
+	ExclusiveDirect3 = 0,
+	Gift_VIP = 0,
+	Gift_DoubleCash = 0,
+	Gift_DoublePower = 0,
+	Gift_SuperLucky = 0,
+	Gift_ExtraPetSlots = 0,
+	Gift_InstantHatch = 0,
+	Gift_StarterPack99 = 0,
+	Gift_ExclusiveEggPack = 0,
+	Gift_CashBundleSmall = 0,
+	Gift_CashBundleMega = 0,
+}
+
 -- [DEV 3] Products sold from their own screens. Kept out of List so the generic Robux shop tab
 -- does not show gift, event, pass and pack-step products as loose cards.
 local function special(
@@ -193,7 +223,7 @@ local function special(
 		ShortTag = string.upper(category),
 		Category = category,
 		RobuxPrice = price,
-		ProductId = 0,
+		ProductId = SPECIAL_PRODUCT_IDS[id] or 0,
 		AccentColor = accent,
 		BadgeText = string.upper(category),
 		OneTimeOnly = false,
