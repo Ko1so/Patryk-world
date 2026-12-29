@@ -243,6 +243,10 @@ local function saveRawProfile(userId: number, profile: Types.PlayerProfile): boo
 end
 
 local function updateLeaderstats(player: Player, profile: Types.PlayerProfile)
+	-- In Pupupomppu mode (Workspace.World present), PlotAndEconomyService owns real Cash/BestJump/Rebirths leaderstats!
+	if workspace:FindFirstChild("World") then
+		return
+	end
 	local folder = player:FindFirstChild("leaderstats")
 	if not folder or not folder:IsA("Folder") then
 		folder = Instance.new("Folder")

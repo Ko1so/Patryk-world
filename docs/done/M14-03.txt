@@ -1,0 +1,4 @@
+DONE: M14-03 Outer Station Paved Plazas, Connector Walkways & Jumbotron Sightlines
+- Added warm sandstone paved pads and 6 flagstone connector walkways beneath all outer stations (PetFuse, PetEnchant, LegsShop, GearShop, VipLounge, Rebirth, RestockShop, BoostTotem).
+- Repositioned FreeRewardsChest (-46, 0, 114), ForeverPackStand (46, 0, 114), EnchantMachine (-116, 0, 62), and RebirthPedestal (78, 0, 142) to clear Leaderboard Jumbotron sightlines and eliminate station sign overlap.
+- Verified with scripts/check.ps1 (4/4 PASS).

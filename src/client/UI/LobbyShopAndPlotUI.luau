@@ -2135,18 +2135,23 @@ local function buildGui()
 	janitor:Add(gui)
 
 	-- 1. Left Simulator Dock (Reference Image 1: Hero Shop & Index + 2x2 Pets/Wheel/Robux/Home + Music Toggle)
+	-- [DEV 1] M14-06: Clean vertical ergonomics + responsive UIScale so Music, FREE GIFTS & Stats never collide!
 	local leftDock = Instance.new("Frame")
 	leftDock.Name = "SimulatorLeftDock"
-	leftDock.Size = UDim2.fromOffset(224, 302)
+	leftDock.Size = UDim2.fromOffset(224, 294)
 	leftDock.AnchorPoint = Vector2.new(0, 0.5)
-	leftDock.Position = UDim2.new(0, 14, 0.41, 0)
+	leftDock.Position = UDim2.new(0, 14, 0.36, 0)
 	leftDock.BackgroundTransparency = 1
 	leftDock.ZIndex = 10
 	leftDock.Parent = gui
 
+	local leftDockScale = Instance.new("UIScale")
+	leftDockScale.Scale = 1
+	leftDockScale.Parent = leftDock
+
 	local dockStack = Instance.new("UIListLayout")
 	dockStack.SortOrder = Enum.SortOrder.LayoutOrder
-	dockStack.Padding = UDim.new(0, 9)
+	dockStack.Padding = UDim.new(0, 7)
 	dockStack.Parent = leftDock
 
 	makeHeroWideButton(
@@ -2273,6 +2278,28 @@ local function buildGui()
 	statsStack.Position = UDim2.new(0, 14, 1, -14)
 	statsStack.BackgroundTransparency = 1
 	statsStack.Parent = gui
+
+	local statsScale = Instance.new("UIScale")
+	statsScale.Scale = 1
+	statsScale.Parent = statsStack
+
+	local function updateResponsiveSidebarScale()
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local vh = cam.ViewportSize.Y
+		local s = math.clamp(vh / 800, 0.74, 1.0)
+		leftDockScale.Scale = s
+		statsScale.Scale = s
+	end
+	updateResponsiveSidebarScale()
+	local camRef = Workspace.CurrentCamera
+	if camRef then
+		janitor:Add(
+			camRef:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveSidebarScale)
+		)
+	end
 
 	local badgesRow = Instance.new("Frame")
 	badgesRow.Name = "StatusBadgesRow"
