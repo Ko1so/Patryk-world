@@ -331,6 +331,7 @@ Perustuu suoraan pelin Lobby-auditointiin ja tutkimusoppaaseen [docs/MONETIZATIO
 | **Aalto 63** | **`M12-14`** | **C / TRACK** | **DONE** | **Radan flow 2/2 – geometria:** `buildFlowProfile` tasoittaa tien ja pitää sen suorana jokaisen WallRun-seinän kohdalla, joten laskeutuminen osuu tielle. Tie liittyy jokaiseen tasanteeseen ilman kynnystä. Kuilujen reunat tarkasti kohdilleen, 7 studin tiesegmentit ja vähintään 40 studia esteiden väliin (1. biomissa 32). |
 | **Aalto 63** | **`M12-15`** | **C / JUOKSU** | **DONE** | **Juoksun siisti alku:** avaruuspudotus laskeutuu rampin suuntaisesti, hahmo liukuu `DropInRamp`in alas automaattisesti (`DropInSlide.luau`) ja kamera kääntyy radan suuntaan. Pelaaja saa ohjauksen tasanteen alussa (z ≈ -222, 60 studs/s). Hyppy on lukittu ja `DropInInvuln` (3.25 s) kattaa koko liu'un. |
 | **Aalto 64** | **`M12-16`** | **C / JUOKSU** | **DONE** | **Jahtaaja uudella radalla:** jänis syntyy ~65 studin päähän pelaajan taakse eikä radan alkuun. Dash iskun aikana väistää aina (palvelin saa dashista tiedon `FlowStateSync`illä, ping huomioidaan). Iskun heitto ei hidasta eikä pudota rotkoon: `ParkourEngine` tekee sen. `CapturedByGuard` pysäyttää liikemoottorin. Reunalla painettu hyppy ei enää katoa. |
+| **Aalto 64** | **`M12-17`** | **C / TRACK** | **DONE** | **Rauhallinen alku:** liu'un jälkeinen tasanne on 67 studia (ennen 38), ja tie lähtee siitä suoraan keskeltä ja kaartuu loivasti. Ennen tie alkoi noin 10 studia sivusta, joten suoraan juokseva putosi. Ensimmäiset vaultit ja slidet vasta 190 studin jälkeen. |
 
 ---
 

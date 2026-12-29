@@ -17,6 +17,12 @@ local CollectionService = game:GetService("CollectionService")
 
 local START_Z = -125
 local DROPIN_LEN = 88 -- Z = -125 .. -213 (Y = 95 -> 22)
+-- [M12-17] Calm start: a long flat plaza where the player takes over from the ramp slide, then
+-- the road leaves straight ahead and only slowly bends into the biome's own curve
+local ENTRY_PLAZA_LEN = 67 -- Z = -213 .. -280
+local ENTRY_LEN = DROPIN_LEN + ENTRY_PLAZA_LEN
+local ENTRY_BLEND_STUDS = 135
+local ENTRY_CALM_STUDS = 190 -- no vaults or slide gates before this distance from the ramp top
 local HIGHWAY_Y = 22
 local WORLD_FLOOR_Y = -36
 local ZONE_LEN = 600 -- Distance between Extraction Portals (5 gates = 3,000m Hyper-Gauntlet!)
@@ -299,7 +305,7 @@ local function getSpineXY(z: number): (number, number)
 		local t = math.clamp(dist / DROPIN_LEN, 0, 1)
 		return 0, 95 + (HIGHWAY_Y - 95) * t
 	end
-	if dist <= DROPIN_LEN + 34 then
+	if dist <= ENTRY_LEN then
 		return 0, HIGHWAY_Y
 	end
 
@@ -334,8 +340,8 @@ local function getSpineXY(z: number): (number, number)
 	local hubHillY = hillAt(hubDist)
 	local hillY = hubHillY + (hillAt(clampedDist) - hubHillY) * offHub
 
-	if zoneIdx == 1 and localDist < 140 then
-		local blend = math.clamp((localDist - DROPIN_LEN) / 52, 0, 1)
+	if zoneIdx == 1 and localDist < ENTRY_LEN + ENTRY_BLEND_STUDS then
+		local blend = math.clamp((localDist - ENTRY_LEN) / ENTRY_BLEND_STUDS, 0, 1)
 		local bSmooth = blend * blend * (3 - 2 * blend)
 		return (baseX + swayX) * bSmooth, HIGHWAY_Y + hillY * bSmooth
 	end
@@ -5185,7 +5191,17 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	)
 	addBoostAtCF(trackFolder, dropCf * CFrame.new(0, 0.10, 0), 82, 10)
 
-	buildHubPlaza(trackFolder, "EntryLaunchPlaza", 0, HIGHWAY_Y, -232, 72, 38, firstTheme)
+	local entryEndZ = START_Z - ENTRY_LEN
+	buildHubPlaza(
+		trackFolder,
+		"EntryLaunchPlaza",
+		0,
+		HIGHWAY_Y,
+		entryEndZ + ENTRY_PLAZA_LEN * 0.5,
+		72,
+		ENTRY_PLAZA_LEN,
+		firstTheme
+	)
 	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -236), 22, 12)
 
 	-- 1. Build ALL 10 Randomized Biomes — EACH WITH ITS OWN BESPOKE TRACK LAYOUT & SET PIECES (M11-09)!
@@ -5222,7 +5238,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		buildBiomeEnvironment(biomeFolder, theme, slot, zBiomeStart, zBiomeEnd)
 
 		-- Active drivable ribbon bounds (leave room for Entry Plaza, Mid-Hubs & Gate Plazas)
-		local zRunA = if slot == 1 then -252 else (zBiomeStart - 22)
+		local zRunA = if slot == 1 then entryEndZ else (zBiomeStart - 22)
 		local zRunB = zBiomeEnd + 22
 		local runLen = zRunA - zRunB
 
@@ -5256,7 +5272,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		local wallRuns: { { Z: number, Length: number, Side: number } } = {}
 		local straightSpans: { ZGap } = {}
 		for _, spec in SIGNATURE_WALL_RUNS[theme.Id] or {} do
-			local z = zAt(spec.U)
+			-- Slide a wall forward if its landing would run into the next plaza
+			local z = math.max(zAt(spec.U), zRunB + spec.Length * 0.5)
 			local runUp = z + getChasmHalf(spec.Length) + 22
 			local landing = z - spec.Length * 0.5 - 6
 			if runUp <= zRunA + 6 and landing >= zRunB - 6 and reserve(runUp, landing) then
@@ -5329,6 +5346,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 		local minObstacleGap = if slot == 1 then OBSTACLE_SPACING_FIRST_BIOME else OBSTACLE_SPACING
 		local function claimObstacle(zPos: number): boolean
+			if START_Z - zPos < ENTRY_CALM_STUDS then
+				return false
+			end
 			if not isFree(zPos + OBSTACLE_JUMP_MARGIN, zPos - OBSTACLE_JUMP_MARGIN) then
 				return false
 			end

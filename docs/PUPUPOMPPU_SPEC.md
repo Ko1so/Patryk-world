@@ -28,6 +28,7 @@
    - **136 synkattua `TrackWaypoints`-solmua (`Node_1..Node_136`, ~22 stud välein)** fysiikkavapaille CFrame-AI-vartijoille (1–2p: 1–3 vartijaa, 3–6p: 1 vartija Epic+, 7+p: 0 vartijaa).
    - **Nightmare Hare -jahtaaja (`M12-12`):** vartija on animoitu painajaisjänis (`ChaserRig` + `ChaserPoses`). Isku näytetään `0.4 s` ennakkoon (`DASH!`) ja sen voi väistää. Kilpi jäljellä: kilpi rikkoutuu, pelaaja sinkoutuu rataa eteenpäin ja jänis on `3 s` tainnuksissa. Viimeinen kilpi: jänis nappaa pelaajan (`CapturedByGuard`, `2 s`), syö munan ja pelaaja palaa kotiin. FTUE:ssa muna säilyy aina. Arvot: `GameConfig.AIGuard*`.
    - **Jahtaaja + radan flow (`M12-16`):** jänis nousee viimeiseltä `Run`-solmulta, joka on vähintään `65` studia kantajan takana (`+28` / seuraava jänis). Dash windupin aikana väistää aina: client ilmoittaa `FlowStateSync` `State = "Dash"`, palvelin asettaa `LastDashAt`-attribuutin (väli vähintään `0.75 s`) ja lisää iskuun pingin verran aikaa (enintään `0.25 s`). Vain `ParkourEngine` toteuttaa jahtaajan heiton: vauhti ei koskaan laske, seinäjuoksu jatkuu ja rotkon päällä suunta säilyy.
+   - **Rauhallinen alku (`M12-17`):** `EntryLaunchPlaza` on `Z = -213 .. -280` ja tie jatkuu siitä kohdasta `X = 0`. Biomin oma mutka tulee mukaan vähitellen 135 studin matkalla. Ei vaultteja eikä slidejä ennen kuin rampin yläpäästä on `190` studia.
 
 ---
 
