@@ -137,6 +137,15 @@ local function bindPlayer(player: Player)
 	end
 
 	pJan:Add(player.CharacterAdded:Connect(onCharacterAdded))
+	pJan:Add(player:GetAttributeChangedSignal("InRunZone"):Connect(function()
+		if player:GetAttribute("InRunZone") ~= true then
+			exemptionWindows[player] = nil
+			local root = getCharacterRoot(player)
+			if root then
+				resetMotionSample(player, root.Position)
+			end
+		end
+	end))
 	pJan:Add(player:GetAttributeChangedSignal("EggPickedUpAt"):Connect(function()
 		local root = getCharacterRoot(player)
 		local sample = motionSamples[player]
@@ -172,6 +181,8 @@ local function checkPlayerMotion(player: Player, now: number)
 	local inRun = player:GetAttribute("InRunZone") == true
 		and pos.Z < GameConfig.WorldCoordinates.RunEntryZ
 	if not inRun then
+		-- Always discard any pending run-zone exemption once the player is safely in Lobby!
+		exemptionWindows[player] = nil
 		sample.LastPos = pos
 		sample.LastSafePos = pos
 		sample.LastTime = now
@@ -190,8 +201,16 @@ local function checkPlayerMotion(player: Player, now: number)
 			return
 		end
 
-		-- Exemption window just finished: verify landing landed reasonably near expected target
-		if not win.LandingValidated and win.ExpectedLandingPos then
+		-- Discard stale exemptions or Lobby-return windows so they can NEVER snap a runner back to their farm!
+		local isStale = (now - win.ExpiresAt) > 2.0
+		local isLobbyTarget = win.ExpectedLandingPos ~= nil
+			and win.ExpectedLandingPos.Z >= GameConfig.WorldCoordinates.RunEntryZ
+		if
+			not isStale
+			and not isLobbyTarget
+			and not win.LandingValidated
+			and win.ExpectedLandingPos
+		then
 			win.LandingValidated = true
 			local errDist = (pos - win.ExpectedLandingPos).Magnitude
 			if errDist > LANDING_TOLERANCE_STUDS then
@@ -357,6 +376,14 @@ function AntiCheatService.GrantExemptionWindow(
 			sample.SkyDropPickupAt = now
 			sample.EggPickupPos = expectedLandingPos or GameConfig.WorldCoordinates.DropInStart
 		end
+	end
+end
+
+function AntiCheatService.ClearExemption(player: Player)
+	exemptionWindows[player] = nil
+	local root = getCharacterRoot(player)
+	if root then
+		resetMotionSample(player, root.Position)
 	end
 end
 

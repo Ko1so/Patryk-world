@@ -327,11 +327,11 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 	end
 
 	-- Teleport safely home to Plot SpawnPad FIRST, then restore SafeZone collision group
-	-- (prevents stepBorderWatch from re-triggering InRunZone while client still replicates Z = -725!)
+	-- (pass nil landing pos + clear exemption so AntiCheat NEVER snaps the player back to their farm on their next run!)
 	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
 	if homeCf and player.Character then
-		if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
-			pcall(antiCheat.GrantExemptionWindow, player, "InterceptLaunch", 0.9, homeCf.Position)
+		if antiCheat and typeof(antiCheat.ClearExemption) == "function" then
+			pcall(antiCheat.ClearExemption, player)
 		end
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
