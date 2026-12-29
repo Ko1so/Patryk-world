@@ -2094,6 +2094,26 @@
       ],
       "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Rakenna 3 kovinta pitkäkestoisen sitouttamisen ja kulutuksen järjestelmää (`--!strict`, 100 % English UI):\n1) **12-Step Free Playtime Gifts (`PlaytimeGiftService` + `PlaytimeGiftView`):** 12 istuntolahjaa (1, 3, 5, 8, 12, 18, 25, 35, 45, 60, 75, 90 min → Cash, Jump Power, Free Spin, Festive/Brainrot/Creator Eggs!) punaisella `CLAIM!`-ilmoitusmerkillä HUDissa & Lobbyn `FreeRewardsChest`:illä.\n2) **3D Giant Leaderboards + Live Top-3 Avatar Statues (`LobbyLeaderboardService`):** päivittää 60 s välein 3 `OrderedDataStore`-taulua (`TopRichest`, `TopAltitude`, `TopSupporters`) ja spawnaa #1/#2/#3 pelaajien oikeat 3D-avatar-patsaat (`Players:CreateHumanoidModelFromUserId`) kulta-, hopea- ja pronssipodiumeille!\n3) **3D Pet Golden/Rainbow Fuse Machine (`PetFuseService` + UI):** anna pelaajan yhdistää `5× samaa harvinaisuutta` → **Golden Pet (`2.5×` Cash/s)** tai `5× Golden` → **Rainbow Pet (`5.0×` Cash/s)** server-auktoritatiivisesti (nolla duplikaattibugeja, atomiset lukot)!",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa 12-vaiheiset Playtime-lahjat, Top-3 avatar-podiumit & Golden/Rainbow Pet Fusen 0 konsolivirheellä."
+    },
+    {
+      "id": "M11-08",
+      "title": "High-Detail 3D Model Overhaul for All M11 Lobby Landmarks (VIP Lounge, Starter Pack, Totem, Fuse, Wheel, Chest, Podium)",
+      "milestone": "M11",
+      "wave": 49,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M11-07"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Päivitä kaikki M11-keskusaukion uudet 3D-rakennelmat (`LobbyPlazaUpgradeService.luau`, `TARGET_VERSION = 3`) yhtä yksityiskohtaisiksi ja viimeistellyiksi kuin tonttien Bio-Pod Incubatorit ja Arcade/DJ Dance Padit (säilyttäen 100 % kaikki `CollectionService`-tagit, `ProximityPrompt`:it, `SurfaceGui`-taulut ja attribuutit!):\n1) **VIP Golden Lounge:** pylväskuviolliset marmori-/kultapilarit, 5-sakaraiseksi veistetty 3D-kultakruunu jalokivillä, punainen matto kultareunuksilla, näkyvät messinkiset samettiköysitolpat (korvaa umpinaiset punaiset seinät, säilyttäen törmäyssuojan), koristeellinen aarrearkku kolikkopinoineen ja luksustason **3x VIP Golden DJ Dance Stage** (DDR-nuolilaatat, 2 kultaista bassokaiutintornia & 2 kohdevaloa!).\n2) **Starter Pack Pedestal:** porrastettu marmori-/kultalava, 4 viistettyä kulmatukea hohtokristalleilla, etukonsoli, neon-aura & leijuva kultainen kruunurengas pyörivän 3D-munan ympärillä.\n3) **Server Boost Totem:** 8-kulmainen cyber-temppelitoteemi kahdella etukonsolilla (`2x LUCK` / `2x CASH`), 4 pystysuoralla energiakanavalla, monikerroksisilla kultasiivillä & tuplakristallikruunulla.\n4) **Pet Fuse Machine:** tieteiskartoon-reaktori kahdella sivukapselilla ja putkistoilla (Golden + Rainbow), etukonsolilla, 4 panssarikaarella, lasikammiolla & kaksoisrengas-plasmaorbilla.\n5) **Daily Prize Wheel:** karnevaali-onnenpyörä 8 värikkäällä sektorikiilalla, 16 kultanastalla, yläosoitinnuolella, A-tukirungolla & kahdella kohdevalolla.\n6) **Free Rewards Chest:** korokkeellinen puu- ja kultavanteinen aarrearkku kaarevalla kannella, smaragdilukolla & 4 lahjapaketilla.\n7) **Giant Leaderboards, Champion Podium & Plaza Props:** jumbotron-kehykset yläkohdevaloilla, viistetty 3-portainen palkintopodium `#1/#2/#3`-laatoilla ja pokaalilla sekä yksityiskohtaiset katulyhdyt & kukkalaatikot.",
+      "acceptance": "check.ps1 = 0 virhettä; live Studio Playtest & kuvakaappaukset vahvistavat kaikki 7 päivitettyä 3D-maamerkkiä 0 konsolivirheellä; Team Create tallennettu."
     }
   ]
 }
