@@ -65,6 +65,9 @@ local BOUNCE_COOLDOWN_SECONDS = 0.45
 local PAD_MAX_DIST_STUDS = 26
 local EGG_PICKUP_MAX_DIST_STUDS = 26
 local MYTHIC_SYNC_INTERVAL = 1.0
+local DANCE_OVERDRIVE_DURATION = 4.5
+local DANCE_OVERDRIVE_MIN_CLICK_INTERVAL = 1.35
+local DANCE_OVERDRIVE_TICK_SCALE = 0.65
 
 local globalJanitor = Janitor.new()
 local padJanitors: { [Instance]: Janitor.Janitor } = {}
@@ -78,6 +81,9 @@ local lastInterceptAt: { [Player]: number } = {}
 local activeSkyLaunches: { [Player]: PendingSkyLaunch } = {}
 local danceSessions: { [Player]: DanceTrainingSession } = {}
 local danceExitCooldownUntil: { [Player]: number } = {}
+local danceOverdriveUntil: { [Player]: number } = {}
+local danceOverdriveCombo: { [Player]: number } = {}
+local lastDanceBoostClickAt: { [Player]: number } = {}
 local nextLaunchId = 0
 local launchRng = Random.new()
 
@@ -91,6 +97,7 @@ local skyDropApprovedRemote: RemoteEvent? = nil
 local skyLaunchApprovedRemote: RemoteEvent? = nil
 local powerTrainedRemote: RemoteEvent? = nil
 local trainingSessionChangedRemote: RemoteEvent? = nil
+local danceOverdriveSyncRemote: RemoteEvent? = nil
 local interceptApprovedRemote: RemoteEvent? = nil
 local carriedEggSyncRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
@@ -668,14 +675,79 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 	return true
 end
 
+local function isPlayerInDanceOverdrive(player: Player): boolean
+	return os.clock() < (danceOverdriveUntil[player] or 0)
+end
+
+local function clearDanceOverdrive(player: Player)
+	local wasActive = danceOverdriveUntil[player] ~= nil
+	danceOverdriveUntil[player] = nil
+	danceOverdriveCombo[player] = nil
+	player:SetAttribute("DanceOverdriveUntil", 0)
+	player:SetAttribute("DanceOverdriveCombo", 0)
+	if wasActive and danceOverdriveSyncRemote then
+		danceOverdriveSyncRemote:FireAllClients({
+			UserId = player.UserId,
+			Active = false,
+			Duration = 0,
+			Combo = 0,
+		})
+	end
+end
+
+local function handleDanceBoostClick(player: Player)
+	local now = os.clock()
+	if (now - (lastDanceBoostClickAt[player] or 0)) < DANCE_OVERDRIVE_MIN_CLICK_INTERVAL then
+		return
+	end
+	if
+		player:GetAttribute("InRunZone") == true
+		or carriedEggs[player] ~= nil
+		or activeSkyLaunches[player] ~= nil
+	then
+		return
+	end
+	local isDancing = danceSessions[player] ~= nil or player:GetAttribute("OnVipDancePad") == true
+	if not isDancing then
+		return
+	end
+
+	lastDanceBoostClickAt[player] = now
+	local prevUntil = danceOverdriveUntil[player] or 0
+	local nextCombo = if now < (prevUntil + 2.0)
+		then math.min(99, (danceOverdriveCombo[player] or 0) + 1)
+		else 1
+	danceOverdriveUntil[player] = now + DANCE_OVERDRIVE_DURATION
+	danceOverdriveCombo[player] = nextCombo
+	player:SetAttribute(
+		"DanceOverdriveUntil",
+		workspace:GetServerTimeNow() + DANCE_OVERDRIVE_DURATION
+	)
+	player:SetAttribute("DanceOverdriveCombo", nextCombo)
+
+	if danceOverdriveSyncRemote then
+		danceOverdriveSyncRemote:FireAllClients({
+			UserId = player.UserId,
+			Active = true,
+			Duration = DANCE_OVERDRIVE_DURATION,
+			Combo = nextCombo,
+		})
+	end
+end
+
 local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
 	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
 	local petCount = if profile then #profile.EquippedPetUids else 0
 	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
+	local overdrive = isPlayerInDanceOverdrive(player)
+	local overdriveMult = if overdrive then 2.0 else 1.0
 	local rawGain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
-	local gain = math.max(1, math.floor(rawGain * GamepassService.GetPowerMultiplier(player) + 0.5))
+	local gain = math.max(
+		1,
+		math.floor(rawGain * GamepassService.GetPowerMultiplier(player) * overdriveMult + 0.5)
+	)
 	local newPower = PlotAndEconomyService.AddJumpPower(player, gain)
 
 	if powerTrainedRemote and player.Parent == Players then
@@ -683,11 +755,14 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 			JumpPower = newPower,
 			Gain = gain,
 			OnGymPad = onGymPad,
+			Overdrive = overdrive,
+			Combo = if overdrive then (danceOverdriveCombo[player] or 1) else 0,
 		})
 	end
 end
 
 local function stopDanceTraining(player: Player, stepOffPad: boolean)
+	clearDanceOverdrive(player)
 	local session = danceSessions[player]
 	if not session then
 		player:SetAttribute("IsDanceTraining", false)
@@ -1036,6 +1111,7 @@ function BounceAndEggService.Init()
 	skyLaunchApprovedRemote = Remotes.GetEvent(Remotes.EventNames.SkyLaunchApproved)
 	powerTrainedRemote = Remotes.GetEvent(Remotes.EventNames.PowerTrained)
 	trainingSessionChangedRemote = Remotes.GetEvent(Remotes.EventNames.TrainingSessionChanged)
+	danceOverdriveSyncRemote = Remotes.GetEvent(Remotes.EventNames.DanceOverdriveSync)
 	interceptApprovedRemote = Remotes.GetEvent(Remotes.EventNames.InterceptApproved)
 	carriedEggSyncRemote = Remotes.GetEvent(Remotes.EventNames.CarriedEggSync)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
@@ -1044,6 +1120,7 @@ function BounceAndEggService.Init()
 	local reqBounce = Remotes.GetEvent(Remotes.EventNames.RequestBounceLaunch)
 	local reqTrain = Remotes.GetEvent(Remotes.EventNames.RequestTrainPower)
 	local reqStopTrain = Remotes.GetEvent(Remotes.EventNames.RequestStopTraining)
+	local reqDanceBoost = Remotes.GetEvent(Remotes.EventNames.RequestDanceBoostClick)
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
 	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
@@ -1060,6 +1137,9 @@ function BounceAndEggService.Init()
 	end))
 	globalJanitor:Add(reqStopTrain.OnServerEvent:Connect(function(player: Player)
 		stopDanceTraining(player, true)
+	end))
+	globalJanitor:Add(reqDanceBoost.OnServerEvent:Connect(function(player: Player)
+		handleDanceBoostClick(player)
 	end))
 	globalJanitor:Add(reqClaimApex.OnServerEvent:Connect(function(player: Player, payload: unknown)
 		local launchId = if typeof(payload) == "table"
@@ -1128,9 +1208,18 @@ function BounceAndEggService.Start()
 				hum.WalkSpeed = 0
 				hum.JumpHeight = 0
 			end
-			if (now - session.LastTickAt) >= SkyBiomeConfig.DanceTickSeconds then
+			local tickInterval = if isPlayerInDanceOverdrive(player)
+				then SkyBiomeConfig.DanceTickSeconds * DANCE_OVERDRIVE_TICK_SCALE
+				else SkyBiomeConfig.DanceTickSeconds
+			if (now - session.LastTickAt) >= tickInterval then
 				session.LastTickAt = now
 				awardTrainingRep(player, true)
+			end
+		end
+		-- Auto-expire Overdrive attributes cleanly when timer finishes
+		for player, untilAt in danceOverdriveUntil do
+			if now >= untilAt then
+				clearDanceOverdrive(player)
 			end
 		end
 	end))
@@ -1208,6 +1297,9 @@ function BounceAndEggService.OnPlayerRemoving(player: Player)
 	activeSkyLaunches[player] = nil
 	danceSessions[player] = nil
 	danceExitCooldownUntil[player] = nil
+	danceOverdriveUntil[player] = nil
+	danceOverdriveCombo[player] = nil
+	lastDanceBoostClickAt[player] = nil
 	carriedLocks[player] = nil
 
 	local cJan = carriedJanitors[player]

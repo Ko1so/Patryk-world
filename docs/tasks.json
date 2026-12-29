@@ -2134,6 +2134,32 @@
       ],
       "spec": "Korvaa Escape Highwayn 4 kiertävää yleiskaistamallia **10 täysin uniikilla biomikohtaisella radalla** (`tools/Builders/EscapeTrackWorldBuilder.luau` + live Studio -rakennus), niin että jokaisella 10 biomilla on oma ainutlaatuinen geometria, korkeusprofiili, esteyhdistelmä, sivukaistansa ja radan yli kaartuvat teema-arkkitehtuurit (`theme.Id`-pohjainen rakentaja):\n1) **Winter:** Vuoristoratamaiset jäätikkökummut (`+8` stud aallot), tupla-SlideGate-jäätunneli, jääkristallikaaret, läntiset jäälauttaloikat & itäinen lasinen jääliukumäki.\n2) **Prehistoric Forest:** Dinosaurus-kylkiluukaaret radan yli, kaksois-WallRun-kanjoni (vasen + oikea), korkeat latvuspuustohypyt & matala juoksuojakaista.\n3) **Deep Waters:** `-9` stud syvyyteen laskeutuva merihautarata hohtavilla korallirenkailla, kuplaloikkakivet & kaksoislasiputket.\n4) **Hell:** Kapea laavaloikkagauntlet 3 magmahypyllä, peräkkäinen kaksois-WallRun (länsi → saari → itä), tulisarvikaaret & porrastetut basalttipilarit.\n5) **Ancient Ruins:** `+15` stud korkeuteen nouseva Ziggurat-temppeliporras (Vault–Slide–Vault-rytmi), riimu-WallRun, matala katakombikaista & kallistuneet pylväshypyt.\n6) **Mythical Paradise:** Leveä `16`-stud marmoripromenadi kultaisella keskipylväsjakajalla, riemukaaret, leijuvat kultapilviparvekkeet & kirsikkapuusilta.\n7) **Shadow Realm:** Siksak-murtuva tyhjiörata 4 leijuvalla varjosaarekkeella, pitkä `116`-stud Void WallRun, vinot portaalitimantit & kaksoiskapea teräskaista.\n8) **Harvest Fields:** 4 kultaista heinäpaali-Vaultia rytmissä, punainen lato-katostunneli (2 SlideGatea), siilo-WallRun & kurpitsakumpukaista.\n9) **Phantom Harbor:** Kallistuneet merirosvolaivan kansisaarekkeet hyppyrakoineen, aavelaivarungon WallRun, purjemastojen takilakaaret & salakuljettajalaituri.\n10) **Nuclear Wasteland:** Romahtanut ylikulkutie myrkkytynnyrikraatterihypyllä, 2 keltamustaa säteily-SlideGatea, reaktoriseinä-WallRun, teräsristikkosilta & kaksoisputkikaista.\nVarmista 100 % esteettömät WallRun-kuilut ja päivitä 256 `TrackWaypoints`-solmua seuraamaan tarkasti kunkin biomin yksilöllistä X/Y-profiilia!",
       "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; kaikki 10 uniikkia biomirataa rakennettu livenä Studioon, kuvakaappaukset vahvistavat selkeän varianssin & esteettömät WallRunit, Playtest PASS (0 virhettä) ja Team Create tallennettu."
+    },
+    {
+      "id": "M11-10",
+      "title": "Dance Pad x2 Click Pop-Up Speed Boost, Super Saiyan Blue Aura VFX & Bass-Beat Screen Shakes",
+      "milestone": "M11",
+      "wave": 51,
+      "lane": "B",
+      "priority": 99,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M10-14",
+        "M10-23"
+      ],
+      "files": [
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/VipLoungeService.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/UI/CartoonUiTheme.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lisää tanssipadeilla (Plot Dance Pad & 3x VIP Dance Pad) treenaamiseen referenssikuvan mukainen interaktiivinen **×2 Pop-Up Speed Boost** -klikkausminipeli, **Super Saiyan Blue -aura** ja rytmiset ruuduntärähdykset (`--!strict`, 100 % English UI):\n1) **Referenssikuvan mukainen ×2 Pop-Up -ympyrä (`HeistHudView`):** Tanssiessa ruudulle ponnahtaa satunnaiseen turvalliseen kohtaan ~1.25 s ajaksi kiiltävä liila-pinkki kultareunainen ympyränappi valkoisella sarjakuvasormella & paksureunaisella `×2`-merkillä + ajastinpalkilla.\n2) **Zero-Trust 2x Boost Serverillä (`Remotes`, `BounceAndEggService`, `VipLoungeService`):** Klikkaus lähettää `RequestDanceBoostClick`-remoten (cooldown- ja tanssitilavalidointi) → antaa 4.5 s **2x Jump Power + 1.5x nopeampi treenisykli** -boostin sekä kasvavan `COMBO`-ketjun, ja synkkaa `DanceOverdriveSync`-tapahtuman kaikille pelaajille.\n3) **Super Saiyan Blue VFX, Turbo-tanssi & Screen Shakes (`SkyBiomeController`):** Boostin aikana hahmon tanssianimaatio kiihtyy `1.85×`-nopeuteen (ja tanssimusiikki `1.14×`), hahmon ympärille leimahtavat siniset Super Saiyan -liekit, sähkönsiniset salamakipinät, hohtava syaani `Highlight`-ääriviiva, sininen aura-`PointLight` ja shokkiaaltorenkaat. Lisää lisäksi tanssimiseen hetkittäiset bassotahti-ruuduntärähdykset (voimistuvat Super Saiyan -tilassa!) & live-Overdrive-mittari HUDiin.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat ×2 pop-up -napin, klikkauksesta aktivoituvan 2x boostin, Super Saiyan Blue -liekkiauran & 0 konsolivirhettä; Team Create tallennettu."
     }
   ]
 }

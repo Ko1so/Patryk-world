@@ -69,6 +69,26 @@ local danceUpgradeLabel: TextLabel? = nil
 local danceUpgradeStroke: UIStroke? = nil
 local lastManualTrainAt = 0
 
+-- M11-10: Dance Pad ×2 Pop-Up Speed Boost Circle & Super Saiyan Blue Overdrive Meter!
+local BOOST_POPUP_LIFETIME = 1.25
+local BOOST_POPUP_FIRST_DELAY = 1.15
+local BOOST_POPUP_MIN_INTERVAL = 2.15
+local BOOST_POPUP_MAX_INTERVAL = 3.35
+
+local boostPopupBtn: TextButton? = nil
+local boostPopupScale: UIScale? = nil
+local boostPopupTimerFill: Frame? = nil
+local boostPopupActive = false
+local boostPopupExpiresAt = 0
+local boostPopupSpawnedAt = 0
+local nextBoostPopupAt = 0
+local wasDancingLastFrame = false
+local boostRng = Random.new()
+
+local overdriveBarFrame: Frame? = nil
+local overdriveBarFill: Frame? = nil
+local overdriveBarLabel: TextLabel? = nil
+
 -- Live Space-Jump Altitude, Full-Screen Biome Wash & Changing Biome HUD
 local biomeVignette: Frame? = nil
 local biomeVignetteStroke: UIStroke? = nil
@@ -88,6 +108,7 @@ local requestBounceRemote: RemoteEvent? = nil
 local requestTrainRemote: RemoteEvent? = nil
 local requestStopTrainRemote: RemoteEvent? = nil
 local requestUpgradePadRemote: RemoteEvent? = nil
+local requestDanceBoostRemote: RemoteEvent? = nil
 local requestUseToolRemote: RemoteEvent? = nil
 
 local function getCurrentChargeAlpha(): number
@@ -141,6 +162,140 @@ local function triggerUpgradeDancePad()
 		return
 	end
 	requestUpgradePadRemote:FireServer()
+end
+
+local function hideBoostPopup(immediate: boolean)
+	boostPopupActive = false
+	local btn = boostPopupBtn
+	local sc = boostPopupScale
+	if not btn then
+		return
+	end
+	if immediate then
+		btn.Visible = false
+		return
+	end
+	if sc then
+		local tw = TweenService:Create(
+			sc,
+			TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+			{ Scale = 0.05 }
+		)
+		tw:Play()
+		tw.Completed:Once(function()
+			if not boostPopupActive and boostPopupBtn then
+				boostPopupBtn.Visible = false
+			end
+		end)
+	else
+		btn.Visible = false
+	end
+end
+
+local function spawnClickBurstAt(pos: UDim2)
+	local gui = screenGui
+	if not gui then
+		return
+	end
+	local burst = Instance.new("TextLabel")
+	burst.Name = "DanceBoostBurst"
+	burst.AnchorPoint = Vector2.new(0.5, 0.5)
+	burst.Position = pos
+	burst.Size = UDim2.fromOffset(270, 54)
+	burst.BackgroundTransparency = 1
+	burst.Font = Enum.Font.FredokaOne
+	burst.Text = "2x SUPER SAIYAN!"
+	burst.TextColor3 = Color3.fromRGB(80, 244, 255)
+	burst.TextScaled = true
+	burst.ZIndex = 26
+	burst.Parent = gui
+	Theme.AddTextOutline(burst, 3.6, Color3.fromRGB(10, 24, 68))
+
+	local ring = Instance.new("Frame")
+	ring.Name = "DanceBoostRingFlash"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = pos
+	ring.Size = UDim2.fromOffset(110, 110)
+	ring.BackgroundColor3 = Color3.fromRGB(72, 240, 255)
+	ring.BackgroundTransparency = 0.35
+	ring.BorderSizePixel = 0
+	ring.ZIndex = 24
+	ring.Parent = gui
+	Theme.AddCorner(ring, 999)
+	local rStroke = Theme.AddBorderStroke(ring, Color3.fromRGB(255, 255, 255), 4.5, 0)
+
+	TweenService:Create(
+		ring,
+		TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromOffset(230, 230), BackgroundTransparency = 1 }
+	):Play()
+	TweenService:Create(
+		rStroke,
+		TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Transparency = 1 }
+	):Play()
+
+	local riseTw = TweenService:Create(
+		burst,
+		TweenInfo.new(0.65, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale - 0.08, pos.Y.Offset) }
+	)
+	riseTw:Play()
+	task.delay(0.55, function()
+		if burst.Parent then
+			TweenService:Create(burst, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+		end
+	end)
+	task.delay(0.82, function()
+		if burst.Parent then
+			burst:Destroy()
+		end
+		if ring.Parent then
+			ring:Destroy()
+		end
+	end)
+end
+
+local function spawnDanceBoostPopup()
+	local btn = boostPopupBtn
+	local sc = boostPopupScale
+	if not btn or not sc then
+		return
+	end
+	local now = os.clock()
+	boostPopupActive = true
+	boostPopupSpawnedAt = now
+	boostPopupExpiresAt = now + BOOST_POPUP_LIFETIME
+
+	-- Safe play-area scatter (clear of left HUD rail, top banner & bottom STOP panel!)
+	local rx = boostRng:NextNumber(0.24, 0.76)
+	local ry = boostRng:NextNumber(0.18, 0.52)
+	btn.Position = UDim2.fromScale(rx, ry)
+	btn.Visible = true
+	sc.Scale = 0.15
+	if boostPopupTimerFill then
+		boostPopupTimerFill.Size = UDim2.fromScale(1, 1)
+	end
+
+	TweenService:Create(
+		sc,
+		TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = 1.0 }
+	):Play()
+end
+
+local function handleDanceBoostPopupClick()
+	if not boostPopupActive then
+		return
+	end
+	local clickPos = if boostPopupBtn then boostPopupBtn.Position else UDim2.fromScale(0.5, 0.35)
+	hideBoostPopup(true)
+	nextBoostPopupAt = os.clock()
+		+ boostRng:NextNumber(BOOST_POPUP_MIN_INTERVAL, BOOST_POPUP_MAX_INTERVAL)
+	spawnClickBurstAt(clickPos)
+	if requestDanceBoostRemote then
+		requestDanceBoostRemote:FireServer()
+	end
 end
 
 local function triggerCarrotBat()
@@ -640,6 +795,146 @@ local function buildUi()
 	danceUpgradeLabel = duLbl
 	globalJanitor:Add(dUpBtn.Activated:Connect(triggerUpgradeDancePad))
 
+	-- 5c. M11-10 Super Saiyan Blue 2x Overdrive Live Energy Bar (right above STOP panel!)
+	local odFrame = Instance.new("Frame")
+	odFrame.Name = "DanceOverdriveBar"
+	odFrame.AnchorPoint = Vector2.new(0.5, 1)
+	odFrame.Position = UDim2.new(0.5, 0, 1, -168)
+	odFrame.Size = UDim2.fromOffset(376, 40)
+	odFrame.BackgroundColor3 = Color3.fromRGB(10, 22, 48)
+	odFrame.BackgroundTransparency = 0.06
+	odFrame.BorderSizePixel = 0
+	odFrame.Visible = false
+	odFrame.ZIndex = 12
+	odFrame.Parent = gui
+	overdriveBarFrame = odFrame
+	Theme.AddCorner(odFrame, 12)
+	Theme.AddBorderStroke(odFrame, Color3.fromRGB(72, 240, 255), 3.6, 0)
+
+	local odFill = Instance.new("Frame")
+	odFill.Name = "Fill"
+	odFill.Size = UDim2.fromScale(1, 1)
+	odFill.BorderSizePixel = 0
+	odFill.ZIndex = 13
+	odFill.Parent = odFrame
+	Theme.AddCorner(odFill, 10)
+	Theme.AddGradient(odFill, Color3.fromRGB(56, 238, 255), Color3.fromRGB(18, 114, 255), 0)
+	overdriveBarFill = odFill
+
+	local odLbl = Instance.new("TextLabel")
+	odLbl.Size = UDim2.new(1, -14, 1, 0)
+	odLbl.Position = UDim2.fromOffset(7, 0)
+	odLbl.BackgroundTransparency = 1
+	odLbl.Font = Enum.Font.FredokaOne
+	odLbl.Text = "SUPER SAIYAN 2x OVERDRIVE! · 4.5s"
+	odLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	odLbl.TextScaled = true
+	odLbl.ZIndex = 15
+	odLbl.Parent = odFrame
+	Theme.AddTextOutline(odLbl, 2.8, Color3.fromRGB(8, 20, 56))
+	overdriveBarLabel = odLbl
+
+	-- 5d. M11-10 Reference-Image Glossy Purple/Gold Circular "×2" Click Pop-Up Button!
+	local popBtn = Instance.new("TextButton")
+	popBtn.Name = "DanceBoostPopupBtn"
+	popBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	popBtn.Position = UDim2.fromScale(0.5, 0.35)
+	popBtn.Size = UDim2.fromOffset(128, 128)
+	popBtn.BackgroundColor3 = Color3.fromRGB(255, 224, 52)
+	popBtn.Text = ""
+	popBtn.AutoButtonColor = false
+	popBtn.BorderSizePixel = 0
+	popBtn.Visible = false
+	popBtn.ZIndex = 20
+	popBtn.Parent = gui
+	boostPopupBtn = popBtn
+	Theme.AddCorner(popBtn, 999)
+	Theme.AddBorderStroke(popBtn, Theme.Palette.OutlineBlack, 5.0, 0)
+
+	local pScale = Instance.new("UIScale")
+	pScale.Scale = 1
+	pScale.Parent = popBtn
+	boostPopupScale = pScale
+
+	-- Inner vibrant purple-magenta glossy orb
+	local innerOrb = Instance.new("Frame")
+	innerOrb.Name = "InnerOrb"
+	innerOrb.AnchorPoint = Vector2.new(0.5, 0.5)
+	innerOrb.Position = UDim2.fromScale(0.5, 0.5)
+	innerOrb.Size = UDim2.new(1, -14, 1, -14)
+	innerOrb.BorderSizePixel = 0
+	innerOrb.ZIndex = 21
+	innerOrb.Parent = popBtn
+	Theme.AddCorner(innerOrb, 999)
+	Theme.AddGradient(innerOrb, Color3.fromRGB(246, 86, 255), Color3.fromRGB(142, 26, 226), 90)
+	Theme.AddBorderStroke(innerOrb, Theme.Palette.OutlineBlack, 3.6, 0)
+
+	-- Top white curved glossy shine crescent
+	local gloss = Instance.new("Frame")
+	gloss.Name = "GlossShine"
+	gloss.AnchorPoint = Vector2.new(0.5, 0)
+	gloss.Position = UDim2.new(0.5, 0, 0, 5)
+	gloss.Size = UDim2.fromScale(0.70, 0.34)
+	gloss.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	gloss.BackgroundTransparency = 0.68
+	gloss.BorderSizePixel = 0
+	gloss.ZIndex = 22
+	gloss.Parent = innerOrb
+	Theme.AddCorner(gloss, 999)
+
+	-- Cartoon White Pointing Hand Icon (exact match to user's reference image!)
+	local handIcon = Instance.new("ImageLabel")
+	handIcon.Name = "HandIcon"
+	handIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	handIcon.Position = UDim2.fromScale(0.46, 0.48)
+	handIcon.Size = UDim2.fromOffset(78, 78)
+	handIcon.BackgroundTransparency = 1
+	handIcon.Image = Theme.Assets.TapHand
+	handIcon.ScaleType = Enum.ScaleType.Fit
+	handIcon.Rotation = -6
+	handIcon.ZIndex = 23
+	handIcon.Parent = innerOrb
+
+	-- Bold Comic "×2" Badge at Bottom-Right Corner
+	local x2Lbl = Instance.new("TextLabel")
+	x2Lbl.Name = "MultBadge"
+	x2Lbl.AnchorPoint = Vector2.new(1, 1)
+	x2Lbl.Position = UDim2.new(1, 8, 1, 6)
+	x2Lbl.Size = UDim2.fromOffset(66, 46)
+	x2Lbl.BackgroundTransparency = 1
+	x2Lbl.Font = Enum.Font.FredokaOne
+	x2Lbl.Text = "×2"
+	x2Lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	x2Lbl.TextScaled = true
+	x2Lbl.ZIndex = 25
+	x2Lbl.Parent = popBtn
+	Theme.AddTextOutline(x2Lbl, 4.4, Theme.Palette.OutlineBlack)
+
+	-- Urgent Golden Countdown Drain Bar right below the ×2 circle
+	local tTrack = Instance.new("Frame")
+	tTrack.Name = "TimerTrack"
+	tTrack.AnchorPoint = Vector2.new(0.5, 0)
+	tTrack.Position = UDim2.new(0.5, 0, 1, 8)
+	tTrack.Size = UDim2.fromOffset(96, 11)
+	tTrack.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+	tTrack.BorderSizePixel = 0
+	tTrack.ZIndex = 22
+	tTrack.Parent = popBtn
+	Theme.AddCorner(tTrack, 6)
+	Theme.AddBorderStroke(tTrack, Theme.Palette.OutlineBlack, 2.4, 0)
+
+	local tFill = Instance.new("Frame")
+	tFill.Name = "TimerFill"
+	tFill.Size = UDim2.fromScale(1, 1)
+	tFill.BackgroundColor3 = Color3.fromRGB(255, 224, 52)
+	tFill.BorderSizePixel = 0
+	tFill.ZIndex = 23
+	tFill.Parent = tTrack
+	Theme.AddCorner(tFill, 5)
+	boostPopupTimerFill = tFill
+
+	globalJanitor:Add(popBtn.Activated:Connect(handleDanceBoostPopupClick))
+
 	-- 6a. Full-Screen Biome Background Vignette Wash (showcases active Space Biome around screen edge!)
 	local bVig = Instance.new("Frame")
 	bVig.Name = "SpaceBiomeVignette"
@@ -839,10 +1134,62 @@ local function stepHud(dt: number)
 		chargeNeedle.Position = UDim2.fromScale(posX, 0.5)
 	end
 
-	-- 4. Plot-Front Dance-Training STOP Sign + Upgradeable Dance Pad + Passive Power Pill
+	-- 4. Plot-Front Dance-Training STOP Sign + Upgradeable Dance Pad + Passive Power Pill + M11-10 ×2 Pop-Up!
 	local isDancing = SkyBiomeController.IsDanceTraining()
 		or localPlayer:GetAttribute("IsDanceTraining") == true
+	local onVipPad = localPlayer:GetAttribute("OnVipDancePad") == true
+	local canSpawnDancePopup = (isDancing or onVipPad) and not launchTel.IsLaunching and not inRun
 	local inPupuWorld = workspace:FindFirstChild("World") ~= nil
+
+	-- Update ×2 Click Pop-Up lifecycle while dancing
+	if canSpawnDancePopup then
+		if not wasDancingLastFrame then
+			wasDancingLastFrame = true
+			nextBoostPopupAt = now + BOOST_POPUP_FIRST_DELAY
+		end
+		if boostPopupActive then
+			local rem = boostPopupExpiresAt - now
+			if rem <= 0 then
+				hideBoostPopup(false)
+				nextBoostPopupAt = now
+					+ boostRng:NextNumber(BOOST_POPUP_MIN_INTERVAL, BOOST_POPUP_MAX_INTERVAL)
+			else
+				if boostPopupTimerFill then
+					local frac = math.clamp(rem / BOOST_POPUP_LIFETIME, 0, 1)
+					boostPopupTimerFill.Size = UDim2.fromScale(frac, 1)
+					boostPopupTimerFill.BackgroundColor3 = if frac < 0.35
+						then Color3.fromRGB(255, 76, 76)
+						else Color3.fromRGB(255, 224, 52)
+				end
+				if boostPopupScale and (now - boostPopupSpawnedAt) > 0.22 then
+					boostPopupScale.Scale = 1.0 + 0.06 * math.sin((now - boostPopupSpawnedAt) * 16)
+				end
+			end
+		elseif now >= nextBoostPopupAt then
+			spawnDanceBoostPopup()
+		end
+	else
+		wasDancingLastFrame = false
+		if boostPopupActive then
+			hideBoostPopup(true)
+		end
+	end
+
+	-- Update Super Saiyan Blue 2x Overdrive Energy Meter Bar
+	local odActive, odRem, odCombo = SkyBiomeController.GetDanceOverdriveState()
+	if overdriveBarFrame then
+		overdriveBarFrame.Visible = inPupuWorld and odActive and not launchTel.IsLaunching
+	end
+	if odActive then
+		if overdriveBarFill then
+			overdriveBarFill.Size = UDim2.fromScale(math.clamp(odRem / 4.5, 0.03, 1), 1)
+		end
+		if overdriveBarLabel then
+			local comboTxt = if odCombo > 1 then string.format(" · COMBO x%d", odCombo) else ""
+			overdriveBarLabel.Text =
+				string.format("SUPER SAIYAN 2x SPEED!%s · %.1fs", comboTxt, odRem)
+		end
+	end
 	local jp = localPlayer:GetAttribute("JumpPower")
 	local bestAlt = localPlayer:GetAttribute("BestAltitude")
 	local rawPadLvl = localPlayer:GetAttribute("DancePadLevel")
@@ -1017,6 +1364,7 @@ function HeistHudView.Start()
 	requestTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestTrainPower, 10)
 	requestStopTrainRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestStopTraining, 10)
 	requestUpgradePadRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUpgradeDancePad, 10)
+	requestDanceBoostRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestDanceBoostClick, 10)
 	requestUseToolRemote = Remotes.WaitForEvent(Remotes.EventNames.RequestUseTool, 10)
 
 	local alertRemote = Remotes.WaitForEvent(Remotes.EventNames.HeistAlert, 10)
