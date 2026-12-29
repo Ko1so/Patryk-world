@@ -322,7 +322,10 @@ local function breakShield(
 	fromGuard: boolean
 )
 	BounceAndEggService.UpdateCarriedShields(target, newShields, os.clock() + GameConfig.HitIFrames)
-	root.AssemblyLinearVelocity = impulse
+	-- ParkourEngine on the target's client applies the chaser's throw to the speed they already have
+	if not fromGuard then
+		root.AssemblyLinearVelocity = impulse
+	end
 	if combatFeedbackRemote then
 		combatFeedbackRemote:FireClient(target, {
 			Kind = "ShieldBreak",
@@ -448,7 +451,6 @@ local function applyGuardStrike(
 			carried.Shields,
 			now + GameConfig.HitIFrames
 		)
-		root.AssemblyLinearVelocity = impulse
 		if combatFeedbackRemote then
 			combatFeedbackRemote:FireClient(target, {
 				Kind = "TutorialEscape",

@@ -2606,6 +2606,34 @@
       "acceptance": "WallRun landing offset 0 studs, Full-track autopilot run without falls, check.ps1 4/4 PASS."
     },
     {
+      "id": "M12-15",
+      "title": "Chaser On The Flow Track: Spawn, Dodge & Throw",
+      "milestone": "M12",
+      "wave": 64,
+      "lane": "C",
+      "priority": 95,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M12-12",
+        "M12-14"
+      ],
+      "files": [
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/Controllers/ChaserScareController.luau",
+        "src/client/Controllers/HeistJuiceController.luau",
+        "src/server/Services/AntiCheatService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/shared/Config/GameConfig.luau",
+        "docs/CONTRACTS.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Hares spawn on solid road behind the carrier instead of at the track start. A dash during the windup always dodges (FlowStateSync report, ping grace). ParkourEngine applies chaser throws without losing speed or dropping the runner into a chasm, and holds still while CapturedByGuard is set. A jump pressed right at an edge is no longer lost.",
+      "acceptance": "check 4/4 PASS; strikes during run, slide, vault and wall-run cause no falls; dash 0.35 s after the windup dodges and no dash is caught; capture releases the player at home."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",

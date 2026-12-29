@@ -617,7 +617,13 @@ local function onCombatFeedback(payload: unknown)
 	elseif kind == "ShieldBreak" then
 		spawnRingVfx(pos, Color3.fromRGB(0, 232, 255), 2.5, 14.0, 0.34)
 		spawnSparkBurst(pos, Color3.fromRGB(120, 245, 255), 22)
-		if root and root:IsA("BasePart") and typeof(data.Impulse) == "Vector3" then
+		-- ParkourEngine applies throws from the chaser
+		if
+			data.FromGuard ~= true
+			and root
+			and root:IsA("BasePart")
+			and typeof(data.Impulse) == "Vector3"
+		then
 			root.AssemblyLinearVelocity = data.Impulse :: Vector3
 		end
 	elseif kind == "EggDropped" then

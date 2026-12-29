@@ -72,6 +72,8 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
   - Snapshot fields: `Id`, `Position`, `LookDir`, `Action`, `TargetUserId`, `Scale` (`1.0` leader, `0.6` pack). `Action` also includes `Emerge`, `Windup`, `Swing`, `Stunned`, `Grab` (`PupupomppuTypes.AIGuardAction`).
 - **`CombatFeedback` kinds sent by the chaser (M12-12):** `MonsterCapture` (`GuardId`, `Rarity`, `Duration`), `TutorialEscape` (`Impulse`), and `ShieldBreak` with `FromGuard = true`.
 - **Player attribute `CapturedByGuard`** (server-set, number = guard `Id`, `nil` when free): the egg is already gone and the server has anchored the root for `GameConfig.AIGuardCaptureSeconds`. `AIGuardRenderer` draws the character in the monster's hand. Do not move or teleport the player while it is set.
+- **Player attribute `LastDashAt`** (server-set, server `os.clock()`): last dash reported through `FlowStateSync` (`State = "Dash"`), rate-limited to `GameConfig.DashReportMinInterval`. A dash during a chaser windup dodges the strike.
+- **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
 
 ---

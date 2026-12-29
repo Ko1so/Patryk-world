@@ -54,6 +54,7 @@ type ActiveGuard = {
 	SwingAnimUntil: number,
 	-- 0 = not winding up, otherwise the moment the strike lands
 	StrikeAt: number,
+	WindupAt: number,
 	StunnedUntil: number,
 	GrabUntil: number,
 	TargetPlayer: Player,
@@ -167,6 +168,33 @@ local function refreshWaypointCache()
 	end)
 end
 
+local function findClosestWaypointIndex(pos: Vector3): number
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+	local bestIdx = 1
+	local bestDist = math.huge
+	for i = 1, #waypoints do
+		local d = (waypoints[i].Pos - pos).Magnitude
+		if d < bestDist then
+			bestDist = d
+			bestIdx = i
+		end
+	end
+	return bestIdx
+end
+
+-- Last waypoint on solid road at least this far behind the carrier, nil near the track start
+local function findWaypointBehind(pos: Vector3, minDistance: number): number?
+	for i = findClosestWaypointIndex(pos) - 1, 1, -1 do
+		local wp = waypoints[i]
+		if wp.Action == "Run" and (wp.Pos - pos).Magnitude >= minDistance then
+			return i
+		end
+	end
+	return nil
+end
+
 local function hasClearLineOfSight(fromPos: Vector3, toPos: Vector3, targetChar: Model): boolean
 	local delta = toPos - fromPos
 	if delta.Magnitude < 0.5 then
@@ -255,6 +283,19 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 		+ math.max(0, guardIndex - 1) * GUARD_EXTRA_BACK_PER_INDEX
 	local startPos = anchorPos - forwardDir * backDist + Vector3.new(0, 2, 0)
 
+	-- A fast carrier is far down the track by now: climb out right behind them, not at the start
+	local root = getCharacterRoot(carrier)
+	local behindIdx = if root then findWaypointBehind(root.Position, backDist) else nil
+	if behindIdx then
+		local wp = waypoints[behindIdx]
+		startPos = wp.Pos
+		startOrder = behindIdx + 1
+		local flat = Vector3.new(wp.LookDir.X, 0, wp.LookDir.Z)
+		if flat.Magnitude > 1e-3 then
+			forwardDir = flat.Unit
+		end
+	end
+
 	nextGuardId += 1
 	table.insert(activeGuards, {
 		Id = nextGuardId,
@@ -269,6 +310,7 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 		AttackCooldown = GUARD_SPAWN_ATTACK_GRACE,
 		SwingAnimUntil = 0,
 		StrikeAt = 0,
+		WindupAt = 0,
 		StunnedUntil = 0,
 		GrabUntil = 0,
 		TargetPlayer = carrier,
@@ -283,6 +325,14 @@ local function resolveStrike(g: ActiveGuard, distToCarrier: number, now: number)
 	g.AttackCooldown = GUARD_ATTACK_COOLDOWN
 	g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
 	if distToCarrier > GameConfig.AIGuardAttackRange + GameConfig.AIGuardReachBonusStuds then
+		return
+	end
+	-- A dash during the windup always dodges, even if the server still sees the carrier up close
+	local dashedAt = g.TargetPlayer:GetAttribute("LastDashAt")
+	if
+		typeof(dashedAt) == "number"
+		and dashedAt >= g.WindupAt - GameConfig.AIGuardDodgeEarlySeconds
+	then
 		return
 	end
 	local combatSvc = getOptionalService("CombatAndStealService")
@@ -444,7 +494,9 @@ local function stepGuards(dt: number)
 				resolveStrike(g, distToCarrier, now)
 			end
 		elseif distToCarrier <= GameConfig.AIGuardAttackRange and g.AttackCooldown <= 0 then
-			g.StrikeAt = now + GameConfig.AIGuardWindupSeconds
+			local pingGrace = math.clamp(target:GetNetworkPing(), 0, GameConfig.AIGuardMaxPingGrace)
+			g.WindupAt = now
+			g.StrikeAt = now + GameConfig.AIGuardWindupSeconds + pingGrace
 		end
 
 		if g.GrabUntil > 0 then
@@ -542,19 +594,7 @@ end
 
 -- [DEV 1] Dynamic waypoint lookup helpers for Intercept PvP & FTUE void-rescue!
 function ThreatDirectorService.FindClosestWaypointIndex(pos: Vector3): number
-	if #waypoints == 0 then
-		refreshWaypointCache()
-	end
-	local bestIdx = 1
-	local bestDist = math.huge
-	for i = 1, #waypoints do
-		local d = (waypoints[i].Pos - pos).Magnitude
-		if d < bestDist then
-			bestDist = d
-			bestIdx = i
-		end
-	end
-	return bestIdx
+	return findClosestWaypointIndex(pos)
 end
 
 function ThreatDirectorService.GetWaypointData(index: number): {

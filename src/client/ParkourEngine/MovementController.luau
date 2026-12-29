@@ -68,6 +68,8 @@ local SLIDE_COOLDOWN = 0.42
 -- while the -56 deg lean-back lowers head clearance cleanly below 3.0 studs for 4.2-stud SlideGates!
 local SLIDE_HIP_REDUCTION = 1.15
 local SLIDE_MIN_HIP_HEIGHT = 0.8
+local GUARD_THROW_HOLD_SECONDS = 0.3
+local LOST_JUMP_MAX_RISE = 24 -- rising slower than this right after a jump means it never fired
 local STAND_UP_RATE = 9 -- studs/s
 
 local VAULT_MIN_DURATION = 0.16
@@ -204,6 +206,11 @@ local vaultSpeed = 0
 -- Obstacles this client is currently clearing (locally non-colliding until the stored time)
 local passThroughUntil: { [BasePart]: number } = {}
 
+-- Throw from a chaser strike, applied on the next step so no other listener can overwrite it
+local pendingThrow: Vector3? = nil
+local lastRunVelocity = Vector3.zero -- horizontal, as of the last step
+local isHeld = false
+
 local momentumSpeed = 0
 local lastLedgeAssistAt = -10
 local lastJumpRequestAt = -10
@@ -221,6 +228,7 @@ local lastGroundedAt = -10
 local jumpBufferUntil = -10
 local coyoteUsed = false
 local wasGroundedLastFrame = false
+local groundJumpUntil = -10 -- a ground jump was asked for and has not left the ground yet
 
 local flowSyncRemote: RemoteEvent? = nil
 local lastFlowSyncAt = 0
@@ -392,7 +400,28 @@ local function steerToward(current: Vector3, hum: Humanoid, maxRadians: number):
 	return CFrame.fromAxisAngle(Vector3.yAxis, turn):VectorToWorldSpace(current)
 end
 
+local function requestGroundJump(hum: Humanoid, now: number)
+	coyoteUsed = true
+	groundJumpUntil = now + GameConfig.CoyoteTimeSeconds
+	hum.Jump = true
+end
+
+local function launchAirJump(hum: Humanoid, root: BasePart)
+	local vel = root.AssemblyLinearVelocity
+	local jumpSpeed = math.sqrt(2 * Workspace.Gravity * math.max(5.5, hum.JumpHeight))
+	root.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, jumpSpeed), vel.Z)
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+end
+
+-- The Nightmare Hare has the runner in its hand: the server anchors the character until release
+local function isHeldByGuard(): boolean
+	return localPlayer:GetAttribute("CapturedByGuard") ~= nil
+end
+
 local function canStartManeuver(): boolean
+	if isHeldByGuard() then
+		return false
+	end
 	if localPlayer:GetAttribute("IsDanceTraining") == true then
 		return false
 	end
@@ -442,6 +471,10 @@ local function enterDash(now: number)
 
 	if inRun then
 		refreshFlowTimer(now)
+		-- The server sees positions late, so it is told about the dash to judge a chaser dodge
+		if flowSyncRemote then
+			flowSyncRemote:FireServer({ State = "Dash", FlowTier = flowTier })
+		end
 	end
 	SpeedVFX.TriggerDashBurst(root.Position, dashDir)
 end
@@ -753,6 +786,44 @@ local function onPreSimulationPose(dt: number)
 	end
 end
 
+local function dropManeuvers()
+	activeArc = nil
+	wallSide = 0
+	wallNormal = Vector3.zero
+	jumpBufferUntil = -10
+	groundJumpUntil = -10
+	pendingThrow = nil
+	restoreHipHeight()
+end
+
+-- A strike throws the runner clear of the monster. It never costs speed, and with no safe
+-- direction (over a chasm) the runner keeps their own line instead of stopping in mid-air.
+local function applyGuardThrow(root: BasePart, impulse: Vector3, now: number)
+	if state == "WallRun" then
+		return -- knocked off the wall would mean falling into the chasm
+	end
+	local flat = Vector3.new(impulse.X, 0, impulse.Z)
+	local horizontal = lastRunVelocity
+	if flat.Magnitude > 1 then
+		local speed = math.max(flat.Magnitude, lastRunVelocity.Magnitude)
+		horizontal = flat.Unit * math.min(speed, GameConfig.MAX_SAFE_RUN_SPEED)
+	end
+	local isSlow = lastRunVelocity.Magnitude < flat.Magnitude
+	dropManeuvers()
+	coyoteUsed = true
+	if isSlow then
+		-- Standing still, the Humanoid would brake the throw at once: hold it like a vault hop
+		state = "Vault"
+		vaultDir = flat.Unit
+		vaultSpeed = horizontal.Magnitude
+		vaultEndsAt = now + GUARD_THROW_HOLD_SECONDS
+	else
+		state = "Airborne"
+	end
+	root.AssemblyLinearVelocity = horizontal + Vector3.new(0, impulse.Y, 0)
+	carryMomentum(horizontal.Magnitude)
+end
+
 local function onPreSimulation(dt: number)
 	local inPupu = isPupuWorldActive()
 	local hum = cachedHum
@@ -766,6 +837,21 @@ local function onPreSimulation(dt: number)
 	local now = os.clock()
 	restorePassedObstacles(now)
 	stepHipHeight(hum, dt)
+
+	if isHeldByGuard() then
+		if not isHeld then
+			isHeld = true
+			dropManeuvers()
+			resetFlowCombo()
+			momentumSpeed = 0
+			currentSpeed = 0
+			state = "Lobby"
+		end
+		CameraEngine.SetTelemetry(false, "Lobby", 0, 1, 0)
+		SpeedVFX.SetTelemetry(false, "Lobby", 0, 1)
+		return
+	end
+	isHeld = false
 
 	-- Expire Flow Combo if idle past FlowDecayTime
 	if flowTier > 1 and now >= flowExpiresAt then
@@ -801,7 +887,13 @@ local function onPreSimulation(dt: number)
 	end
 
 	local inRun = isPlayerInRun(root)
+	local throw = pendingThrow
+	pendingThrow = nil
+	if throw and inRun then
+		applyGuardThrow(root, throw, now)
+	end
 	local vel = root.AssemblyLinearVelocity
+	lastRunVelocity = Vector3.new(vel.X, 0, vel.Z)
 	local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 
@@ -811,12 +903,18 @@ local function onPreSimulation(dt: number)
 		coyoteUsed = false
 		if not wasGroundedLastFrame and now <= jumpBufferUntil and canStartManeuver() then
 			jumpBufferUntil = -10
-			coyoteUsed = true
 			if state == "Slide" then
 				restoreHipHeight()
 				state = "Airborne"
 			end
-			hum.Jump = true
+			requestGroundJump(hum, now)
+		end
+	elseif now <= groundJumpUntil then
+		-- At full speed the runner can leave the edge before the Humanoid acts on the jump
+		groundJumpUntil = -10
+		if vel.Y < LOST_JUMP_MAX_RISE then
+			launchAirJump(hum, root)
+			vel = root.AssemblyLinearVelocity
 		end
 	end
 	wasGroundedLastFrame = grounded
@@ -1132,7 +1230,7 @@ end
 local function handleJumpInput(now: number)
 	local hum = cachedHum
 	local root = cachedRoot
-	if not hum or not root then
+	if not hum or not root or isHeldByGuard() then
 		return
 	end
 	if state == "WallRun" then
@@ -1143,25 +1241,20 @@ local function handleJumpInput(now: number)
 		-- Slide-jump cancel preserves full Slide momentum!
 		restoreHipHeight()
 		state = "Airborne"
-		coyoteUsed = true
 		local flat = root.AssemblyLinearVelocity
 		carryMomentum(Vector3.new(flat.X, 0, flat.Z).Magnitude)
-		hum.Jump = true
+		requestGroundJump(hum, now)
 		return
 	end
 
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	if grounded then
-		coyoteUsed = true
-		hum.Jump = true
+		requestGroundJump(hum, now)
 	elseif not coyoteUsed and (now - lastGroundedAt) <= GameConfig.CoyoteTimeSeconds then
 		-- [DEV 1] Coyote Time (0.14s) grace jump after running off a ledge!
 		coyoteUsed = true
 		jumpBufferUntil = -10
-		local curVel = root.AssemblyLinearVelocity
-		local jumpVel = math.sqrt(2 * Workspace.Gravity * math.max(5.5, hum.JumpHeight))
-		root.AssemblyLinearVelocity = Vector3.new(curVel.X, math.max(curVel.Y, jumpVel), curVel.Z)
-		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		launchAirJump(hum, root)
 	else
 		-- [DEV 1] Queue Jump Input Buffer (0.14s) so tapping jump right before landing fires instantly!
 		jumpBufferUntil = now + GameConfig.JumpBufferSeconds
@@ -1259,7 +1352,13 @@ function MovementController.Start()
 			if typeof(payload) ~= "table" then
 				return
 			end
-			if payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
+			local fromGuard = payload.Kind == "TutorialEscape"
+				or (payload.Kind == "ShieldBreak" and payload.FromGuard == true)
+			if fromGuard then
+				if typeof(payload.Impulse) == "Vector3" and activeArc == nil then
+					pendingThrow = payload.Impulse
+				end
+			elseif payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
 				restoreHipHeight()
 				wallSide = 0
 				state = "Stumbled"

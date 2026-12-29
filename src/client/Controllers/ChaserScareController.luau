@@ -342,11 +342,8 @@ local function step(dt: number)
 	end
 end
 
-local function onEscape(text: string, color: Color3, impulse: unknown)
-	local root = getRoot()
-	if root and typeof(impulse) == "Vector3" then
-		root.AssemblyLinearVelocity = impulse
-	end
+-- ParkourEngine applies the throw itself: it is the only owner of the runner's velocity
+local function onEscape(text: string, color: Color3)
 	shake(1.5, 0.4)
 	play(boom, 1.1, 0.6)
 	CameraEngine.TriggerFovPunch(14, 0.6)
@@ -366,9 +363,9 @@ local function onCombatFeedback(payload: unknown)
 			beginCapture(data.GuardId, math.clamp(data.Duration, 0.5, 6))
 		end
 	elseif data.Kind == "TutorialEscape" then
-		onEscape("LUCKY ESCAPE! RUN!", ESCAPE_GREEN, data.Impulse)
+		onEscape("LUCKY ESCAPE! RUN!", ESCAPE_GREEN)
 	elseif data.Kind == "ShieldBreak" and data.FromGuard == true then
-		onEscape("SHIELD BROKEN! RUN!", SHIELD_CYAN, data.Impulse)
+		onEscape("SHIELD BROKEN! RUN!", SHIELD_CYAN)
 	end
 end
 

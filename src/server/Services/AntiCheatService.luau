@@ -419,6 +419,14 @@ function AntiCheatService.Init()
 			if isFiniteNumber(tier) then
 				player:SetAttribute("FlowTier", math.clamp(math.floor(tier :: number), 1, 3))
 			end
+			-- Dodges a chaser strike; reports faster than the real cooldown are ignored
+			if data.State == "Dash" then
+				local now = os.clock()
+				local last = player:GetAttribute("LastDashAt")
+				if typeof(last) ~= "number" or now - last >= GameConfig.DashReportMinInterval then
+					player:SetAttribute("LastDashAt", now)
+				end
+			end
 		end)
 	)
 end
