@@ -1997,7 +1997,7 @@ end
 -- =============================================================================
 -- [M12-09..11] BIOME WALL KIT — shared shapes for the hero side walls (decor only, no collisions).
 -- Local frame: `d` = studs out from the wall face toward the track, `y` = world height, `dz` = offset from biome center.
--- Keep d <= 48 so decor never reaches the track lanes, and |dz| <= 150 so it stays inside its own biome slot.
+-- Keep d <= 52 so decor never reaches the track lanes, and |dz| <= 150 so it stays inside its own biome slot.
 -- =============================================================================
 type WallOpts = {
 	Neon: boolean?,
@@ -2291,7 +2291,7 @@ local function addHellWall(
 	local K = makeWallKit(parent, "HellFortress", sideSign, wallX, midZ)
 	local F = WORLD_FLOOR_Y
 	local rock, dark, black =
-		Color3.fromRGB(104, 42, 36), Color3.fromRGB(66, 26, 28), Color3.fromRGB(34, 14, 20)
+		Color3.fromRGB(158, 54, 42), Color3.fromRGB(88, 34, 34), Color3.fromRGB(34, 14, 20)
 	local lava, hot, bone =
 		Color3.fromRGB(226, 50, 0), Color3.fromRGB(255, 138, 0), Color3.fromRGB(236, 214, 176)
 

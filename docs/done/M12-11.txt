@@ -1,0 +1,3 @@
+M12-11 DONE
+- Ancient Ruins, Phantom Harbor & Nuclear Wasteland: hero side walls (sun pyramid, stone guardians; ghost galleon, lighthouse, warehouses; three-eyed slime, reactor, cooling towers; legacy box-wall code retired).
+- tools/Builders/EscapeTrackWorldBuilder.luau, decor only; track, obstacles & tags untouched.

@@ -2430,6 +2430,66 @@
       "acceptance": "check.ps1 4/4 PASS, Studio screenshots of both sides, playtest without new script errors."
     },
     {
+      "id": "M12-09",
+      "title": "Hero Side Walls 1/3: Hell, Shadow Realm & Prehistoric Forest",
+      "milestone": "M12",
+      "wave": 60,
+      "lane": "C",
+      "priority": 95,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-07"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Landmark-driven side walls built with makeWallKit: demon-face gate, lavafalls, watchtowers; watching eye, gothic spires, tentacles; long-neck dinosaur, waterfalls, volcano. Decor only: CanCollide/CanQuery false, inside the biome's 300-stud slot, track & tags untouched.",
+      "acceptance": "check.ps1 4/4 PASS, Studio screenshots, full detached Build succeeds with unchanged tag counts, playtest without new script errors."
+    },
+    {
+      "id": "M12-10",
+      "title": "Hero Side Walls 2/3: Winter, Deep Waters & Harvest Fields",
+      "milestone": "M12",
+      "wave": 61,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-09"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Landmark-driven side walls built with makeWallKit: giant snowman, frozen falls, cabins; kraken, coral reef, treasure; red barn, windmill, jack-o-lanterns. Decor only: CanCollide/CanQuery false, inside the biome's 300-stud slot, track & tags untouched.",
+      "acceptance": "check.ps1 4/4 PASS, Studio screenshots, full detached Build succeeds with unchanged tag counts, playtest without new script errors."
+    },
+    {
+      "id": "M12-11",
+      "title": "Hero Side Walls 3/3: Ancient Ruins, Phantom Harbor & Nuclear Wasteland",
+      "milestone": "M12",
+      "wave": 62,
+      "lane": "C",
+      "priority": 93,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-10"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Landmark-driven side walls built with makeWallKit: sun pyramid, stone guardians; ghost galleon, lighthouse, warehouses; three-eyed slime, reactor, cooling towers; legacy box-wall code retired. Decor only: CanCollide/CanQuery false, inside the biome's 300-stud slot, track & tags untouched.",
+      "acceptance": "check.ps1 4/4 PASS, Studio screenshots, full detached Build succeeds with unchanged tag counts, playtest without new script errors."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",
