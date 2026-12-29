@@ -353,6 +353,14 @@ local function getHeatMultiplier(profile: PupupomppuProfile, nowUnix: number): n
 	return 1.0
 end
 
+local function getServerCashBoostMultiplier(nowUnix: number): number
+	local untilTs = Workspace:GetAttribute("ServerCashBoostUntil")
+	if typeof(untilTs) == "number" and untilTs > nowUnix then
+		return 2.0
+	end
+	return 1.0
+end
+
 local function computeStorageCap(profile: PupupomppuProfile): number
 	local baseRate = computeBaseCashPerSec(profile)
 	return math.max(0, math.floor(baseRate * GameConfig.CashStorageCapSeconds))
@@ -1313,7 +1321,7 @@ function PlotAndEconomyService.Start()
 			for player, profile in profiles do
 				local baseRate = computeBaseCashPerSec(profile)
 				if baseRate > 0 then
-					local mult = getHeatMultiplier(profile, now)
+					local mult = getHeatMultiplier(profile, now) * getServerCashBoostMultiplier(now)
 					local gpMult = GamepassService.GetCashMultiplier(player)
 					local earned = math.floor(baseRate * mult * gpMult * elapsed + 0.5)
 					if GamepassService.HasAutoCollect(player) then

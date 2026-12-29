@@ -846,7 +846,13 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	local timingLabel, timingMult = SkyBiomeConfig.EvaluateTiming(alpha)
 	local targetApexY = SkyBiomeConfig.ComputeApexAltitude(jumpPower, legsDef.Id, timingMult)
 	local duration = SkyBiomeConfig.ComputeAscentDuration(targetApexY)
-	local effectiveLuck = legsDef.LuckMultiplier + GamepassService.GetLuckBonus(player)
+	local serverLuckUntil = Workspace:GetAttribute("ServerLuckBoostUntil")
+	local serverLuckMult = if typeof(serverLuckUntil) == "number"
+			and serverLuckUntil > os.time()
+		then 2.0
+		else 1.0
+	local effectiveLuck = (legsDef.LuckMultiplier + GamepassService.GetLuckBonus(player))
+		* serverLuckMult
 	local rewardRarity, luckyUpgrade, biome, stage =
 		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
 

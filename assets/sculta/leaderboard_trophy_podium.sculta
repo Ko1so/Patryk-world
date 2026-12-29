@@ -1,0 +1,38 @@
+# 3-Step Champion Leaderboard Avatar Podium + Golden Trophy (M11-01)
+# Scale: 1 stud = 0.28 m (~16 studs wide = 4.48 m, ~5.5 studs tall = 1.54 m)
+
+base_slab = box(4.56, 1.84, 0.24, z0=0.0)
+  | bevel(vertical, 0.12, segs=2)
+  | mat("slate_base", color=(0.16, 0.18, 0.24), metallic=0.25, roughness=0.52)
+
+# #1 Center Gold Step
+step_gold = box(1.48, 1.48, 1.16, z0=0.22)
+  | bevel(vertical, 0.10, segs=2)
+  | mat("gold_first", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+# #2 Left Silver Step
+step_silver = box(1.38, 1.38, 0.82, z0=0.22)
+  | bevel(vertical, 0.10, segs=2)
+  | move(-1.44, 0, 0)
+  | mat("silver_second", color=(0.80, 0.85, 0.92), metallic=0.85, roughness=0.24)
+
+# #3 Right Bronze Step
+step_bronze = box(1.38, 1.38, 0.56, z0=0.22)
+  | bevel(vertical, 0.10, segs=2)
+  | move(1.44, 0, 0)
+  | mat("bronze_third", color=(0.82, 0.48, 0.22), metallic=0.82, roughness=0.28)
+
+# Front glowing rank emblems on each podium face
+emblem_1 = cyl(0.28, 0.08, segs=16) | rot(90, 0, 0) | move(0, 0.74, 0.82)
+  | mat("emissive_gold", color=(1.0, 0.90, 0.32), metallic=0.4, roughness=0.15)
+emblem_2 = cyl(0.24, 0.08, segs=16) | rot(90, 0, 0) | move(-1.44, 0.69, 0.64)
+  | mat("emissive_cyan", color=(0.76, 0.94, 1.0), metallic=0.4, roughness=0.15)
+emblem_3 = cyl(0.24, 0.08, segs=16) | rot(90, 0, 0) | move(1.44, 0.69, 0.50)
+  | mat("emissive_orange", color=(1.0, 0.62, 0.26), metallic=0.4, roughness=0.15)
+
+# Decorative sculpted Golden Champion Cup perched on front-corner of #1 plinth
+trophy_cup = revolve([
+  (0.0, 1.36), (0.24, 1.36), (0.22, 1.44), (0.09, 1.50),
+  (0.09, 1.66), (0.28, 1.76), (0.32, 2.04), (0.24, 2.04), (0.20, 1.78), (0.0, 1.74)
+], segs=16) | move(0.46, 0.46, 0)
+  | mat("gold_first", color=(1.0, 0.80, 0.18), metallic=0.92, roughness=0.18)

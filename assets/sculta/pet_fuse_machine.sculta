@@ -1,0 +1,48 @@
+# 3D Pet Golden & Rainbow Fuse Machine (M11-01)
+# Scale: 1 stud = 0.28 m (~12 studs wide = 3.36 m, ~13 studs tall = 3.64 m)
+
+base_deck = box(3.20, 2.50, 0.56, z0=0.0)
+  | bevel(vertical, 0.24, segs=3)
+  | mat("machine_navy", color=(0.14, 0.18, 0.28), metallic=0.35, roughness=0.45)
+
+base_trim = box(2.85, 2.15, 0.22, z0=0.52)
+  | bevel(vertical, 0.18, segs=3)
+  | mat("machine_cyan", color=(0.14, 0.78, 0.96), metallic=0.45, roughness=0.30)
+
+# Central glass fusion chamber cylinder
+chamber_glass = cyl(0.86, 1.95, segs=20, z0=0.72)
+  | mat("fusion_glass", color=(0.68, 0.95, 1.0), metallic=0.05, roughness=0.10, transmission=0.65)
+
+# Top dome cap & twin glowing energy coils
+top_cap = revolve([
+  (0.0, 2.64), (1.06, 2.64), (1.12, 2.86), (0.86, 3.12), (0.48, 3.24), (0.0, 3.24)
+], segs=20)
+  | mat("gold_coil", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+coil_low = torus(0.98, 0.08, segs=20, rings=8) | move(0, 0, 0.92)
+  | mat("emissive_rainbow", color=(0.98, 0.36, 0.94), metallic=0.2, roughness=0.15)
+coil_high = torus(0.98, 0.08, segs=20, rings=8) | move(0, 0, 2.48)
+  | mat("emissive_gold", color=(1.0, 0.86, 0.24), metallic=0.4, roughness=0.15)
+
+# Twin side energy pipes feeding into the fusion dome
+pipe_l = cyl(0.18, 2.10, segs=12, z0=0.52) | move(-1.32, 0, 0)
+  | mat("steel_pipe", color=(0.64, 0.70, 0.78), metallic=0.85, roughness=0.28)
+pipe_r = cyl(0.18, 2.10, segs=12, z0=0.52) | move(1.32, 0, 0)
+  | mat("steel_pipe", color=(0.64, 0.70, 0.78), metallic=0.85, roughness=0.28)
+elbow_l = box(0.68, 0.28, 0.28, z0=2.48) | move(-1.05, 0, 0)
+  | mat("steel_pipe", color=(0.64, 0.70, 0.78), metallic=0.85, roughness=0.28)
+elbow_r = box(0.68, 0.28, 0.28, z0=2.48) | move(1.05, 0, 0)
+  | mat("steel_pipe", color=(0.64, 0.70, 0.78), metallic=0.85, roughness=0.28)
+
+# Front control console & big chunky lime-green FUSE button flush inside base footprint!
+console = box(1.18, 0.50, 0.68, z0=0.48)
+  | bevel(vertical, 0.08, segs=2)
+  | move(0, 0.94, 0)
+  | mat("machine_navy", color=(0.14, 0.18, 0.28), metallic=0.35, roughness=0.45)
+
+fuse_button = cyl(0.22, 0.14, segs=16, z0=1.12) | move(0, 0.96, 0)
+  | mat("emissive_lime", color=(0.32, 1.0, 0.36), metallic=0.1, roughness=0.18)
+
+# Top beacon orb
+top_orb = sphere(0.32, segs=16, rings=10) | move(0, 0, 3.48)
+  | mat("emissive_rainbow", color=(0.98, 0.36, 0.94), metallic=0.2, roughness=0.15)
