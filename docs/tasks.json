@@ -2408,6 +2408,26 @@
       ],
       "spec": "Significantly upgrade all 3D models across the Escape Track in tools/Builders/EscapeTrackWorldBuilder.luau while preserving all CollectionService tags & hitboxes: VaultBlocks -> Heavy Spiked Hazard Barricades with razor-sharp ^ WedgePart metallic spikes, glowing red tips, hazard stripes & end beacons; SlideGates -> Industrial Laser-Beam Gates with 3 horizontal red/yellow laser cylinders, downward v v v neon arrows, armored footings & beacons; WallRuns -> Armored Cyber-Parkour panels with steel frames, end pylon beacons, rear ribs & inner 3D >>> arrows; ExtractionPortals -> Sci-Fi Stargate arches with stepped plinths, swept WedgePart wings, energy strips & crown crystals; Bridge Piers -> metal cross-beam pier caps.",
       "acceptance": "check.ps1 4/4 PASS, live Studio rebuild + close-up screenshots confirm sharp ^ spikes & horizontal laser beams, Playtest 0 script errors, Team Create saved."
+    },
+    {
+      "id": "M12-07",
+      "title": "Mythical Paradise Celestial Palace Walls (Domes, Rose Window, Stained Glass, Waterfalls & Sakura Terraces)",
+      "milestone": "M12",
+      "wave": 59,
+      "lane": "C",
+      "priority": 96,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M12-06"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Replace the flat PalaceCorridor walls of the Mythical Paradise biome with addCelestialPalaceWall: domed rotunda, 4 onion-dome towers, crowned pediment, rose window & doors, stained-glass windows, waterfall niches, pilasters, sakura terrace & garlands. Decor only: CanCollide/CanQuery false, kept inside the biome's 300-stud slot, track & tags untouched.",
+      "acceptance": "check.ps1 4/4 PASS, Studio screenshots of both sides, playtest without new script errors."
     }
   ]
 }
