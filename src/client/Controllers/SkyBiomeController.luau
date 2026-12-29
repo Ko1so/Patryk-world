@@ -80,10 +80,18 @@ local rocketSparks: ParticleEmitter? = nil
 local isDanceTraining = false
 local dancePadCFrame: CFrame? = nil
 local danceBeat = 0
+local lastDanceWholeBeat = -1
 local activeDanceId = DanceConfig.DefaultId
 local danceRingToggle = false
 local danceMusicSound: Sound? = nil
 local danceJoints: { [string]: Motor6D | AnimationConstraint } = {}
+
+-- M11-10: Super Saiyan Blue 2x Dance Overdrive state (replicated across all dancing players!)
+local DANCE_OVERDRIVE_SPEED_MULT = 1.85
+local localOverdriveUntil = 0
+local localOverdriveCombo = 0
+local overdriveExpiryByUserId: { [number]: number } = {}
+local activeSsbCharacters: { [number]: Model } = {}
 
 local activeLaunch: ActiveLaunch? = nil
 local claimApexRemote: RemoteEvent? = nil
@@ -334,10 +342,227 @@ local function captureDanceMotors(character: Model)
 	end
 end
 
+local function isLocalOverdriveActive(): boolean
+	return os.clock() < localOverdriveUntil
+end
+
+local function setCharacterSuperSaiyanAura(character: Model, enabled: boolean)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+
+	local flames = root:FindFirstChild("PupuSSBFlames")
+	local sparks = root:FindFirstChild("PupuSSBSparks")
+	local light = root:FindFirstChild("PupuSSBLight")
+	local lowAtt = root:FindFirstChild("PupuSSBLowAtt")
+	local motes = if lowAtt then lowAtt:FindFirstChild("PupuSSBMotes") else nil
+	local hl = character:FindFirstChild("PupuSSBHighlight")
+
+	if enabled then
+		if not flames or not flames:IsA("ParticleEmitter") then
+			local pe = Instance.new("ParticleEmitter")
+			pe.Name = "PupuSSBFlames"
+			pe.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(220, 252, 255)),
+				ColorSequenceKeypoint.new(0.32, Color3.fromRGB(28, 226, 255)),
+				ColorSequenceKeypoint.new(0.72, Color3.fromRGB(16, 118, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 54, 220)),
+			})
+			pe.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1.5),
+				NumberSequenceKeypoint.new(0.3, 2.9),
+				NumberSequenceKeypoint.new(0.8, 1.9),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			pe.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.12),
+				NumberSequenceKeypoint.new(0.7, 0.35),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			pe.Lifetime = NumberRange.new(0.32, 0.58)
+			pe.Rate = 115
+			pe.Speed = NumberRange.new(13, 26)
+			pe.EmissionDirection = Enum.NormalId.Top
+			pe.SpreadAngle = Vector2.new(34, 34)
+			pe.Acceleration = Vector3.new(0, 26, 0)
+			pe.LightEmission = 1
+			pe.Parent = root
+			flames = pe
+		end
+		(flames :: ParticleEmitter).Enabled = true
+
+		if not sparks or not sparks:IsA("ParticleEmitter") then
+			local sp = Instance.new("ParticleEmitter")
+			sp.Name = "PupuSSBSparks"
+			sp.Color =
+				ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(54, 228, 255))
+			sp.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.55),
+				NumberSequenceKeypoint.new(0.4, 0.9),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			sp.Lifetime = NumberRange.new(0.18, 0.36)
+			sp.Rate = 80
+			sp.Speed = NumberRange.new(16, 36)
+			sp.SpreadAngle = Vector2.new(180, 180)
+			sp.Drag = 3
+			sp.LightEmission = 1
+			sp.Parent = root
+			sparks = sp
+		end
+		(sparks :: ParticleEmitter).Enabled = true
+
+		if not lowAtt or not lowAtt:IsA("Attachment") then
+			local att = Instance.new("Attachment")
+			att.Name = "PupuSSBLowAtt"
+			att.Position = Vector3.new(0, -2.5, 0)
+			att.Parent = root
+			lowAtt = att
+		end
+		if not motes or not motes:IsA("ParticleEmitter") then
+			local mt = Instance.new("ParticleEmitter")
+			mt.Name = "PupuSSBMotes"
+			mt.Color =
+				ColorSequence.new(Color3.fromRGB(92, 240, 255), Color3.fromRGB(255, 255, 255))
+			mt.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.45),
+				NumberSequenceKeypoint.new(0.5, 0.28),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			mt.Lifetime = NumberRange.new(0.55, 1.05)
+			mt.Rate = 42
+			mt.Speed = NumberRange.new(8, 18)
+			mt.EmissionDirection = Enum.NormalId.Top
+			mt.SpreadAngle = Vector2.new(58, 58)
+			mt.Acceleration = Vector3.new(0, 14, 0)
+			mt.LightEmission = 0.95
+			mt.Parent = lowAtt
+			motes = mt
+		end
+		(motes :: ParticleEmitter).Enabled = true
+
+		if not light or not light:IsA("PointLight") then
+			local pl = Instance.new("PointLight")
+			pl.Name = "PupuSSBLight"
+			pl.Color = Color3.fromRGB(48, 224, 255)
+			pl.Brightness = 4.8
+			pl.Range = 30
+			pl.Shadows = false
+			pl.Parent = root
+			light = pl
+		end
+		(light :: PointLight).Enabled = true
+
+		if not hl or not hl:IsA("Highlight") then
+			local h = Instance.new("Highlight")
+			h.Name = "PupuSSBHighlight"
+			h.FillColor = Color3.fromRGB(36, 206, 255)
+			h.FillTransparency = 0.72
+			h.OutlineColor = Color3.fromRGB(150, 248, 255)
+			h.OutlineTransparency = 0.04
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.Parent = character
+			hl = h
+		end
+		(hl :: Highlight).Enabled = true
+	else
+		if flames and flames:IsA("ParticleEmitter") then
+			flames.Enabled = false
+		end
+		if sparks and sparks:IsA("ParticleEmitter") then
+			sparks.Enabled = false
+		end
+		if motes and motes:IsA("ParticleEmitter") then
+			motes.Enabled = false
+		end
+		if light and light:IsA("PointLight") then
+			light.Enabled = false
+		end
+		if hl and hl:IsA("Highlight") then
+			hl.Enabled = false
+		end
+	end
+end
+
+local function spawnSuperSaiyanActivationBurst(pos: Vector3, combo: number, isLocal: boolean)
+	-- Twin explosive electric-cyan + white shockwave rings!
+	spawnSonicRing(pos + Vector3.new(0, -1.8, 0), Color3.fromRGB(32, 228, 255), 4, 34, 0.44)
+	spawnSonicRing(pos + Vector3.new(0, 1.2, 0), Color3.fromRGB(255, 255, 255), 3, 24, 0.34)
+	if isLocal then
+		CameraEngine.TriggerShake(0.95, 0.30)
+	end
+
+	-- Rising 3D "SUPER SAIYAN 2x!" world banner above the character
+	local anchor = Instance.new("Part")
+	anchor.Name = "SSBPopBanner"
+	anchor.Size = Vector3.new(0.5, 0.5, 0.5)
+	anchor.CFrame = CFrame.new(pos + Vector3.new(0, 4.6, 0))
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = Workspace
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(10.5, 2.8)
+	bb.AlwaysOnTop = true
+	bb.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.Text = if combo > 1
+		then string.format("SUPER SAIYAN 2x! (COMBO x%d)", combo)
+		else "SUPER SAIYAN 2x BOOST!"
+	lbl.TextColor3 = Color3.fromRGB(80, 242, 255)
+	lbl.TextStrokeColor3 = Color3.fromRGB(10, 24, 64)
+	lbl.TextStrokeTransparency = 0
+	lbl.TextScaled = true
+	lbl.Parent = bb
+
+	local tw = TweenService:Create(
+		anchor,
+		TweenInfo.new(0.95, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ CFrame = anchor.CFrame + Vector3.new(0, 5.2, 0) }
+	)
+	tw:Play()
+	tw.Completed:Once(function()
+		anchor:Destroy()
+	end)
+end
+
+local function stepOverdriveAuras(dt: number)
+	local now = os.clock()
+	for userId, expAt in overdriveExpiryByUserId do
+		if now >= expAt then
+			overdriveExpiryByUserId[userId] = nil
+			local ch = activeSsbCharacters[userId]
+			if ch and ch.Parent then
+				setCharacterSuperSaiyanAura(ch, false)
+			end
+			activeSsbCharacters[userId] = nil
+		end
+	end
+	-- Smoothly kick dance music PlaybackSpeed up to 1.14x during Super Saiyan Blue Overdrive!
+	if danceMusicSound and danceMusicSound.Parent and danceMusicSound.IsPlaying then
+		local targetPitch = if isLocalOverdriveActive() then 1.14 else 1.0
+		danceMusicSound.PlaybackSpeed =
+			smoothExp(danceMusicSound.PlaybackSpeed, targetPitch, 7.5, dt)
+	end
+end
+
 local function spawnDanceBeatRing(pos: Vector3)
 	local danceDef = getEquippedDanceDef()
 	danceRingToggle = not danceRingToggle
-	local ringColor = if danceRingToggle then danceDef.RingColorA else danceDef.RingColorB
+	local overdrive = isLocalOverdriveActive()
+	local ringColor = if overdrive
+		then (if danceRingToggle
+			then Color3.fromRGB(48, 236, 255)
+			else Color3.fromRGB(220, 252, 255))
+		else (if danceRingToggle then danceDef.RingColorA else danceDef.RingColorB)
 
 	local ring = Instance.new("Part")
 	ring.Name = "DanceBeatRing"
@@ -346,7 +571,7 @@ local function spawnDanceBeatRing(pos: Vector3)
 	ring.CFrame = CFrame.new(pos + Vector3.new(0, -2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	ring.Color = ringColor
 	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.22
+	ring.Transparency = if overdrive then 0.08 else 0.22
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.CanQuery = false
@@ -354,10 +579,15 @@ local function spawnDanceBeatRing(pos: Vector3)
 	ring.CastShadow = false
 	ring.Parent = Workspace
 
+	local endSize = if overdrive then 21.0 else 13.5
 	local tw = TweenService:Create(
 		ring,
-		TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(0.15, 13.5, 13.5), Transparency = 1 }
+		TweenInfo.new(
+			if overdrive then 0.34 else 0.42,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.Out
+		),
+		{ Size = Vector3.new(0.15, endSize, endSize), Transparency = 1 }
 	)
 	tw:Play()
 	tw.Completed:Once(function()
@@ -860,7 +1090,32 @@ local function stepLegDanceAnimation(dt: number)
 	-- Clear all joint Transforms first so Roblox's default Idle animation never fights our dance!
 	resetJointsToRest()
 
-	danceBeat += dt * (danceDef.Bpm / 60)
+	local overdrive = isLocalOverdriveActive()
+	local speedMult = if overdrive then DANCE_OVERDRIVE_SPEED_MULT else 1.0
+	danceBeat += dt * (danceDef.Bpm / 60) * speedMult
+
+	-- Rhythmic Bass-Drop Screen Shakes & Epic Anime Power-Up Tremors on Beat Drops!
+	local wholeBeat = math.floor(danceBeat)
+	if wholeBeat ~= lastDanceWholeBeat then
+		lastDanceWholeBeat = wholeBeat
+		if overdrive then
+			-- Intense Super Saiyan Blue beat-drop shake + electric shockwave pulse on EVERY beat!
+			CameraEngine.TriggerShake(0.46, 0.15)
+			spawnDanceBeatRing(root.Position)
+			if wholeBeat % 2 == 0 then
+				spawnSonicRing(
+					root.Position + Vector3.new(0, -2.0, 0),
+					Color3.fromRGB(32, 224, 255),
+					5,
+					24,
+					0.32
+				)
+			end
+		elseif wholeBeat % 2 == 0 then
+			-- Punchy bass-drop micro-shake every 2nd beat during normal dancing!
+			CameraEngine.TriggerShake(0.22, 0.11)
+		end
+	end
 
 	if danceDef.Id == "GoldenWind" then
 		stepGoldenWindDance(root, danceBeat)
@@ -944,7 +1199,7 @@ local function bindCharacter(character: Model)
 	charJanitor:Add(sparks)
 end
 
-local function spawnTrainPopupVfx(gain: number, onGymPad: boolean)
+local function spawnTrainPopupVfx(gain: number, onGymPad: boolean, isOverdrive: boolean)
 	local root = cachedRoot
 	if not root or not root.Parent then
 		return
@@ -955,7 +1210,7 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean)
 	anchor.Name = "PowerGainPop"
 	anchor.Size = Vector3.new(0.5, 0.5, 0.5)
 	anchor.CFrame = CFrame.new(
-		root.Position + Vector3.new((math.random() - 0.5) * 3.2, 3.2, (math.random() - 0.5) * 2.2)
+		root.Position + Vector3.new((math.random() - 0.5) * 3.6, 3.2, (math.random() - 0.5) * 2.4)
 	)
 	anchor.Anchored = true
 	anchor.CanCollide = false
@@ -965,7 +1220,7 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean)
 	anchor.Parent = Workspace
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromScale(6.2, 1.8)
+	bb.Size = if isOverdrive then UDim2.fromScale(7.8, 2.2) else UDim2.fromScale(6.2, 1.8)
 	bb.AlwaysOnTop = true
 	bb.Parent = anchor
 
@@ -973,11 +1228,18 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean)
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.FredokaOne
-	lbl.Text = if onGymPad
-		then string.format("+%d JUMP POWER! (2x GYM)", gain)
+	lbl.Text = if isOverdrive
+		then string.format("+%d POWER! 2x OVERDRIVE!", gain)
+		elseif onGymPad then string.format("+%d JUMP POWER! (2x GYM)", gain)
 		else string.format("+%d JUMP POWER!", gain)
-	lbl.TextColor3 = if onGymPad then Color3.fromRGB(80, 255, 130) else Color3.fromRGB(255, 225, 85)
-	lbl.TextStrokeTransparency = 0.2
+	lbl.TextColor3 = if isOverdrive
+		then Color3.fromRGB(72, 242, 255)
+		elseif onGymPad then Color3.fromRGB(80, 255, 130)
+		else Color3.fromRGB(255, 225, 85)
+	lbl.TextStrokeColor3 = if isOverdrive
+		then Color3.fromRGB(10, 26, 72)
+		else Color3.fromRGB(0, 0, 0)
+	lbl.TextStrokeTransparency = if isOverdrive then 0 else 0.2
 	lbl.TextScaled = true
 	lbl.Parent = bb
 
@@ -1247,6 +1509,11 @@ function SkyBiomeController.IsDanceTraining(): boolean
 	return isDanceTraining
 end
 
+function SkyBiomeController.GetDanceOverdriveState(): (boolean, number, number)
+	local rem = math.max(0, localOverdriveUntil - os.clock())
+	return rem > 0, rem, if rem > 0 then localOverdriveCombo else 0
+end
+
 function SkyBiomeController.GetLaunchTelemetry(): ActiveLaunchTelemetry
 	local root = cachedRoot
 	local curY = if root and root.Parent then math.max(0, root.Position.Y) else 0
@@ -1364,7 +1631,49 @@ function SkyBiomeController.Start()
 				return
 			end
 			local gain = if typeof(payload.Gain) == "number" then payload.Gain else 1
-			spawnTrainPopupVfx(gain, payload.OnGymPad == true)
+			spawnTrainPopupVfx(gain, payload.OnGymPad == true, payload.Overdrive == true)
+		end))
+	end
+
+	local danceOverdriveRemote = Remotes.WaitForEvent(Remotes.EventNames.DanceOverdriveSync, 10)
+	if danceOverdriveRemote then
+		globalJanitor:Add(danceOverdriveRemote.OnClientEvent:Connect(function(payload: any)
+			if typeof(payload) ~= "table" then
+				return
+			end
+			local uid = if typeof(payload.UserId) == "number" then payload.UserId else 0
+			local active = payload.Active == true
+			local dur = if typeof(payload.Duration) == "number" then payload.Duration else 4.5
+			local combo = if typeof(payload.Combo) == "number" then payload.Combo else 1
+			local targetPlayer = Players:GetPlayerByUserId(uid)
+			local char = if targetPlayer then targetPlayer.Character else nil
+
+			if uid == localPlayer.UserId then
+				if active then
+					localOverdriveUntil = os.clock() + dur
+					localOverdriveCombo = combo
+				else
+					localOverdriveUntil = 0
+					localOverdriveCombo = 0
+				end
+			end
+
+			if active and char and char.Parent then
+				overdriveExpiryByUserId[uid] = os.clock() + dur + 0.15
+				activeSsbCharacters[uid] = char
+				setCharacterSuperSaiyanAura(char, true)
+				local r = char:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") then
+					spawnSuperSaiyanActivationBurst(r.Position, combo, uid == localPlayer.UserId)
+				end
+			else
+				overdriveExpiryByUserId[uid] = nil
+				local prevChar = activeSsbCharacters[uid] or char
+				if prevChar and prevChar.Parent then
+					setCharacterSuperSaiyanAura(prevChar, false)
+				end
+				activeSsbCharacters[uid] = nil
+			end
 		end))
 	end
 
@@ -1378,6 +1687,7 @@ function SkyBiomeController.Start()
 			if payload.Active == true then
 				isDanceTraining = true
 				danceBeat = 0
+				lastDanceWholeBeat = -1
 				local danceDef = getEquippedDanceDef()
 				activeDanceId = danceDef.Id
 				dancePadCFrame = if typeof(payload.PadCFrame) == "CFrame"
@@ -1390,6 +1700,12 @@ function SkyBiomeController.Start()
 			else
 				isDanceTraining = false
 				dancePadCFrame = nil
+				lastDanceWholeBeat = -1
+				localOverdriveUntil = 0
+				localOverdriveCombo = 0
+				if localPlayer.Character then
+					setCharacterSuperSaiyanAura(localPlayer.Character, false)
+				end
 				stopDanceMusic()
 				restoreDanceMotors()
 			end
@@ -1420,6 +1736,7 @@ function SkyBiomeController.Start()
 		stepLegDanceAnimation(dt)
 	end))
 	globalJanitor:Add(RunService.RenderStepped:Connect(function(dt: number)
+		stepOverdriveAuras(dt)
 		local root = cachedRoot
 		local altY = if root and root.Parent then math.max(0, root.Position.Y) else 0
 		updateBiomeLighting(altY, dt)

@@ -23,6 +23,7 @@ local Assets = table.freeze({
 	HomeHouse = "rbxassetid://83266338701792",
 	MusicDance = "rbxassetid://78751706981047",
 	GearBat = "rbxassetid://122263430049089",
+	TapHand = "rbxassetid://86119968245084",
 })
 
 local Palette = table.freeze({

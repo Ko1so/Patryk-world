@@ -182,57 +182,76 @@ function VipLoungeService.Start()
 		end
 		accum = 0
 
-		for _, pad in vipPadParts do
-			if not pad.Parent then
-				continue
-			end
-			for _, player in Players:GetPlayers() do
-				if player:GetAttribute("InRunZone") == true then
-					continue
-				end
+		for _, player in Players:GetPlayers() do
+			local onAnyVipPad = false
+			if player:GetAttribute("InRunZone") ~= true then
 				local char = player.Character
 				local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-				if not root or not root:IsA("BasePart") then
-					continue
-				end
-				local flatDist = Vector2.new(
-					root.Position.X - pad.Position.X,
-					root.Position.Z - pad.Position.Z
-				).Magnitude
-				if flatDist <= VIP_PAD_RADIUS then
-					if not GamepassService.OwnsPass(player, "VIP") then
-						-- Gently push non-VIP back out past the archway & show VIP offer!
-						root.CFrame =
-							CFrame.new(pad.Position.X - 28, pad.Position.Y + 4, pad.Position.Z)
-						promptVipPurchase(player)
-					else
-						local profile = PlotAndEconomyService.GetProfile(player)
-						if profile then
-							local baseGain = SkyBiomeConfig.GetGainPerRep(
-								profile.EquippedLegs,
-								#profile.EquippedPetUids,
-								true,
-								profile.DancePadLevel
-							)
-							-- 3x VIP Pad bonus stacked with Gamepass power multiplier!
-							local vipGain = math.max(
-								3,
-								math.floor(
-									baseGain * 3.0 * GamepassService.GetPowerMultiplier(player)
-										+ 0.5
+				if root and root:IsA("BasePart") then
+					for _, pad in vipPadParts do
+						if not pad.Parent then
+							continue
+						end
+						local flatDist = Vector2.new(
+							root.Position.X - pad.Position.X,
+							root.Position.Z - pad.Position.Z
+						).Magnitude
+						if flatDist <= VIP_PAD_RADIUS then
+							if not GamepassService.OwnsPass(player, "VIP") then
+								-- Gently push non-VIP back out past the archway & show VIP offer!
+								root.CFrame = CFrame.new(
+									pad.Position.X - 28,
+									pad.Position.Y + 4,
+									pad.Position.Z
 								)
-							)
-							local newPower = PlotAndEconomyService.AddJumpPower(player, vipGain)
-							if powerTrainedRemote then
-								powerTrainedRemote:FireClient(player, {
-									JumpPower = newPower,
-									Gain = vipGain,
-									OnGymPad = true,
-								})
+								promptVipPurchase(player)
+							else
+								onAnyVipPad = true
+								local profile = PlotAndEconomyService.GetProfile(player)
+								if profile then
+									local baseGain = SkyBiomeConfig.GetGainPerRep(
+										profile.EquippedLegs,
+										#profile.EquippedPetUids,
+										true,
+										profile.DancePadLevel
+									)
+									local odUntil = player:GetAttribute("DanceOverdriveUntil")
+									local isOverdrive = typeof(odUntil) == "number"
+										and odUntil > workspace:GetServerTimeNow()
+									local odMult = if isOverdrive then 2.0 else 1.0
+									-- 3x VIP Pad bonus stacked with Gamepass & 2x Super Saiyan Overdrive!
+									local vipGain = math.max(
+										3,
+										math.floor(
+											baseGain
+													* 3.0
+													* GamepassService.GetPowerMultiplier(player)
+													* odMult
+												+ 0.5
+										)
+									)
+									local newPower =
+										PlotAndEconomyService.AddJumpPower(player, vipGain)
+									if powerTrainedRemote then
+										powerTrainedRemote:FireClient(player, {
+											JumpPower = newPower,
+											Gain = vipGain,
+											OnGymPad = true,
+											Overdrive = isOverdrive,
+											Combo = if isOverdrive
+												then (player:GetAttribute("DanceOverdriveCombo") or 1)
+												else 0,
+										})
+									end
+								end
 							end
+							break
 						end
 					end
 				end
+			end
+			if player:GetAttribute("OnVipDancePad") ~= onAnyVipPad then
+				player:SetAttribute("OnVipDancePad", onAnyVipPad)
 			end
 		end
 	end))

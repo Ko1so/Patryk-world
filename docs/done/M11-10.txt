@@ -1,0 +1,18 @@
+task_id: M11-10
+title: Dance Pad x2 Click Pop-Up Speed Boost, Super Saiyan Blue Aura VFX & Bass-Beat Screen Shakes
+milestone: M11
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-29T20:21:08Z
+git: haara=feat/m11-10-dance-2x-super-saiyan-overdrive, muutoksia=10
+note: Added reference-style glossy purple/gold x2 Dance Pop-Up Speed Boost (1.25s click window + uploaded cartoon TapHand icon), Zero-Trust server-authoritative 4.5s 2x Overdrive + Combo chain + 1.5x faster training ticks on Plot & VIP Dance Pads, 1.85x turbo dance animation & 1.14x music pitch, full Super Saiyan Blue aura VFX (blue flames, electric sparks, rising motes, cyan Highlight, blue PointLight, twin shockwave rings) & bass-beat screen shakes. Verified live Playtest (0 errors, all 5 SSB VFX + 2x power active), check.ps1 PASS, Team Create saved v117.
+files:
+  - src/shared/Net/Remotes.luau
+  - src/server/Services/BounceAndEggService.luau
+  - src/server/Services/VipLoungeService.luau
+  - src/client/Controllers/SkyBiomeController.luau
+  - src/client/UI/HeistHudView.luau
+  - src/client/UI/CartoonUiTheme.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
