@@ -667,7 +667,7 @@ local function addCurvedRibbon(
 	extraGaps: { ZGap }?
 )
 	local effectiveStep = if (extraGaps and #extraGaps > 0) or (gapMinZ and gapMaxZ)
-		then math.min(stepLen, 12)
+		then math.min(stepLen, 8)
 		else stepLen
 	local steps = math.max(1, math.round(math.abs(zFrom - zTo) / effectiveStep))
 	local dz = (zTo - zFrom) / steps
@@ -1069,6 +1069,75 @@ local function addBiomeTrackArch(parent: Instance, theme: BiomeTheme, cf: CFrame
 	end
 end
 
+-- [M12-05] Styled Neon-Green ">>>" Speed Boost Chevron Pad (dark tech frame + glowing 3D chevrons pointing -Z!)
+local function addBoostAtCF(parent: Instance, cf: CFrame, length: number, width: number)
+	local boost = makePart({
+		Name = "BoostRamp",
+		Size = Vector3.new(width, 0.22, length),
+		CFrame = cf * CFrame.new(0, 0.12, 0),
+		Color = Color3.fromRGB(14, 24, 20),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.18,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	CollectionService:AddTag(boost, "BoostRamp")
+
+	-- Crisp glowing neon-green side trim rails along the boost pad
+	for _, sx in { -1, 1 } do
+		makePart({
+			Name = "BoostSideRail",
+			Size = Vector3.new(0.42, 0.24, length),
+			CFrame = cf * CFrame.new(sx * (width * 0.5 - 0.22), 0.16, 0),
+			Color = SHARED_COLORS.BoostLime,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- 3D Glowing Neon-Green ">>>" Chevrons pointing forward along local -Z!
+	local chevronCount = math.clamp(math.floor(length / 6.2), 3, 9)
+	local usableLen = math.max(8, length - 3.0)
+	local spacing = usableLen / chevronCount
+	local halfSpan = math.max(2.2, width * 0.37)
+	local backOffset = math.min(spacing * 0.56, halfSpan * 0.85)
+	local armThick = math.clamp(width * 0.115, 0.78, 1.25)
+
+	for i = 1, chevronCount do
+		-- Distribute evenly from back (+Z) to front (-Z)
+		local zCenter = (usableLen * 0.5) - (i - 0.5) * spacing
+		local zTip = zCenter - backOffset * 0.5
+		local zTail = zCenter + backOffset * 0.5
+		local chevColor = if i % 2 == 0
+			then Color3.fromRGB(135, 255, 115)
+			else SHARED_COLORS.BoostLime
+
+		for _, sx in { -1, 1 } do
+			local localTip = Vector3.new(0, 0.22, zTip)
+			local localTail = Vector3.new(sx * halfSpan, 0.22, zTail)
+			local localMid = (localTip + localTail) * 0.5
+			local armLen = (localTip - localTail).Magnitude + armThick * 0.38
+			local localCf = CFrame.lookAt(localMid, localTip)
+
+			makePart({
+				Name = "BoostChevron",
+				Size = Vector3.new(armThick, 0.26, armLen),
+				CFrame = cf * localCf,
+				Color = chevColor,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	end
+end
+
 local function addSteppingChain(
 	parent: Instance,
 	namePrefix: string,
@@ -1105,33 +1174,14 @@ local function addSteppingChain(
 			0
 		)
 		if i < count then
-			local boost = makePart({
-				Name = "BoostRamp",
-				Size = Vector3.new(math.min(8, width - 2), 0.35, math.min(18, padLen * 0.42)),
-				CFrame = CFrame.new(cx, cy + 0.18, zB + math.min(10, padLen * 0.24)),
-				Color = SHARED_COLORS.BoostLime,
-				Material = Enum.Material.Neon,
-				CanCollide = false,
-				CastShadow = false,
-				Parent = parent,
-			})
-			CollectionService:AddTag(boost, "BoostRamp")
+			addBoostAtCF(
+				parent,
+				CFrame.new(cx, cy, zB + math.min(10, padLen * 0.24)),
+				math.min(18, padLen * 0.42),
+				math.min(8, width - 2)
+			)
 		end
 	end
-end
-
-local function addBoostAtCF(parent: Instance, cf: CFrame, length: number, width: number)
-	local boost = makePart({
-		Name = "BoostRamp",
-		Size = Vector3.new(width, 0.35, length),
-		CFrame = cf * CFrame.new(0, 0.18, 0),
-		Color = SHARED_COLORS.BoostLime,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		CastShadow = false,
-		Parent = parent,
-	})
-	CollectionService:AddTag(boost, "BoostRamp")
 end
 
 local function addWallRunAtCF(
@@ -2040,17 +2090,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		(Vector3.new(0, 95, START_Z) + Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN)) * 0.5,
 		Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN)
 	)
-	local dropBoost = makePart({
-		Name = "DropInBoostStrip",
-		Size = Vector3.new(10, 0.35, 86),
-		CFrame = dropCf * CFrame.new(0, 0.22, 0),
-		Color = SHARED_COLORS.BoostLime,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		CastShadow = false,
-		Parent = trackFolder,
-	})
-	CollectionService:AddTag(dropBoost, "BoostRamp")
+	addBoostAtCF(trackFolder, dropCf * CFrame.new(0, 0.10, 0), 82, 10)
 
 	buildHubPlaza(trackFolder, "EntryLaunchPlaza", 0, HIGHWAY_Y, -232, 72, 38, firstTheme)
 	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -236), 22, 12)
@@ -2152,7 +2192,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			local chasmHalf = math.max(18, math.floor(compactLen * 0.5 - 5))
 			table.insert(gaps, { MinZ = zMid - chasmHalf, MaxZ = zMid + chasmHalf })
 			table.insert(wallRunCenters, { Z = zMid, Side = sideSign })
-			addBoostAtCF(biomeFolder, spineCF(zMid + chasmHalf + 11), 16, math.min(10, laneW - 2))
+			addBoostAtCF(biomeFolder, spineCF(zMid + chasmHalf + 15), 14, math.min(10, laneW - 2))
 			addWallRunAtCF(
 				biomeFolder,
 				spineCF(zMid),
@@ -2399,15 +2439,12 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 4. HELL: Wide Mobile-Friendly Lava-Leap Gauntlet (2 Jumpable Hops + Twin Flanking WallRuns) + Iron Skywalk + Basalt Columns!
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			-- 2 Clean Mobile-Jumpable Magma Hops (14-stud gap + Boost strip right before!)
-			for _, uHop in { 0.22, 0.40 } do
-				local zh = zAt(uHop)
-				table.insert(gaps, { MinZ = zh - 7, MaxZ = zh + 7 })
-				addBoostAtCF(biomeFolder, spineCF(zh + 18), 18, 10)
-			end
-			-- Back-to-back Alternating Obsidian WallRuns in second half!
-			addSignatureWallRun(zAt(0.55), 82, 29, -1, laneW, gaps)
-			addSignatureWallRun(zAt(0.80), 82, 29, 1, laneW, gaps)
+			-- 1 Crisp Magma Hop (u=0.22) + Back-to-back Alternating Obsidian WallRuns (0.50 & 0.82)!
+			local zh = zAt(0.22)
+			table.insert(gaps, { MinZ = zh - 7, MaxZ = zh + 7 })
+			addBoostAtCF(biomeFolder, spineCF(zh + 16), 14, 10)
+			addSignatureWallRun(zAt(0.50), 82, 29, -1, laneW, gaps)
+			addSignatureWallRun(zAt(0.82), 82, 29, 1, laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_ObsidianGauntlet",
@@ -2425,9 +2462,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureVault(zAt(0.11), laneW)
-			addSignatureVault(zAt(0.43), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.68)), 20, 8.5)
+			addSignatureVault(zAt(0.08), laneW)
+			addSignatureVault(zAt(0.69), laneW)
 			for _, uArch in { 0.14, 0.38, 0.68, 0.92 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -2644,10 +2680,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			-- 2 Crisp Mobile-Jumpable Void Shard Hops (14-stud gap + Boost strip!)
-			for _, uShard in { 0.22, 0.42 } do
+			for _, uShard in { 0.18, 0.38 } do
 				local zs = zAt(uShard)
 				table.insert(gaps, { MinZ = zs - 7, MaxZ = zs + 7 })
-				addBoostAtCF(biomeFolder, spineCF(zs + 18), 18, 10)
+				addBoostAtCF(biomeFolder, spineCF(zs + 16), 14, 10)
 			end
 			-- Extra-Long 116-Stud Void WallRun Chasm!
 			addSignatureWallRun(zAt(0.70), 116, 44, -1, laneW, gaps)
@@ -2812,16 +2848,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				theme.AccentColor
 			)
 		elseif id == "PhantomHarbor" then
-			-- 9. PHANTOM HARBOR: Wide Ship-Deck Island Hops + Ghost Hull WallRun + High Mast Rigging Catwalk + Smuggler Pier!
+			-- 9. PHANTOM HARBOR (M12-05): Continuous Ship-Deck Galleon Sprint (NO WallRun!) + 1 Clean Water-Gap Leap + High Mast Rigging Catwalk + Smuggler Pier!
 			local laneW = 16.0
 			local gaps: { ZGap } = {}
-			-- 2 Clean Mobile-Jumpable Galleon Water-Gap Hops
-			for _, uGap in { 0.24, 0.44 } do
-				local zg = zAt(uGap)
-				table.insert(gaps, { MinZ = zg - 7.5, MaxZ = zg + 7.5 })
-				addBoostAtCF(biomeFolder, spineCF(zg + 18), 20, 10)
-			end
-			addSignatureWallRun(zAt(0.70), 108, 40, -1, laneW, gaps)
+			-- 1 Clean Galleon Water-Gap Leap (u=0.68) with solid deck underneath every Boost, Vault & Slide!
+			local zLeap = zAt(0.68)
+			table.insert(gaps, { MinZ = zLeap - 7.5, MaxZ = zLeap + 7.5 })
+			addBoostAtCF(biomeFolder, spineCF(zLeap + 19), 18, 10)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_GalleonDecks",
@@ -2840,10 +2873,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				gaps
 			)
 			addSignatureVault(zAt(0.14), laneW)
-			addSignatureSlide(zAt(0.35), laneW)
-			addSignatureVault(zAt(0.55), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 28, 11)
-			for _, uArch in { 0.12, 0.34, 0.56, 0.88 } do
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.24)), 18, 10)
+			addSignatureSlide(zAt(0.36), laneW)
+			addSignatureVault(zAt(0.50), laneW)
+			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 22, 11)
+			for _, uArch in { 0.12, 0.34, 0.54, 0.88 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
 			-- West: High Narrow Mast Rigging Catwalk (+13.5 studs)

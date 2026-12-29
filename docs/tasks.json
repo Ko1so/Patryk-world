@@ -2368,6 +2368,26 @@
       ],
       "spec": "Restore mandatory WallRun chasm cutouts cleanly underneath all 12 WallRun walls in tools/Builders/EscapeTrackWorldBuilder.luau (12-stud precision segmentation in addCurvedRibbon whenever extraGaps are present, 5-stud solid-road overlap on both ends of each wall, pre-chasm BoostPad), rebuild live in Studio, verify 12/12 clear chasms + Playtest 0 errors + screenshot, and save Team Create.",
       "acceptance": "check.ps1 4/4 PASS, 12/12 WallRun walls verified over open void chasms, Playtest 0 errors, Team Create saved."
+    },
+    {
+      "id": "M12-05",
+      "title": "3D Neon-Green >>> Boost Chevron Pads, Remove Phantom Harbor WallRun & Fix Missing Deck Floor",
+      "milestone": "M12",
+      "wave": 57,
+      "lane": "C",
+      "priority": 97,
+      "estimated_minutes": 15,
+      "depends_on": [
+        "M12-04"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Upgrade all BoostRamp speed pads across the 3,000m Hyper-Gauntlet into styled dark-frame 3D neon-green >>> chevron arrow strips (addBoostAtCF + stepping chains + DropInBoostStrip), remove the WallRun wall from Phantom Harbor completely, restore the missing ship-deck floor beneath the Phantom Harbor BoostPad & SlideGate, and verify 0 floating BoostPads across all 10 biomes.",
+      "acceptance": "check.ps1 4/4 PASS, 0 WallRuns in Phantom Harbor, 0/78 floating BoostPads, 11/11 remaining WallRuns over clear chasms, screenshot + Playtest 0 errors, Team Create saved."
     }
   ]
 }
