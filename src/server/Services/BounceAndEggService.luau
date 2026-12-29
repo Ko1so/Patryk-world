@@ -70,6 +70,10 @@ local MYTHIC_SYNC_INTERVAL = 1.0
 local DANCE_OVERDRIVE_DURATION = 4.5
 local DANCE_OVERDRIVE_MIN_CLICK_INTERVAL = 1.35
 local DANCE_OVERDRIVE_TICK_SCALE = 0.65
+-- The drop-in window closes while the client is sliding down the ramp, so AntiCheat compares
+-- against the middle of the ramp (M12-15)
+local DROP_IN_CHECK_POS =
+	GameConfig.WorldCoordinates.DropInStart:Lerp(GameConfig.WorldCoordinates.DropInRampEnd, 0.5)
 
 local globalJanitor = Janitor.new()
 local padJanitors: { [Instance]: Janitor.Janitor } = {}
@@ -771,8 +775,8 @@ function BounceAndEggService.TryPickupSkyEgg(player: Player, eggId: string): boo
 			antiCheat.GrantExemptionWindow,
 			player,
 			"InSkyDrop",
-			GameConfig.DropInDuration + 0.65,
-			GameConfig.WorldCoordinates.DropInStart
+			GameConfig.DropInDuration + GameConfig.DropInExemptionPadding,
+			DROP_IN_CHECK_POS
 		)
 	end
 
@@ -850,8 +854,8 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 			antiCheat.GrantExemptionWindow,
 			player,
 			"InSkyDrop",
-			GameConfig.DropInDuration + 0.9,
-			GameConfig.WorldCoordinates.DropInStart
+			GameConfig.DropInDuration + GameConfig.DropInExemptionPadding,
+			DROP_IN_CHECK_POS
 		)
 	end
 

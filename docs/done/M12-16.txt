@@ -1,0 +1,9 @@
+M12-16 DONE
+- Merged M12-08 and M12-12 (iippana) and fitted the Nightmare Hare to the M12-13..14 track.
+- Spawn: hares climb out on solid road at least 65 studs behind the carrier. Before, they started at the track start, about 300 studs behind a fast runner.
+- Dodge: a dash during the windup always dodges. Before, a dash 0.2 s after the cue was still caught, because the server sees the runner late.
+- Throw: ParkourEngine applies it. It keeps the runner's speed, keeps a wall-run going and keeps the line over a chasm. A standing player is thrown about 17 studs.
+- Capture: ParkourEngine stops while CapturedByGuard is set.
+- Jump: a jump pressed right at an edge at full speed is no longer lost.
+- Tested in Studio, one player on PC, with the autopilot: 11 strikes along the track, shield break, capture, dodge at 0.2 s and 0.35 s, full-track run with 3 hares.
+- Not tested: phone, gamepad, sound, real network lag, several players.
