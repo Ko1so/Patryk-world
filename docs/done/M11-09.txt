@@ -1,0 +1,13 @@
+task_id: M11-09
+title: 10 Unique Bespoke Biome Track Layouts, Obstacles & On-Track Set Pieces (Escape Highway Overhaul)
+milestone: M11
+lane: C
+completed_by: Tappaja567
+completed_at_utc: 2026-12-29T20:14:21Z
+git: haara=feat/m11-09-unique-biome-tracks, muutoksia=4
+note: Replaced 4 generic cycling lanes with 10 unique bespoke biome tracks (Winter ice hills, Prehistoric dino rib canyon + dual WallRun, Deep Waters sunken trench, Hell lava-leap gauntlet + dual WallRun, Ancient Ruins Ziggurat peak, Mythical Paradise split marble boulevard, Shadow Realm fractured void zig-zag, Harvest Fields hay-bale sprint + red barn tunnel, Phantom Harbor galleon deck hops, Nuclear Wasteland collapsed overpass), exact per-biome 256 TrackWaypoints, rebuilt live in Studio (2,554 parts, 12 clear WallRuns, 0 Playtest errors), check.ps1 + selene tools/ PASS, Team Create saved v115.
+files:
+  - tools/Builders/EscapeTrackWorldBuilder.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
