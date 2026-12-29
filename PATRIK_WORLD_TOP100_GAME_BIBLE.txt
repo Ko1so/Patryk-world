@@ -1,0 +1,599 @@
+================================================================================
+PATRIK WORLD / PUPUPOMPPU — TÄYDELLINEN PELI-IDEA, NYKYTILA & TOP-100 ROBLOX
+STRATEGIAKIRJA (AI-SPARRATTAVA GAME BIBLE)
+================================================================================
+Päivitetty: 2026-12-29 | Studio: Rewol Studio (3 hengen tiimi)
+Alusta: Roblox (PC + Mobiili + Tabletti, lukittu 60 FPS)
+Pelin kieli: 100 % englanti (säilyttäen meemisanat "Patrik" & "Kapustochka")
+Tavoite: Rakentaa tästä pelistä Robloxin TOP 100 parhaiten tuottava (Top Grossing)
+         ja viraaleimmin kasvava peli.
+
+--------------------------------------------------------------------------------
+OSA 0: OHJE & VALMIS PROMPTI TOISELLE AI:LLE (KOPIOI TÄMÄ CHÄTTIIN)
+--------------------------------------------------------------------------------
+Kun annat tämän tiedoston toiselle tekoälylle, liitä mukaan esimerkiksi tämä prompti:
+
+  "Lue tämä liitteenä oleva Roblox-pelini täydellinen Game Bible ja koodipohjaan
+   perustuva rehellinen auditti. Toimi maailman parhaana Roblox Top-100 Game
+   Directorina, Economy Designerina ja Monetization Architectina (tunnet
+   syvällisesti 2025-2026 metan: Steal a Brainrot, Grow a Garden, Pet Simulator 99,
+   Throw an Egg Into Space, Fisch, Adopt Me, 99 Nights in the Forest).
+   Älä kehu turhaan — anna brutaalin rehellinen arvio:
+   1. Mikä pelin ydinideassa on jo timanttia ja mikä taas on liian monimutkaista
+      tai vesittää koukuttavuutta?
+   2. Miten korjaamme kriittisimmät ongelmat (esim. Shop vs. Heist -kannibalisaatio,
+      ensimmäiset 30 sekuntia, liian nopeasti loppuva endgame ja liian vähäiset
+      sosiaaliset / viraalit koukut)?
+   3. Suunnittele konkreettinen tiekartta, talousmalli, live-ops/event-strategia,
+      viraliteettikoukut (TikTok/YouTube) ja eettinen huippu-ARPDAU-monetisaatio,
+      jolla tämä peli voi realistisesti nousta Roblox Top-100 Grossing -listalle.
+   4. Haasta minut 5 kovalla kysymyksellä, jotka meidän pitää päättää yhdessä."
+
+================================================================================
+OSA 1: PELIN YDINIDEA, VISIO & KILPAILUETU (USP)
+================================================================================
+
+1.1 HISSIPUHE (ELEVATOR PITCH)
+-------------------------------
+Peli yhdistää kolme Robloxin koukuttavinta ja tuottoisinta genreä yhdeksi
+ainutlaatuiseksi, korkean adrenaliinin hybridiksi — höystettynä viraalilla
+"Patrik the Rabbit / Kapustochka" -meemihuumorilla ja Brazilian Phonk / Funk
+-energialla:
+
+  1) 100 % TURVALLINEN SAFE HOME RANCH (Tycoon / Pet Collector)
+     - Jokaisella pelaajalla on oma turvallinen kotitontti aurinkoisessa
+       laaksossa. KUKAAN ei voi varastaa munia, pettejä tai rahaa kotoa
+       (poistaa offline-raidauksen ja turhauttavan griefauksen, jotka saavat
+       nuoremmat pelaajat lopettamaan).
+     - Kotona pelaaja treenaa jalkoja tanssipadilla, hautoo munia 3D-kupu-
+       hautomoissa, kasvattaa vapaasti niityllä juoksevaa 3D-pettiarmeijaa,
+       yhdistää pettejä Golden/Rainbow-versioiksi ja kerää passiivista rahaa.
+
+  2) JUMP-INTO-SPACE SKY HEIST (Kasvu + Ajoitusminipeli + Korkeushuuma)
+     - Safe Zonen rajan ulkopuolella pelaaja laukaisee itsensä jättiläismäiseltä
+       Space Jump Padilta PERFECT-ajoituksella kohti avaruutta.
+     - Rakettilento kulkee 8 dynaamisesti vaihtuvan taivas- ja avaruusbiomin
+       läpi (Sunny Meadow -> Cloud Kingdom -> Emerald Skyline -> Edge of Space
+       -> The Moon -> The Sun -> Crimson Nebula -> The Multiverse).
+     - Saavutettu huippukorkeus + Luck määräävät, minkä harvinaisuusluokan
+       3D-munan pelaaja nappaa käsiinsä — minkä jälkeen hahmo syöksyy
+       kaarevalla Sky-Dropilla suoraan pakoradalle!
+
+  3) 6 400 STUDIN MONIKAISTAINEN "PUSH YOUR LUCK" -PAKORATA & STEAL-AN-EGG PvP
+     - Hahmo kantaa arvokasta munaa sylissään kaikkien nähtävillä (taivasvalo-
+       keila + serverikuulutus + harvinaisuus- ja kilpi-ikoni pään päällä).
+     - Munan kantaja on suoralla juoksulla HITAAAMPI (~88 %) kuin jahtaajat,
+       joten pakoon pääsee vain ketjuttamalla sulavaa Tachyon Flow -parkouria
+       (Wall-Run, Dash, Slide, Vault, Boost-rampit) ja valitsemalla ovelia
+       kaistoja 10 satunnaistetun teemabiomin läpi!
+     - PvP-jahtaajat yrittävät lyödä kantajaa Carrot Batilla tai hidastaa
+       Sticky Cabbage -ansoilla. Kun kilvet (1-2 kpl) loppuvat, muna putoaa
+       turvallisesti radalle (ei koskaan rotkoon) ja KUKA TAHANSA voi ryöstää
+       sen kesken paon!
+     - Pienillä servereillä (1-6 pelaajaa) fysiikkavapaat CFrame-AI-vartijat
+       pitävät jännityksen korkealla; isoilla servereillä (7+ pelaajaa) AI
+       väistyy kokonaan puhtaan PvP-kaaoksen tieltä.
+     - PUSH YOUR LUCK -EXTRACTION: Radalla on 5 Extraction-portaalia 1 280
+       studin välein (Bronze -> Silver -> Gold -> Diamond -> Mythic End Gate).
+       Voit paeta turvaan jo ensimmäisestä portista (1.0x), TAI uskaltaa
+       juosta pidemmälle jahtaajat niskassasi saadaksesi +1/+2 harvinaisuus-
+       korotuksen ja jopa 5.00x Prismatic-petin!
+
+1.2 MIKSI TÄMÄ VOI LYÖDÄ LÄPI? (TEOREETTINEN KILPAILUETU)
+----------------------------------------------------------
+- *Steal a Brainrot* -pelit ovat jäätävän viraaleja, mutta niissä muiden
+  kotitonttien ryöstäminen turhauttaa monet uudet pelaajat ja pelattavuus on
+  pelkkää hidasta kävelyä. Meillä koti on 100 % turvallinen ja ryöstö tapahtuu
+  huippunopealla, näyttävällä parkour-pakoradalla.
+- *Throw an Egg Into Space* -pelit koukuttavat numeroiden kasvuun ja avaruus-
+  biomeihin, mutta niistä puuttuu todellinen moninpeli-adrenaliini ja PvP-draama.
+- *Pet Simulator 99* tekee valtavasti rahaa keräilyllä, fuusiolla ja sosiaali-
+  sella flexauksella, mutta sen core-pelattavuus on passiivista AFK-grindausta.
+- MEIDÄN HYBRIDIMME yhdistää:
+  [Passive Pet Tycoon + AFK/Safe Flex] + [Avaruushyppy-progressio] +
+  [Risk/Reward Push-Your-Luck Parkour + Steal PvP] + [Viraali Patrik-meemibrändi].
+
+1.3 BRÄNDINIMI-HUOMIO (TÄRKEÄ PÄÄTÖS!)
+---------------------------------------
+Projektilla on tällä hetkellä kaksi nimeä historiasta johtuen:
+- "Patrik World" (alkuperäinen brändinimi, perustuu viraaliin Patryk-jänismeemiin)
+- "PUPUPOMPPU" (sisäinen suomenkielinen työnimi MVP v2 -uudistukselle)
+Globaali Roblox-yleisö ei osaa hakea sanaa "PUPUPOMPPU", joten julkaisunimi
+pitää optimoida englanninkieliselle Roblox-algoritmille (esim. sisällyttäen
+ydinmekaniikan ja brändin: "Patrik's Egg Heist", "Jump & Steal an Egg! [PATRIK]",
+"Sky Heist: Steal an Egg" tms.).
+
+================================================================================
+OSA 2: MEEMI-IDENTITEETTI, HAHMO & AUDIO
+================================================================================
+
+2.1 PATRIK THE HARE (KANONINEN IDENTITEETTI)
+--------------------------------------------
+- Perustuu viraaliin ukrainalaiseen villijänismeemiin (Patrik / Petryk &
+  "kapustochka" = pieni kaali), EI Paavo Pesusienen Patrik Tähtöseen!
+- Visuaalinen tyyli pelissä: Patrik SEISOO tönkösti pystyssä kuin pieni,
+  täysin ilmeetön ihminen keskusaukion keskellä (helposti löydettävissä 2
+  sekunnissa spawnista).
+- Huumorimoottori — "DEADPAN VS. KAAOS": Mitä isompia räjähdyksiä, bassdroppeja,
+  neon-shokkiaaltoja ja meemitekstejä Patrikin ympärillä tapahtuu, sitä
+  hauskempaa on Patrikin täydellinen reagoimattomuus (*ear twitch*, "...Good.",
+  "Acceptable kapustochka.", "You survived. Here. Coins.").
+- Pelissä kerätään myös Kapustochka-salaatteja (tavallinen & Golden Lettuce)
+  pakoradan varrelta ja palautetaan Patrikille.
+
+2.2 ÄÄNIRAITA & PHONK/FUNK-TUNNELMA (JO TOTEUTETTU)
+---------------------------------------------------
+- 8 virallisesti lisensoitua Roblox Creator Store (DistrokidOfficial) -kappaletta
+  dynaamisella crossfadella ja [M]-mykistysnapilla:
+  * Lobby: Lo-Fi chill groove ("LOFI Melodies in my head")
+  * Jump & Escape Run: 50/50 arvonta kahden kovan biitin välillä
+    ("ENTRY SPEED — Drift Phonk Beat" / "VANNILA | BRAZILIAN FUNK BEAT")
+  * 5 omaa funk/disco-biisiä kosmeettisille tansseille (automaattinen BGM-
+    vaimennus kun pelaaja tanssii tonttinsa padilla).
+
+================================================================================
+OSA 3: PELIN NYKYINEN TOTEUTUS — YKSITYISKOHTAINEN PELILOOPPI
+================================================================================
+
+3.1 KAISTA A — SAFE HOME VALLEY LOBBY (`X = -260..+260, Z = 0..+240`)
+---------------------------------------------------------------------
+- 8 identtistä 56x56 studin Ranch-tonttia (`Plot_1..Plot_8`) U-muodossa,
+  ympärillä porrastetut 2-tasoiset nuppipintaiset (Studs) kanjoniseinät ja
+  blokkipuut.
+- Jokaisessa tontissa:
+  * SpawnPad (pelaajan koti)
+  * PetEnclosure (hehkuva pyöreä niittykehä, jossa varustetut 3D-petit
+    hyppivät ja vaeltavat vapaasti — jokaisella petillä omat 3D-varusteet!)
+  * 3x Sci-Fi Bio-Pod EggIncubator (`EggIncubator_1..3`) etupihalla:
+    - Live-ajastin + 3D-muna kupujen sisällä
+    - Kuoriutuessa koko ruudun 3D-munan halkeamisanimaatio + uuden petin
+      musta siluetti -> pyörähdyspaljastus!
+  * Arcade/DJ PlotTrainingPad (`Lv 1..6`) etuportin vieressä:
+    - Astumalla päälle hahmo alkaa tanssia ja treenaa Jump Poweria
+      automaattisesti (2x pad-bonus + rytmiklikkaus + tanssipadin kerroin
+      1.0x -> 20.0x). Poistuminen isolla punaisella STOP-napilla.
+  * CashCollector: Kerää varustettujen pettien passiivisen $/s-tulon.
+    - Varastokatto: 8 minuuttia (pakottaa aktiivisuuteen TAI ostamaan
+      Auto-Collect Gamepassin).
+    - 2x HEAT MULTIPLIER: Aktivoituu 5 minuutiksi jokaisen juoksun /
+      Extractionin jälkeen (jopa 2.0x pidempi kesto Mythic-portista = 10 min),
+      tuplaten tontin pettitulon!
+- M11 Conversion Central Plaza (`LobbyPlazaUpgradeService`):
+  * Kivilaatoitettu keskusaukio (`R = 54`) + yhtenäiset polut + lyhdyt +
+    istutukset (poistettu vanhat valkoiset täpläkivet).
+  * Keskusaukiolta näkyy 10 sekunnin näköyhteydellä kaikki:
+    1. Standing Patrik (keskellä)
+    2. 3D Starter Pack / Exclusive Egg Pedestal (pyörivä 3D-muna)
+    3. Social Server Boost Totem (rajaviivan edessä: 2x Server Luck / Cash)
+    4. Visible 3D VIP Golden Lounge (kultakaari, 15 min VIP-arkku, 3x VIP Dance Pad)
+    5. Pet Golden/Rainbow Fuse Machine (5x -> Golden 2.5x, 5x Gold -> Rainbow 5.0x)
+    6. Physical Daily Spin Wheel Stand
+    7. Free Playtime Rewards Chest (12 lahjaa 1-90 min)
+    8. 3 Giant 3D Leaderboards + Top-3 Live Player 3D Avatar Statues
+       (Most Cash, Best Jump Altitude, Best Portal / Supporters)
+    9. Kaupat: Legs Shop, Trails & Gear Shop, Egg Index Board, Global Mythic Timer.
+
+3.2 KAISTA B — JUMP-INTO-SPACE SKY HEIST (`Z = -85..0` + `Y = 0..2600`)
+-----------------------------------------------------------------------
+- Linjalla `Z = 0` hohtava keltapunainen rajaviiva (`SAFE HOME | HEIST & RUN`)
+  + 45 studin yksisuuntainen `OneWayReturnWall` (estää juoksemasta suoraan
+  takaisin munan kanssa).
+- Hyppyalueella:
+  * 1 iso keskitetty kultainen Space Jump Launch Pad (`X = 0, Z = -45`).
+  * 2x EmptyReturnPad (`X = ±105, Z = -18`) — päästää takaisin Safe Zoneen
+    VAIN jos sinulla EI ole munaa (ei umpikujia).
+  * 2x ChaserInterceptPad (`X = ±76, Z = -68`, cooldown 4 s) — laukaisee
+    jahtaajan (ilman munaa) suoraan pakoradalle katkaisemaan munan kantajan reitin!
+- Space Jump -mekaniikka:
+  * Lataus-/ajoitusmittari: GOOD (`0.95x`), GREAT (`1.15x`), PERFECT (`1.35x`).
+  * Korkeuden kaava:
+    `ApexY = clamp((LegAltitudeBonus + 26 * JumpPower^0.58) * TimingMult, 115, 2600)`
+  * Nousuaika: 2.4s - 5.2s (nopea, mehukas rakettilento, dynaaminen taivas/valo).
+  * 8 Space-biomia korkeuden mukaan:
+    1. Sunny Meadow     (Y 0-130)    -> Common
+    2. Cloud Kingdom    (Y 130-340)  -> Common (+12% -> Rare)
+    3. Emerald Skyline  (Y 340-600)  -> Rare (+22% -> Festive)
+    4. Edge of Space    (Y 600-860)  -> Epic (+24% -> Brainrot)
+    5. The Moon         (Y 860-1150) -> Brainrot (+32% -> Legendary)
+    6. The Sun          (Y 1150-1450)-> Legendary (+28% -> Creator)
+    7. Crimson Nebula   (Y 1450-1800)-> Creator (+36% -> Mythic)
+    8. The Multiverse   (Y 1800-3200)-> Mythic (+25% -> Cosmic)
+    (Lisäksi Stage II antaa +12 % ja Stage III +28 % upgrade-bonuksen, jota
+     Luck-kerroin kasvattaa max 92 % asti!)
+  * Pelaaja nappaa munan huipulta -> 0.85 s kaareva Sky-Drop suoraan
+    Escape Highwaylle (1.5 s aloituskuolemattomuus `DropInInvuln`).
+
+3.3 KAISTA C — 6 400 STUDIN PAKORATA, STEAL PvP & 5 EXTRACTION-PORTAALIA
+------------------------------------------------------------------------
+- Pituus: 6 400 stud (`Z = -125 -> -6 525`), S-kaarissa mutkitteleva,
+  ohuempi ja sähäkämpi rata (13 stud päärata, 9.5-10.5 stud sivukaistat
+  ±50 stud erottelulla, 6.5 stud taitopalkit, pakolliset WallRun-kuilut).
+- 10 satunnaistettua teemabiomia (Fisher-Yates arvonta per serveri, 640m/biomi):
+  1. Winter
+  2. Prehistoric Forest
+  3. Deep Waters (merihauta, jättilevät, hohtokorallit)
+  4. Hell (laavaputoukset, obsidiaanipiikit)
+  5. Ancient Ruins (hiekkakivipylväät, riimutaulut)
+  6. Mythical Paradise (valkokultapalatsi, kruunumitalit, kirsikkapuut)
+  7. Shadow Realm
+  8. Harvest Fields (syyskanjoni, kurpitsat)
+  9. Phantom Harbor (satamamakasiinit, mastot, aavelyhdyt)
+  10. Nuclear Wasteland (rauniokaupungin betonitornit, vihreät hehkuikkunat,
+      myrkkytynnyrit, teräsristikkosillat)
+- Tachyon Flow -liikkuminen (PC + Mobiili Auto-Sprint):
+  * Jahtaaja (ilman munaa): BaseSpeed 52, MaxFlowSpeed 72.
+  * Kantaja (munan kanssa): BaseSpeed 46 (~88 %), MaxFlowSpeed 70.
+  * Flow-kombo: 1.0x -> 1.18x -> 1.38x (säilyy 2.6 s; WallRun, Dash [Q],
+    Slide [C/Ctrl], Vault ja BoostRamp pitävät kombon yllä!).
+  * Kantoanimaatio: Proseduraalinen rinnan edessä kanto näkyy kaikille.
+- Steal-an-Egg PvP & Taistelu:
+  * Kilvet: 1 kilpi (Common..Legendary), 2 kilpeä (Creator, Mythic, Cosmic).
+  * Carrot Bat (ilmainen aloitusase, range 11 stud, CD 1.0 s): sivuttainen
+    knockback + -1 kilpi (0.65 s i-frames, 0.55 s lyhyt horjahdus).
+  * Sticky Cabbage Trap ($500, CD 4.0 s, max 3 aktiivista): 35 % hidastus 2.5 s.
+  * Kun kilvet = 0: Muna putoaa turvallisesti lähimmän waypointin FloorY+3
+    päälle (0.45 s viive), jonka jälkeen KUKA TAHANSA InRun-pelaaja voi
+    ryöstää sen saaden tuoreet kilvet, valokeilan ja koko serverin kuulutuksen!
+  * Combat Log / Void Fall (`Y < -80`) / Kuolema: Muna putoaa radalle 15 s
+    ajaksi muiden poimittavaksi (ei voi paeta alt+F4:llä).
+- Fysiikkavapaa CFrame-AI (256 waypointia `Node_1..256`):
+  * 1-2 pelaajaa: 1-3 AI-vartijaa (harvinaisuuden mukaan).
+  * 3-6 pelaajaa: 1 AI-vartija vain Epic+ munille.
+  * 7+ pelaajaa: 0 AI-vartijaa (100 % PvP, 0 % AI-CPU-kuorma).
+  * Anti-spawn-kill: Vartijat spawnaavat 65 stud taaemmaksi 3.2 s viiveellä
+    ja kiihtyvät pehmeästi 0.55x -> 1.0x (6.5 s).
+- 5-Tasoinen "Push Your Luck" Extraction (1 280 stud välein + 22 stud NoCampZone):
+  * Tier 1 — BRONZE GATE  (1 280m): 1.00x Pet Cash/s, +0 Rarity, 1.00x Heat
+  * Tier 2 — SILVER GATE  (2 560m): 1.50x "Silver " Pet, +0 Rarity, 1.25x Heat
+  * Tier 3 — GOLD GATE    (3 840m): 2.25x "Golden " Pet, +1 Rarity, 1.50x Heat
+  * Tier 4 — DIAMOND GATE (5 120m): 3.50x "Diamond " Pet, +1 Rarity, 1.75x Heat
+  * Tier 5 — MYTHIC GATE  (6 400m): 5.00x "Prismatic " Pet, +2 Rarity, 2.00x Heat
+
+================================================================================
+OSA 4: TÄYDELLINEN SISÄLTÖKATALOGI & TALOUSNUMEROT (SUORAAN KOODISTA)
+================================================================================
+
+4.1 KAIKKI 9 MUNAA & 64 PETTIÄ (`EggConfig.luau`)
+-------------------------------------------------
+Aloitusraha: $100 | Pet-varasto max: 96 pettiä | Equip-slotit: 4 (ostettavissa
+12:een asti, +4 Gamepassilla = max 16 aktiivista pettiä niityllä).
+
+| # | Rarity    | Nimi                    | Teema             | Shop $   | MinY | Hatch | Base $/s | Kilvet | Pettiä |
+|---|-----------|-------------------------|-------------------|----------|------|-------|----------|--------|--------|
+| 1 | Common    | Cloud Egg               | CLASSIC           | $150     | 150  | 18s   | $4/s     | 1      | 6 kpl  |
+| 2 | Rare      | Emerald Sky Egg         | NATURE & FOOD     | $650     | 360  | 35s   | $14/s    | 1      | 6 kpl  |
+| 3 | Festive   | North Pole Egg          | CHRISTMAS         | $1,400   | 500  | 48s   | $26/s    | 1      | 9 kpl  |
+| 4 | Epic      | Storm Volt Egg          | CYBER & GAMER     | $2,600   | 660  | 65s   | $42/s    | 1      | 6 kpl  |
+| 5 | Brainrot  | Sigma Brainrot Egg      | BRAINROT          | $5,500   | 780  | 85s   | $75/s    | 1      | 10 kpl |
+| 6 | Legendary | Sunburst Gold Egg       | ROYAL & DRIP      | $12,000  | 960  | 110s  | $125/s   | 1      | 6 kpl  |
+| 7 | Creator   | Creator PlayButton Egg  | YOUTUBER/STREAMER | $28,000  | 1220 | 135s  | $210/s   | 2      | 9 kpl  |
+| 8 | Mythic    | Prismatic Mythic Egg    | MYTHIC MEME       | $75,000  | 1650 | 165s  | $380/s   | 2      | 6 kpl  |
+| 9 | Cosmic    | Multiverse Cosmic Egg   | COSMIC SECRET     | $180,000 | 2150 | 210s  | $680/s   | 2      | 6 kpl  |
+
+Esimerkkejä 64 petistä (jokaisella yksilölliset 3D-varusteet `PetVisualBuilder`issa):
+- Brainrot (10): Skibidi Bunny, Tralalero Hare, Bombardiro Rabbit, Tung Tung Patrik,
+  Sigma Mewing Hare, Rizzler Cottontail, Ohio Boss Bunny, Cappuccino Assassino,
+  Ballerina Capuchina, Grimace Shake Bunny.
+- Creator (9): MrFeast Bunny, IShowHop, Kai Hopnat, CaseHop, PewDieHare,
+  Sketchy Bunny, Jynxzi Hare, KreekHop, Flamingo Hare.
+- Festive (9): Santa Patrik, Rudolph Hare, Frosty Snow Bunny, Gingerbread Hopper,
+  Elf Helper Bunny, Candy Cane Rabbit, Grinchy Hare, Polar Express Bunny,
+  Jingle Bell Cottontail.
+- Mythic & Cosmic (12): Sigma Patrik Prime, Tachyon Overlord, Prismatic Hare,
+  Kapustochka God, GigaChad Patrik, Ultra Instinct Bunny, Galaxy Patrik,
+  Black Hole Bunny, Nebula Empress, Chronos Rabbit, Multiverse King,
+  Astral Kapustochka.
+
+4.2 PROGRESSIOUPGRADET (RAHANKULUTUS / CASH SINKS)
+--------------------------------------------------
+1. Jänisjalat (`LegUpgradeConfig`, 0 % P2W pakoradan nopeudessa):
+   - Lv 1 Starter Bunny Paws: $0      (Impulse 195, Luck 1.00x, +45Y)
+   - Lv 2 Spring Hare Legs:   $350    (Impulse 315, Luck 1.15x, +135Y)
+   - Lv 3 Storm Kicker Legs:  $1,600  (Impulse 415, Luck 1.35x, +260Y)
+   - Lv 4 Solar Strider Legs: $6,500  (Impulse 495, Luck 1.65x, +440Y)
+   - Lv 5 Mythic Tachyon Legs:$24,000 (Impulse 675, Luck 2.10x, +700Y)
+
+2. Tanssipadi-tasot (`SkyBiomeConfig`, kertoo Jump Power -treenin):
+   - Lv 1 Meadow Dance Mat:          $0      (1.00x)
+   - Lv 2 Spring Beat Pad:           $250    (1.75x)
+   - Lv 3 Disco Groove Stage:        $1,200  (3.00x)
+   - Lv 4 Starlight Rave Deck:       $5,500  (5.50x)
+   - Lv 5 Solar Supernova Floor:     $22,000 (10.0x)
+   - Lv 6 Multiverse Prismatic Stage:$90,000 (20.0x)
+
+3. Pet Equip -slottien avaus (`GameConfig`):
+   - Slot 5: $400 | Slot 6: $1,200 | Slot 7: $3,200 | Slot 8: $8,500
+   - Slot 9: $20,000 | Slot 10: $48,000 | Slot 11: $110,000 | Slot 12: $250,000
+
+4. Kosmeettiset Tanssit (`DanceConfig`, 5 kpl):
+   - Bunny High-Knees ($0), Golden Wind Groove ($500), Kapustochka Shuffle ($1,200),
+     Hyper Windmill ($3,500), Cosmic Moonwalk ($10,000).
+
+5. Live 3D-Trail-kauppa (`ToolConfig`, 18 kpl):
+   - Hinnat portaittain $0 -> $400 -> $900 -> ... -> $140,000 (Rainbow) ->
+     $220,000 (Void Shadow) -> $400,000 (Multiverse Cosmic Trail).
+   - Teemoina Christmas, Drip, Meme, Streamer, Brainrot, kaikki Biomit & Cosmic.
+
+6. Pet Fuse Machine (`PetFuseService`):
+   - 5x samaa harvinaisuutta (Standard) -> 1x GOLDEN Pet (2.5x Cash/s)
+   - 5x samaa harvinaisuutta (Golden)   -> 1x PRISMATIC/RAINBOW Pet (5.0x base Cash/s)
+
+7. Ilmaiset 12-vaiheiset Playtime Gifts (`PlaytimeGiftService`):
+   - 1m ($250), 3m (+40 Jump Power), 5m (Cloud Egg), 8m ($750), 12m (10m 2x Heat),
+     18m (Emerald Egg), 25m (+200 Jump Power), 35m (Christmas Egg), 45m ($3,500),
+     60m (Brainrot Egg), 75m ($12,000), 90m (Creator Egg).
+
+8. 3D-Assetit (Sculta-first Pipeline):
+   - Projektissa käytetään Pure-Rust Sculta 3D -moottoria vesitiiviiden `.glb`-
+     mallien generointiin (sekä Blenderiä orgaanisiin hahmoihin).
+   - Valmiina `assets/models/`: 6 uutta lobby-maamerkkiä (`starter_egg_pedestal`,
+     `server_boost_totem`, `vip_golden_arch`, `pet_fuse_machine`,
+     `leaderboard_trophy_podium`, `gift_chest_stand`) + mm. `patrik_hare`,
+     `kapustochka`, `test_sigma_patrik_pet`, `daily_wheel_stand`, jne.
+
+================================================================================
+OSA 5: NYKYINEN MONETISAATIO (GAMEPASSES & DEVELOPER PRODUCTS)
+================================================================================
+
+Eettinen pääsääntö: Emme myy pakoradan juoksunopeutta tai PvP-kuolemattomuutta
+Robuxilla (suojaa F2P-pelaajakantaa ja viraalisuutta). Kaikki Developer Productit
+käyttävät idempotenttia `MarketplaceService.ProcessReceipt` + DataStore -kuitti-
+suojausta.
+
+5.1 GAMEPASSIT (6 kpl, `GamepassConfig.luau` — ID:t vielä 0 = odottaa Creator Hubia)
+-------------------------------------------------------------------------------------
+1. VIP Crown             — 299 R$ : 1.5x Cash + 1.5x Jump Power (pinoutuu 2x-passien
+                                    kanssa!) + VIP Golden Lounge (15m arkku + 3x
+                                    VIP Dance Pad) + Gold VIP Badge.
+2. 2x Cash Boost         — 199 R$ : Pysyvä 2x pettitulo.
+3. 2x Jump Power         — 149 R$ : Tuplaa tanssipadin Jump Power -treenin.
+4. Super Lucky           — 249 R$ : +50 % Space Jump Luck (harvinaiset munat).
+5. +4 Pet Slots          — 229 R$ : +4 aktiivista pettislottia (max 16).
+6. Fast Hatch & Auto     — 179 R$ : 2x nopeammat hautomot + Auto-Collect rahakirstu.
+   (Yhteensä kaikki Gamepassit = 1 304 R$)
+
+5.2 DEVELOPER PRODUCTS (9 kpl, `DevProductConfig.luau` — toistettavat ostot)
+----------------------------------------------------------------------------
+1. Starter Pack (75% OFF!) —   99 R$ (kertaluonteinen, 3D-jalusta + 60 s nappi):
+                                      1x Brainrot Egg + 1x Festive Egg + $2,500 + 15m 2x Heat.
+2. 2x Server Luck (15m)    —   99 R$ (sosiaalinen boost koko serverille + ilotulitus + banneri).
+3. 2x Server Cash (15m)    —  149 R$ (sosiaalinen 2x pettitulo koko serverille + banneri).
+4. Instant Hatch All       —   49 R$ (valmistaa heti kaikki tontin 3 hautomoa).
+5. +1 Lucky Wheel Spin     —   29 R$ (impulssiosto onnenpyörään).
+6. 5x Wheel Spin Pack      —   99 R$ (säästöpaketti onnenpyörään).
+7. Creator & Brainrot Pack —  199 R$ (1x Creator Egg + 1x Brainrot Egg + $5,000).
+8. Cash Vault ($25,000)    —  149 R$ (pikaraha).
+9. Multiverse Whale Vault  — 1499 R$ (ankkurihinta + valaiden paketti: Cosmic + Mythic +
+                                      Creator Egg + $250,000 + 15m Server Luck).
+
+================================================================================
+OSA 6: REHELLINEN, BRUTAALI TOP-100 ROBLOX -AUDITTI (MIKÄ ESTÄÄ TOP-100:N NYT?)
+================================================================================
+Tämä osio on rehellinen tekninen ja pelisuunnittelullinen läpivalaisu nykyisestä
+koodipohjasta. Nämä 9 ongelmaa / aukkoa ovat suurimmat esteet sille, että peli
+nousisi oikeasti Robloxin Top 100 parhaiten tuottavaksi peliksi:
+
+ONGELMA 1: SHOP VS. HEIST -KANNIBALISAATIO (KRIITTINEN PELISUUNNITTELUVIRHE!)
+-----------------------------------------------------------------------------
+- Nykykoodissa (`EggConfig.luau`) KAIKKI 9 munaa Commonista Cosmiciin asti
+  voivat ostaa suoraan Cashilla lobbyn kaupasta (`Cosmic Egg = $180,000`).
+- Seuraus: Heti kun pelaaja saa hyvän tulovirran (tai ostaa Cash Vaultin),
+  hänen EI TARVITSE enää koskaan hypätä avaruuteen tai juosta 6 400 studin
+  PvP-pakorataa — hän voi vain ostaa Cosmic-munia turvallisesti lobbyssa!
+- Jos core-loopin riski (Sky Heist + Steal PvP) voidaan ohittaa pelkällä rahalla,
+  servereiltä katoaa PvP-draama ja pelistä tulee tylsä klikkeri.
+- KORJAUSIDEA SPARRATTAVAKSI:
+  * Lobbyn kaupassa myydään vain perustason munia (tai vaihtuva "Limited Stock"
+    -kauppa 5 min syklillä kuten *Grow a Garden*issa!), KUN TAAS parhaat
+    munat, **Secret / Huge / Titanic / Mutated** -petit ja **5x Prismatic**
+    -versiot saa VAIN Sky Heistista + Escape Highwayn portaaleista!
+
+ONGELMA 2: ENDGAME LOPPUU LIIAN NOPEASTI (~2 TUNNISSA!) — VALAILLA EI OLE KOHTEITA
+----------------------------------------------------------------------------------
+- Maksimihinnat tällä hetkellä:
+  * Paras jalka: $24,000 | Paras tanssipadi: $90,000 | Paras muna: $180,000
+  * Viimeinen pettislotti: $250,000 | Kallein traili: $400,000
+- Samaan aikaan yksittäinen Prismatic/Rainbow Cosmic -petti tuottaa:
+  `$680 * 5.0 (Mythic Gate) * 5.0 (Rainbow Fuse) = $17,000/s` -> 16 petillä +
+  2x Cash + 2x Heat + 2x Server Cash = **yli $2,000,000 SEKUNNISSA!**
+- Pelaaja ostaa koko pelin tyhjäksi alle 2 tunnissa -> Day-7 ja Day-30 retentio
+  romahtavat, eikä valailla (whales) ole syytä käyttää 5 000 - 50 000+ R$.
+- PUUTTUVAT ENDGAME-SYVYYSMEKANIIKAT:
+  * Ei aktiivista **Rebirth / Ascension** -järjestelmää Pupupompussa (legacy-
+    `PetCraftAndRebirthService` on yhä kiinni vanhassa `Coins`-valuutassa!).
+  * Ei **Huge / Titanic / Secret (0.01 % - 0.5 %)** -pettejä, jotka ovat 3x-5x
+    suurempia niityllä ja antavat dynaamisen "Always stronger than your best
+    normal pet" -kertoimen (kuten *Pet Sim 99*:n Huge-petit!).
+  * Ei **Pet-mutaatioita / Trait-systeemiä** (esim. *Radioactive*, *Cursed
+    Brainrot*, *Void Touched*, *Phonk Overcharged*, *Giant Weight kg* — kuten
+    *Grow a Garden* / *Fisch*!).
+  * Ei **Maailman / Tontin laajennuksia** (esim. 2-kerroksinen Mansion, Kulta-
+    aitaukset, +3 lisähautomoa, Tonttiteemat).
+
+ONGELMA 3: ENSIMMÄISET 30 SEKUNTIA (FTUE) — LIIAN PALJON ASIOITA ILMAN OPASTUSTA
+-------------------------------------------------------------------------------
+- Uusi pelaaja spawnaa ja näkee heti 10 eri asemaa (Patrik, Starter Pack,
+  Totem, VIP Lounge, Fuse Machine, Spin Wheel, Gift Chest, 3 kauppaa, 3
+  leaderboardia, tontit, rajaviiva, hyppypadi, pakorata).
+- Pelissä EI ole vielä **ohjattua 60 sekunnin First-Time User Experience (FTUE)**
+  -putkea (esim. hohtava nuoliviiva maassa + 1-rivinen tavoite ruudun yläreunassa:
+  `STEP 1: Dance on your Pad (5s)` -> `STEP 2: Launch into Space!` ->
+  `STEP 3: Grab Egg & Reach Bronze Gate!` -> `STEP 4: Hatch Your First Pet!`).
+- Robloxin 2025-2026 algoritmi rankaisee armottomasti, jos >35 % uusista
+  pelaajista lähtee pois alle 2 minuutissa (5-min Retention / QPRT).
+
+ONGELMA 4: PUUTTUVAT TOP-100 SOSIAALISET & VIRAALIT RAHAKONEET
+--------------------------------------------------------------
+Vertailu oikeisiin Roblox Top-100 Grossing -peleihin paljastaa 6 jättiläis-
+mäistä puuttuvaa tulonlähdettä ja retentiokoukkua:
+1. **EI PET TRADINGIA / TRADE PLAZAA:** Pet-pelien pitkäaikainen elinikä ja
+   YouTube-ekosysteemi perustuvat kaupankäyntiin ja harvinaisten pettien
+   arvoon. (Vaatii pet-ID:t, pettien lukituksen ja huijaussuojatun Trade UI:n.)
+2. **EI ROBUX-LAHJOITTAMISTA (GIFTING):** Mahdollisuus ostaa VIP, 2x Cash,
+   Starter Pack tai Exclusive Egg lahjaksi kaverille tai satunnaiselle
+   serverin pelaajalle tuottaa 15-30 % lisäliikevaihtoa ja luo YouTube-videoita
+   ("Gifting EVERYONE VIP in Patrik's Egg Heist!").
+3. **EI LIMITED / EXCLUSIVE ROBUX EGGIÄ tai ROTATING LIVE STOCKIA:**
+   - Top-100 pelien isoin valasmagneetti on kausittain vaihtuva **Exclusive
+     Egg** (esim. 1x = 249 R$, 3x = 699 R$, 10x = 1 999 R$ — *huom. Robloxin
+     Paid Random Items Policy & alueelliset lootbox-rajoitukset huomioiden
+     esim. läpinäkyvillä prosenteilla tai suorilla Exclusive Pet -bundlilla!*).
+   - *Grow a Garden* -tyylinen **Global Restock Timer** (esim. 5 min välein
+     uusiutuvat harvinaiset itemit/munat) luo hullun FOMO-rytmin!
+4. **EI SEASON PASSIA / BATTLE PASSIA:** Ilmainen raita + 399 R$ Premium-raita
+   + 149 R$ Skip Tier (30 päivän kausipalkinnot -> eksklusiivinen kauden
+   Mythic/Huge Pet -> D7 ja D30 retentio tuplaantuu!).
+5. **EI KAVERIBONUSTA (FRIEND BOOST):** `+10 % Cash & +10 % Luck per kaveri
+   samalla serverillä (max +50 %)` + iso "INVITE FRIENDS (+10% LUCK!)" -nappi
+   on halvin ja tehokkain tapa kasvattaa CCU:ta orgaanisesti!
+6. **EI SCHEDULOITUJA LIVE-EVENTTEJÄ / "ADMIN ABUSE" -HETKIÄ:**
+   - Vuoden 2025-2026 Robloxin #1 kasvumoottori (*Steal a Brainrot*, *Grow a
+     Garden*) ovat **joka 30-60 min toistuvat globaalit sää-/meemieventit**
+     (esim. "KAPUSTOCHKA METEOR SHOWER — Limited Meteor Egg taivaalla 5 min!",
+     "BRAINROT INVASION — 3x Brainrot Spawn + Giant Patrik taivaalla!")
+     sekä viikoittainen lauantai-update + "Admin Abuse" -tapahtuma Discordissa!
+
+ONGELMA 5: VANHAT LEGACY-JÄRJESTELMÄT OVAT IRTI NYKYISESTÄ PELISTÄ
+------------------------------------------------------------------
+Koodiauditissa paljastui, että nämä jo valmiiksi koodatut järjestelmät käyttävät
+yhä vanhaa `PlayerDataService.Coins`-taloutta eivätkä Pupupompussa aktiivista
+`PlotAndEconomyService.Cash`-taloutta:
+- `DailyQuestService` (päivittäiset tehtävät — seuraa vanhoja Bosseja & Coinseja!)
+- `PromoCodeService` (promokoodit — kriittinen TikTok/Discord-kasvuun, nyt irti!)
+- `PetCraftAndRebirthService` (vanha Rebirth & Craft — irti!)
+- `LiveEventService` (Kapustochka Rain & 2x Phonk Fever — etsii vanhaa
+  `Workspace.Lobby`-kansiota uuden `Workspace.World.Lobby`:n sijaan ja antaa
+  vanhoja Coinseja!)
+- `AchievementAndTitleService` (saavutukset & tittelit — irti!)
+Nämä saadaan eloon nopeasti yhdistämällä ne `PlotAndEconomyService`en!
+
+ONGELMA 6: INDEX-PALKINNOT & KERÄILYN PALKITSEMINEN PUUTTUVAT
+-------------------------------------------------------------
+- `DiscoveredPetNames` tallentuu jo DataStoreen (64 pettiä), mutta Egg Indexin
+  täyttämisestä ei saa vielä konkreettisia virstanpylväspalkintoja
+  (esim. 15/64 -> +10 % Luck, 30/64 -> +1 Equip Slot, 50/64 -> Exclusive Trail,
+  64/64 -> Secret "Golden Patrik Crown" + pysyvä 2x Heat!).
+
+ONGELMA 7: PAKORADAN PITUUS VS. KESTO & VAIHTELU (6 400 STUD)
+-------------------------------------------------------------
+- 6 400 studin matka ~58 stud/s keskinopeudella kestää lähes **110 sekuntia**
+  (lähes 2 minuuttia!) Mythic-portille asti.
+- Kysymys sparrattavaksi: Onko 110 s yhtäjaksoinen juoksu täydellinen
+  adrenaliinihuippu vai ehtiikö mobiilipelaaja väsyä ennen Gold/Diamond-porttia?
+  Pitäisikö vauhdin kiihtyä portti portilta (esim. 60 -> 85 -> 115 stud/s
+  "Hyper Speed Escalation"), tai antaa matkan varrelle dynaamisia "Risk Chests",
+  "Random Mystery Events" (esim. lasersateita, jättiläispalloja, bonus-munia)
+  ja "Escape Clutch" -hetkiä?
+
+ONGELMA 8: PELI ON VIELÄ VISUAALISESTI "PROTOTYYPPI" MONIN PAIKOIN
+------------------------------------------------------------------
+- 6 uutta Sculta `.glb`-maamerkkiä on validoitu `assets/models/`-kansiossa,
+  mutta ne pitää vielä tuoda Roblox Studioon 3D Importerilla korvaamaan
+  `LobbyPlazaUpgradeService`n proseduraaliset Part-versiot.
+- Samoin 64 petin ulkoasua (kuutiomaiset proceduuri-petit + 3D-varusteet) kannattaa
+  verrata Top-100 kilpailijoihin (*Pet Sim 99* / *Steal a Brainrot*): olisiko
+  meillä Sculta/Blender-pohjaisia ultra-söpöjä ja ultra-meemikkäitä "Hero Pet"
+  -malleja ainakin Brainrot-, Creator-, Mythic- ja Cosmic-tason huippupeteille?
+- Kaikki `GamePassId` ja `ProductId` ovat koodissa vielä `0` (testitilassa),
+  joten julkaisua varten ne pitää luoda Creator Hubiin.
+
+ONGELMA 9: ALGORITMI, MARKKINOINTI & JULKAISUSTRATEGIA PUUTTUU KOKONAAN
+-----------------------------------------------------------------------
+- Top-100 Roblox -peli ei synny pelkällä koodilla — tarvitaan:
+  * Huippu-CTR (12-18 %+) Thumbnailit & Ikoni (A/B-testaus Roblox Ads Managerilla!)
+  * Nimi + kuvaus + virallinen Roblox Group (ryhmäjäsenyys = ilmainen Group Chest!)
+  * TikTok / YouTube Shorts -klippitehdas (lyhyet 15 s "Steal a Cosmic Egg at
+    6,000m + Patrik Phonk Bass Drop" -klipit!)
+  * Sponsoroidut Roblox-mainokset (soft launch -> mittaa D1, 5-min retention,
+    ARPDAU -> korjaa vuotokohdat -> skaalaa mainosbudjetti kun LTV > CPI!).
+
+================================================================================
+OSA 7: TOP-100 ROBLOX METRIIKKATAVOITTEET & 12 KYSYMYSTÄ TOISELLE AI:LLE
+================================================================================
+
+7.1 REALISTISET ROBLOX TOP-100 GROSSING -BENCHMARKIT (2025-2026)
+----------------------------------------------------------------
+Jotta peli pääsee Robloxin Home Recommendations -algoritmin rakettinostoon ja
+Top-100 Grossing -listalle, nämä mittarit on saatava vihreälle:
+- Thumbnail CTR (Home):           >= 3.5 % - 6 %+ (Sponsored / Home)
+- 5-Minute Retention (FTUE):      >= 65 % - 75 %
+- Average Session Time:           >= 18 - 28 minuuttia
+- Day-1 Retention (D1):           >= 20 % - 30 %+
+- Day-7 Retention (D7):           >= 7 % - 12 %+
+- Payer Conversion Rate:          >= 4 % - 8 %+
+- ARPDAU (Robux / DAU):           >= 8 - 25+ Robux / päivittäinen pelaaja
+- Engagement Payouts + Robux:     Korkea sessioaika (Playtime Gifts + Hatch +
+                                  Events) maksimoi myös Premium Payouts -tulon!
+
+7.2 12 KOVAA KEHITYSKYSYMYSTÄ SPARRATTAVAKSI TOISEN AI:N KANSSA
+---------------------------------------------------------------
+1. PELIN NIMI & BRÄNDI: Mikä on kaikkein klikattavin, helpoiten muistettava ja
+   globaalisti viraalein englanninkielinen nimi tälle pelille? Pitäisikö Patrik-
+   meemin olla nimen tähti vai pelin salainen maskotti?
+2. YDINLOOPIN YKSINKERTAISTAMINEN: Ovatko [Dance Training + Space Jump + 6,400m
+   Parkour Escape + Steal PvP + Safe Pet Ranch] liian monta erillistä peliä
+   samassa, vai miten ne sidotaan yhteen niin, että 9-vuotias mobiilipelaaja
+   tajuaa koko pelin 10 sekunnissa ilman lukemista?
+3. SHOP VS. HEIST -RATKAISU: Miten erotamme Lobbyn munakaupan ja Sky Heist /
+   Escape Highway -palkinnot niin, että kumpikin on superkoukuttava EIKÄ
+   raha koskaan tee avaruushyppyä tai pakorataa turhaksi?
+4. TALOUS & ENDGAME (100+ TUNNIN SYVYYS): Miten uudelleensuunnittelemme
+   talouskäyrän (Rebirth, Huge/Titanic/Secret-petit, Pet-mutaatiot/painot,
+   Tonttipäivitykset, Cash Sinkit), jotta peli ei lopu 2 tunnissa vaan kantaa
+   kuukausia?
+5. PAKORADAN ADRENALIINI & PvP-DRAAMA: Miten teemme 6 400 studin pakoradasta ja
+   munan ryöstämisestä niin jännittävän ja hauskan, että pelaajat kuvaavat sitä
+   TikTokiin? (Esim. nopeuseskalaatio, uudet hauskat PvP-aseet, Clutch-hetket,
+   kaverin kanssa tiimipako?)
+6. ETUSIVUN MONETISAATIOPORTAAT (1 R$ -> 50 000 R$): Mitkä 5 uutta eettistä
+   monetisaatiomekaniikkaa (Gifting, Season Pass, Limited Restock, Exclusive
+   Pets, Clan/Server Events, Plot Themes) tuottavat eniten rahaa suututtamatta
+   F2P-pelaajia?
+7. LIVE-OPS & "ADMIN ABUSE" -STRATEGIA: Millainen 3 hengen tiimille realistinen
+   viikkopäivitys- ja automaattinen 30 min Live Event -järjestelmä tuo valtavia
+   CCU-piikkejä viikonloppuisin?
+8. SOSIAALINEN VIRALITEETTI & TRADING: Milloin ja miten Trading, Pet Indexing,
+   Leaderboards, Clans/Friend Boosts ja Gifting kannattaa lisätä peliin?
+9. MOBIILIKOKEMUS (70 %+ ROBLOX-PELAAJISTA!): Miten varmistamme, että Tachyon
+   Flow -parkour, Wall-Run, Carrot Bat ja Space Jump tuntuvat 10/10 helpoilta
+   ja tyydyttäviltä pelkillä peukaloilla puhelimella?
+10. VISUAALINEN LAATU & "JUICE": Mitkä 5 halvinta visuaalista/äänellistä
+    parannusta (kamera, partikkelit, Sculta-mallit, UI-animaatiot, kuoriutumis-
+    draama) saavat pelin näyttämään heti 100 000 CCU:n ammattipeliltä?
+11. SOFT LAUNCH & DATA-OHJATTU SKAALAUS: Millainen 4 viikon Soft Launch -suunni-
+    telma (Roblox Analytics + pienet mainostestit + A/B-thumbnailit + TikTok)
+    meidän kannattaa tehdä ennen isoa julkaisua?
+12. PRIORISOINTI (80/20-SÄÄNTÖ): Mitkä ovat NE 5 TÄRKEINTÄ ASIAA, jotka meidän
+    pitää rakentaa/korjata IHAN ENSIN seuraavien 2 viikon aikana, jotta pelin
+    tuottopotentiaali kymmenkertaistuu?
+
+================================================================================
+LIITE: TÄRKEIMMÄT TIEDOSTOT REPOSSA (JOS HALUAT VIITATA KOODIIN MYÖHEMMIN)
+================================================================================
+- Pelispeksi:          docs/PUPUPOMPPU_SPEC.md
+- Monetisaatio-opas:   docs/MONETIZATION_LOBBY_PLAYBOOK.md
+- Patrik-meemikirja:   docs/PATRYK_STUDY.md
+- Tiekartta:           docs/ROADMAP.md
+- Tasapainovakiot:     src/shared/Config/GameConfig.luau
+- 9 munaa & 64 pettiä: src/shared/Config/EggConfig.luau
+- Space-biomit:        src/shared/Config/SkyBiomeConfig.luau
+- Jalkapäivitykset:    src/shared/Config/LegUpgradeConfig.luau
+- Aseet & 18 trailia:  src/shared/Config/ToolConfig.luau
+- Tanssit & musat:     src/shared/Config/DanceConfig.luau
+- Gamepassit (6 kpl):  src/shared/Config/GamepassConfig.luau
+- DevProductit (9 kpl):src/shared/Config/DevProductConfig.luau
+- Lobby Plaza (M11):   src/server/Services/LobbyPlazaUpgradeService.luau
+- Tontit & Talous:     src/server/Services/PlotAndEconomyService.luau
+- Hyppy & Munat:       src/server/Services/BounceAndEggService.luau
+- Extraction-portit:   src/server/Services/ExtractionService.luau
+- PvP & Ryöstö:        src/server/Services/CombatAndStealService.luau
+- CFrame-AI:           src/server/Services/ThreatDirectorService.luau
+- DevProducts server:  src/server/Services/DevProductService.luau
+- Server Boosts:       src/server/Services/ServerBoostService.luau
+- VIP Lounge:          src/server/Services/VipLoungeService.luau
+- Playtime Gifts:      src/server/Services/PlaytimeGiftService.luau
+- Pet Fuse Machine:    src/server/Services/PetFuseService.luau
+- Top-3 Statues:       src/server/Services/LobbyLeaderboardService.luau
+- Sculta 3D-mallit:    assets/models/*.glb & assets/sculta/*.sculta
+================================================================================
+
