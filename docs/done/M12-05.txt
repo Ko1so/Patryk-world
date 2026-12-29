@@ -1,0 +1,4 @@
+M12-05 DONE by Tappaja567
+- Upgraded all BoostRamp speed pads (including stepping chains & DropInBoostStrip) to styled dark-frame 3D neon-green >>> chevron arrow strips in tools/Builders/EscapeTrackWorldBuilder.luau.
+- Removed Phantom Harbor WallRun wall completely and restored solid ship-deck flooring beneath the Phantom Harbor BoostPad & SlideGate (plus tuned Hell hop/WallRun spacing so 0/78 BoostPads float).
+- Rebuilt live in Roblox Studio (verified 0 Phantom Harbor WallRuns, 0 floating BoostPads, 11/11 remaining WallRun chasms clear, screenshot verified), check.ps1 4/4 PASS, Playtest 0 script errors, Team Create saved.
