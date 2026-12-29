@@ -93,6 +93,12 @@ local function setStudButtonTone(btn: TextButton, topCol: Color3, botCol: Color3
 	end
 end
 
+-- [DEV 3] Spins from Robux packs; the server uses one when the free spin is on cooldown
+local function getBonusSpins(): number
+	local spins = Players.LocalPlayer:GetAttribute("BonusWheelSpins")
+	return if typeof(spins) == "number" then spins else 0
+end
+
 local function updateButtons()
 	local fBtn = freeBtn
 	local pBtn = paidBtn
@@ -108,6 +114,13 @@ local function updateButtons()
 		pBtn.Active = false
 		pBtn.Text = "GOOD LUCK!"
 		setStudButtonTone(pBtn, Color3.fromRGB(108, 118, 134), Color3.fromRGB(72, 80, 94))
+	elseif remaining > 0 and getBonusSpins() > 0 then
+		fBtn.Active = true
+		fBtn.Text = string.format("BONUS SPIN (%d LEFT)", getBonusSpins())
+		setStudButtonTone(fBtn, Theme.Palette.LimeTop, Theme.Palette.LimeBottom)
+		pBtn.Active = true
+		pBtn.Text = getPaidSpinLabel()
+		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
 	elseif remaining > 0 then
 		fBtn.Active = false
 		fBtn.Text = "FREE IN " .. formatCountdown(remaining)
@@ -370,7 +383,7 @@ function DailyWheelView.Init()
 			if isSpinning then
 				return
 			end
-			if os.time() < lastNextFreeAt then
+			if os.time() < lastNextFreeAt and getBonusSpins() <= 0 then
 				return
 			end
 			if onSpinCallback then
@@ -410,6 +423,11 @@ function DailyWheelView.Init()
 				onSpinCallback(true)
 			end
 		end)
+	)
+
+	table.insert(
+		connections,
+		Players.LocalPlayer:GetAttributeChangedSignal("BonusWheelSpins"):Connect(updateButtons)
 	)
 
 	-- Pre-allocated confetti layer

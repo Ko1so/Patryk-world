@@ -17,6 +17,8 @@ local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
+local PolicyGateService = require(script.Parent:WaitForChild("PolicyGateService") :: ModuleScript)
+
 type GamepassId = GamepassConfig.GamepassId
 
 local PROMPT_COOLDOWN_SECONDS = 0.5
@@ -25,6 +27,8 @@ local globalJanitor = Janitor.new()
 local ownedPasses: { [Player]: { [string]: boolean } } = {}
 local lastPromptAt: { [Player]: number } = {}
 local unlockCallbacks: { (Player, GamepassId) -> () } = {}
+-- [DEV 3] Friend, live-event and personal boosts: each returns (cash bonus, luck bonus), 0 = none
+local bonusProviders: { (Player) -> (number, number) } = {}
 
 local gamepassSyncRemote: RemoteEvent? = nil
 local gamepassNoticeRemote: RemoteEvent? = nil
@@ -73,28 +77,11 @@ local function grantPassToPlayer(player: Player, passId: GamepassId, announceTex
 	end
 end
 
-local function handlePromptRequest(player: Player, rawPassId: unknown)
-	if typeof(rawPassId) ~= "string" then
-		return
-	end
-	local now = os.clock()
-	if (now - (lastPromptAt[player] or 0)) < PROMPT_COOLDOWN_SECONDS then
-		return
-	end
-	lastPromptAt[player] = now
-
-	local def = GamepassConfig.GetById(rawPassId)
+local function openCheckout(player: Player, passId: string)
+	local def = GamepassConfig.GetById(passId)
 	if not def then
 		return
 	end
-
-	local map = ownedPasses[player]
-	if map and map[def.Id] == true then
-		notifyPlayer(player, "You already own " .. def.DisplayName .. "!", def.AccentColor)
-		syncPlayerPasses(player)
-		return
-	end
-
 	if def.GamePassId > 0 then
 		local ok, err = pcall(function()
 			MarketplaceService:PromptGamePassPurchase(player, def.GamePassId)
@@ -132,12 +119,64 @@ local function handlePromptRequest(player: Player, rawPassId: unknown)
 	end
 end
 
+local function handlePromptRequest(player: Player, rawPassId: unknown)
+	if typeof(rawPassId) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if (now - (lastPromptAt[player] or 0)) < PROMPT_COOLDOWN_SECONDS then
+		return
+	end
+	lastPromptAt[player] = now
+
+	local def = GamepassConfig.GetById(rawPassId)
+	if not def then
+		return
+	end
+
+	local map = ownedPasses[player]
+	if map and map[def.Id] == true then
+		notifyPlayer(player, "You already own " .. def.DisplayName .. "!", def.AccentColor)
+		syncPlayerPasses(player)
+		return
+	end
+
+	-- [DEV 3] Passes that change odds show them before the checkout opens
+	if
+		PolicyGateService.Check(player, "Pass", def.Id, def.DisplayName, def.RobuxPrice) == "Open"
+	then
+		openCheckout(player, def.Id)
+	end
+end
+
 local GamepassService = {
 	Order = 13,
 }
 
 function GamepassService.OnPassUnlocked(callback: (Player, GamepassId) -> ())
 	table.insert(unlockCallbacks, callback)
+end
+
+-- [DEV 3] Permanent unlock that did not come from buying the pass (gifts).
+function GamepassService.GrantEntitlement(player: Player, passId: string, announceText: string?)
+	local def = GamepassConfig.GetById(passId)
+	if def and not GamepassService.OwnsPass(player, def.Id) then
+		grantPassToPlayer(player, def.Id, announceText)
+	end
+end
+
+function GamepassService.RegisterBonusProvider(provider: (Player) -> (number, number))
+	table.insert(bonusProviders, provider)
+end
+
+local function sumBonuses(player: Player): (number, number)
+	local cash, luck = 0, 0
+	for _, provider in bonusProviders do
+		local cashBonus, luckBonus = provider(player)
+		cash += cashBonus
+		luck += luckBonus
+	end
+	return cash, luck
 end
 
 function GamepassService.OwnsPass(player: Player, passId: GamepassId): boolean
@@ -161,7 +200,7 @@ function GamepassService.GetCashMultiplier(player: Player): number
 	if GamepassService.OwnsPass(player, "DoubleCash") then
 		mult *= 2.0
 	end
-	return mult
+	return mult * (1 + (sumBonuses(player)))
 end
 
 function GamepassService.GetPowerMultiplier(player: Player): number
@@ -176,10 +215,11 @@ function GamepassService.GetPowerMultiplier(player: Player): number
 end
 
 function GamepassService.GetLuckBonus(player: Player): number
+	local _, bonus = sumBonuses(player)
 	if GamepassService.OwnsPass(player, "SuperLucky") then
-		return 0.50
+		bonus += 0.50
 	end
-	return 0.0
+	return bonus
 end
 
 function GamepassService.GetExtraPetSlots(player: Player): number
@@ -204,6 +244,7 @@ function GamepassService.Init()
 	gamepassSyncRemote = Remotes.GetEvent(Remotes.EventNames.GamepassSync)
 	gamepassNoticeRemote = Remotes.GetEvent(Remotes.EventNames.GamepassNotice)
 
+	PolicyGateService.OnConfirmed("Pass", openCheckout)
 	local promptRemote = Remotes.GetEvent(Remotes.EventNames.RequestPromptGamepass)
 	globalJanitor:Add(promptRemote.OnServerEvent:Connect(handlePromptRequest))
 

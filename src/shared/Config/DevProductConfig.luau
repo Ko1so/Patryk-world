@@ -14,18 +14,54 @@ export type DevProductId =
 	| "ExclusiveEggPack"
 	| "CashBundleSmall"
 	| "CashBundleMega"
+	| "TriggerPhonkFever10m"
+	| "TriggerMeteorShower10m"
+	| "ForeverStep49"
+	| "ForeverStep99"
+	| "ForeverStep199"
+	| "ForeverStep399"
+	| "SeasonPremium"
+	| "SeasonSkipTier"
+	| "SeasonUnlockAll"
+	| "ExclusiveEgg1"
+	| "ExclusiveEgg3"
+	| "ExclusiveEgg10"
+	| "ExclusiveDirect1"
+	| "ExclusiveDirect2"
+	| "ExclusiveDirect3"
+	| "Gift_VIP"
+	| "Gift_DoubleCash"
+	| "Gift_DoublePower"
+	| "Gift_SuperLucky"
+	| "Gift_ExtraPetSlots"
+	| "Gift_InstantHatch"
+	| "Gift_StarterPack99"
+	| "Gift_ExclusiveEggPack"
+	| "Gift_CashBundleSmall"
+	| "Gift_CashBundleMega"
 
 export type DevProductDef = {
 	Id: DevProductId,
 	DisplayName: string,
 	ShortTag: string,
-	Category: "Starter" | "ServerBoost" | "Convenience" | "Bundle",
+	Category: "Starter"
+		| "ServerBoost"
+		| "Convenience"
+		| "Bundle"
+		| "Event"
+		| "ForeverPack"
+		| "SeasonPass"
+		| "Exclusive"
+		| "Gift",
 	RobuxPrice: number,
 	ProductId: number,
 	AccentColor: Color3,
 	BadgeText: string,
 	OneTimeOnly: boolean,
 	Description: string,
+	-- [DEV 3] Gift products: which gamepass or product the recipient receives
+	GiftPassId: string?,
+	GiftProductId: string?,
 }
 
 local LIST: { DevProductDef } = {
@@ -139,18 +175,293 @@ local LIST: { DevProductDef } = {
 	}),
 }
 
+-- [DEV 3] Creator Hub ProductIds for the products below. Paste each real ID here; 0 = not created yet
+-- (Studio gives a free test purchase, live servers say "coming soon").
+local SPECIAL_PRODUCT_IDS: { [string]: number } = {
+	TriggerPhonkFever10m = 0,
+	TriggerMeteorShower10m = 0,
+	ForeverStep49 = 0,
+	ForeverStep99 = 0,
+	ForeverStep199 = 0,
+	ForeverStep399 = 0,
+	SeasonPremium = 0,
+	SeasonSkipTier = 0,
+	SeasonUnlockAll = 0,
+	ExclusiveEgg1 = 0,
+	ExclusiveEgg3 = 0,
+	ExclusiveEgg10 = 0,
+	ExclusiveDirect1 = 0,
+	ExclusiveDirect2 = 0,
+	ExclusiveDirect3 = 0,
+	Gift_VIP = 0,
+	Gift_DoubleCash = 0,
+	Gift_DoublePower = 0,
+	Gift_SuperLucky = 0,
+	Gift_ExtraPetSlots = 0,
+	Gift_InstantHatch = 0,
+	Gift_StarterPack99 = 0,
+	Gift_ExclusiveEggPack = 0,
+	Gift_CashBundleSmall = 0,
+	Gift_CashBundleMega = 0,
+}
+
+-- [DEV 3] Products sold from their own screens. Kept out of List so the generic Robux shop tab
+-- does not show gift, event, pass and pack-step products as loose cards.
+local function special(
+	id: DevProductId,
+	category: "Event" | "ForeverPack" | "SeasonPass" | "Exclusive" | "Gift",
+	price: number,
+	name: string,
+	description: string,
+	accent: Color3,
+	giftPassId: string?,
+	giftProductId: string?
+): DevProductDef
+	return table.freeze({
+		Id = id,
+		DisplayName = name,
+		ShortTag = string.upper(category),
+		Category = category,
+		RobuxPrice = price,
+		ProductId = SPECIAL_PRODUCT_IDS[id] or 0,
+		AccentColor = accent,
+		BadgeText = string.upper(category),
+		OneTimeOnly = false,
+		Description = description,
+		GiftPassId = giftPassId,
+		GiftProductId = giftProductId,
+	} :: DevProductDef)
+end
+
+local GOLD = Color3.fromRGB(255, 212, 54)
+local VIOLET = Color3.fromRGB(186, 82, 255)
+local EMERALD = Color3.fromRGB(92, 240, 120)
+local PINK = Color3.fromRGB(255, 102, 224)
+
+local SPECIAL_LIST: { DevProductDef } = {
+	special(
+		"TriggerPhonkFever10m",
+		"Event",
+		399,
+		"Trigger 2x Phonk Fever (10m)",
+		"+100% Egg Luck and PhonkOvercharged mutations for the whole server!",
+		VIOLET
+	),
+	special(
+		"TriggerMeteorShower10m",
+		"Event",
+		799,
+		"Trigger Kapustochka Meteor Shower (10m)",
+		"+200% Egg Luck and KapustochkaBlessed mutations for the whole server!",
+		EMERALD
+	),
+	special(
+		"ForeverStep49",
+		"ForeverPack",
+		49,
+		"Forever Pack: Step 2",
+		"The next reward on your Forever Pack track.",
+		GOLD
+	),
+	special(
+		"ForeverStep99",
+		"ForeverPack",
+		99,
+		"Forever Pack: Step 4",
+		"The next reward on your Forever Pack track.",
+		GOLD
+	),
+	special(
+		"ForeverStep199",
+		"ForeverPack",
+		199,
+		"Forever Pack: Step 6",
+		"The next reward on your Forever Pack track.",
+		GOLD
+	),
+	special(
+		"ForeverStep399",
+		"ForeverPack",
+		399,
+		"Forever Pack: Step 8",
+		"The next reward on your Forever Pack track.",
+		GOLD
+	),
+	special(
+		"SeasonPremium",
+		"SeasonPass",
+		399,
+		"Patrik's Heist Pass: Premium",
+		"Unlocks the Premium reward track for this season.",
+		GOLD
+	),
+	special(
+		"SeasonSkipTier",
+		"SeasonPass",
+		99,
+		"Heist Pass: Skip 1 Tier",
+		"Moves your Heist Pass forward by one tier.",
+		GOLD
+	),
+	special(
+		"SeasonUnlockAll",
+		"SeasonPass",
+		1499,
+		"Heist Pass: Unlock All",
+		"Unlocks Premium and all 30 tiers of this season.",
+		GOLD
+	),
+	special(
+		"ExclusiveEgg1",
+		"Exclusive",
+		249,
+		"1x Exclusive Egg",
+		"Hatches 1 Exclusive Pet instantly.",
+		PINK
+	),
+	special(
+		"ExclusiveEgg3",
+		"Exclusive",
+		699,
+		"3x Exclusive Egg",
+		"Hatches 3 Exclusive Pets instantly.",
+		PINK
+	),
+	special(
+		"ExclusiveEgg10",
+		"Exclusive",
+		1999,
+		"10x Exclusive Egg",
+		"Hatches 10 Exclusive Pets instantly.",
+		PINK
+	),
+	special(
+		"ExclusiveDirect1",
+		"Exclusive",
+		249,
+		"Neon Phonk Patrik",
+		"You get exactly: Neon Phonk Patrik.",
+		PINK
+	),
+	special(
+		"ExclusiveDirect2",
+		"Exclusive",
+		699,
+		"Knight Duo Bundle",
+		"You get exactly: Kapustochka Knight + Neon Phonk Patrik.",
+		PINK
+	),
+	special(
+		"ExclusiveDirect3",
+		"Exclusive",
+		1999,
+		"Deadpan Trio Bundle",
+		"You get exactly: Deadpan Patrik + Kapustochka Knight + Neon Phonk Patrik.",
+		PINK
+	),
+	special("Gift_VIP", "Gift", 299, "Gift: VIP Crown", "Sends VIP Crown.", GOLD, "VIP"),
+	special(
+		"Gift_DoubleCash",
+		"Gift",
+		199,
+		"Gift: 2x Cash Boost",
+		"Sends 2x Cash Boost.",
+		GOLD,
+		"DoubleCash"
+	),
+	special(
+		"Gift_DoublePower",
+		"Gift",
+		149,
+		"Gift: 2x Jump Power",
+		"Sends 2x Jump Power.",
+		GOLD,
+		"DoublePower"
+	),
+	special(
+		"Gift_SuperLucky",
+		"Gift",
+		249,
+		"Gift: Super Lucky",
+		"Sends Super Lucky.",
+		GOLD,
+		"SuperLucky"
+	),
+	special(
+		"Gift_ExtraPetSlots",
+		"Gift",
+		229,
+		"Gift: +4 Pet Slots",
+		"Sends +4 Pet Slots.",
+		GOLD,
+		"ExtraPetSlots"
+	),
+	special(
+		"Gift_InstantHatch",
+		"Gift",
+		179,
+		"Gift: Fast Hatch & Auto",
+		"Sends Fast Hatch & Auto.",
+		GOLD,
+		"InstantHatch"
+	),
+	special(
+		"Gift_StarterPack99",
+		"Gift",
+		99,
+		"Gift: Starter Pack",
+		"Sends the Starter Pack.",
+		GOLD,
+		nil,
+		"StarterPack99"
+	),
+	special(
+		"Gift_ExclusiveEggPack",
+		"Gift",
+		199,
+		"Gift: Creator & Brainrot Pack",
+		"Sends the Creator & Brainrot Pack.",
+		GOLD,
+		nil,
+		"ExclusiveEggPack"
+	),
+	special(
+		"Gift_CashBundleSmall",
+		"Gift",
+		149,
+		"Gift: Cash Vault ($25,000)",
+		"Sends $25,000 Cash.",
+		GOLD,
+		nil,
+		"CashBundleSmall"
+	),
+	special(
+		"Gift_CashBundleMega",
+		"Gift",
+		1499,
+		"Gift: Multiverse Whale Vault",
+		"Sends the Multiverse Whale Vault.",
+		GOLD,
+		nil,
+		"CashBundleMega"
+	),
+}
+
 local BY_ID: { [string]: DevProductDef } = {}
 local BY_PRODUCT_ID: { [number]: DevProductDef } = {}
 
-for _, def in LIST do
-	BY_ID[def.Id] = def
-	if def.ProductId > 0 then
-		BY_PRODUCT_ID[def.ProductId] = def
+for _, source in { LIST, SPECIAL_LIST } do
+	for _, def in source do
+		BY_ID[def.Id] = def
+		if def.ProductId > 0 then
+			BY_PRODUCT_ID[def.ProductId] = def
+		end
 	end
 end
 
 local DevProductConfig = {
 	List = table.freeze(LIST),
+	SpecialList = table.freeze(SPECIAL_LIST),
 }
 
 function DevProductConfig.GetById(id: string): DevProductDef?

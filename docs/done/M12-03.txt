@@ -1,0 +1,25 @@
+M12-03 DONE by iippana (DEV 3, feat/dev3-monetization-events-visuals)
+- Purchases: one idempotent ProcessReceipt (DevProductService); reward and receipt id are saved in the same write (MonetizationProfileService). Purchases are off when a save did not load.
+- Gifting (also to offline players), 8-step daily Forever Pack, 30-tier Patrik's Heist Pass, Exclusive Eggs / fixed Direct Bundles, Robux event triggers with a 12x sponsor avatar.
+- PolicyGateService + PaidOddsConfig: numeric odds before checkout; restricted or unknown players only see fixed-content items.
+- FriendBoost +10%/friend (max +50%); public servers with 4+ players get +100% luck and the full 5x Mythic gate.
+- GlobalEventScheduler: :00 Meteor Shower, :30 Brainrot Invasion, computed from UTC time. Admin panel, HUD countdown, plaza boards.
+- LobbyStationsService: Restock Shop, Rebirth, Enchant and Forever Pack stations + automatic GLB replacement. 4 new Sculta models.
+- Pet weight / Huge / mutation visuals with 0 new Highlights, hatch reveal upgrades, AnalyticsTelemetryService.
+- Fixed: bonus wheel spins could not be used.
+
+Tested in Studio (one player, isolated place, in-memory saves):
+- All non-gift products replayed twice: PurchaseGranted both times, reward given once. Three simultaneous copies of one receipt: one reward.
+- Full pet storage: NotProcessedYet, then delivered in full after freeing space.
+- Policy gate both ways, forged and repeated confirmations, gift to self / offline player / existing pass owner.
+- Schedule at every boundary second; event attributes recover when another writer changes them.
+- 16 Huge + mutated pets: 60 FPS, 21 Highlights (limit 31).
+- Screens on desktop, laptop, tablet, iPhone 14 and iPhone 7 sizes. 64 server modules + 54 client controllers boot with 0 script errors.
+
+Not tested:
+- Two or more real clients (gift between players, friend boost, 4-player public server rule).
+- Real DataStore saves, real Robux checkout, real avatars of other players.
+
+Open:
+- All ProductId / GamePassId values are 0. GlobalEventConfig.AdminUserIds is empty.
+- 10 GLB models are not imported to Studio; the part-built versions show until then.

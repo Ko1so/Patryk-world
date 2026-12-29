@@ -283,6 +283,10 @@ function LobbyConversionController.Start()
 		if starterBtn then
 			local owned = localPlayer:GetAttribute("StarterPackOwned") == true
 			local inRun = localPlayer:GetAttribute("InRunZone") == true
+			-- [DEV 3] The offer clock starts after the guided tutorial, never during it
+			if localPlayer:GetAttribute("IsInFTUE") == true then
+				starterUnlockedAt = nowClock + STARTER_OFFER_DELAY_SECONDS
+			end
 			local show = (not owned) and not inRun and (nowClock >= starterUnlockedAt)
 			starterBtn.Visible = show
 			if show and starterScale then

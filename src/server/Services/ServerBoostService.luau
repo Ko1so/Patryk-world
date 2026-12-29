@@ -16,6 +16,9 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
+local RewardGrantService = require(script.Parent:WaitForChild("RewardGrantService") :: ModuleScript)
+
+local BOOST_SECONDS = 15 * 60
 
 local globalJanitor = Janitor.new()
 local serverLuckUntil = 0
@@ -36,7 +39,12 @@ end
 
 local function syncAll(targetPlayer: Player?)
 	Workspace:SetAttribute("ServerLuckBoostUntil", serverLuckUntil)
-	Workspace:SetAttribute("ServerCashBoostUntil", serverCashUntil)
+	-- LiveEventService's 2x Phonk Fever extends the same attribute, so never shorten it here
+	local cashUntil = Workspace:GetAttribute("ServerCashBoostUntil")
+	Workspace:SetAttribute(
+		"ServerCashBoostUntil",
+		math.max(serverCashUntil, if typeof(cashUntil) == "number" then cashUntil else 0)
+	)
 	Workspace:SetAttribute("ServerBoostSponsor", lastSponsorName)
 
 	if boostSyncRemote then
@@ -148,6 +156,23 @@ end
 function ServerBoostService.Init()
 	boostSyncRemote = Remotes.GetEvent(Remotes.EventNames.ServerBoostSync)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
+
+	-- [DEV 3] The boost is server state, so it starts once the receipt is safely stored
+	local function registerBoost(id: "ServerLuck2x15m" | "ServerCash2x15m", kind: "Luck" | "Cash")
+		DevProductService.Register(id, {
+			Grant = function(): boolean
+				return true
+			end,
+			AfterSave = function(player: Player)
+				ServerBoostService.ActivateBoost(player, kind, BOOST_SECONDS)
+			end,
+		})
+	end
+	registerBoost("ServerLuck2x15m", "Luck")
+	registerBoost("ServerCash2x15m", "Cash")
+	RewardGrantService.OnServerLuckReward(function(player: Player, seconds: number)
+		ServerBoostService.ActivateBoost(player, "Luck", seconds)
+	end)
 end
 
 function ServerBoostService.Start()

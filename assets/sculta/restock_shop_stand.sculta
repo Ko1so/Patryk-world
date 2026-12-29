@@ -1,0 +1,55 @@
+# Global Restock Shop stand (M12-03) - market counter with an awning, egg shelf and a 5-minute clock
+# Scale: 1 stud = 0.28 m (~14 studs wide, ~13 studs tall). 
+
+deck = box(3.90, 3.02, 0.26, z0=0.0)
+  | bevel(vertical, 0.20, segs=3)
+  | rot(0, 0, 180) | mat("navy_base", color=(0.13, 0.16, 0.25), metallic=0.3, roughness=0.5)
+deck_trim = box(3.62, 2.74, 0.10, z0=0.24)
+  | bevel(vertical, 0.18, segs=3)
+  | rot(0, 0, 180) | mat("gold_trim", color=(1.0, 0.80, 0.18), metallic=0.85, roughness=0.24)
+
+counter = box(3.10, 0.78, 0.92, z0=0.32)
+  | bevel(vertical, 0.10, segs=2)
+  | move(0, -0.52, 0)
+  | rot(0, 0, 180) | mat("wood_warm", color=(0.68, 0.42, 0.20), metallic=0.0, roughness=0.7)
+counter_top = box(3.34, 0.98, 0.14, z0=1.22)
+  | bevel(vertical, 0.10, segs=2)
+  | move(0, -0.52, 0)
+  | rot(0, 0, 180) | mat("marble_white", color=(0.95, 0.94, 0.90), metallic=0.05, roughness=0.35)
+
+post_l = cyl(0.11, 2.55, segs=12, z0=0.32) | move(-1.58, -0.82, 0)
+  | rot(0, 0, 180) | mat("gold_trim", color=(1.0, 0.80, 0.18), metallic=0.85, roughness=0.24)
+post_r = cyl(0.11, 2.55, segs=12, z0=0.32) | move(1.58, -0.82, 0)
+  | rot(0, 0, 180) | mat("gold_trim", color=(1.0, 0.80, 0.18), metallic=0.85, roughness=0.24)
+back_wall = box(3.30, 0.20, 2.94, z0=0.32)
+  | bevel(vertical, 0.06, segs=2)
+  | move(0, 0.92, 0)
+  | rot(0, 0, 180) | mat("navy_base", color=(0.13, 0.16, 0.25), metallic=0.3, roughness=0.5)
+shelf = box(3.00, 0.46, 0.10, z0=1.62) | move(0, 0.66, 0)
+  | rot(0, 0, 180) | mat("wood_warm", color=(0.68, 0.42, 0.20), metallic=0.0, roughness=0.7)
+
+# Three stock eggs on the shelf
+_egg = revolve([(0.0, 0.0), (0.14, 0.03), (0.23, 0.14), (0.24, 0.26), (0.18, 0.42), (0.09, 0.52), (0.0, 0.55)], segs=16)
+egg_common = _egg | move(-0.95, 0.64, 1.71)
+  | rot(0, 0, 180) | mat("egg_sky", color=(0.55, 0.85, 1.0), metallic=0.05, roughness=0.3)
+egg_rare = _egg | move(0, 0.64, 1.71)
+  | rot(0, 0, 180) | mat("egg_lime", color=(0.36, 0.95, 0.42), metallic=0.05, roughness=0.3)
+egg_festive = _egg | move(0.95, 0.64, 1.71)
+  | rot(0, 0, 180) | mat("egg_pink", color=(1.0, 0.42, 0.72), metallic=0.05, roughness=0.3)
+
+# Striped sloped awning
+def _stripe(x) = box(0.60, 2.36, 0.13) | rot(12, 0, 0) | move(x, -0.10, 3.02)
+awning_a = union([_stripe(-1.50), _stripe(-0.30), _stripe(0.90)])
+  | rot(0, 0, 180) | mat("awning_cyan", color=(0.14, 0.78, 0.96), metallic=0.0, roughness=0.55)
+awning_b = union([_stripe(-0.90), _stripe(0.30), _stripe(1.50)])
+  | rot(0, 0, 180) | mat("awning_white", color=(0.97, 0.97, 0.97), metallic=0.0, roughness=0.55)
+
+# Restock clock crown
+clock_ring = cyl(0.58, 0.20, segs=28) | rot(90, 0, 0) | move(0, -1.32, 3.12)
+  | rot(0, 0, 180) | mat("gold_trim", color=(1.0, 0.80, 0.18), metallic=0.85, roughness=0.24)
+clock_face = cyl(0.47, 0.24, segs=28) | rot(90, 0, 0) | move(0, -1.35, 3.12)
+  | rot(0, 0, 180) | mat("emissive_white", color=(1.0, 1.0, 0.94), metallic=0.0, roughness=0.2)
+hand_min = box(0.07, 0.05, 0.36) | move(0, -1.48, 3.26)
+  | rot(0, 0, 180) | mat("navy_base", color=(0.13, 0.16, 0.25), metallic=0.3, roughness=0.5)
+hand_hour = box(0.25, 0.05, 0.07) | move(0.11, -1.48, 3.12)
+  | rot(0, 0, 180) | mat("navy_base", color=(0.13, 0.16, 0.25), metallic=0.3, roughness=0.5)

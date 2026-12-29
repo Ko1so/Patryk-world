@@ -26,6 +26,7 @@ type EggRarity = PupupomppuTypes.EggRarity
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type PlotSummary = PupupomppuTypes.PlotSummary
 type PetSubPart = PetVisualBuilder.PetSubPart
+type AuraSubPart = PetVisualBuilder.AuraSubPart
 
 type RoamingPet = {
 	Uid: string,
@@ -33,6 +34,10 @@ type RoamingPet = {
 	Record: HatchedPetRecord,
 	Model: Model,
 	Parts: { PetSubPart },
+	AuraModel: Model?,
+	AuraParts: { AuraSubPart },
+	LookKey: string,
+	Scale: number,
 	Center: Vector3,
 	FloorY: number,
 	RoamRadius: number,
@@ -48,12 +53,39 @@ type RoamingPet = {
 local ROAM_RADIUS_PADDING = 2.6
 local HOP_FREQUENCY = 6.2
 local HOP_HEIGHT = 1.15
+local MAX_HOP_SCALE = 1.8
+local MIN_ROAM_RADIUS = 1.5
+local EXTRA_PADDING_PER_SCALE = 1.4
+-- Auras live outside PlotRoamingPetsModel so the group's outline Highlight does not wrap them
+local AURA_CONTAINER_NAME = "PetAuras"
 
 local globalJanitor = Janitor.new()
 local rng = Random.new()
 local activePetsByKey: { [string]: RoamingPet } = {}
 local latestPlots: { PlotSummary } = {}
 local initialized = false
+-- Reused every frame by BulkMoveTo
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+
+-- Rebuild a pet when anything visible about it changes (enchant, fuse, mutation)
+local function getLookKey(record: HatchedPetRecord): string
+	return string.format(
+		"%s|%d|%s|%s|%d",
+		record.Name,
+		record.WeightKg or 0,
+		record.Mutation or "",
+		tostring(record.IsHuge == true),
+		record.CashPerSec
+	)
+end
+
+local function destroyPet(pet: RoamingPet)
+	pet.Model:Destroy()
+	if pet.AuraModel then
+		pet.AuraModel:Destroy()
+	end
+end
 
 local function getPlotEnclosureInfo(plotIndex: number): (Instance?, Vector3?, number?, number?)
 	local worldFolder = Workspace:FindFirstChild("World")
@@ -78,9 +110,11 @@ end
 local function buildStylizedBunnyPet(
 	parent: Instance,
 	record: HatchedPetRecord
-): (Model, { PetSubPart })
+): (Model, { PetSubPart }, number)
 	local built = PetVisualBuilder.Build(parent, record.Name, record.Rarity, {
 		ModelName = "RoamingPet_" .. record.Uid,
+		WeightKg = record.WeightKg,
+		IsHuge = record.IsHuge,
 	})
 	local s = built.Scale
 
@@ -107,7 +141,8 @@ local function buildStylizedBunnyPet(
 		or (if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 255, 255))
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PetTag"
-	bb.Size = UDim2.fromScale(5.8, 1.75)
+	local tagScale = math.clamp(s, 1, 2.2)
+	bb.Size = UDim2.fromScale(5.8 * tagScale, 1.75 * tagScale)
 	bb.StudsOffset = Vector3.new(0, 2.75 * s, 0)
 	bb.MaxDistance = 64
 	bb.AlwaysOnTop = false
@@ -129,14 +164,16 @@ local function buildStylizedBunnyPet(
 	rLbl.Position = UDim2.fromScale(0, 0.56)
 	rLbl.BackgroundTransparency = 1
 	rLbl.Font = Enum.Font.GothamBlack
-	rLbl.Text = string.format("+$%d/s", record.CashPerSec)
+	rLbl.Text = if record.WeightKg
+		then string.format("+$%d/s · %d kg", record.CashPerSec, math.floor(record.WeightKg + 0.5))
+		else string.format("+$%d/s", record.CashPerSec)
 	rLbl.TextColor3 = Color3.fromRGB(115, 255, 130)
 	rLbl.TextStrokeColor3 = Color3.fromRGB(16, 20, 28)
 	rLbl.TextStrokeTransparency = 0.2
 	rLbl.TextScaled = true
 	rLbl.Parent = bb
 
-	return built.Model, built.Parts
+	return built.Model, built.Parts, s
 end
 
 local function randomPointInDisk(radius: number): Vector2
@@ -169,6 +206,14 @@ local function syncMeadowPets(plots: { PlotSummary })
 			petsContainer = m
 		end
 
+		local auraContainer = enclosure:FindFirstChild(AURA_CONTAINER_NAME)
+		if not auraContainer then
+			local folder = Instance.new("Folder")
+			folder.Name = AURA_CONTAINER_NAME
+			folder.Parent = enclosure
+			auraContainer = folder
+		end
+
 		for _, rec in equipped do
 			if typeof(rec) ~= "table" or typeof(rec.Uid) ~= "string" then
 				continue
@@ -176,19 +221,44 @@ local function syncMeadowPets(plots: { PlotSummary })
 			local key = string.format("%d_%s", summary.PlotIndex, rec.Uid)
 			seenKeys[key] = true
 
-			if activePetsByKey[key] == nil then
-				local model, parts = buildStylizedBunnyPet(petsContainer, rec)
-				local startXZ = randomPointInDisk(roamRadius * 0.85)
-				local targetXZ = randomPointInDisk(roamRadius * 0.92)
+			local lookKey = getLookKey(rec)
+			local existing = activePetsByKey[key]
+			if existing and existing.LookKey ~= lookKey then
+				destroyPet(existing)
+				activePetsByKey[key] = nil
+				existing = nil
+			end
+			if existing == nil then
+				local model, parts, scale = buildStylizedBunnyPet(petsContainer :: Instance, rec)
+				local auraModel: Model? = nil
+				local auraParts: { AuraSubPart } = {}
+				if rec.Mutation then
+					auraModel, auraParts = PetVisualBuilder.BuildMutationAura(
+						auraContainer :: Instance,
+						rec.Mutation,
+						scale
+					)
+				end
+				-- Bigger pets stay further from the fence
+				local petRadius = math.max(
+					MIN_ROAM_RADIUS,
+					roamRadius - math.max(0, scale - 1) * EXTRA_PADDING_PER_SCALE
+				)
+				local startXZ = randomPointInDisk(petRadius * 0.85)
+				local targetXZ = randomPointInDisk(petRadius * 0.92)
 				activePetsByKey[key] = {
 					Uid = rec.Uid,
 					PlotIndex = summary.PlotIndex,
 					Record = rec,
 					Model = model,
 					Parts = parts,
+					AuraModel = auraModel,
+					AuraParts = auraParts,
+					LookKey = lookKey,
+					Scale = scale,
 					Center = center,
 					FloorY = floorY,
-					RoamRadius = roamRadius,
+					RoamRadius = petRadius,
 					PosXZ = startXZ,
 					TargetXZ = targetXZ,
 					Yaw = rng:NextNumber(0, math.pi * 2),
@@ -204,7 +274,7 @@ local function syncMeadowPets(plots: { PlotSummary })
 	-- Remove unequipped or released-plot pets cleanly
 	for key, pet in activePetsByKey do
 		if not seenKeys[key] or pet.Model.Parent == nil then
-			pet.Model:Destroy()
+			destroyPet(pet)
 			activePetsByKey[key] = nil
 		end
 	end
@@ -213,6 +283,9 @@ end
 local function stepRoamingPets(dt: number)
 	local now = os.clock()
 	local clampedDt = math.min(dt, 0.1)
+	local moveCount = 0
+	table.clear(moveParts)
+	table.clear(moveFrames)
 
 	for key, pet in activePetsByKey do
 		if pet.Model.Parent == nil then
@@ -244,7 +317,7 @@ local function stepRoamingPets(dt: number)
 
 				pet.HopPhase += clampedDt * HOP_FREQUENCY
 				local sVal = math.abs(math.sin(pet.HopPhase))
-				hopY = sVal * HOP_HEIGHT
+				hopY = sVal * HOP_HEIGHT * math.min(MAX_HOP_SCALE, pet.Scale)
 				pitchTilt = math.cos(pet.HopPhase) * math.rad(10)
 			end
 		else
@@ -260,12 +333,21 @@ local function stepRoamingPets(dt: number)
 		local earWave = math.sin(now * (if isHopping then 12 else 4) + pet.Seed) * math.rad(10)
 
 		for _, sub in pet.Parts do
-			if sub.EarSide then
-				sub.Part.CFrame = rootCf * sub.Offset * CFrame.Angles(earWave * sub.EarSide, 0, 0)
-			else
-				sub.Part.CFrame = rootCf * sub.Offset
-			end
+			moveCount += 1
+			moveParts[moveCount] = sub.Part
+			moveFrames[moveCount] = if sub.EarSide
+				then rootCf * sub.Offset * CFrame.Angles(earWave * sub.EarSide, 0, 0)
+				else rootCf * sub.Offset
 		end
+		local auraCf = CFrame.new(worldPos)
+		for _, aura in pet.AuraParts do
+			moveCount += 1
+			moveParts[moveCount] = aura.Part
+			moveFrames[moveCount] = auraCf * CFrame.Angles(0, now * aura.SpinSpeed, 0) * aura.Offset
+		end
+	end
+	if moveCount > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
@@ -327,7 +409,7 @@ end
 function PlotPetMeadowController.Cleanup()
 	globalJanitor:Cleanup()
 	for _, pet in activePetsByKey do
-		pet.Model:Destroy()
+		destroyPet(pet)
 	end
 	table.clear(activePetsByKey)
 end
