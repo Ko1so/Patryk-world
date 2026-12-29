@@ -160,6 +160,15 @@ local function syncMeadowPets(plots: { PlotSummary })
 			continue
 		end
 
+		-- Group all roaming pets of this plot inside one Model so 1 Borderlands Highlight outlines all pets cleanly!
+		local petsContainer = enclosure:FindFirstChild("PlotRoamingPetsModel")
+		if not petsContainer or not petsContainer:IsA("Model") then
+			local m = Instance.new("Model")
+			m.Name = "PlotRoamingPetsModel"
+			m.Parent = enclosure
+			petsContainer = m
+		end
+
 		for _, rec in equipped do
 			if typeof(rec) ~= "table" or typeof(rec.Uid) ~= "string" then
 				continue
@@ -168,7 +177,7 @@ local function syncMeadowPets(plots: { PlotSummary })
 			seenKeys[key] = true
 
 			if activePetsByKey[key] == nil then
-				local model, parts = buildStylizedBunnyPet(enclosure, rec)
+				local model, parts = buildStylizedBunnyPet(petsContainer, rec)
 				local startXZ = randomPointInDisk(roamRadius * 0.85)
 				local targetXZ = randomPointInDisk(roamRadius * 0.92)
 				activePetsByKey[key] = {
