@@ -91,6 +91,11 @@ local EventNames = table.freeze({
 	SeasonPassSync = "Pupu_SeasonPassSync",
 	RequestClaimSeasonTier = "Pupu_RequestClaimSeasonTier",
 	RequestEventAdminAction = "Pupu_RequestEventAdminAction",
+
+	-- [M15 DEV 1] Hot Streak Restore (12s offer, prompt request, dismiss)
+	StreakRestoreOfferEvent = "StreakRestoreOfferEvent",
+	RequestStreakRestorePrompt = "RequestStreakRestorePrompt",
+	DismissStreakRestore = "DismissStreakRestore",
 })
 
 local UnreliableEventNames = table.freeze({
