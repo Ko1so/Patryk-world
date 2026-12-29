@@ -222,21 +222,22 @@ local function ensure3DGuideBeam()
 	beam.Attachment0 = att0
 	beam.Attachment1 = att1
 	beam.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 244, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 224, 62)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(82, 255, 130)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 208, 232)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(245, 194, 42)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(72, 224, 118)),
 	})
-	beam.Width0 = 2.0
-	beam.Width1 = 3.2
-	beam.LightEmission = 1
+	beam.Width0 = 0.72
+	beam.Width1 = 1.15
+	beam.LightEmission = 0.25
+	beam.LightInfluence = 0.35
 	beam.FaceCamera = true
 	beam.Segments = 16
-	beam.CurveSize0 = 4
-	beam.CurveSize1 = 4
+	beam.CurveSize0 = 2.5
+	beam.CurveSize1 = 2.5
 	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.15),
-		NumberSequenceKeypoint.new(0.85, 0.10),
-		NumberSequenceKeypoint.new(1, 0.35),
+		NumberSequenceKeypoint.new(0, 0.45),
+		NumberSequenceKeypoint.new(0.85, 0.38),
+		NumberSequenceKeypoint.new(1, 0.65),
 	})
 	beam.Enabled = false
 	beam.Parent = folder
@@ -370,8 +371,8 @@ local function stepFrame(dt: number)
 		pulseClock += dt * 4.5
 		startAnchorPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.2, 0))
 		targetAnchorPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 2.0, 0))
-		guideBeam.Width0 = 1.8 + 0.45 * math.sin(pulseClock)
-		guideBeam.Width1 = 2.9 + 0.65 * math.sin(pulseClock)
+		guideBeam.Width0 = 0.68 + 0.16 * math.sin(pulseClock)
+		guideBeam.Width1 = 1.08 + 0.24 * math.sin(pulseClock)
 		guideBeam.Enabled = true
 		beaconGui.Enabled = true
 	end

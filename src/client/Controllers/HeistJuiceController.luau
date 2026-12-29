@@ -713,6 +713,19 @@ function HeistJuiceController.Start()
 		globalJanitor:Add(clutchRemote.OnClientEvent:Connect(onClutchStealVfx))
 	end
 
+	-- Consume MythicTimerSync cleanly (prevents RemoteEvent invocation queue overflow warnings)
+	local mythicRemote = Remotes.WaitForEvent(Remotes.EventNames.MythicTimerSync, 10)
+	if mythicRemote then
+		globalJanitor:Add(mythicRemote.OnClientEvent:Connect(function(payload: unknown)
+			if typeof(payload) == "table" then
+				local data = payload :: { [string]: unknown }
+				if typeof(data.IsActive) == "boolean" then
+					localPlayer:SetAttribute("MythicEggActive", data.IsActive)
+				end
+			end
+		end))
+	end
+
 	for _, existingPlayer in Players:GetPlayers() do
 		watchPlayerRig(existingPlayer)
 	end
