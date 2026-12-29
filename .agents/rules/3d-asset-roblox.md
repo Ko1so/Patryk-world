@@ -5,9 +5,10 @@ description: Load when creating, modifying, validating, or importing 3D models, 
 
 # 3D Asset & Sculta Pipeline for Roblox
 
-1. **Tool Selection**:
-   - Build all **hard-surface props, weapons, machinery, tools, and architectural pieces** in **Sculta** (`.sculta` scripts in `assets/sculta/`).
-   - Do **NOT** attempt to model organic characters, faces, clothing folds, or skeletal/rigged animations in Sculta; use appropriate sculpting/rigging workflows instead.
+1. **MANDATORY Sculta-First Tool Selection**:
+   - **ALL AI agents MUST use Sculta FIRST** (`assets/sculta/*.sculta` → `assets/models/*.glb`) for every hard-surface prop, lobby landmark, shop booth ornament, egg pedestal, spin wheel, server boost totem, fuse machine, VIP archway, trophy podium, weapon, shoe, gadget, and stylized geometric pet/egg!
+   - Do **NOT** default to plain primitive Roblox Parts or slow Blender scripts for hard-surface/stylized hero props when Sculta can generate watertight beveled geometry in milliseconds.
+   - Reserve Blender strictly for organic characters, faces, clothing folds, UV texture painting, or skeletal/rigged animations.
 2. **Sculta Authoring Standards**:
    - Always evaluate in `--strict` mode (`strict=true` in MCP) to guarantee watertight (`WT=ok`, `NM=0`, `B=0`) manifold geometry.
    - Assign named material slots explicitly with `mat("slot_name", ...)` (e.g., `mat("metal", ...)`, `mat("grip", ...)`, `mat("emissive", ...)`) so Blender and Roblox preserve clean material boundaries.
