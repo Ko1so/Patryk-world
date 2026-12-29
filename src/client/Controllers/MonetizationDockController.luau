@@ -17,19 +17,32 @@ local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local ExclusiveShopView = require(UIFolder:WaitForChild("ExclusiveShopView") :: ModuleScript)
 local ForeverPackView = require(UIFolder:WaitForChild("ForeverPackView") :: ModuleScript)
 local GiftingView = require(UIFolder:WaitForChild("GiftingView") :: ModuleScript)
+local LobbyShopAndPlotUI = require(UIFolder:WaitForChild("LobbyShopAndPlotUI") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 local PRIVATE_SERVER_TEXT = "Join a Public Server (4+ players) for +100% PvP Luck & 5x Prismatic!"
-local DOCK_DESIGN_HEIGHT = 330
+local DOCK_CELL_WIDTH = 150
+local COMPACT_CELL_WIDTH = 62
+local DOCK_CELL_HEIGHT = 52 -- smallest comfortable touch target
+local DOCK_GAP = 8
+local DOCK_BUTTON_COUNT = 6
+local DOCK_EDGE = 12
+local COLUMN_TOP_SCALE = 0.2
+local COMPACT_TOP = 76
+-- FlowParkourHudView keeps DASH and SLIDE in the bottom-right corner: 102 px wide, 18 px from the
+-- edge. DASH is the upper one: its bottom edge is 176 px above the screen bottom and it is 58 px tall.
+local ACTION_BUTTONS_TOP = 176 + 58 + DOCK_GAP
+local ACTION_BUTTONS_WIDTH = 18 + 102 + DOCK_GAP
 local CONFIRM_SECONDS = 3
 local PUBLIC_REMINDER_SECONDS = 15
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
 local gui: ScreenGui? = nil
-local dockScale: UIScale? = nil
+local dockTexts: { { Label: TextLabel, Text: string, CompactText: string } } = {}
+local fitDock: () -> () = function() end
 local adminModal: MonetizationUi.Modal? = nil
 
 local MonetizationDockController = {
@@ -78,7 +91,8 @@ local function buildAdminModal(): MonetizationUi.Modal
 		"EVENT ADMIN",
 		Vector2.new(440, 370),
 		"Red",
-		32
+		32,
+		264
 	)
 	janitor:Add(modal.Gui)
 	local actions = {
@@ -117,63 +131,49 @@ end
 local function buildDock(parent: ScreenGui)
 	local dock = Instance.new("Frame")
 	dock.Name = "MonetizationDock"
-	dock.AnchorPoint = Vector2.new(1, 0.5)
-	dock.Position = UDim2.new(1, -12, 0.42, 0)
-	dock.Size = UDim2.fromOffset(150, DOCK_DESIGN_HEIGHT)
+	dock.AnchorPoint = Vector2.new(1, 0)
 	dock.BackgroundTransparency = 1
 	dock.Parent = parent
-	local scale = Instance.new("UIScale")
-	scale.Parent = dock
-	dockScale = scale
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 8)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Parent = dock
+	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	grid.StartCorner = Enum.StartCorner.TopRight
+	grid.CellPadding = UDim2.fromOffset(DOCK_GAP, DOCK_GAP)
+	grid.Parent = dock
 
 	local function dockButton(
 		text: string,
+		compactText: string,
 		tone: MonetizationUi.ButtonTone,
 		order: number,
 		onActivated: () -> ()
 	): TextButton
-		return (
-			MonetizationUi.Button(dock, {
-				Text = text,
-				Tone = tone,
-				Size = UDim2.new(1, 0, 0, 40),
-				LayoutOrder = order,
-				OnActivated = onActivated,
-			})
-		)
+		local button, label = MonetizationUi.Button(dock, {
+			Text = text,
+			Tone = tone,
+			Size = UDim2.fromOffset(DOCK_CELL_HEIGHT, DOCK_CELL_HEIGHT),
+			LayoutOrder = order,
+			OnActivated = onActivated,
+		})
+		table.insert(dockTexts, { Label = label, Text = text, CompactText = compactText })
+		return button
 	end
 
-	local passBadge = addBadge(dockButton("HEIST PASS", "Purple", 1, SeasonPassView.Open), "!")
-	local packBadge = addBadge(dockButton("FOREVER PACK", "Gold", 2, ForeverPackView.Open), "!")
-	dockButton("EXCLUSIVE", "Pink", 3, ExclusiveShopView.Open)
-	dockButton("🎁 GIFT", "Cyan", 4, function()
+	local passBadge =
+		addBadge(dockButton("HEIST PASS", "HEIST PASS", "Purple", 1, SeasonPassView.Open), "!")
+	local packBadge =
+		addBadge(dockButton("FOREVER PACK", "FREE PACK", "Gold", 2, ForeverPackView.Open), "!")
+	dockButton("EXCLUSIVE PETS", "PETS", "Pink", 3, ExclusiveShopView.Open)
+	dockButton("🎁 GIFT", "🎁 GIFT", "Cyan", 4, function()
 		GiftingView.Open(nil)
 	end)
-
-	-- Friend boost badge with a big invite button
-	local friendCard = MonetizationUi.Card(dock, UDim2.new(1, 0, 0, 84), Theme.Palette.LimeTop)
-	friendCard.LayoutOrder = 5
-	local friendLabel = MonetizationUi.Label(friendCard, {
-		Text = "",
-		Size = UDim2.new(1, -12, 0, 24),
-		Position = UDim2.fromOffset(6, 5),
-		Color = Theme.Palette.LimeTop,
-	})
-	MonetizationUi.Button(friendCard, {
-		Text = "INVITE FRIENDS (+10% LUCK!)",
-		Tone = "Lime",
-		Size = UDim2.new(1, -12, 0, 44),
-		Position = UDim2.fromOffset(6, 34),
-		OnActivated = promptInvite,
-	})
-
-	local adminButton = dockButton("EVENT ADMIN", "Red", 6, function()
+	local friendBadge = addBadge(
+		dockButton("INVITE FRIENDS (+10% LUCK!)", "INVITE +10%", "Lime", 5, promptInvite),
+		"+0%"
+	)
+	friendBadge.Size = UDim2.fromOffset(48, 22)
+	friendBadge.BackgroundColor3 = Theme.Palette.LimeBottom
+	local adminButton = dockButton("EVENT ADMIN", "ADMIN", "Red", 6, function()
 		if not adminModal then
 			adminModal = buildAdminModal()
 		end
@@ -182,11 +182,41 @@ local function buildDock(parent: ScreenGui)
 		end
 	end)
 
+	-- One column when it fits above DASH, otherwise three narrow columns. On phones even those reach
+	-- DASH, so the block moves to the left of it.
+	fitDock = function()
+		local height = parent.AbsoluteSize.Y
+		local freeBottom = height - ACTION_BUTTONS_TOP
+		local columnHeight = DOCK_BUTTON_COUNT * (DOCK_CELL_HEIGHT + DOCK_GAP) - DOCK_GAP
+		local compact = height * COLUMN_TOP_SCALE + columnHeight > freeBottom
+		local columns = if compact then 3 else 1
+		local rows = math.ceil(DOCK_BUTTON_COUNT / columns)
+		local width = if compact then COMPACT_CELL_WIDTH else DOCK_CELL_WIDTH
+		local dockHeight = rows * (DOCK_CELL_HEIGHT + DOCK_GAP) - DOCK_GAP
+		grid.CellSize = UDim2.fromOffset(width, DOCK_CELL_HEIGHT)
+		grid.FillDirectionMaxCells = columns
+		dock.Size = UDim2.fromOffset(columns * (width + DOCK_GAP) - DOCK_GAP, dockHeight)
+		if compact then
+			local besideActions = COMPACT_TOP + dockHeight > freeBottom
+			dock.Position = UDim2.new(
+				1,
+				if besideActions then -ACTION_BUTTONS_WIDTH else -DOCK_EDGE,
+				0,
+				COMPACT_TOP
+			)
+		else
+			dock.Position = UDim2.new(1, -DOCK_EDGE, COLUMN_TOP_SCALE, 0)
+		end
+		for _, entry in dockTexts do
+			entry.Label.Text = if compact then entry.CompactText else entry.Text
+		end
+	end
+
 	local function refresh()
 		local percent = localPlayer:GetAttribute("FriendBoostPercent")
-		friendLabel.Text = if typeof(percent) == "number" and percent > 0
-			then string.format("FRIENDS: +%d%% CASH & LUCK", percent)
-			else "NO FRIENDS HERE YET"
+		friendBadge.Visible = typeof(percent) == "number" and percent > 0
+		friendBadge.Text =
+			string.format("+%d%%", if typeof(percent) == "number" then percent else 0)
 		local ready = localPlayer:GetAttribute("SeasonPassReadyCount")
 		passBadge.Visible = typeof(ready) == "number" and ready > 0
 		passBadge.Text = tostring(ready)
@@ -230,25 +260,26 @@ local function buildPrivateServerBar(parent: ScreenGui)
 	refresh()
 end
 
-local function fitDock()
-	local camera = Workspace.CurrentCamera
-	if dockScale and camera then
-		-- Leaves room for the touch jump button on short phone screens
-		dockScale.Scale = math.clamp(camera.ViewportSize.Y * 0.56 / DOCK_DESIGN_HEIGHT, 0.55, 1)
+local function bindStation(tag: string, open: () -> ())
+	local function bind(station: Instance)
+		local prompt = station:FindFirstChildWhichIsA("ProximityPrompt", true)
+		if prompt then
+			janitor:Add(prompt.Triggered:Connect(function()
+				open()
+			end))
+		end
 	end
-end
-
-local function bindForeverPackStand(stand: Instance)
-	local prompt = stand:FindFirstChild("ForeverPackPrompt", true)
-	if prompt and prompt:IsA("ProximityPrompt") then
-		janitor:Add(prompt.Triggered:Connect(ForeverPackView.Open))
+	for _, station in CollectionService:GetTagged(tag) do
+		bind(station)
 	end
+	janitor:Add(CollectionService:GetInstanceAddedSignal(tag):Connect(bind))
 end
 
 function MonetizationDockController.Init()
 	local created = Instance.new("ScreenGui")
 	created.Name = "PupuMonetizationDock"
 	created.ResetOnSpawn = false
+	created.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	created.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	created.DisplayOrder = 13
 	created.Parent = localPlayer:WaitForChild("PlayerGui")
@@ -264,16 +295,19 @@ function MonetizationDockController.Start()
 	end
 	refreshVisibility()
 	fitDock()
-	local camera = Workspace.CurrentCamera
-	if camera then
-		janitor:Add(camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitDock))
+	if gui then
+		janitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDock))
 	end
-	for _, stand in CollectionService:GetTagged("ForeverPackStand") do
-		bindForeverPackStand(stand)
-	end
-	janitor:Add(
-		CollectionService:GetInstanceAddedSignal("ForeverPackStand"):Connect(bindForeverPackStand)
-	)
+	bindStation("ForeverPackStand", ForeverPackView.Open)
+	bindStation("RestockShopStation", function()
+		LobbyShopAndPlotUI.OpenTab("Restock")
+	end)
+	bindStation("RebirthPedestal", function()
+		LobbyShopAndPlotUI.OpenTab("Rebirth")
+	end)
+	bindStation("EnchantMachine", function()
+		LobbyShopAndPlotUI.OpenTab("Pets")
+	end)
 end
 
 function MonetizationDockController.Cleanup()

@@ -3,8 +3,8 @@
 -- document (Order = 14.5, just before PlotAndEconomyService loads the same key).
 --   * OnPlayerAdded reads the raw saved document (PlotAndEconomyService's read of the same key right
 --     after it is served from the DataStore read cache, so this costs no extra budget).
---   * Attach (called by DevProductService, directly after the profile is loaded) copies the DEV 3
---     fields and optional pet fields that the base reconcile step drops.
+--   * Attach (called by DevProductService, directly after the profile is loaded) compares the two, so
+--     purchases stay off when the profile on screen is only a fallback for a failed load.
 --   * SaveNow writes the live profile, so a receipt and its reward always land in the same write.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -13,8 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local MonetizationProfile =
-	require(Shared:WaitForChild("Utils"):WaitForChild("MonetizationProfile") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 
@@ -90,39 +88,6 @@ local function matchesRaw(profile: PupupomppuProfile, raw: unknown): boolean
 		return false
 	end
 	return typeof(data.Pets) ~= "table" or #data.Pets == 0 or #profile.Pets > 0
-end
-
-local OPTIONAL_PET_FIELDS = {
-	GateMultiplier = "number",
-	FuseTier = "number",
-	WeightKg = "number",
-	Mutation = "string",
-	IsHuge = "boolean",
-	IsSecret = "boolean",
-	Trait = "string",
-	Locked = "boolean",
-}
-
-local function restorePetFields(profile: PupupomppuProfile, raw: unknown)
-	if typeof(raw) ~= "table" or typeof((raw :: any).Pets) ~= "table" then
-		return
-	end
-	local savedByUid: { [string]: any } = {}
-	for _, saved in (raw :: any).Pets do
-		if typeof(saved) == "table" and typeof(saved.Uid) == "string" then
-			savedByUid[saved.Uid] = saved
-		end
-	end
-	for _, pet in profile.Pets do
-		local saved = savedByUid[pet.Uid]
-		if saved then
-			for field, expectedType in OPTIONAL_PET_FIELDS do
-				if (pet :: any)[field] == nil and typeof(saved[field]) == expectedType then
-					(pet :: any)[field] = saved[field]
-				end
-			end
-		end
-	end
 end
 
 function MonetizationProfileService.OnReady(callback: (Player, PupupomppuProfile) -> ())
@@ -216,8 +181,6 @@ function MonetizationProfileService.Attach(player: Player)
 		return
 	end
 
-	MonetizationProfile.ReconcileInto(profile, load.Data)
-	restorePetFields(profile, load.Data)
 	if studioMemoryMode then
 		studioMemory[player.UserId] = profile
 	end

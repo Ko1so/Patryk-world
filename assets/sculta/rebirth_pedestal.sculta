@@ -1,0 +1,34 @@
+# Rebirth Pedestal (M12-03) - tiered dais with a standing energy ring and an up-arrow crystal
+# Scale: 1 stud = 0.28 m (~12 studs wide, ~14 studs tall)
+
+tier_low = cyl(1.68, 0.30, segs=32, z0=0.0)
+  | rot(0, 0, 180) | mat("marble_white", color=(0.95, 0.94, 0.90), metallic=0.05, roughness=0.35)
+tier_glow = cyl(1.50, 0.12, segs=32, z0=0.28)
+  | rot(0, 0, 180) | mat("emissive_purple", color=(0.66, 0.30, 1.0), metallic=0.1, roughness=0.2)
+tier_mid = cyl(1.36, 0.32, segs=32, z0=0.38)
+  | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+tier_top = cyl(1.05, 0.26, segs=32, z0=0.68)
+  | rot(0, 0, 180) | mat("gold_royal", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+# Standing ring the player looks through
+ring_gold = torus(1.12, 0.15, segs=36, rings=12) | rot(90, 0, 0) | move(0, 0.10, 2.34)
+  | rot(0, 0, 180) | mat("gold_royal", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+ring_glow = torus(0.95, 0.06, segs=36, rings=8) | rot(90, 0, 0) | move(0, 0.10, 2.34)
+  | rot(0, 0, 180) | mat("emissive_purple", color=(0.66, 0.30, 1.0), metallic=0.1, roughness=0.2)
+
+_collar_l = box(0.42, 0.52, 0.72, z0=0.90) | bevel(vertical, 0.08, segs=2) | rot(0, 22, 0) | move(-0.96, 0.10, 0.10)
+collar_l = _collar_l | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+_collar_r = box(0.42, 0.52, 0.72, z0=0.90) | bevel(vertical, 0.08, segs=2) | rot(0, -22, 0) | move(0.96, 0.10, 0.10)
+collar_r = _collar_r | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+
+# Up arrow = "level up everything"
+_arrow = fillet2d([(-0.20, 1.72, 0.03), (0.20, 1.72, 0.03), (0.20, 2.30, 0.03), (0.52, 2.30, 0.05), (0.0, 2.98, 0.05), (-0.52, 2.30, 0.05), (-0.20, 2.30, 0.03)], segs=4)
+arrow = extrude2d(_arrow, -0.06, 0.26, plane="xz")
+  | rot(0, 0, 180) | mat("emissive_gold", color=(1.0, 0.90, 0.32), metallic=0.3, roughness=0.15)
+
+stem = cyl(0.07, 0.86, segs=12, z0=0.92) | move(0, 0.10, 0)
+  | rot(0, 0, 180) | mat("gold_royal", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+_gem = revolve([(0.0, 0.0), (0.20, 0.24), (0.14, 0.42), (0.0, 0.50)], segs=6)
+gem_top = _gem | move(0, 0.10, 3.52)
+  | rot(0, 0, 180) | mat("emissive_cyan", color=(0.30, 0.92, 1.0), metallic=0.1, roughness=0.15)

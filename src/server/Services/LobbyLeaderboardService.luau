@@ -129,7 +129,7 @@ local function updatePodiumStatue(podium: Instance, rank: number, entry: LeaderE
 
 	task.spawn(function()
 		local ok, rig = pcall(function()
-			return Players:CreateHumanoidModelFromUserId(targetUid)
+			return Players:CreateHumanoidModelFromUserIdAsync(targetUid)
 		end)
 		if not ok or not rig or not rig:IsA("Model") or not step.Parent then
 			return

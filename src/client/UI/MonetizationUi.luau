@@ -50,6 +50,8 @@ local HEADER_HEIGHT = 58
 local MAX_TITLE_TEXT_SIZE = 28
 local VIEWPORT_FILL_X = 0.94
 local VIEWPORT_FILL_Y = 0.92
+local MIN_WINDOW_WIDTH = 560
+local BODY_BLEED = 6
 
 local TONES: { [string]: { Color3 } } = {
 	Lime = { Theme.Palette.LimeTop, Theme.Palette.LimeBottom, Theme.Palette.OutlineGreen },
@@ -191,18 +193,21 @@ function MonetizationUi.FormatTime(seconds: number): string
 	return string.format("%02d:%02d", total // 60, total % 60)
 end
 
--- `size` is the design size in pixels; the whole modal is scaled down to fit small screens.
+-- `size` is the design size in pixels. On small screens the window shrinks instead of being scaled
+-- down, so buttons stay thumb-sized; content that needs more than the window's height scrolls.
 function MonetizationUi.CreateModal(
 	name: string,
 	title: string,
 	size: Vector2,
 	tone: ButtonTone,
-	displayOrder: number
+	displayOrder: number,
+	minBodyHeight: number
 ): Modal
 	local colors = TONES[tone]
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = displayOrder
 	gui.Enabled = false
@@ -257,26 +262,48 @@ function MonetizationUi.CreateModal(
 	titleLimit.MaxTextSize = MAX_TITLE_TEXT_SIZE
 	titleLimit.Parent = titleLabel
 
+	-- The scroller is BODY_BLEED wider than the body on every side so card outlines are not clipped
+	local bodyScroller = Instance.new("ScrollingFrame")
+	bodyScroller.Name = "BodyScroller"
+	bodyScroller.Size = UDim2.new(1, -28 + 2 * BODY_BLEED, 1, -HEADER_HEIGHT - 26 + 2 * BODY_BLEED)
+	bodyScroller.Position = UDim2.fromOffset(14 - BODY_BLEED, HEADER_HEIGHT + 14 - BODY_BLEED)
+	bodyScroller.BackgroundTransparency = 1
+	bodyScroller.BorderSizePixel = 0
+	bodyScroller.ScrollingDirection = Enum.ScrollingDirection.Y
+	bodyScroller.ScrollBarImageColor3 = Theme.Palette.GoldTop
+	bodyScroller.ZIndex = 3
+	bodyScroller.Parent = frame
+
 	local body = Instance.new("Frame")
 	body.Name = "Body"
-	body.Size = UDim2.new(1, -28, 1, -HEADER_HEIGHT - 26)
-	body.Position = UDim2.fromOffset(14, HEADER_HEIGHT + 14)
+	body.Position = UDim2.fromOffset(BODY_BLEED, BODY_BLEED)
 	body.BackgroundTransparency = 1
 	body.ZIndex = 3
-	body.Parent = frame
+	body.Parent = bodyScroller
 
 	local callbacks: { (boolean) -> () } = {}
 	local isOpen = false
 
-	local function fitScale(): number
+	-- Sizes the window for the current screen and returns the scale it should be shown at.
+	local function fitWindow(): number
 		local camera = Workspace.CurrentCamera
 		local viewport = if camera then camera.ViewportSize else Vector2.new(1280, 720)
 		local topInset = GuiService:GetGuiInset()
-		return math.min(
-			1,
-			viewport.X * VIEWPORT_FILL_X / size.X,
-			(viewport.Y - topInset.Y) * VIEWPORT_FILL_Y / size.Y
-		)
+		local availableX = viewport.X * VIEWPORT_FILL_X
+		local availableY = (viewport.Y - topInset.Y) * VIEWPORT_FILL_Y
+		-- Only screens narrower than any landscape phone need real scaling
+		local fitted = math.min(1, availableX / math.min(size.X, MIN_WINDOW_WIDTH))
+		local height = math.min(size.Y, availableY / fitted)
+		frame.Size = UDim2.fromOffset(math.min(size.X, availableX / fitted), height)
+
+		local visibleHeight = height - HEADER_HEIGHT - 26
+		local bodyHeight = math.max(visibleHeight, minBodyHeight)
+		local scrolls = bodyHeight > visibleHeight
+		body.Size = UDim2.new(1, -2 * BODY_BLEED - (if scrolls then 8 else 0), 0, bodyHeight)
+		bodyScroller.CanvasSize = UDim2.fromOffset(0, bodyHeight + 2 * BODY_BLEED)
+		bodyScroller.ScrollingEnabled = scrolls
+		bodyScroller.ScrollBarThickness = if scrolls then 8 else 0
+		return fitted
 	end
 
 	local modal: Modal
@@ -291,7 +318,8 @@ function MonetizationUi.CreateModal(
 		openModal = if open then modal else nil
 		gui.Enabled = open
 		if open then
-			local target = fitScale()
+			local target = fitWindow()
+			bodyScroller.CanvasPosition = Vector2.zero
 			scale.Scale = target * 0.9
 			TweenService:Create(
 				scale,
@@ -321,8 +349,8 @@ function MonetizationUi.CreateModal(
 		Text = "X",
 		Tone = "Red",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Size = UDim2.fromOffset(44, 44),
-		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(52, 52),
+		Position = UDim2.new(1, -5, 0.5, 0),
 		OnActivated = function()
 			setOpen(false)
 		end,
@@ -335,7 +363,7 @@ function MonetizationUi.CreateModal(
 	if camera then
 		local connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 			if isOpen then
-				scale.Scale = fitScale()
+				scale.Scale = fitWindow()
 			end
 		end)
 		gui.Destroying:Once(function()

@@ -149,12 +149,9 @@ end
 local HUGE_SCALE = 3.5
 local MAX_WEIGHT_SCALE = 2.4
 local MAX_SCALED_WEIGHT_KG = 100
-local HUGE_PREFIX = "Huge "
 
 local function detectTierPrefix(rawName: string): (string?, Color3?, string)
-	local petName = if string.sub(rawName, 1, #HUGE_PREFIX) == HUGE_PREFIX
-		then string.sub(rawName, #HUGE_PREFIX + 1)
-		else rawName
+	local petName = string.gsub(rawName, "^[Hh][Uu][Gg][Ee] ", "") -- "HUGE " (heist) or "Huge " (exclusive)
 	if string.sub(petName, 1, 10) == "Prismatic " then
 		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 11)
 	elseif string.sub(petName, 1, 8) == "Diamond " then
@@ -300,6 +297,16 @@ function PetVisualBuilder.Build(
 	elseif hasWord(baseName, "Kapustochka Emperor") then
 		bodyColor = Color3.fromRGB(96, 214, 84)
 		bellyColor = Color3.fromRGB(255, 214, 72)
+	elseif hasWord(baseName, "Golden Patrik") then
+		bodyColor = Color3.fromRGB(255, 206, 52)
+		bellyColor = Color3.fromRGB(255, 244, 196)
+		bodyMat = Enum.Material.Metal
+	elseif hasWord(baseName, "Phonk Sovereign") then
+		bodyColor = Color3.fromRGB(104, 30, 214)
+		bellyColor = Color3.fromRGB(255, 62, 196)
+	elseif hasWord(baseName, "Void Bunny") then
+		bodyColor = Color3.fromRGB(24, 14, 44)
+		bellyColor = Color3.fromRGB(255, 64, 212)
 	elseif hasWord(baseName, "Cyber Patrik") then
 		bodyColor = Color3.fromRGB(34, 40, 58)
 		bellyColor = Color3.fromRGB(0, 235, 255)

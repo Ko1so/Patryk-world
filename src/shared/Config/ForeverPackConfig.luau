@@ -30,8 +30,8 @@ local function step(
 		Step = index,
 		ProductKey = productKey,
 		RobuxPrice = price,
-		Rewards = table.freeze(rewards),
-		Restricted = table.freeze(restricted or rewards),
+		Rewards = rewards,
+		Restricted = restricted or rewards,
 	})
 end
 

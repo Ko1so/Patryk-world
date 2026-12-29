@@ -32,22 +32,27 @@ local function show(id: string, displayName: string, robuxPrice: number)
 	window.TitleLabel.Text = "ODDS: " .. string.upper(displayName)
 	MonetizationUi.Clear(window.Body)
 
-	MonetizationUi.Label(window.Body, {
+	local list = MonetizationUi.Scroller(
+		window.Body,
+		UDim2.new(1, 0, 1, -62),
+		UDim2.new(),
+		Enum.FillDirection.Vertical
+	)
+	local listLayout = list:FindFirstChildOfClass("UIListLayout")
+	if listLayout then
+		listLayout.Padding = UDim.new(0, 5) -- compact, so phones show every row of a short table
+	end
+	local note = MonetizationUi.Label(list, {
 		Text = disclosure.Note,
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.fromScale(1, 0),
 		Color = SOFT,
 		Font = Enum.Font.GothamBold,
 		TextSize = 15,
 		AlignX = Enum.TextXAlignment.Left,
+		LayoutOrder = 0,
 		Outline = 0,
 	})
-
-	local list = MonetizationUi.Scroller(
-		window.Body,
-		UDim2.new(1, 0, 1, -134),
-		UDim2.fromOffset(0, 44),
-		Enum.FillDirection.Vertical
-	)
+	note.AutomaticSize = Enum.AutomaticSize.Y
 	local order = 0
 	for _, section in disclosure.Sections do
 		order += 1
@@ -74,10 +79,10 @@ local function show(id: string, displayName: string, robuxPrice: number)
 		end
 	end
 
-	MonetizationUi.Label(window.Body, {
+	MonetizationUi.Label(list, {
 		Text = PaidOddsConfig.RoundingNote,
 		Size = UDim2.new(1, 0, 0, 28),
-		Position = UDim2.new(0, 0, 1, -86),
+		LayoutOrder = order + 1,
 		Color = SOFT,
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
@@ -86,8 +91,8 @@ local function show(id: string, displayName: string, robuxPrice: number)
 	MonetizationUi.Button(window.Body, {
 		Text = "CANCEL",
 		Tone = "Grey",
-		Size = UDim2.new(0.4, -6, 0, 50),
-		Position = UDim2.new(0, 0, 1, -52),
+		Size = UDim2.new(0.4, -6, 0, 52),
+		Position = UDim2.new(0, 0, 1, -54),
 		OnActivated = function()
 			window.SetOpen(false)
 		end,
@@ -95,8 +100,8 @@ local function show(id: string, displayName: string, robuxPrice: number)
 	MonetizationUi.Button(window.Body, {
 		Text = string.format("CONTINUE · R$ %d", robuxPrice),
 		Tone = "Lime",
-		Size = UDim2.new(0.6, -6, 0, 50),
-		Position = UDim2.new(0.4, 6, 1, -52),
+		Size = UDim2.new(0.6, -6, 0, 52),
+		Position = UDim2.new(0.4, 6, 1, -54),
 		OnActivated = function()
 			local confirmedId = pendingId
 			window.SetOpen(false)
@@ -115,7 +120,8 @@ function PurchaseDisclosureView.Init()
 		"ODDS",
 		Vector2.new(560, 520),
 		"Gold",
-		40
+		40,
+		214
 	)
 	modal = created
 	janitor:Add(created.Gui)

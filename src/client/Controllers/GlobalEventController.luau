@@ -261,7 +261,7 @@ end
 
 local function applyEvent()
 	eventJanitor:Cleanup()
-	local id = Workspace:GetAttribute("ActiveGlobalEventId")
+	local id = Workspace:GetAttribute("GlobalEventId")
 	local def = if typeof(id) == "string" then GlobalEventConfig.GetById(id) else nil
 	if tint then
 		tint.Brightness = 0
@@ -283,7 +283,7 @@ end
 
 local function updateCountdown()
 	local now = Workspace:GetServerTimeNow()
-	local activeId = Workspace:GetAttribute("ActiveGlobalEventId")
+	local activeId = Workspace:GetAttribute("GlobalEventId")
 	local active = if typeof(activeId) == "string" then GlobalEventConfig.GetById(activeId) else nil
 	local nextDef, nextAt = GlobalEventConfig.GetNextAfter(now)
 	local shown = active or nextDef
@@ -291,7 +291,7 @@ local function updateCountdown()
 	local text: string
 	local detail = shown.Summary
 	if active then
-		local endsAt = Workspace:GetAttribute("ActiveGlobalEventEndsAt")
+		local endsAt = Workspace:GetAttribute("GlobalEventEndsAt")
 		local remaining = if typeof(endsAt) == "number" then endsAt - now else 0
 		text = string.format(
 			"%s %s LIVE · %s",
@@ -348,6 +348,7 @@ local function buildPill()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuGlobalEventHud"
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = 12
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
@@ -390,7 +391,7 @@ function GlobalEventController.Start()
 		end)
 	)
 
-	janitor:Add(Workspace:GetAttributeChangedSignal("ActiveGlobalEventEndsAt"):Connect(function()
+	janitor:Add(Workspace:GetAttributeChangedSignal("GlobalEventEndsAt"):Connect(function()
 		-- The scheduler sets the id right after the end time; wait for both.
 		task.defer(applyEvent)
 	end))

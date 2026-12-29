@@ -39,7 +39,12 @@ end
 
 local function syncAll(targetPlayer: Player?)
 	Workspace:SetAttribute("ServerLuckBoostUntil", serverLuckUntil)
-	Workspace:SetAttribute("ServerCashBoostUntil", serverCashUntil)
+	-- LiveEventService's 2x Phonk Fever extends the same attribute, so never shorten it here
+	local cashUntil = Workspace:GetAttribute("ServerCashBoostUntil")
+	Workspace:SetAttribute(
+		"ServerCashBoostUntil",
+		math.max(serverCashUntil, if typeof(cashUntil) == "number" then cashUntil else 0)
+	)
 	Workspace:SetAttribute("ServerBoostSponsor", lastSponsorName)
 
 	if boostSyncRemote then

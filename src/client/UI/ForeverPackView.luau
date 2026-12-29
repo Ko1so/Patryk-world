@@ -13,7 +13,6 @@ local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: 
 local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
-local CARD_WIDTH = 142
 local CARD_GAP = 10
 
 local localPlayer = Players.LocalPlayer
@@ -48,8 +47,12 @@ local function rebuild()
 			then Theme.Palette.LimeTop
 			elseif isFree then Theme.Palette.CyanTop
 			else Theme.Palette.GoldTop
-		local card = MonetizationUi.Card(row, UDim2.new(0, CARD_WIDTH, 1, -8), accent)
-		card.Position = UDim2.fromOffset(4 + index * (CARD_WIDTH + CARD_GAP), 4)
+		local card = MonetizationUi.Card(
+			row,
+			UDim2.new(1 / ForeverPackConfig.VisibleCards, -CARD_GAP, 1, -8),
+			accent
+		)
+		card.Position = UDim2.new(index / ForeverPackConfig.VisibleCards, CARD_GAP / 2, 0, 4)
 
 		MonetizationUi.Label(card, {
 			Text = if isNext then "NEXT" else string.format("STEP %d", currentStep + index),
@@ -61,18 +64,21 @@ local function rebuild()
 		for _, reward in ForeverPackConfig.GetRewards(def, cycle, restricted) do
 			table.insert(lines, reward.Label)
 		end
-		MonetizationUi.Label(card, {
+		-- Scaled, never cut off: this text is what the player pays for
+		local rewardLabel = MonetizationUi.Label(card, {
 			Text = table.concat(lines, "\n+ "),
 			Size = UDim2.new(1, -14, 1, -112),
 			Position = UDim2.fromOffset(7, 40),
-			TextSize = 20,
 		})
+		local rewardLimit = Instance.new("UITextSizeConstraint")
+		rewardLimit.MaxTextSize = 20
+		rewardLimit.Parent = rewardLabel
 		local priceText = if isFree then "FREE!" else string.format("R$ %d", def.RobuxPrice)
 		if isNext then
 			MonetizationUi.Button(card, {
 				Text = if isFree then "CLAIM FREE!" else priceText,
 				Tone = if isFree then "Lime" else "Gold",
-				Size = UDim2.new(1, -16, 0, 50),
+				Size = UDim2.new(1, -16, 0, 52),
 				Position = UDim2.new(0, 8, 1, -60),
 				OnActivated = requestStep,
 			})
@@ -99,7 +105,8 @@ function ForeverPackView.Init()
 		"FOREVER PACK · REWARDS NEVER END!",
 		Vector2.new(796, 380),
 		"Gold",
-		30
+		30,
+		200
 	)
 	modal = created
 	janitor:Add(created.Gui)

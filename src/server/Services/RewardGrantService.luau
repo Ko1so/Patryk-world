@@ -9,11 +9,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
 
-local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
 local MonetizationProfileService =
 	require(script.Parent:WaitForChild("MonetizationProfileService") :: ModuleScript)
 local PlotAndEconomyService =
@@ -24,15 +24,8 @@ type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
 type RewardDef = RewardConfig.RewardDef
 
-local MUTATION_CASH_MULTIPLIER: { [string]: number } = table.freeze({
-	Radioactive = 3,
-	PhonkOvercharged = 5,
-	VoidTouched = 8,
-	KapustochkaBlessed = 12,
-})
 local HUGE_WEIGHT_KG = 100
 local HATCHED_WEIGHT_KG = 5
-local HUGE_BEST_PET_MULTIPLIER = 1.5
 local DUPLICATE_ITEM_JUMP_POWER = 500
 local EQUIP_SPACING_SECONDS = 0.35
 
@@ -65,17 +58,14 @@ local function bestNormalRate(profile: PupupomppuProfile): number
 	return best
 end
 
--- Equips through the public API (it is rate limited, so extra pets are spaced out).
+-- Equips through the public API, which refuses when the slots are full. It is also rate limited, so
+-- extra pets are spaced out.
 local function equipIntoFreeSlots(player: Player, uids: { string })
 	task.spawn(function()
 		for _, uid in uids do
 			task.wait(EQUIP_SPACING_SECONDS)
 			local profile = PlotAndEconomyService.GetProfile(player)
 			if not profile then
-				return
-			end
-			local slots = profile.MaxEquippedPets + GamepassService.GetExtraPetSlots(player)
-			if #profile.EquippedPetUids >= slots then
 				return
 			end
 			if not table.find(profile.EquippedPetUids, uid) then
@@ -128,6 +118,7 @@ local function buildExclusivePet(player: Player, petId: string): HatchedPetRecor
 		WeightKg = def.WeightKg,
 		Mutation = def.Mutation,
 		IsHuge = def.IsHuge,
+		Locked = true, -- paid pets must not be fused away by accident
 	}
 end
 
@@ -143,13 +134,13 @@ local function buildHatchedPet(
 	local rate = eggDef.BaseCashPerSec
 	local isHuge = rng:NextNumber(0, 100) < (reward.HugeChancePercent or 0)
 	if isHuge then
-		name = "Huge " .. name
-		rate = math.max(rate, bestNormalRate(profile) * HUGE_BEST_PET_MULTIPLIER)
+		name = "HUGE " .. name
+		rate = math.max(rate, bestNormalRate(profile) * PetMutationConfig.HugeDynamicMultiplier)
 	end
 	local mutation: string? = nil
 	if reward.GuaranteedMutation then
 		mutation = RewardConfig.MutationIds[rng:NextInteger(1, #RewardConfig.MutationIds)]
-		rate *= MUTATION_CASH_MULTIPLIER[mutation :: string]
+		rate *= PetMutationConfig.GetMutationMultiplier(mutation)
 	end
 	return {
 		Uid = nextUid(player),
@@ -159,6 +150,7 @@ local function buildHatchedPet(
 		WeightKg = if isHuge then HUGE_WEIGHT_KG else HATCHED_WEIGHT_KG,
 		Mutation = mutation,
 		IsHuge = if isHuge then true else nil,
+		Locked = if isHuge then true else nil,
 	}
 end
 

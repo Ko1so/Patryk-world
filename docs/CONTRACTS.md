@@ -55,7 +55,19 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 | `RequestTogglePetLock` | `Pupu_RequestTogglePetLock` | C → S | Lock/unlock pet against accidental fusing |
 | `RequestClaimIndexMilestone` / `IndexMilestoneResult` | `Pupu_RequestClaimIndexMilestone` / `Pupu_IndexMilestoneResult` | C ↔ S | Egg Index permanent milestone rewards (`15 / 30 / 45 / 64`) |
 
-### 1.4 Unreliable Events & RemoteFunctions
+### 1.4 Monetization, Gifting & Live Events (`[DEV 3]`, M12-03)
+| Key | Instance Name | Direction | Purpose |
+|---|---|---|---|
+| `PurchaseDisclosure` | `Pupu_PurchaseDisclosure` | S → C | `{ Id, DisplayName, RobuxPrice }`: show the numeric odds before the Roblox checkout |
+| `ConfirmDisclosedPurchase` | `Pupu_ConfirmDisclosedPurchase` | C → S | `(id)`: player accepted the odds. Ignored unless the server showed that id in the last 180 s |
+| `RequestGiftProduct` | `Pupu_RequestGiftProduct` | C → S | `(recipientUserId, giftProductId)`: start a gift purchase for a player in this server |
+| `ForeverPackSync` / `RequestForeverPackStep` | `Pupu_ForeverPackSync` / `Pupu_RequestForeverPackStep` | C ↔ S | `{ Step, ResetsAt }` / claim or buy the current step |
+| `SeasonPassSync` / `RequestClaimSeasonTier` | `Pupu_SeasonPassSync` / `Pupu_RequestClaimSeasonTier` | C ↔ S | Season state / `(tier, isPremium)` |
+| `RequestEventAdminAction` | `Pupu_RequestEventAdminAction` | C → S | `MegaMeteor`, `PhonkFever`, `ServerLuck`, `EventEgg`; admins only |
+
+Any Robux product or pass that is random or changes odds must be listed in `PaidOddsConfig` and opened through `PolicyGateService.Check`. `DevProductService.PromptProduct` already does this.
+
+### 1.5 Unreliable Events & RemoteFunctions
 - **UnreliableRemoteEvent:** `Pupu_AIGuardSnapshots` (`18 Hz` CFrame AI guard snapshots -> `AIGuardRenderer`).
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
 
@@ -70,7 +82,17 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | `"HeistExtracted"` | `(player: Player, eggRarity: string, gateTier: number, remainingShields: number, activeEventId: string?)` | `ExtractionService` (DEV 1) | `PlotAndEconomyService` / `DailyQuestService` / `AchievementAndTitleService` (DEV 2), `SeasonPassService` / `AnalyticsTelemetryService` (DEV 3) |
 | `"EggStolen"` | `(thief: Player, victim: Player, eggRarity: string, distanceToGate: number, isClutch: boolean)` | `CombatAndStealService` (DEV 1) | `DailyQuestService` / `AchievementAndTitleService` (DEV 2), `SeasonPassService` / `AnalyticsTelemetryService` (DEV 3) |
 | `"PetHatched"` | `(player: Player, petRecord: HatchedPetRecord)` | `PlotAndEconomyService` (DEV 2) | `SeasonPassService` / `AnalyticsTelemetryService` / `PetVisualBuilder` (DEV 3) |
-| `"GlobalEventChanged"` | `(eventId: string?, endsAt: number)` | `GlobalEventScheduler` (DEV 3) | `LiveEventService` / `PlotAndEconomyService` (DEV 2), `ExtractionService` (DEV 1) |
+| `"GlobalEventChanged"` | `(eventId: string?, endsAt: number)` | `GlobalEventScheduler` (DEV 3) | `LiveEventService` / `PlotAndEconomyService` (DEV 2), `ExtractionService` (DEV 1), `AnalyticsTelemetryService` (DEV 3) |
+
+### 2.1 Replicated Attributes (`[DEV 3]`)
+| Attribute | On | Written by | Meaning |
+|---|---|---|---|
+| `GlobalEventId`, `GlobalEventEndsAt`, `GlobalEventLuckBonus`, `GlobalEventSponsor`, `NextGlobalEventId`, `NextGlobalEventAt` | `Workspace` | `GlobalEventScheduler` | The hourly or sponsored global event. HUD, boards and event visuals read these |
+| `ActiveGlobalEventId`, `ActiveGlobalEventEndsAt` | `Workspace` | `GlobalEventScheduler`, `LiveEventService` | The event used for mutation rolls. A global event wins; when it ends the value goes back to a running 90 s lobby event |
+| `PublicServerBonusesUnlocked`, `IsPrivateServer` | `Workspace` | `FriendBoostService` | `true` on public servers with 4+ players: +100% luck and the full 5x Mythic gate. Otherwise the Tier 5 portal pays Tier 4 values |
+| `PaidRandomItemsRestricted` | `Player` | `PolicyGateService` | `true` (also while unknown) hides every random Robux item |
+| `PurchasesUnavailable` | `Player` | `MonetizationProfileService` | `true` when the save did not load: nothing can be bought this session |
+| `FriendBoostPercent`, `FriendBoostCount`, `BonusWheelSpins`, `PersonalLuckUntil`, `SeasonPassReadyCount`, `ForeverPackFreeReady`, `StarterPackOwned`, `TotalRobuxSpent`, `IsEventAdmin` | `Player` | DEV 3 services | HUD state only, never used as storage |
 
 ---
 
@@ -81,6 +103,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ### 3.1 DataStore Names
 - **Player Profiles:** `PlotAndEconomyService` (`PupupomppuProfile`, key `player_<UserId>`).
 - **Ordered Leaderboards (`LobbyLeaderboardService`):** `Pupu_LB_Richest_v1`, `Pupu_LB_Altitude_v1`, `Pupu_LB_Supporters_v1` (automatic live-server fallback in Studio when API access is disabled).
+- **Gift Inbox (`GiftingService`):** `Pupupomppu_GiftInbox_v1`, key `User_<UserId>`: `{ [purchaseId]: { ProductKey, FromName, SentAt } }`. Works for offline recipients; claimed on join.
 - **DevProduct Receipts:** Idempotent `ProcessedReceipts: { [string]: boolean }` stored inside player profile (`DevProductService`).
 
 ### 3.2 `HatchedPetRecord` (Backwards-Compatible)
@@ -98,7 +121,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ### 3.3 `PupupomppuProfile` Key Extension Fields
 - `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `BestAltitude > 0`)
 - `[DEV 2]`: `Rebirths`, `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`
-- `[DEV 3]`: `ProcessedReceipts`, `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`
+- `[DEV 3]`: `ProcessedReceipts`, `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`, `PendingGiftTargets` (`{ [giftProductId]: { UserId, Name } }`), `PersonalLuckUntil` (unix time)
 
 ---
 
@@ -106,6 +129,8 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 
 ### 4.1 `CollectionService` Tags (`Remotes.Tags`)
 `OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `EmptyReturnPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
+
+`[DEV 3]` plaza stations, built at runtime by `LobbyStationsService`: `RestockShopStation`, `RebirthPedestal`, `EnchantMachine`, `ForeverPackStand`, and `GlobalEventBoard` (event countdown panels). If an imported model with the matching GLB name exists in `ReplicatedStorage/Assets/Models` or `ServerStorage`, it replaces the part-built look.
 
 ### 4.2 `PhysicsService` Collision Groups (`Remotes.CollisionGroups`)
 - `SafeZone`, `InRun`, `OneWayReturnWall`, `AIGuard`, `DroppedEgg`

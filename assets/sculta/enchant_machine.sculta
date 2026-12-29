@@ -1,0 +1,38 @@
+# Pet Enchant Machine (M12-03) - rune altar with a caged crystal and two trait pylons
+# Scale: 1 stud = 0.28 m (~12.5 studs wide, ~13.5 studs tall)
+
+base = box(3.50, 2.40, 0.40, z0=0.0)
+  | bevel(vertical, 0.34, segs=3)
+  | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+base_glow = box(3.18, 2.08, 0.12, z0=0.38)
+  | bevel(vertical, 0.30, segs=3)
+  | rot(0, 0, 180) | mat("emissive_magenta", color=(1.0, 0.36, 0.90), metallic=0.1, roughness=0.2)
+
+altar = revolve([(0.0, 0.46), (0.98, 0.46), (0.98, 0.62), (0.68, 0.78), (0.62, 1.12), (0.92, 1.30), (0.92, 1.46), (0.0, 1.46)], segs=8)
+  | rot(0, 0, 180) | mat("stone_violet", color=(0.38, 0.30, 0.56), metallic=0.1, roughness=0.6)
+bowl_ring = torus(0.82, 0.09, segs=28, rings=10) | move(0, 0, 1.50)
+  | rot(0, 0, 180) | mat("gold_royal", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+crystal = revolve([(0.0, 1.66), (0.40, 2.18), (0.34, 2.62), (0.0, 3.16)], segs=6)
+  | rot(0, 0, 180) | mat("emissive_cyan", color=(0.30, 0.92, 1.0), metallic=0.1, roughness=0.12)
+
+# Curved cage claws holding the crystal
+def _claw(a) = arc_tube(center=(0.0, 0, 2.30), rx=0.86, rz=0.96, start=-58, end=58, r=0.075) | rot(0, 0, a)
+claws = union([_claw(45), _claw(135), _claw(225), _claw(315)])
+  | rot(0, 0, 180) | mat("gold_royal", color=(1.0, 0.80, 0.18), metallic=0.88, roughness=0.22)
+
+def _pylon(x) = box(0.44, 0.44, 1.90, z0=0.46) | bevel(vertical, 0.10, segs=2) | move(x, 0.42, 0)
+pylon_l = _pylon(-1.36) | rot(0, 0, 180) | mat("stone_violet", color=(0.38, 0.30, 0.56), metallic=0.1, roughness=0.6)
+pylon_r = _pylon(1.36) | rot(0, 0, 180) | mat("stone_violet", color=(0.38, 0.30, 0.56), metallic=0.1, roughness=0.6)
+def _rune(x, z) = box(0.18, 0.06, 0.26) | move(x, 0.19, z)
+runes = union([_rune(-1.36, 0.92), _rune(-1.36, 1.42), _rune(-1.36, 1.92), _rune(1.36, 0.92), _rune(1.36, 1.42), _rune(1.36, 1.92)])
+  | rot(0, 0, 180) | mat("emissive_magenta", color=(1.0, 0.36, 0.90), metallic=0.1, roughness=0.2)
+orb_l = sphere(0.27, segs=16, rings=10) | move(-1.36, 0.42, 2.58)
+  | rot(0, 0, 180) | mat("emissive_gold", color=(1.0, 0.90, 0.32), metallic=0.3, roughness=0.15)
+orb_r = sphere(0.27, segs=16, rings=10) | move(1.36, 0.42, 2.58)
+  | rot(0, 0, 180) | mat("emissive_gold", color=(1.0, 0.90, 0.32), metallic=0.3, roughness=0.15)
+
+console = box(1.10, 0.42, 0.62, z0=0.46) | bevel(vertical, 0.08, segs=2) | move(0, -0.94, 0)
+  | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+button = cyl(0.19, 0.12, segs=16, z0=1.05) | move(0, -0.94, 0)
+  | rot(0, 0, 180) | mat("emissive_lime", color=(0.32, 1.0, 0.36), metallic=0.1, roughness=0.18)

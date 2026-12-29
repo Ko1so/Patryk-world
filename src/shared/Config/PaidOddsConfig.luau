@@ -9,6 +9,7 @@ local DailyRewards =
 	require(SharedFolder:WaitForChild("Data"):WaitForChild("DailyRewards") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GlobalEventConfig = require(ConfigFolder:WaitForChild("GlobalEventConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 
@@ -16,6 +17,8 @@ export type OddsSection = { Title: string, Rows: { string } }
 export type Disclosure = { Note: string, Sections: { OddsSection } }
 
 local MAX_UPGRADE_CHANCE = 0.92
+-- Must match the event chances in PetMutationConfig.RollMutation
+local EVENT_MUTATION_PERCENT = table.freeze({ KapustochkaBlessed = 20, PhonkOvercharged = 25 })
 local ROUNDING_NOTE =
 	"Probabilities are rounded; the displayed total of individual probabilities may not equal 100%."
 
@@ -38,6 +41,58 @@ local function eggSection(rarity: string): OddsSection
 		end
 	end
 	return { Title = title, Rows = rows }
+end
+
+-- Every egg pet also rolls a weight, which multiplies its cash.
+local function weightSection(): OddsSection
+	local rows: { string } = {}
+	for _, tier in PetMutationConfig.WeightTiers do
+		table.insert(
+			rows,
+			string.format(
+				"%s (%g-%g kg, %gx Cash) — %s",
+				tier.Label,
+				tier.MinKg,
+				tier.MaxKg,
+				tier.CashMultiplier,
+				percent(tier.Chance * 100)
+			)
+		)
+	end
+	return { Title = "Weight of each egg pet (Heavy Weight trait raises it)", Rows = rows }
+end
+
+local function traitSection(): OddsSection
+	local total = 0
+	for _, id in PetMutationConfig.TraitOrder do
+		total += PetMutationConfig.Traits[id].Weight
+	end
+	local rows: { string } = {}
+	for _, id in PetMutationConfig.TraitOrder do
+		local def = PetMutationConfig.Traits[id]
+		table.insert(
+			rows,
+			string.format("%s — %s", def.DisplayName, percent(def.Weight / total * 100))
+		)
+	end
+	return { Title = "First Enchant on a pet", Rows = rows }
+end
+
+local function eventMutationSection(
+	mutationId: "KapustochkaBlessed" | "PhonkOvercharged"
+): OddsSection
+	local def = PetMutationConfig.Mutations[mutationId]
+	return {
+		Title = "Heist eggs extracted during the event",
+		Rows = {
+			string.format(
+				"%s (%gx Cash) — %s instead of 0%%",
+				def.DisplayName,
+				def.CashMultiplier,
+				percent(EVENT_MUTATION_PERCENT[mutationId])
+			),
+		},
+	}
 end
 
 local function wheelSection(): OddsSection
@@ -100,25 +155,41 @@ local function mutationSection(): OddsSection
 end
 
 local LUCK_NOTE =
-	"Shown at stage I with starter legs. Better legs and stages raise both numbers (max 92%)."
+	"Shown at stage I with starter legs. Better legs, stages and other luck raise both (max 92%)."
 
 local BUILDERS: { [string]: () -> Disclosure } = {
 	StarterPack99 = function()
 		return {
-			Note = "Contains 2 eggs. Cash can be spent on eggs that hatch random pets.",
-			Sections = { eggSection("Brainrot"), eggSection("Festive") },
+			Note = "Contains 2 eggs. Cash can be spent on random eggs and pet Enchants.",
+			Sections = {
+				eggSection("Brainrot"),
+				eggSection("Festive"),
+				weightSection(),
+				traitSection(),
+			},
 		}
 	end,
 	ExclusiveEggPack = function()
 		return {
-			Note = "Contains 2 eggs. Cash can be spent on eggs that hatch random pets.",
-			Sections = { eggSection("Creator"), eggSection("Brainrot") },
+			Note = "Contains 2 eggs. Cash can be spent on random eggs and pet Enchants.",
+			Sections = {
+				eggSection("Creator"),
+				eggSection("Brainrot"),
+				weightSection(),
+				traitSection(),
+			},
 		}
 	end,
 	CashBundleSmall = function()
 		return {
-			Note = "Cash can be spent on eggs that hatch random pets. Odds per shop egg:",
-			Sections = { eggSection("Common"), eggSection("Rare"), eggSection("Festive") },
+			Note = "Cash can be spent on random eggs and pet Enchants. Their odds:",
+			Sections = {
+				eggSection("Common"),
+				eggSection("Rare"),
+				eggSection("Festive"),
+				weightSection(),
+				traitSection(),
+			},
 		}
 	end,
 	CashBundleMega = function()
@@ -128,6 +199,8 @@ local BUILDERS: { [string]: () -> Disclosure } = {
 				eggSection("Cosmic"),
 				eggSection("Mythic"),
 				eggSection("Creator"),
+				weightSection(),
+				traitSection(),
 				luckSection("2x Server Luck", 2),
 			},
 		}
@@ -150,6 +223,7 @@ local BUILDERS: { [string]: () -> Disclosure } = {
 			Note = LUCK_NOTE,
 			Sections = {
 				luckSection("2x Phonk Fever", 1 + (if def then def.LuckBonus else 0)),
+				eventMutationSection("PhonkOvercharged"),
 			},
 		}
 	end,
@@ -159,6 +233,7 @@ local BUILDERS: { [string]: () -> Disclosure } = {
 			Note = LUCK_NOTE,
 			Sections = {
 				luckSection("Meteor Shower", 1 + (if def then def.LuckBonus else 0)),
+				eventMutationSection("KapustochkaBlessed"),
 			},
 		}
 	end,
@@ -174,13 +249,18 @@ local BUILDERS: { [string]: () -> Disclosure } = {
 	ForeverStep49 = function()
 		return {
 			Note = LUCK_NOTE,
-			Sections = { eggSection("Festive"), luckSection("2x Luck", 2), wheelSection() },
+			Sections = {
+				eggSection("Festive"),
+				weightSection(),
+				luckSection("2x Luck", 2),
+				wheelSection(),
+			},
 		}
 	end,
 	ForeverStep99 = function()
 		return {
 			Note = "Later free steps on this track include wheel spins.",
-			Sections = { eggSection("Brainrot"), wheelSection() },
+			Sections = { eggSection("Brainrot"), weightSection(), wheelSection() },
 		}
 	end,
 	ForeverStep199 = function()

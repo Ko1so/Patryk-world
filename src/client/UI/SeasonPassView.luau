@@ -55,7 +55,7 @@ local function buildCell(column: Frame, tier: number, premium: boolean): RewardC
 	card.Position = if premium then UDim2.new(0, 0, 0.5, 20) else UDim2.new()
 	MonetizationUi.Label(card, {
 		Text = reward.Label,
-		Size = UDim2.new(1, -12, 1, -54),
+		Size = UDim2.new(1, -12, 1, -68),
 		Position = UDim2.fromOffset(6, 6),
 		TextSize = 17,
 	})
@@ -69,8 +69,8 @@ local function buildCell(column: Frame, tier: number, premium: boolean): RewardC
 	local button, label = MonetizationUi.Button(card, {
 		Text = "CLAIM!",
 		Tone = "Lime",
-		Size = UDim2.new(1, -12, 0, 38),
-		Position = UDim2.new(0, 6, 1, -44),
+		Size = UDim2.new(1, -12, 0, 52),
+		Position = UDim2.new(0, 6, 1, -58),
 		OnActivated = function()
 			Remotes.GetEvent(Remotes.EventNames.RequestClaimSeasonTier):FireServer(tier, premium)
 		end,
@@ -164,7 +164,7 @@ local function buyButton(
 	local button = MonetizationUi.Button(parent, {
 		Text = string.format("%s · R$ %d", text, if def then def.RobuxPrice else 0),
 		Tone = tone,
-		Size = UDim2.new(0, 178, 1, -6),
+		Size = UDim2.new(1 / 3, -12, 0, 52),
 		LayoutOrder = order,
 		OnActivated = function()
 			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(id)
@@ -185,7 +185,8 @@ function SeasonPassView.Init()
 		SeasonPassConfig.Title,
 		Vector2.new(820, 540),
 		"Purple",
-		30
+		30,
+		390
 	)
 	modal = created
 	janitor:Add(created.Gui)
@@ -223,7 +224,7 @@ function SeasonPassView.Init()
 
 	local scroller = MonetizationUi.Scroller(
 		body,
-		UDim2.new(1, 0, 1, -104),
+		UDim2.new(1, 0, 1, -106),
 		UDim2.fromOffset(0, 42),
 		Enum.FillDirection.Horizontal
 	)
@@ -231,8 +232,8 @@ function SeasonPassView.Init()
 	buildTiers(scroller)
 
 	local footer = Instance.new("Frame")
-	footer.Size = UDim2.new(1, 0, 0, 54)
-	footer.Position = UDim2.new(0, 0, 1, -54)
+	footer.Size = UDim2.new(1, 0, 0, 56)
+	footer.Position = UDim2.new(0, 0, 1, -56)
 	footer.BackgroundTransparency = 1
 	footer.ZIndex = 3
 	footer.Parent = body

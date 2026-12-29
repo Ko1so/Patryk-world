@@ -3,9 +3,12 @@
 -- The hourly schedule is computed from Workspace:GetServerTimeNow(), so every server switches at the
 -- same moment and nothing can drift. Sponsored (Robux) and admin events run on this server only;
 -- they take priority over the schedule and queue behind each other.
--- Published state: Workspace attributes ActiveGlobalEventId ("" = none), ActiveGlobalEventEndsAt,
+-- Published state: Workspace attributes GlobalEventId ("" = none), GlobalEventEndsAt,
 -- GlobalEventLuckBonus, GlobalEventSponsor, NextGlobalEventId, NextGlobalEventAt, plus
 -- GameEventBus "GlobalEventChanged" (eventId?, endsAt).
+-- ActiveGlobalEventId / ActiveGlobalEventEndsAt decide which mutation an egg can roll. They are shared
+-- with LiveEventService's 90 second lobby events, so a running global event keeps them and hands them
+-- back when it ends.
 
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -20,7 +23,7 @@ local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: Mo
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
-local EventBusBridge = require(script.Parent:WaitForChild("EventBusBridge") :: ModuleScript)
+local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
@@ -47,6 +50,8 @@ local GOLD = Color3.fromRGB(255, 212, 54)
 local globalJanitor = Janitor.new()
 local sponsoredQueue: { SponsoredEvent } = {}
 local currentKey = ""
+local currentEventId = ""
+local currentEndsAt = 0
 local activeAvatar: Model? = nil
 local avatarToken = 0
 local loopThread: thread? = nil
@@ -131,6 +136,24 @@ local function showAvatar(userId: number)
 	end)
 end
 
+local function syncMutationEvent()
+	if currentEventId ~= "" then
+		Workspace:SetAttribute("ActiveGlobalEventEndsAt", currentEndsAt)
+		Workspace:SetAttribute("ActiveGlobalEventId", currentEventId)
+	end
+end
+
+local function releaseMutationEvent()
+	local lobbyEvent = Workspace:GetAttribute("ActiveLiveEvent")
+	local lobbyEndsAt = Workspace:GetAttribute("LiveEventEndsAt")
+	local lobbyRunning = typeof(lobbyEvent) == "string"
+		and lobbyEvent ~= "None"
+		and typeof(lobbyEndsAt) == "number"
+		and lobbyEndsAt > Workspace:GetServerTimeNow()
+	Workspace:SetAttribute("ActiveGlobalEventEndsAt", if lobbyRunning then lobbyEndsAt else 0)
+	Workspace:SetAttribute("ActiveGlobalEventId", if lobbyRunning then lobbyEvent else "")
+end
+
 -- Returns what should be running at `now`, starting queued events when it is their turn.
 local function evaluate(now: number): (GlobalEventDef?, number, SponsoredEvent?)
 	while sponsoredQueue[1] do
@@ -165,8 +188,10 @@ local function publish(): number
 			"GlobalEventLuckBonus",
 			if sponsored then sponsored.LuckBonus elseif def then def.LuckBonus else 0
 		)
-		Workspace:SetAttribute("ActiveGlobalEventEndsAt", endsAt)
-		Workspace:SetAttribute("ActiveGlobalEventId", if def then def.Id else "")
+		currentEventId = if def then def.Id else ""
+		currentEndsAt = endsAt
+		Workspace:SetAttribute("GlobalEventEndsAt", endsAt)
+		Workspace:SetAttribute("GlobalEventId", currentEventId)
 		if sponsored and sponsored.SponsorUserId then
 			showAvatar(sponsored.SponsorUserId)
 		else
@@ -190,7 +215,12 @@ local function publish(): number
 				def.AccentColor
 			)
 		end
-		EventBusBridge.Fire("GlobalEventChanged", if def then def.Id else nil, endsAt)
+		GameEventBus.Fire("GlobalEventChanged", if def then def.Id else nil, endsAt)
+		if def then
+			syncMutationEvent()
+		else
+			releaseMutationEvent()
+		end
 	end
 
 	local changeAt = if def then math.min(endsAt, nextAt) else nextAt
@@ -335,6 +365,9 @@ function GlobalEventScheduler.Init()
 end
 
 function GlobalEventScheduler.Start()
+	for _, attribute in { "ActiveGlobalEventId", "ActiveGlobalEventEndsAt" } do
+		globalJanitor:Add(Workspace:GetAttributeChangedSignal(attribute):Connect(syncMutationEvent))
+	end
 	restartLoop()
 end
 

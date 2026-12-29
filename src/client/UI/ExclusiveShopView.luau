@@ -50,7 +50,7 @@ local function productCard(
 	})
 	MonetizationUi.Label(card, {
 		Text = detail,
-		Size = UDim2.new(1, -20, 1, -100),
+		Size = UDim2.new(1, -20, 1, -106),
 		Position = UDim2.fromOffset(10, 42),
 		Font = Enum.Font.GothamBold,
 		TextSize = 15,
@@ -60,8 +60,8 @@ local function productCard(
 	MonetizationUi.Button(card, {
 		Text = string.format("R$ %d", def.RobuxPrice),
 		Tone = "Lime",
-		Size = UDim2.new(1, -20, 0, 44),
-		Position = UDim2.new(0, 10, 1, -52),
+		Size = UDim2.new(1, -20, 0, 52),
+		Position = UDim2.new(0, 10, 1, -60),
 		OnActivated = function()
 			buy(def.Id)
 		end,
@@ -105,7 +105,7 @@ local function rebuild()
 						)
 					end
 				end
-				local size, position = thirds(index, 330, 40)
+				local size, position = thirds(index, 420, 40)
 				productCard(body, def, table.concat(lines, "\n\n"), size, position)
 			end
 		end
@@ -144,7 +144,7 @@ local function rebuild()
 	for index, id in EGG_IDS do
 		local def = DevProductConfig.GetById(id)
 		if def then
-			local size, position = thirds(index, 126, 164)
+			local size, position = thirds(index, 142, 162)
 			productCard(body, def, def.Description, size, position)
 		end
 	end
@@ -155,8 +155,8 @@ local function rebuild()
 				body,
 				def,
 				def.Description .. " Your giant avatar floats over the plaza!",
-				UDim2.new(0.5, -10, 0, 152),
-				UDim2.new((index - 1) / 2, 5, 0, 300)
+				UDim2.new(0.5, -10, 0, 158),
+				UDim2.new((index - 1) / 2, 5, 0, 312)
 			)
 		end
 	end
@@ -172,9 +172,10 @@ function ExclusiveShopView.Init()
 	local created = MonetizationUi.CreateModal(
 		"PupuExclusiveShopGui",
 		"EXCLUSIVE",
-		Vector2.new(780, 540),
+		Vector2.new(780, 566),
 		"Pink",
-		30
+		30,
+		476
 	)
 	modal = created
 	janitor:Add(created.Gui)

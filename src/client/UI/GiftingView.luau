@@ -47,7 +47,7 @@ local function buildPlayerList(body: Frame)
 			MonetizationUi.Button(list, {
 				Text = player.DisplayName,
 				Tone = if player.UserId == selectedUserId then "Lime" else "Cyan",
-				Size = UDim2.new(1, 0, 0, 46),
+				Size = UDim2.new(1, 0, 0, 52),
 				LayoutOrder = others,
 				OnActivated = function()
 					selectedUserId = player.UserId
@@ -84,19 +84,19 @@ local function buildGiftList(body: Frame)
 		if def.Category ~= "Gift" or (restricted and PaidOddsConfig.IsRandom(def.Id)) then
 			continue
 		end
-		local row = MonetizationUi.Card(list, UDim2.new(1, 0, 0, 58), def.AccentColor)
+		local row = MonetizationUi.Card(list, UDim2.new(1, 0, 0, 64), def.AccentColor)
 		row.LayoutOrder = if def.Id == firstGift then 0 else index
 		MonetizationUi.Label(row, {
 			Text = "🎁 " .. string.gsub(def.DisplayName, "^Gift: ", ""),
 			Size = UDim2.new(1, -170, 0, 28),
-			Position = UDim2.fromOffset(12, 15),
+			Position = UDim2.fromOffset(12, 18),
 			AlignX = Enum.TextXAlignment.Left,
 			TextSize = 20,
 		})
 		MonetizationUi.Button(row, {
 			Text = string.format("GIFT · R$ %d", def.RobuxPrice),
 			Tone = if selectedUserId then "Lime" else "Grey",
-			Size = UDim2.fromOffset(142, 42),
+			Size = UDim2.fromOffset(142, 52),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -8, 0.5, 0),
 			OnActivated = function()
@@ -135,7 +135,8 @@ function GiftingView.Init()
 		"🎁 GIFT TO PLAYER",
 		Vector2.new(760, 500),
 		"Gold",
-		30
+		30,
+		200
 	)
 	modal = created
 	janitor:Add(created.Gui)

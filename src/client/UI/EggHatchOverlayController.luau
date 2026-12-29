@@ -457,7 +457,7 @@ local function revealFinalPetDetails(payload: EggHatchedPayload)
 		topBadge.BackgroundColor3 = if payload.IsNew and not special
 			then Color3.fromRGB(255, 204, 48)
 			else accentCol
-		topBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
+		topBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 		popLabelScale(topBadgeScale, 0.4)
 	end
 	if nameLabel then
@@ -500,7 +500,13 @@ local function revealFinalPetDetails(payload: EggHatchedPayload)
 	canDismiss = true
 end
 
-local function enterPetPopPhase(payload: EggHatchedPayload)
+-- The silhouette build-up is for single hatches and rare pulls; ordinary pets from the rest of a
+-- multi-egg pack go straight to the showcase, so a 10-egg pack does not lock the screen for long.
+local function hasSilhouette(payload: EggHatchedPayload, fromQueue: boolean?): boolean
+	return isSpecial(payload) or (payload.IsNew and not fromQueue)
+end
+
+local function enterPetPopPhase(payload: EggHatchedPayload, fromQueue: boolean?)
 	if activeEggModel then
 		activeEggModel:Destroy()
 		activeEggModel = nil
@@ -513,7 +519,7 @@ local function enterPetPopPhase(payload: EggHatchedPayload)
 	triggerConfettiBurst(0.42)
 	CameraEngine.TriggerShake(0.95, 0.3)
 
-	if payload.IsNew or isSpecial(payload) then
+	if hasSilhouette(payload, fromQueue) then
 		-- NEW PET: Pop out as pitch-black mystery silhouette first!
 		setPetSilhouetteMode(true)
 		setAuraVisible(false)
@@ -525,7 +531,7 @@ local function enterPetPopPhase(payload: EggHatchedPayload)
 			topBadge.Visible = true
 			topBadge.Text = if payload.IsNew then "NEW PET UNLOCKED!" else "WAIT... WHAT IS THIS?"
 			topBadge.BackgroundColor3 = Color3.fromRGB(255, 204, 48)
-			topBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
+			topBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 			popLabelScale(topBadgeScale, 0.45)
 		end
 		if nameLabel then
@@ -579,7 +585,7 @@ startHatchSequence = function(payload: EggHatchedPayload, skipEgg: boolean?)
 		topBadge.Visible = true
 		topBadge.Text = string.upper(payload.Rarity) .. " EGG"
 		topBadge.BackgroundColor3 = accentCol
-		topBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
+		topBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
 		popLabelScale(topBadgeScale, 0.5)
 	end
 	if nameLabel then
@@ -624,12 +630,12 @@ startHatchSequence = function(payload: EggHatchedPayload, skipEgg: boolean?)
 	phase = "EggPopIn"
 	phaseStartedAt = os.clock()
 	if skipEgg then
-		enterPetPopPhase(payload)
+		enterPetPopPhase(payload, true)
 	end
 
 	-- Safety auto-close after showcase completes so player is never stuck
 	local totalMaxTime = (if skipEgg then 0 else EGG_POP_DURATION + EGG_WOBBLE_DURATION)
-		+ (if payload.IsNew or isSpecial(payload)
+		+ (if hasSilhouette(payload, skipEgg)
 			then SILHOUETTE_HOLD_DURATION + SPIN_REVEAL_DURATION
 			else 0)
 		+ (if #hatchQueue > 0 then QUEUED_AUTO_CLOSE_SECONDS else SHOWCASE_AUTO_CLOSE_SECONDS)
@@ -769,7 +775,10 @@ local function buildUi()
 
 	local bg = Instance.new("TextButton")
 	bg.Name = "HatchBackdrop"
-	bg.Size = UDim2.fromScale(1, 1)
+	-- Oversized so the dimming also covers the safe-area margins and the top bar
+	bg.AnchorPoint = Vector2.new(0.5, 0.5)
+	bg.Position = UDim2.fromScale(0.5, 0.5)
+	bg.Size = UDim2.fromScale(1.5, 1.5)
 	bg.BackgroundColor3 = Color3.fromRGB(6, 10, 22)
 	bg.BackgroundTransparency = 0.34
 	bg.BorderSizePixel = 0

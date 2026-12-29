@@ -15,7 +15,7 @@ local SeasonPassConfig = require(ConfigFolder:WaitForChild("SeasonPassConfig") :
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
-local EventBusBridge = require(script.Parent:WaitForChild("EventBusBridge") :: ModuleScript)
+local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local MonetizationProfileService =
 	require(script.Parent:WaitForChild("MonetizationProfileService") :: ModuleScript)
 local RewardGrantService = require(script.Parent:WaitForChild("RewardGrantService") :: ModuleScript)
@@ -267,7 +267,7 @@ function SeasonPassService.Init()
 
 	local xp = SeasonPassConfig.Xp
 	globalJanitor:Add(
-		EventBusBridge.Connect(
+		GameEventBus.Connect(
 			"HeistExtracted",
 			function(player: Player, _rarity: string, gateTier: number)
 				SeasonPassService.AddXP(
@@ -279,7 +279,7 @@ function SeasonPassService.Init()
 		)
 	)
 	globalJanitor:Add(
-		EventBusBridge.Connect(
+		GameEventBus.Connect(
 			"EggStolen",
 			function(
 				thief: Player,
@@ -296,7 +296,7 @@ function SeasonPassService.Init()
 			end
 		)
 	)
-	globalJanitor:Add(EventBusBridge.Connect("PetHatched", function(player: Player)
+	globalJanitor:Add(GameEventBus.Connect("PetHatched", function(player: Player)
 		SeasonPassService.AddXP(player, xp.PetHatched, "PetHatched")
 	end))
 end

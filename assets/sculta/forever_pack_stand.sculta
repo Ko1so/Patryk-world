@@ -1,0 +1,30 @@
+# Forever Pack Stand (M12-03) - giant ribboned gift on a dais under a golden infinity loop
+# Scale: 1 stud = 0.28 m (~11 studs wide, ~13 studs tall)
+
+dais_low = cyl(1.56, 0.28, segs=32, z0=0.0)
+  | rot(0, 0, 180) | mat("marble_white", color=(0.95, 0.94, 0.90), metallic=0.05, roughness=0.35)
+dais_glow = cyl(1.40, 0.12, segs=32, z0=0.26)
+  | rot(0, 0, 180) | mat("emissive_gold", color=(1.0, 0.90, 0.32), metallic=0.3, roughness=0.15)
+dais_top = cyl(1.28, 0.24, segs=32, z0=0.36)
+  | rot(0, 0, 180) | mat("obsidian", color=(0.12, 0.13, 0.20), metallic=0.35, roughness=0.4)
+
+gift_box = box(1.46, 1.46, 1.20, z0=0.58)
+  | bevel(vertical, 0.08, segs=2)
+  | rot(0, 0, 180) | mat("gift_pink", color=(1.0, 0.34, 0.66), metallic=0.05, roughness=0.4)
+gift_lid = box(1.62, 1.62, 0.30, z0=1.74)
+  | bevel(vertical, 0.09, segs=2)
+  | rot(0, 0, 180) | mat("gift_magenta", color=(0.86, 0.20, 0.56), metallic=0.05, roughness=0.4)
+ribbon_x = box(1.66, 0.30, 1.50, z0=0.57)
+  | rot(0, 0, 180) | mat("gold_ribbon", color=(1.0, 0.82, 0.20), metallic=0.8, roughness=0.25)
+ribbon_y = box(0.30, 1.66, 1.50, z0=0.57)
+  | rot(0, 0, 180) | mat("gold_ribbon", color=(1.0, 0.82, 0.20), metallic=0.8, roughness=0.25)
+
+# Infinity loop = the pack never ends
+loop_l = torus(0.46, 0.12, segs=28, rings=12) | rot(90, 0, 0) | move(-0.49, 0, 2.74)
+  | rot(0, 0, 180) | mat("gold_ribbon", color=(1.0, 0.82, 0.20), metallic=0.8, roughness=0.25)
+loop_r = torus(0.46, 0.12, segs=28, rings=12) | rot(90, 0, 0) | move(0.49, 0, 2.74)
+  | rot(0, 0, 180) | mat("gold_ribbon", color=(1.0, 0.82, 0.20), metallic=0.8, roughness=0.25)
+knot = sphere(0.20, segs=16, rings=10) | move(0, 0, 2.74)
+  | rot(0, 0, 180) | mat("emissive_white", color=(1.0, 1.0, 0.94), metallic=0.0, roughness=0.2)
+stem = cyl(0.13, 0.40, segs=12, z0=2.00)
+  | rot(0, 0, 180) | mat("gold_ribbon", color=(1.0, 0.82, 0.20), metallic=0.8, roughness=0.25)

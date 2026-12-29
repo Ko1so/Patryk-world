@@ -1,7 +1,7 @@
 --!strict
 -- [DEV 3] Copies the DEV 3 profile fields from a raw DataStore table into a reconciled profile.
--- PlotAndEconomyService.reconcileProfile must call this, otherwise receipts, gifts, pass progress
--- and paid spins are dropped on the next join.
+-- PlotAndEconomyService.reconcileProfile calls this on every load; without it receipts, gifts, pass
+-- progress and paid spins would be dropped on the next join.
 
 local PupupomppuTypes =
 	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)

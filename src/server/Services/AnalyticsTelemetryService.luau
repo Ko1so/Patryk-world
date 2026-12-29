@@ -14,7 +14,7 @@ local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: Mo
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
-local EventBusBridge = require(script.Parent:WaitForChild("EventBusBridge") :: ModuleScript)
+local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 
@@ -27,9 +27,18 @@ type Session = {
 	Snapshot: { [string]: number },
 	Offers: number,
 	Clicks: number,
+	LastShopRequest: string?,
+	LastShopRequestAt: number,
 }
 
 local CASH_FLUSH_SECONDS = 120
+local SHOP_REQUEST_SECONDS = 1.5
+-- Purchases that leave no counter in the profile are named after the request that caused them.
+local SHOP_REQUESTS: { [string]: string } = table.freeze({
+	[Remotes.EventNames.RequestEnchantPet] = "PetEnchant",
+	[Remotes.EventNames.RequestBuyRestockItem] = "RestockShop",
+	[Remotes.EventNames.RequestBuyEgg] = "ShopEgg",
+})
 local FUNNEL_STEPS: { [number]: string } = table.freeze({
 	"Joined",
 	"Launched Space Jump",
@@ -107,6 +116,7 @@ local function snapshotOf(profile: PupupomppuProfile): { [string]: number }
 		Dance = countKeys(profile.OwnedDances),
 		DancePad = profile.DancePadLevel,
 		PetSlot = profile.MaxEquippedPets,
+		Rebirth = profile.Rebirths or 0,
 	}
 end
 
@@ -137,7 +147,10 @@ local function onCashChanged(player: Player)
 		session.EarnedSinceFlush += delta
 	elseif delta < 0 then
 		local after = snapshotOf(profile)
-		local sku = "Other"
+		local requestAge = os.clock() - session.LastShopRequestAt
+		local sku = if session.LastShopRequest and requestAge < SHOP_REQUEST_SECONDS
+			then session.LastShopRequest
+			else "Other"
 		for name, value in after do
 			if value > (session.Snapshot[name] or 0) then
 				sku = name
@@ -170,7 +183,7 @@ end
 
 function AnalyticsTelemetryService.Init()
 	globalJanitor:Add(
-		EventBusBridge.Connect(
+		GameEventBus.Connect(
 			"HeistExtracted",
 			function(player: Player, rarity: string, gateTier: number)
 				local session = sessions[player]
@@ -183,7 +196,7 @@ function AnalyticsTelemetryService.Init()
 		)
 	)
 	globalJanitor:Add(
-		EventBusBridge.Connect(
+		GameEventBus.Connect(
 			"EggStolen",
 			function(
 				thief: Player,
@@ -196,7 +209,7 @@ function AnalyticsTelemetryService.Init()
 			end
 		)
 	)
-	globalJanitor:Add(EventBusBridge.Connect("PetHatched", function(player: Player)
+	globalJanitor:Add(GameEventBus.Connect("PetHatched", function(player: Player)
 		logFunnel(player, 4)
 	end))
 	globalJanitor:Add(
@@ -208,6 +221,17 @@ function AnalyticsTelemetryService.Init()
 				end
 			end)
 	)
+	for remoteName, sku in SHOP_REQUESTS do
+		globalJanitor:Add(
+			Remotes.GetEvent(remoteName).OnServerEvent:Connect(function(player: Player)
+				local session = sessions[player]
+				if session then
+					session.LastShopRequest = sku
+					session.LastShopRequestAt = os.clock()
+				end
+			end)
+		)
+	end
 	DevProductService.OnPurchaseCompleted(
 		function(player: Player, def: DevProductConfig.DevProductDef)
 			logCustom(player, "RobuxPurchase", def.RobuxPrice, def.Id)
@@ -238,6 +262,7 @@ function AnalyticsTelemetryService.OnPlayerAdded(player: Player)
 		Snapshot = snapshotOf(profile),
 		Offers = 0,
 		Clicks = 0,
+		LastShopRequestAt = 0,
 	}
 	sessions[player] = session
 	-- Returning players already passed these; Roblox ignores repeats, this avoids sending them.
