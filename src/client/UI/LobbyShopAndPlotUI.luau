@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
+local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
@@ -652,6 +653,124 @@ local function buildRobuxShopContent(container: ScrollingFrame)
 			Remotes.GetEvent(Remotes.EventNames.RequestPromptGamepass):FireServer(def.Id)
 		end)
 	end
+
+	-- M11-03/04: Developer Product Packs (Starter Pack 75% OFF, Server Boosts, Instant Hatch, Spins & Anchor Bundles!)
+	local dpHeader = makeRowCard(container, 56, Theme.Palette.GoldTop)
+	addCardText(
+		dpHeader,
+		"STARTER PACK, SERVER BOOSTS & BUNDLES (ROBUX)",
+		"Gift 2x Luck/Cash to the entire server, skip Hatch timers, or grab limited Starter Packs!",
+		Theme.Palette.GoldTop
+	)
+
+	local dpGridWrap = Instance.new("Frame")
+	dpGridWrap.Name = "DevProductGrid"
+	dpGridWrap.Size = UDim2.new(1, -8, 0, 0)
+	dpGridWrap.AutomaticSize = Enum.AutomaticSize.Y
+	dpGridWrap.BackgroundTransparency = 1
+	dpGridWrap.Parent = container
+
+	local dpGrid = Instance.new("UIGridLayout")
+	dpGrid.CellSize = UDim2.new(0.5, -6, 0, 152)
+	dpGrid.CellPadding = UDim2.fromOffset(10, 10)
+	dpGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	dpGrid.Parent = dpGridWrap
+
+	for i, dp in DevProductConfig.List do
+		local starterOwned = dp.OneTimeOnly and localPlayer:GetAttribute("StarterPackOwned") == true
+		local card = Instance.new("Frame")
+		card.Name = "DP_" .. dp.Id
+		card.LayoutOrder = i
+		card.BorderSizePixel = 0
+		card.Parent = dpGridWrap
+		Theme.AddCorner(card, 14)
+		Theme.AddGradient(card, Theme.Palette.CardBgTop, Theme.Palette.CardBgBottom, 90)
+		Theme.AddBorderStroke(card, dp.AccentColor, 3.0, 0)
+
+		local emblem = Instance.new("TextLabel")
+		emblem.Size = UDim2.fromOffset(74, 28)
+		emblem.Position = UDim2.fromOffset(12, 10)
+		emblem.BackgroundColor3 = dp.AccentColor
+		emblem.BorderSizePixel = 0
+		emblem.Font = Enum.Font.FredokaOne
+		emblem.Text = dp.BadgeText
+		emblem.TextColor3 = Color3.fromRGB(255, 255, 255)
+		emblem.TextSize = 14
+		emblem.Parent = card
+		Theme.AddCorner(emblem, 8)
+		Theme.AddBorderStroke(emblem, Theme.Palette.OutlineBlack, 2.2, 0)
+		Theme.AddTextOutline(emblem, 2.0, Theme.Palette.OutlineBlack)
+
+		local tag = Instance.new("TextLabel")
+		tag.AnchorPoint = Vector2.new(1, 0)
+		tag.Size = UDim2.fromOffset(102, 22)
+		tag.Position = UDim2.new(1, -12, 0, 12)
+		tag.BackgroundColor3 = Color3.fromRGB(28, 34, 44)
+		tag.BorderSizePixel = 0
+		tag.Font = Enum.Font.GothamBlack
+		tag.Text = dp.ShortTag
+		tag.TextColor3 = dp.AccentColor
+		tag.TextSize = 10
+		tag.Parent = card
+		Theme.AddCorner(tag, 8)
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Size = UDim2.new(1, -24, 0, 24)
+		nameLbl.Position = UDim2.fromOffset(12, 44)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Font = Enum.Font.FredokaOne
+		nameLbl.Text = dp.DisplayName
+		nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.TextScaled = true
+		nameLbl.Parent = card
+		Theme.AddTextOutline(nameLbl, 2.2, Theme.Palette.OutlineBlack)
+
+		local descLbl = Instance.new("TextLabel")
+		descLbl.Size = UDim2.new(1, -24, 0, 34)
+		descLbl.Position = UDim2.fromOffset(12, 70)
+		descLbl.BackgroundTransparency = 1
+		descLbl.Font = Enum.Font.GothamBold
+		descLbl.Text = dp.Description
+		descLbl.TextColor3 = Color3.fromRGB(205, 218, 236)
+		descLbl.TextXAlignment = Enum.TextXAlignment.Left
+		descLbl.TextYAlignment = Enum.TextYAlignment.Top
+		descLbl.TextWrapped = true
+		descLbl.TextSize = 11
+		descLbl.Parent = card
+
+		local buyBtnDp = Instance.new("TextButton")
+		buyBtnDp.Size = UDim2.new(1, -24, 0, 36)
+		buyBtnDp.Position = UDim2.new(0, 12, 1, -44)
+		buyBtnDp.Text = ""
+		buyBtnDp.ZIndex = 4
+		buyBtnDp.Parent = card
+		Theme.StyleStudButton(
+			buyBtnDp,
+			if starterOwned then Theme.Palette.CyanTop else Theme.Palette.GoldTop,
+			if starterOwned then Theme.Palette.CyanBottom else Theme.Palette.GoldBottom,
+			if starterOwned then Theme.Palette.OutlineCyan else Theme.Palette.OutlineGold,
+			10,
+			0.45
+		)
+
+		local buyLblDp = Instance.new("TextLabel")
+		buyLblDp.Size = UDim2.fromScale(1, 1)
+		buyLblDp.BackgroundTransparency = 1
+		buyLblDp.Font = Enum.Font.FredokaOne
+		buyLblDp.Text = if starterOwned
+			then "CLAIMED ✓"
+			else string.format("R$ %d  BUY", dp.RobuxPrice)
+		buyLblDp.TextColor3 = Color3.fromRGB(255, 255, 255)
+		buyLblDp.TextSize = 18
+		buyLblDp.ZIndex = 7
+		buyLblDp.Parent = buyBtnDp
+		Theme.AddTextOutline(buyLblDp, 2.6, Theme.Palette.OutlineBlack)
+
+		buyBtnDp.Activated:Connect(function()
+			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(dp.Id)
+		end)
+	end
 end
 
 local function rebuildTabContent()
@@ -939,6 +1058,43 @@ local function rebuildTabContent()
 			if #profile.Pets > 0 then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
 			function()
 				Remotes.GetEvent(Remotes.EventNames.RequestEquipBestPets):FireServer()
+			end
+		)
+
+		-- M11-07: Quick Pet Golden (2.5x) & Rainbow (5.0x) Fuse Machine controls!
+		local fuseGoldCard = makeRowCard(scrollList, 72, Theme.Palette.GoldTop)
+		addCardText(
+			fuseGoldCard,
+			"GOLDEN FUSE (5x Pets -> 2.5x GOLDEN!)",
+			"Combines 5 standard pets of the same rarity into 1 super-charged GOLDEN Pet!",
+			Theme.Palette.GoldTop
+		)
+		makeActionButton(
+			fuseGoldCard,
+			"FUSE GOLD",
+			Theme.Palette.GoldTop,
+			Theme.Palette.GoldBottom,
+			Theme.Palette.OutlineGold,
+			function()
+				Remotes.GetEvent(Remotes.EventNames.RequestFusePets):FireServer("Golden")
+			end
+		)
+
+		local fuseRainCard = makeRowCard(scrollList, 72, Theme.Palette.PinkTop)
+		addCardText(
+			fuseRainCard,
+			"RAINBOW FUSE (5x Golden -> 5.0x PRISMATIC!)",
+			"Combines 5 GOLDEN pets of the same rarity into 1 dazzling PRISMATIC Pet!",
+			Theme.Palette.PinkTop
+		)
+		makeActionButton(
+			fuseRainCard,
+			"FUSE RAINBOW",
+			Theme.Palette.PinkTop,
+			Theme.Palette.PinkBottom,
+			Theme.Palette.OutlinePurple,
+			function()
+				Remotes.GetEvent(Remotes.EventNames.RequestFusePets):FireServer("Rainbow")
 			end
 		)
 
@@ -1965,6 +2121,24 @@ function LobbyShopAndPlotUI.Start()
 				else Theme.Palette.LimeTop
 			showBanner(msg, accent)
 		end))
+	end
+
+	for _, eventName in { Remotes.EventNames.DevProductNotice, Remotes.EventNames.PetFuseResult } do
+		local rem = Remotes.WaitForEvent(eventName, 10)
+		if rem then
+			janitor:Add(rem.OnClientEvent:Connect(function(raw: unknown)
+				if typeof(raw) ~= "table" then
+					return
+				end
+				local data = raw :: { [string]: any }
+				if typeof(data.Message) == "string" then
+					local accent = if typeof(data.AccentColor) == "Color3"
+						then data.AccentColor
+						else Theme.Palette.GoldTop
+					showBanner(data.Message, accent)
+				end
+			end))
+		end
 	end
 
 	local extRemote = Remotes.WaitForEvent(Remotes.EventNames.ExtractionCelebration, 10)

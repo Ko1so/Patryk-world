@@ -1,0 +1,60 @@
+# Social Server Boost Totem (2x Server Luck / 2x Server Cash — M11-01)
+# Scale: 1 stud = 0.28 m (~9 studs base = 2.52 m, ~19 studs tall = 5.32 m)
+
+base_tier = revolve([
+  (0.0, 0.0), (1.26, 0.0), (1.26, 0.28), (1.08, 0.36),
+  (1.02, 0.72), (0.82, 0.84), (0.0, 0.84)
+], segs=8)
+  | mat("obsidian_stone", color=(0.15, 0.17, 0.24), metallic=0.2, roughness=0.58)
+
+shaft = cyl(0.56, 3.15, segs=8, z0=0.80)
+  | mat("obsidian_stone", color=(0.15, 0.17, 0.24), metallic=0.2, roughness=0.58)
+
+core_beam = cyl(0.28, 3.70, segs=12, z0=0.82)
+  | mat("emissive_cyan", color=(0.12, 0.90, 1.0), metallic=0.1, roughness=0.15)
+
+ring_1 = torus(0.76, 0.09, segs=16, rings=8) | move(0, 0, 1.45)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+ring_2 = torus(0.86, 0.09, segs=16, rings=8) | move(0, 0, 2.45)
+  | mat("emissive_gold", color=(1.0, 0.84, 0.22), metallic=0.65, roughness=0.18)
+ring_3 = torus(0.76, 0.09, segs=16, rings=8) | move(0, 0, 3.45)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+# Carved bold side energy wings anchored solidly with horizontal gold struts
+strut_l = box(0.75, 0.20, 0.22, z0=2.36) | move(-0.68, 0, 0)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+strut_r = box(0.75, 0.20, 0.22, z0=2.36) | move(0.68, 0, 0)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+wing_l = box(0.95, 0.22, 1.65, z0=1.75)
+  | bevel(vertical, 0.05, segs=2)
+  | rot(0, -14, 0)
+  | move(-0.88, 0, 0)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+wing_r = box(0.95, 0.22, 1.65, z0=1.75)
+  | bevel(vertical, 0.05, segs=2)
+  | rot(0, 14, 0)
+  | move(0.88, 0, 0)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+wing_glow_l = box(0.72, 0.28, 1.12, z0=2.02)
+  | rot(0, -14, 0)
+  | move(-0.86, 0, 0)
+  | mat("emissive_lime", color=(0.32, 1.0, 0.42), metallic=0.1, roughness=0.15)
+
+wing_glow_r = box(0.72, 0.28, 1.12, z0=2.02)
+  | rot(0, 14, 0)
+  | move(0.86, 0, 0)
+  | mat("emissive_lime", color=(0.32, 1.0, 0.42), metallic=0.1, roughness=0.15)
+
+cap_crown = revolve([
+  (0.0, 3.85), (0.84, 3.85), (0.98, 4.10), (0.72, 4.24), (0.0, 4.24)
+], segs=8)
+  | mat("gold_trim", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+# Giant hovering diamond energy crystal on top!
+_c_bot = cone(0.56, 0.02, 0.56, segs=6) | rot(180, 0, 0) | move(0, 0, 4.62)
+_c_top = cone(0.56, 0.02, 0.78, segs=6) | move(0, 0, 4.94)
+apex_crystal = union([_c_bot, _c_top])
+  | mat("emissive_gold", color=(1.0, 0.88, 0.25), metallic=0.4, roughness=0.12)

@@ -1,0 +1,53 @@
+# Visible 3D VIP Golden Lounge Archway (M11-01)
+# Scale: 1 stud = 0.28 m (~18 studs wide = 5.04 m, ~16 studs tall = 4.48 m)
+
+def col_assembly(sx) = union([
+  box(0.92, 0.92, 0.44, z0=0.0) | bevel(vertical, 0.08, segs=2) | move(sx * 2.15, 0, 0),
+  cyl(0.36, 3.15, segs=12, z0=0.40) | move(sx * 2.15, 0, 0),
+  box(0.88, 0.88, 0.34, z0=3.48) | bevel(vertical, 0.08, segs=2) | move(sx * 2.15, 0, 0),
+])
+
+pillar_l = col_assembly(-1) | mat("marble_white", color=(0.95, 0.94, 0.92), metallic=0.05, roughness=0.32)
+pillar_r = col_assembly(1) | mat("marble_white", color=(0.95, 0.94, 0.92), metallic=0.05, roughness=0.32)
+
+# Gold trim rings on pillars
+ring_l1 = torus(0.42, 0.06, segs=16, rings=8) | move(-2.15, 0, 0.65)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+ring_l2 = torus(0.42, 0.06, segs=16, rings=8) | move(-2.15, 0, 3.35)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+ring_r1 = torus(0.42, 0.06, segs=16, rings=8) | move(2.15, 0, 0.65)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+ring_r2 = torus(0.42, 0.06, segs=16, rings=8) | move(2.15, 0, 3.35)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+
+# Sweeping royal archway beam + crimson velvet banner plate
+arch_beam = box(5.15, 0.72, 0.62, z0=3.74)
+  | bevel(vertical, 0.10, segs=2)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+
+arch_inlay = box(4.20, 0.78, 0.36, z0=3.87)
+  | mat("royal_crimson", color=(0.76, 0.12, 0.18), metallic=0.15, roughness=0.42)
+
+# Giant 3D Golden VIP Crown Crest centered atop the archway!
+crown_band = cyl(0.68, 0.34, segs=8, z0=4.32)
+  | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+crown_jewel_f = sphere(0.20, segs=12, rings=8) | move(0, 0.48, 4.52)
+  | mat("emissive_cyan", color=(0.18, 0.94, 1.0), metallic=0.1, roughness=0.15)
+crown_jewel_b = sphere(0.20, segs=12, rings=8) | move(0, -0.48, 4.52)
+  | mat("emissive_cyan", color=(0.18, 0.94, 1.0), metallic=0.1, roughness=0.15)
+crown_spike_c = cone(0.22, 0.03, 0.56, segs=6, z0=4.62)
+  | mat("emissive_gold", color=(1.0, 0.88, 0.28), metallic=0.75, roughness=0.18)
+crown_spike_l = cone(0.18, 0.03, 0.44, segs=6, z0=4.62) | move(-0.44, 0, 0) | rot(0, -14, 0)
+  | mat("emissive_gold", color=(1.0, 0.88, 0.28), metallic=0.75, roughness=0.18)
+crown_spike_r = cone(0.18, 0.03, 0.44, segs=6, z0=4.62) | move(0.44, 0, 0) | rot(0, 14, 0)
+  | mat("emissive_gold", color=(1.0, 0.88, 0.28), metallic=0.75, roughness=0.18)
+
+# Flanking velvet-rope stanchions centered symmetrically in the archway
+stanchion_l = union([
+  cyl(0.12, 1.02, segs=10, z0=0.0) | move(-1.32, 0, 0),
+  sphere(0.17, segs=10, rings=8) | move(-1.32, 0, 1.06),
+]) | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)
+stanchion_r = union([
+  cyl(0.12, 1.02, segs=10, z0=0.0) | move(1.32, 0, 0),
+  sphere(0.17, segs=10, rings=8) | move(1.32, 0, 1.06),
+]) | mat("gold_vip", color=(1.0, 0.80, 0.16), metallic=0.90, roughness=0.20)

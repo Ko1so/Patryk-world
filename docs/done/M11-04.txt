@@ -1,0 +1,2 @@
+M11-04 DONE (Ko1so)
+3D Starter Pack Pedestal rotating live 3D Egg Showcase + 60-second delayed non-intrusive Starter Pack button + Robux Shop Anchor-Priced Dev Product grid (LobbyConversionController + LobbyShopAndPlotUI).

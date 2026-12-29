@@ -1,0 +1,2 @@
+M11-06 DONE (Ko1so)
+Visible 3D VIP Golden Lounge (VipLoungeService): VIP Archway gate check + non-VIP prompt, 15m VIP Golden Chest (scaled Cash + 5m 2x Heat) & 3x VIP Golden Dance Pad.

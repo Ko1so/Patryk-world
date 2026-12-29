@@ -1,0 +1,49 @@
+# Starter Pack & Exclusive Egg 3D Hero Pedestal (M11-01)
+# Scale: 1 stud = 0.28 m (~10 studs wide = 2.80 m, ~4.8 studs tall = 1.35 m)
+# Bottom-center pivot at z = 0, front facing +Y (maps to -Z in Roblox glTF).
+
+plinth = revolve([
+  (0.0, 0.0), (1.38, 0.0), (1.42, 0.14), (1.28, 0.20),
+  (1.22, 0.42), (1.06, 0.48), (1.02, 0.72), (0.86, 0.78),
+  (0.84, 0.92), (0.0, 0.92)
+], segs=24)
+  | mat("marble_ivory", color=(0.94, 0.93, 0.90), metallic=0.05, roughness=0.35)
+
+gold_rim_low = torus(1.26, 0.075, segs=24, rings=10) | move(0, 0, 0.22)
+  | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+gold_rim_top = torus(0.92, 0.065, segs=24, rings=10) | move(0, 0, 0.90)
+  | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+glow_pad = cyl(0.76, 0.08, segs=24, z0=0.90)
+  | mat("emissive_cyan", color=(0.18, 0.92, 1.0), metallic=0.1, roughness=0.15)
+
+# 4 angled corner crystal obelisk pillars around the plinth
+def pillar(ang) = (
+  box(0.26, 0.26, 1.05, z0=0.14)
+    | bevel(vertical, 0.05, segs=2)
+    | rot(0, 0, ang)
+    | move(1.16 * cos(ang * pi / 180), 1.16 * sin(ang * pi / 180), 0)
+)
+pillar_ne = pillar(45) | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+pillar_nw = pillar(135) | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+pillar_sw = pillar(225) | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+pillar_se = pillar(315) | mat("gold_royal", color=(0.98, 0.78, 0.18), metallic=0.88, roughness=0.22)
+
+def tip(ang) = (
+  cone(0.16, 0.02, 0.28, segs=6, z0=1.18)
+    | move(1.16 * cos(ang * pi / 180), 1.16 * sin(ang * pi / 180), 0)
+)
+tip_ne = tip(45) | mat("emissive_lime", color=(0.42, 1.0, 0.24), metallic=0.1, roughness=0.18)
+tip_nw = tip(135) | mat("emissive_lime", color=(0.42, 1.0, 0.24), metallic=0.1, roughness=0.18)
+tip_sw = tip(225) | mat("emissive_lime", color=(0.42, 1.0, 0.24), metallic=0.1, roughness=0.18)
+tip_se = tip(315) | mat("emissive_lime", color=(0.42, 1.0, 0.24), metallic=0.1, roughness=0.18)
+
+# Front promotional plaque shield
+front_plaque = box(1.10, 0.18, 0.56, z0=0.22)
+  | bevel(vertical, 0.04, segs=2)
+  | move(0, 1.24, 0)
+  | mat("navy_frame", color=(0.12, 0.16, 0.26), metallic=0.25, roughness=0.45)
+
+crown_halo = torus(1.06, 0.055, segs=24, rings=8) | move(0, 0, 1.32)
+  | mat("emissive_gold", color=(1.0, 0.86, 0.24), metallic=0.6, roughness=0.2)
