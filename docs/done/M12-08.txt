@@ -1,0 +1,7 @@
+M12-08 DONE by iippana
+- Space Launch Egg Gamble: the egg evolves through each sky biome, a 3D egg carousel spins at the apex with the real odds, and the reveal scales with rarity before the Sky-Drop.
+- New: EggGambleConfig, EggGambleController, EggGambleStage, EggGambleView. Changed: SkyBiomeController, SkyBiomeConfig, BounceAndEggService, HeistHudView, PupupomppuTypes. No new remotes or binary assets.
+- The server rolls first; SkyBiomeConfig.GetUpgradeChance feeds both the roll and the displayed odds. Odds are unchanged.
+- Fixed: a player who died mid-launch could receive the egg after respawning.
+- Tested in isolated local Studio copies: solo launches with Common, no-upgrade, Legendary and Mythic odds, Space skip, death mid-spin, a 2-player session, and one solo launch on main @ f209142 (with M13 lighting). check.ps1 4/4 PASS.
+- Not tested: a Cosmic or lucky-upgrade reveal on screen, SKIP by touch/click, gamepad, audio by ear, live DataStore saving, the shared Team Create place.

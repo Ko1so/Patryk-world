@@ -326,7 +326,20 @@ function SkyBiomeConfig.GetBiomeForAltitude(altitudeY: number): (SkyBiomeDef, nu
 	return selected, stage, nextBiome
 end
 
--- Stage I = +0%, Stage II = +12%, Stage III = +28% bonus chance to roll the next Egg tier up!
+-- Real chance (0..0.92) of the next Egg tier up. Stage I = +0%, Stage II = +12%, Stage III = +28%.
+-- The roll and the odds shown to the player both come from here, so they can never drift apart.
+function SkyBiomeConfig.GetUpgradeChance(
+	biome: SkyBiomeDef,
+	stage: number,
+	luckMultiplier: number
+): number
+	if not biome.UpgradeRarity or biome.BaseUpgradeChance <= 0 then
+		return 0
+	end
+	local stageBonus = if stage == 3 then 0.28 elseif stage == 2 then 0.12 else 0
+	return math.clamp((biome.BaseUpgradeChance + stageBonus) * math.max(1, luckMultiplier), 0, 0.92)
+end
+
 function SkyBiomeConfig.RollRewardRarity(
 	apexY: number,
 	luckMultiplier: number,
@@ -336,13 +349,8 @@ function SkyBiomeConfig.RollRewardRarity(
 	local rarity: EggRarity = biome.RewardRarity
 	local luckyUpgrade = false
 
-	if biome.UpgradeRarity and biome.BaseUpgradeChance > 0 then
-		local stageBonus = if stage == 3 then 0.28 elseif stage == 2 then 0.12 else 0
-		local chance = math.clamp(
-			(biome.BaseUpgradeChance + stageBonus) * math.max(1, luckMultiplier),
-			0,
-			0.92
-		)
+	local chance = SkyBiomeConfig.GetUpgradeChance(biome, stage, luckMultiplier)
+	if biome.UpgradeRarity and chance > 0 then
 		local roll = if rng then rng:NextNumber() else math.random()
 		if roll < chance then
 			rarity = biome.UpgradeRarity

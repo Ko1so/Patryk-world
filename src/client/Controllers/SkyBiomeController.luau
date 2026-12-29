@@ -15,7 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
-local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local EggGambleConfig = require(ConfigFolder:WaitForChild("EggGambleConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -25,6 +25,8 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 local CameraEngine = require(
 	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript
 )
+local EggGambleController =
+	require(script.Parent:WaitForChild("EggGambleController") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 type SkyBiomeDef = PupupomppuTypes.SkyBiomeDef
@@ -61,10 +63,12 @@ type ActiveLaunch = {
 	TimingMultiplier: number,
 	RewardRarity: EggRarity,
 	LuckyUpgrade: boolean,
+	UpgradeChance: number,
 	LastBiomeId: string,
 }
 
-local APEX_HOLD_SECONDS = 0.55
+-- Safety margin past the egg gamble before the claim is sent no matter what
+local APEX_CLAIM_GRACE_SECONDS = 0.3
 local LIGHTING_LERP_RATE = 4.5
 
 local localPlayer = Players.LocalPlayer
@@ -1263,56 +1267,6 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean, isOverdrive: 
 	end
 end
 
-local function spawnApexBurstVfx(pos: Vector3, rarity: EggRarity)
-	local eggDef = EggConfig.GetByRarity(rarity)
-	local accent = if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 215, 80)
-
-	CameraEngine.TriggerShake(1.1, 0.38)
-	spawnSonicRing(pos, accent, 6, 64, 0.62)
-	spawnSonicRing(pos + Vector3.new(0, 3, 0), Color3.fromRGB(255, 255, 255), 4, 48, 0.48)
-
-	-- Giant glowing 3D Reveal Egg bursting cleanly above the player at the peak!
-	local revealEgg = Instance.new("Part")
-	revealEgg.Name = "ApexRevealEgg"
-	revealEgg.Shape = Enum.PartType.Ball
-	revealEgg.Size = Vector3.new(2.4, 3.2, 2.4)
-	revealEgg.CFrame = CFrame.new(pos + Vector3.new(0, 4.5, 0))
-	revealEgg.Color = accent
-	revealEgg.Material = Enum.Material.Neon
-	revealEgg.Transparency = 0.08
-	revealEgg.Anchored = true
-	revealEgg.CanCollide = false
-	revealEgg.CanQuery = false
-	revealEgg.CanTouch = false
-	revealEgg.CastShadow = false
-	revealEgg.Parent = Workspace
-
-	local light = Instance.new("PointLight")
-	light.Color = accent
-	light.Brightness = 4
-	light.Range = 45
-	light.Shadows = false
-	light.Parent = revealEgg
-
-	local popTw = TweenService:Create(
-		revealEgg,
-		TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(8.5, 11.2, 8.5), CFrame = CFrame.new(pos + Vector3.new(0, 10, 0)) }
-	)
-	popTw:Play()
-	popTw.Completed:Once(function()
-		local fadeTw = TweenService:Create(
-			revealEgg,
-			TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Size = Vector3.new(1.5, 2, 1.5), Transparency = 1 }
-		)
-		fadeTw:Play()
-		fadeTw.Completed:Once(function()
-			revealEgg:Destroy()
-		end)
-	end)
-end
-
 local function updateBiomeLighting(altitudeY: number, dt: number)
 	if Workspace:FindFirstChild("World") == nil then
 		return
@@ -1402,7 +1356,10 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 			backdropRingB.CFrame = CFrame.new(pos + Vector3.new(0, bobOffset - 22, 0))
 				* CFrame.Angles(0, ascentClock * 0.9, math.rad(90))
 			backdropRingB.Color = backdropRingB.Color:Lerp(displayColor, alpha)
-			backdropRingB.Transparency = smoothExp(backdropRingB.Transparency, 0.58, 5, dt)
+			-- The halo is a bright neon disc: fade it out while the egg gamble is on stage
+			local atApex = activeLaunch ~= nil and activeLaunch.ApexHoldEndsAt ~= nil
+			backdropRingB.Transparency =
+				smoothExp(backdropRingB.Transparency, if atApex then 1 else 0.58, 5, dt)
 		end
 	else
 		if backdropParticles then
@@ -1443,7 +1400,14 @@ local function onPreSimulation()
 	-- Heroic rocket-bunny upward climb pose transitioning into celebratory flip at apex!
 	local spinAngle = if t < 0.82 then t * math.pi * 2.5 else (t - 0.82) * math.pi * 14
 	local pitchTilt = if t < 0.85 then math.rad(-14) else math.rad((t - 0.85) * 720)
-	root.CFrame = CFrame.new(curX, curY, curZ) * CFrame.Angles(pitchTilt, spinAngle, 0)
+	if launch.ApexHoldEndsAt then
+		-- Hover upright facing the cinematic camera while the egg gamble plays
+		local hoverPos = Vector3.new(curX, curY + math.sin(now * 2.6) * 0.35, curZ)
+		local upright = CFrame.lookAt(hoverPos, hoverPos + EggGambleController.GetFacing())
+		root.CFrame = CFrame.new(hoverPos) * root.CFrame.Rotation:Lerp(upright.Rotation, 0.16)
+	else
+		root.CFrame = CFrame.new(curX, curY, curZ) * CFrame.Angles(pitchTilt, spinAngle, 0)
+	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.AssemblyAngularVelocity = Vector3.zero
 
@@ -1468,17 +1432,25 @@ local function onPreSimulation()
 		newBiomeFlashColor = curBiome.AccentColor
 		newBiomeFlashUntil = now + 1.45
 		spawnSonicRing(Vector3.new(curX, curY, curZ), curBiome.AccentColor, 10, 56, 0.55)
-		CameraEngine.TriggerShake(0.65, 0.24)
+		EggGambleController.EnterBiome(
+			curBiome.RewardRarity,
+			curBiome.DisplayName,
+			curBiome.AccentColor
+		)
 	end
 
-	-- Reached Peak Altitude! Hold briefly for apex egg celebration, then claim & Sky-Drop!
+	-- Reached Peak Altitude! Play the egg gamble, then claim & Sky-Drop!
 	if t >= 1 then
 		if not launch.ApexHoldEndsAt then
-			launch.ApexHoldEndsAt = now + APEX_HOLD_SECONDS
-			spawnApexBurstVfx(Vector3.new(curX, curY, curZ), launch.RewardRarity)
+			launch.ApexHoldEndsAt = now
+				+ EggGambleConfig.GetApexHoldSeconds(launch.RewardRarity, launch.UpgradeChance)
+				+ APEX_CLAIM_GRACE_SECONDS
+			EggGambleController.ReachApex()
 		end
 
-		if now >= (launch.ApexHoldEndsAt :: number) and not launch.ClaimSent then
+		local gambleDone = not EggGambleController.IsPlaying()
+			or now >= (launch.ApexHoldEndsAt :: number)
+		if gambleDone and not launch.ClaimSent then
 			launch.ClaimSent = true
 			if claimApexRemote then
 				claimApexRemote:FireServer({
@@ -1534,7 +1506,7 @@ function SkyBiomeController.GetLaunchTelemetry(): ActiveLaunchTelemetry
 			Biome = biome,
 			Stage = stage,
 			NextBiome = nextBiome,
-			RewardRarity = launch.RewardRarity,
+			RewardRarity = if EggGambleController.IsRevealed() then launch.RewardRarity else nil,
 			LuckyUpgrade = launch.LuckyUpgrade,
 			NewBiomeFlashName = if now < newBiomeFlashUntil then newBiomeFlashName else nil,
 			NewBiomeFlashColor = if now < newBiomeFlashUntil then newBiomeFlashColor else nil,
@@ -1603,9 +1575,26 @@ function SkyBiomeController.Start()
 				TimingMultiplier = p.TimingMultiplier or 1.0,
 				RewardRarity = p.RewardRarity or "Common",
 				LuckyUpgrade = p.LuckyUpgrade == true,
+				UpgradeChance = p.UpgradeChance or 0,
 				LastBiomeId = "SunnyMeadow",
 			}
 			lastShockwaveAt = 0
+			if cachedRoot then
+				EggGambleController.Begin({
+					Root = cachedRoot,
+					StartPos = startPos,
+					ColumnCenter = colCenter,
+					ApexY = p.TargetApexY,
+					TimingLabel = p.TimingLabel or "GOOD",
+					TimingMultiplier = p.TimingMultiplier or 1.0,
+					Duration = math.clamp(p.Duration or 3.0, 1.5, 6.5),
+					BaseRarity = p.BaseRarity or p.RewardRarity or "Common",
+					UpgradeRarity = p.UpgradeRarity,
+					UpgradeChance = p.UpgradeChance or 0,
+					RewardRarity = p.RewardRarity or "Common",
+					LuckyUpgrade = p.LuckyUpgrade == true,
+				})
+			end
 			spawnTakeoffExplosion(startPos, p.TimingLabel or "GOOD")
 		end))
 	end
@@ -1615,6 +1604,7 @@ function SkyBiomeController.Start()
 	if skyDropRemote then
 		globalJanitor:Add(skyDropRemote.OnClientEvent:Connect(function()
 			activeLaunch = nil
+			EggGambleController.Abort()
 			if rocketTrail then
 				rocketTrail.Enabled = false
 			end
@@ -1725,6 +1715,7 @@ function SkyBiomeController.Start()
 		cachedRoot = nil
 		cachedHum = nil
 		activeLaunch = nil
+		EggGambleController.Abort()
 	end))
 	if localPlayer.Character then
 		task.spawn(bindCharacter, localPlayer.Character)

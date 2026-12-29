@@ -16,6 +16,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local EggGambleConfig = require(ConfigFolder:WaitForChild("EggGambleConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -43,6 +44,7 @@ type ActiveSkyEgg = {
 
 type PendingSkyLaunch = {
 	LaunchId: number,
+	Character: Model?,
 	TargetApexY: number,
 	Duration: number,
 	ReadyAt: number,
@@ -826,6 +828,13 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 		return false
 	end
 
+	-- Died or respawned mid-launch: never hand the egg to a fresh character standing at home
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if character ~= launch.Character or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+
 	PlotAndEconomyService.RecordBestAltitude(player, launch.TargetApexY)
 
 	local eggId = string.format("Apex_%d_%d", player.UserId, launch.LaunchId)
@@ -1136,11 +1145,15 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		* serverLuckMult
 	local rewardRarity, luckyUpgrade, biome, stage =
 		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
+	local upgradeChance = SkyBiomeConfig.GetUpgradeChance(biome, stage, effectiveLuck)
+	-- The client may skip the egg gamble cinematic; the server only needs its longest length
+	local apexHoldSeconds = EggGambleConfig.GetApexHoldSeconds(rewardRarity, upgradeChance)
 
 	nextLaunchId += 1
 	local myLaunchId = nextLaunchId
 	activeSkyLaunches[player] = {
 		LaunchId = myLaunchId,
+		Character = player.Character,
 		TargetApexY = targetApexY,
 		Duration = duration,
 		ReadyAt = now + duration * 0.85,
@@ -1158,7 +1171,7 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 			antiCheat.GrantExemptionWindow,
 			player,
 			"InSkyDrop",
-			duration + GameConfig.DropInDuration + 2.4,
+			duration + apexHoldSeconds + GameConfig.DropInDuration + 1.5,
 			nil
 		)
 	end
@@ -1178,11 +1191,14 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 			Stage = stage,
 			RewardRarity = rewardRarity,
 			LuckyUpgrade = luckyUpgrade,
+			BaseRarity = biome.RewardRarity,
+			UpgradeRarity = biome.UpgradeRarity,
+			UpgradeChance = upgradeChance,
 		})
 	end
 
 	-- Automatic server fallback claim in case client doesn't fire RequestClaimApexEgg
-	task.delay(duration + 0.65, function()
+	task.delay(duration + apexHoldSeconds + EggGambleConfig.ServerClaimGraceSeconds, function()
 		if not shuttingDown and player.Parent == Players then
 			completeApexEggClaim(player, myLaunchId)
 		end
@@ -1280,6 +1296,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 		carriedEggs[player] ~= nil
 		or activeSkyLaunches[player] ~= nil
 		or player:GetAttribute("IsInFTUE") == true
+		or player:GetAttribute("CapturedByGuard") ~= nil
 	then
 		return
 	end

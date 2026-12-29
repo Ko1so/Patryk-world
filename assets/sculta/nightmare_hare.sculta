@@ -1,0 +1,64 @@
+# Nightmare Hare (M12-12): the chaser that hunts egg carriers on the Hyper-Gauntlet.
+# Hulking four-legged hare beast, ~15 studs to the ear tips. One solid per limb, named like the joints
+# in src/client/AI/ChaserRig.luau, so an imported GLB can be animated limb by limb.
+# The 0.69 stud shift centres the pivot (ChaserRig.luau undoes it for imported meshes).
+# Helpers take Roblox coordinates in studs (x, y up, z back) and convert to Sculta (Z-up, front +Y).
+
+s = 0.28
+
+def ell(x, y, z, sx, sy, sz, pitch=0, roll=0) = sphere(0.5 * s, segs=14, rings=9) | scale(sx, sz, sy) | rot(pitch, roll, 0) | move(x * s, -(z + 0.69) * s, y * s)
+def spike(x, y, z, r, len, pitch=0, roll=0) = cone(r * s, 0.03 * s, len * s, segs=5) | rot(pitch, roll, 0) | move(x * s, -(z + 0.69) * s, y * s)
+def slab(x, y, z, sx, sy, sz, pitch=0, roll=0) = box(sx * s, sz * s, sy * s) | bevel(all, 0.08 * s, segs=1) | rot(pitch, roll, 0) | move(x * s, -(z + 0.69) * s, y * s)
+
+# --- BODY ---
+Pelvis = union([ell(0, 5.6, 2.6, 3.8, 3.6, 4.2), ell(0, 6.0, 1.0, 3.2, 3.0, 3.6)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+Chest = union([ell(0, 6.7, -0.9, 5.4, 4.6, 4.8), ell(0, 8.0, -0.7, 4.2, 3.0, 3.8), ell(0, 7.7, -2.6, 2.8, 2.8, 3.0), ell(-2.4, 7.6, -1.2, 2.4, 2.4, 2.4), ell(2.4, 7.6, -1.2, 2.4, 2.4, 2.4)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+Spikes = [spike(0, 10.0, -0.3, 0.6, 2.6, 24), spike(0, 9.2, 1.5, 0.6, 2.6, 40), spike(0, 7.9, 3.1, 0.5, 2.2, 52), spike(-1.5, 9.4, -0.3, 0.45, 2.0, 24, -30), spike(1.5, 9.4, -0.3, 0.45, 2.0, 24, 30), spike(-2.6, 8.9, -1.0, 0.45, 1.8, 14, -46), spike(2.6, 8.9, -1.0, 0.45, 1.8, 14, 46)]
+  | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+Tail = ell(0, 6.6, 4.7, 1.6, 1.6, 1.6)
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+
+# --- HEAD ---
+Head = union([ell(0, 9.1, -4.0, 3.7, 3.1, 3.6), ell(0, 8.5, -5.6, 2.8, 1.7, 2.6), ell(-1.25, 8.6, -4.9, 1.5, 1.6, 2.2), ell(1.25, 8.6, -4.9, 1.5, 1.6, 2.2), slab(-0.85, 10.0, -5.35, 1.7, 0.45, 0.8, 0, 26), slab(0.85, 10.0, -5.35, 1.7, 0.45, 0.8, 0, -26)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+Eyes = [ell(-0.95, 9.5, -5.5, 1.15, 0.62, 0.7, 0, 22), ell(0.95, 9.5, -5.5, 1.15, 0.62, 0.7, 0, -22)]
+  | mat("glow", color=(1.0, 0.12, 0.08), metallic=0.0, roughness=0.3, emissive=(1.0, 0.1, 0.05))
+TeethTop = [spike(x, 7.4, -6.35 + 0.55 * abs(x), 0.24, 1.35, 180) for x in [-1.35, -1.0, -0.65, 0.65, 1.0, 1.35]]
+  | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+Incisors = [slab(-0.25, 7.2, -6.5, 0.44, 1.7, 0.24), slab(0.25, 7.2, -6.5, 0.44, 1.7, 0.24)]
+  | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+Jaw = union([ell(0, 6.5, -4.7, 2.7, 1.0, 3.4, -10), slab(0, 6.25, -5.6, 1.9, 0.5, 1.4, -10)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+TeethBottom = [spike(x, 7.0, -6.2 + 0.5 * abs(x), 0.22, 1.2) for x in [-1.1, -0.65, 0.65, 1.1]]
+  | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+EarL = union([ell(-1.25, 12.4, -2.6, 1.3, 5.8, 0.6, 14, -10), ell(-1.75, 13.6, -2.3, 0.8, 2.2, 0.4, 14, -40)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+EarR = union([ell(1.2, 11.7, -2.8, 1.3, 4.4, 0.6, 14, 10), ell(2.1, 13.3, -2.4, 1.1, 2.2, 0.5, 14, 72)])
+  | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+
+# --- LIMBS ---
+def upper(k) = union([ell(k * 2.9, 6.1, -1.5, 1.9, 4.0, 2.0, 0, k * -8), spike(k * 3.2, 4.8, -0.2, 0.45, 2.0, 80)])
+def lower(k) = union([ell(k * 3.1, 2.8, -2.2, 1.6, 4.0, 1.6, 18), ell(k * 3.1, 0.9, -3.2, 1.9, 1.2, 2.1)])
+def claws(k) = [spike(k * 3.1 + c, 0.45, -4.5, 0.28, 1.9, -98) for c in [-0.66, -0.22, 0.22, 0.66]]
+def thigh(k) = ell(k * 1.8, 4.3, 2.3, 2.0, 3.6, 2.8, 24)
+def shin(k) = ell(k * 1.9, 2.1, 2.5, 1.3, 3.5, 1.4, -36)
+def foot(k) = ell(k * 1.9, 0.62, 2.1, 1.6, 1.24, 4.0)
+
+UpperArmL = upper(-1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+UpperArmR = upper(1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+LowerArmL = lower(-1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+LowerArmR = lower(1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+ClawsL = claws(-1) | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+ClawsR = claws(1) | mat("bone", color=(0.86, 0.80, 0.68), metallic=0.0, roughness=0.5)
+ThighL = thigh(-1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+ThighR = thigh(1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+ShinL = shin(-1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+ShinR = shin(1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+FootL = foot(-1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+FootR = foot(1) | mat("fur", color=(0.075, 0.06, 0.11), metallic=0.0, roughness=0.85)
+
+# --- GLOWING RIB CRACKS ---
+RibGlow = [ell(k * 2.62, 6.9 - 0.75 * i, -0.9 + 0.55 * i, 0.25, 0.28, 2.3, 24) for k in [-1, 1] for i in range(3)]
+  | mat("glow", color=(1.0, 0.12, 0.08), metallic=0.0, roughness=0.3, emissive=(1.0, 0.1, 0.05))

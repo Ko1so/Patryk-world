@@ -2430,6 +2430,36 @@
       "acceptance": "check.ps1 4/4 PASS, Studio screenshots of both sides, playtest without new script errors."
     },
     {
+      "id": "M12-08",
+      "title": "[DEV 3] Space Launch Egg Gamble Cinematic (Run-Start Rarity Reveal)",
+      "milestone": "M12",
+      "wave": 60,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M12-01"
+      ],
+      "files": [
+        "src/shared/Config/EggGambleConfig.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/UI/EggGambleStage.luau",
+        "src/client/UI/EggGambleView.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "docs/CONTRACTS.md",
+        "docs/PUPUPOMPPU_SPEC.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/done/M12-08.txt"
+      ],
+      "spec": "Replace the 0.55 s apex pop with a run-start rarity gamble: the egg evolves through each sky biome during ascent, a 3D egg carousel spins at the apex with the real server odds on screen, and the reveal scales with rarity (shake, rings, rays, pillar, Mythic/Cosmic implosion) before the Sky-Drop. The server rolls before the client animates; the client only presents. Skippable (Space / ButtonA / SKIP), respects MusicMuted and Reduced Motion. Existing assets only, no new remotes.",
+      "acceptance": "check.ps1 4/4 PASS; displayed odds and the server roll share SkyBiomeConfig.GetUpgradeChance; carried egg equals the revealed egg; HUD, camera and sky pillar restored after the reveal, skip and death; a player who dies mid-launch does not receive the egg."
+    },
+    {
       "id": "M12-09",
       "title": "Hero Side Walls 1/3: Hell, Shadow Realm & Prehistoric Forest",
       "milestone": "M12",
@@ -2488,6 +2518,46 @@
       ],
       "spec": "Landmark-driven side walls built with makeWallKit: sun pyramid, stone guardians; ghost galleon, lighthouse, warehouses; three-eyed slime, reactor, cooling towers; legacy box-wall code retired. Decor only: CanCollide/CanQuery false, inside the biome's 300-stud slot, track & tags untouched.",
       "acceptance": "check.ps1 4/4 PASS, Studio screenshots, full detached Build succeeds with unchanged tag counts, playtest without new script errors."
+    },
+    {
+      "id": "M12-12",
+      "title": "[DEV 3] Nightmare Hare Chaser, Capture Scene & Spicier Space Ascent",
+      "milestone": "M12",
+      "wave": 63,
+      "lane": "C",
+      "priority": 96,
+      "estimated_minutes": 120,
+      "depends_on": [
+        "M12-08"
+      ],
+      "files": [
+        "assets/sculta/nightmare_hare.sculta",
+        "assets/models/nightmare_hare.glb",
+        "src/client/AI/ChaserRig.luau",
+        "src/client/AI/ChaserPoses.luau",
+        "src/client/Controllers/ChaserScareController.luau",
+        "src/client/UI/ChaserScareView.luau",
+        "src/client/UI/SkyAscentStage.luau",
+        "src/client/UI/SkyAscentView.luau",
+        "src/client/AI/AIGuardRenderer.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/EggGambleStage.luau",
+        "src/client/UI/EggGambleView.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/shared/Config/EggGambleConfig.luau",
+        "src/shared/Config/GameConfig.luau",
+        "src/shared/PupupomppuTypes.luau",
+        "docs/CONTRACTS.md",
+        "docs/PUPUPOMPPU_SPEC.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/done/M12-12.txt"
+      ],
+      "spec": "Replace the SKY GUARD blob with the Nightmare Hare: 16-joint animated chaser, rift entrance, rear-view mirror, telegraphed strike that a dash can dodge, shield break with stun, and a capture scene (grab, blood-red silhouette, jaws) before the player is sent home. During the tutorial a strike throws the player forward and the egg is kept. The ascent gets thruster, comet helix, warp gates at biome borders, sky debris, altitude counter and a black-egg silhouette beat before the reveal. The server decides every outcome; clients only present. No new remotes, no uploads.",
+      "acceptance": "check.ps1 4/4 PASS; strike outcomes Missed / ShieldBroken / TutorialEscape / Captured verified in Studio; CapturedByGuard cleared and root unanchored after release and after death; HUD, camera and colour restored; bystander client shows the victim in the hand."
     },
     {
       "id": "M12-13",

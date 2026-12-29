@@ -33,7 +33,7 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 ### 1.2 Jump-Into-Space, Sky Heist & Steal-an-Egg PvP (Lane B / DEV 1)
 | Key (`Remotes.EventNames.*`) | Instance Name | Direction | Purpose |
 |---|---|---|---|
-| `RequestBounceLaunch` / `SkyLaunchApproved` / `RequestClaimApexEgg` | `Pupu_RequestBounceLaunch` / `Pupu_SkyLaunchApproved` / `Pupu_RequestClaimApexEgg` | C ↔ S | Space launch timing, apex calculation, and biome egg claim |
+| `RequestBounceLaunch` / `SkyLaunchApproved` / `RequestClaimApexEgg` | `Pupu_RequestBounceLaunch` / `Pupu_SkyLaunchApproved` / `Pupu_RequestClaimApexEgg` | C ↔ S | Space launch timing, apex calculation, and biome egg claim. `SkyLaunchApproved` also carries `BaseRarity`, `UpgradeRarity?` and `UpgradeChance` (M12-08) so the client can show the real odds; the server has already rolled `RewardRarity`. Clients must send `RequestClaimApexEgg` only after the reveal; the server grants the egg itself after `duration + EggGambleConfig.GetApexHoldSeconds(...) + ServerClaimGraceSeconds`, and refuses it if the launching character died |
 | `RequestTrainPower` / `RequestStopTraining` / `RequestUpgradeDancePad` / `RequestDanceBoostClick` | `Pupu_RequestTrainPower` / `Pupu_RequestStopTraining` / `Pupu_RequestUpgradeDancePad` / `Pupu_RequestDanceBoostClick` | C → S | Dance Pad leg training, pad upgrades & ×2 Overdrive clicks |
 | `DanceOverdriveSync` / `TrainingSessionChanged` / `PowerTrained` | `Pupu_DanceOverdriveSync` / `Pupu_TrainingSessionChanged` / `Pupu_PowerTrained` | S → C | Training state, overdrive aura & Social Phonk Party bonus sync |
 | `RequestEmptyReturn` / `RequestInterceptLaunch` | `Pupu_RequestEmptyReturn` / `Pupu_RequestInterceptLaunch` | C → S | Safe Zone return (empty-handed only) & pad intercept launch |
@@ -69,6 +69,9 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 
 ### 1.5 Unreliable Events & RemoteFunctions
 - **UnreliableRemoteEvent:** `Pupu_AIGuardSnapshots` (`18 Hz` CFrame AI guard snapshots -> `AIGuardRenderer`).
+  - Snapshot fields: `Id`, `Position`, `LookDir`, `Action`, `TargetUserId`, `Scale` (`1.0` leader, `0.6` pack). `Action` also includes `Emerge`, `Windup`, `Swing`, `Stunned`, `Grab` (`PupupomppuTypes.AIGuardAction`).
+- **`CombatFeedback` kinds sent by the chaser (M12-12):** `MonsterCapture` (`GuardId`, `Rarity`, `Duration`), `TutorialEscape` (`Impulse`), and `ShieldBreak` with `FromGuard = true`.
+- **Player attribute `CapturedByGuard`** (server-set, number = guard `Id`, `nil` when free): the egg is already gone and the server has anchored the root for `GameConfig.AIGuardCaptureSeconds`. `AIGuardRenderer` draws the character in the monster's hand. Do not move or teleport the player while it is set.
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
 
 ---

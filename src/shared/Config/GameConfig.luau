@@ -52,6 +52,17 @@ local GameConfig = {
 	AIGuardAttackRange = 10,
 	AIGuardSpawnDelaySeconds = 1.4,
 	AIGuardSnapshotRateHz = 18,
+	-- Chaser strike: rears up (dodge window), then grabs whoever is still within reach
+	AIGuardWindupSeconds = 0.4,
+	AIGuardReachBonusStuds = 2,
+	AIGuardStopDistance = 5,
+	AIGuardEmergeSeconds = 1.1,
+	AIGuardStunSeconds = 3.0,
+	AIGuardCaptureSeconds = 2.0,
+	AIGuardLeaderScale = 1.0,
+	AIGuardPackScale = 0.6,
+	AIGuardEscapeForwardSpeed = 62,
+	AIGuardEscapeUpSpeed = 26,
 
 	-- Safe Home Lobby & Economy (Spacious Steal-an-Egg Valley)
 	PlotCount = 8,
