@@ -23,7 +23,8 @@ At the start of every coding session (and before starting any new task), EVERY a
 
 ## Project Documentation (Source of Truth)
 Before designing or implementing gameplay features, always read and follow the project docs in `docs/`:
-- `docs/PUPUPOMPPU_SPEC.md` — **ACTIVE MVP v2+ SPEC:** Spacious 520×240 Safe Home Valley Lobby (Lane A), Jump-Into-Space 8-Biome Sky Heist & Steal-an-Egg PvP (Lane B), and 3,200-stud Multi-Lane Braided Escape Super-Highway + 5 Tiered Push-Your-Luck Extraction Portals + 128-node CFrame AI (Lane C). Always read this before starting any `P0..P4`, `L1..`, or `M10+` task!
+- `docs/PUPUPOMPPU_SPEC.md` — **ACTIVE MVP v2+ SPEC:** Spacious 520×240 Safe Home Valley Lobby (Lane A), Jump-Into-Space 8-Biome Sky Heist & Steal-an-Egg PvP (Lane B), and 6,400-stud 10-Biome Randomized Escape Super-Highway + 5 Tiered Push-Your-Luck Extraction Portals + 256-node CFrame AI (Lane C). Always read this before starting any `P0..P4`, `L1..`, `M10+`, or `M11+` task!
+- `docs/MONETIZATION_LOBBY_PLAYBOOK.md` — **MANDATORY LOBBY & MONETIZATION PLAYBOOK (`M11+`):** Research-backed 2025–2026 Roblox high-ARPDAU lobby architecture (10-second sightline conversion ring, Starter Pack pedestal, Social Server Boost Totem, visible VIP Lounge, 3D Top-3 Avatar Leaderboards, Playtime Gifts, Pet Golden/Rainbow Fuse Machine & ethical `ProcessReceipt` monetization). Always read before editing Lobby layout, Shops, Gamepasses, or Developer Products!
 - `docs/PATRYK_STUDY.md` — **MANDATORY CHARACTER & TONE RULE:** Before creating any NPC dialogue, quest, world concept, UI copy, or audio trigger for Patrik World, always read `docs/PATRYK_STUDY.md` to stay 100% faithful to Patryk's character and meme tone.
 - `docs/SPEEDRUN_WORLD_DESIGN.md` — **MANDATORY LEVEL ARCHITECTURE RULE:** Before creating, editing, or polishing any World, course, biome, or lighting preset, always read `docs/SPEEDRUN_WORLD_DESIGN.md`. Never create generic floating micro-pads, straight-line obbies, or neon borders on terrain platforms; always use grounded Speed Run 4 macro geometry, strict biome containment, and the hybrid `ServerStorage/Worlds/` workflow.
 - `docs/GDD.md` — Game concept, core loop (Parkour + PvP Disruption + Instanced Running Boss Fights + Shoes/Weapons/Pets + Boss Rush), worlds, and MVP scope.
@@ -44,6 +45,15 @@ Keep these docs updated if architecture or MVP scope changes.
 
 ## Mandatory Documentation Lookup (Context7)
 - **ALWAYS query `context7` MCP** before using unfamiliar, newly released, or version-sensitive Roblox Engine APIs, Luau standard library additions, or Blender 5.x Python (`bpy`) APIs. Never guess method signatures or deprecated properties.
+
+## MANDATORY Sculta-First 3D Modeling Rule (ALL AI AGENTS!)
+**ALWAYS use Sculta (`sculta` MCP / CLI + `.agents/skills/sculta` & `.agents/skills/sculta-to-roblox`) FIRST whenever creating or upgrading 3D props, landmarks, kiosks, eggs, pedestals, totems, spin wheels, trophy podiums, weapons, shoes, gadgets, or stylized pets!**
+- **Do NOT build hero 3D landmarks out of ugly flat primitive boxes/cylinders** when Sculta can generate a beveled, multi-material, watertight (`WT=ok NM=0 B=0`) `.glb` mesh in milliseconds.
+- **Required Sculta Pipeline:**
+  1. Author a clean parametric `.sculta` script in `assets/sculta/<name>.sculta` using explicit named `mat(...)` slots, `bevel()`/`fillet2d()`/`revolve()`/`loft()`, and `align_z0(0)` (bottom-center pivot).
+  2. Evaluate in `--strict` mode (`WT=ok NM=0 B=0`), render a 4-view `.png` studio preview (`--view quad --size 1024`), and visually inspect proportions & silhouette before finalizing.
+  3. Export `.glb` into `assets/models/<name>.glb` and validate with `.agents/skills/sculta-to-roblox/scripts/validate_glb.py` (0 errors, ≤ 10,000 tris, Y-up, facing `-Z`).
+  4. Reserve **Blender** strictly for organic sculpting, character/face deformation, UV/texture painting, or skeletal rigging — Sculta owns all hard-surface & stylized hero assets!
 
 ## 3D Scale & Coordinate Standard
 - **Scale**: `1 stud = 0.28 meters` (`1 meter ≈ 3.5714 studs`).

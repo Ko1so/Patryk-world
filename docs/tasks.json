@@ -1938,8 +1938,162 @@
         "docs/tasks.json",
         "docs/PUPUPOMPPU_SPEC.md"
       ],
-      "spec": "Päivitä kaikkien 8 tontin (`Plot_1..Plot_8`) etupihan asettelu ja 3D-mallien yksityiskohtaisuus (`tools/Builders/LobbyWorldBuilder.luau` + live Studio):\n1) **Incubatorit aitauksen eteen (`EggIncubator_1..3`):** siirrä kaikki 3 hautomoa ulos etuaidan eteen siistiin riviin (`local X = -11.0, -18.2, -25.4, Z = -34.5`, 100 % vapaa kulku pääportista `X = -9..+9`) ja keskitä sisäpihan `PetEnclosure`-niittykehä (`local X = 0, Z = 5`).\n2) **Yksityiskohtainen Sci-Fi Bio-Pod Incubator -3D-malli:** porrastettu metalli-/valkoinen jalusta, hehkuva alarengas, etupaneelin näyttö + 3 tilapainiketta, 4 kaarevaa metallitukikaarta lasikuvun ympärillä, kristallinen sylinteri+kupukammio, valaistu munapesärengas `EggAnchor`:in alla sekä yläkansi energia-anturilla (säilyttää `Pedestal`, `IncubatorPrompt`, `EggAnchor`, `TimerGui` 100 % yhteensopivina).\n3) **Dance Pad sivummalle + yksityiskohtainen Arcade/DJ-tanssilava (`PlotTrainingPad`):** siirrä tanssipadi portin vasemmalle puolelle sivummalle (`local X = +18.5, Z = -36.5`) ja päivitä malli yksityiskohtaiseksi neon-tanssilavaksi: porrastettu metallijalusta kulmasuojilla, 4 valaistua DDR-nuolilaattaa lattiassa `DanceInnerRing`:in ympärillä, 2 takakulman minikaiutintornia bassoelementeillä ja 2 etukulman kohdevaloa (säilyttää `DancePadTrigger`, `PlotTrainingPad`/`LegTrainingPad`-tagit, `StandPosition`/`StandForward`, `DanceInnerRing` ja `DancePadSign` 100 % yhteensopivina).",
+      "spec": "Päivitä kaikkien 8 tontin (`Plot_1..Plot_8`) etupihan asettelu ja 3D-mallien yksityiskohtaisuus (`tools/Builders/LobbyWorldBuilder.luau` + live Studio):\n1) **Incubatorit aitauksen eteen (`EggIncubator_1..3`):** siirrä kaikki 3 hautomoa ulos etuaidan eteen siistiin riviin (`local X = -11.2, -18.8, -26.4, Z = -34.5`, 100 % vapaa kulku pääportista `X = -9..+9`) ja keskitä sisäpihan `PetEnclosure`-niittykehä (`local X = 0, Z = 5`).\n2) **Yksityiskohtainen Sci-Fi Bio-Pod Incubator -3D-malli:** porrastettu metalli-/valkoinen jalusta, hehkuva alarengas, etupaneelin näyttö + 3 tilapainiketta, 4 kaarevaa metallitukikaarta lasikuvun ympärillä, kristallinen sylinteri+kupukammio, valaistu munapesärengas `EggAnchor`:in alla sekä yläkansi energia-anturilla (säilyttää `Pedestal`, `IncubatorPrompt`, `EggAnchor`, `TimerGui` 100 % yhteensopivina).\n3) **Dance Pad sivummalle + yksityiskohtainen Arcade/DJ-tanssilava (`PlotTrainingPad`):** siirrä tanssipadi portin vasemmalle puolelle sivummalle (`local X = +18.5, Z = -36.5`) ja päivitä malli yksityiskohtaiseksi neon-tanssilavaksi: porrastettu metallijalusta kulmasuojilla, 4 valaistua DDR-nuolilaattaa lattiassa `DanceInnerRing`:in ympärillä, 2 takakulman minikaiutintornia bassoelementeillä ja 2 etukulman kohdevaloa (säilyttää `DancePadTrigger`, `PlotTrainingPad`/`LegTrainingPad`-tagit, `StandPosition`/`StandForward`, `DanceInnerRing` ja `DancePadSign` 100 % yhteensopivina).",
       "acceptance": "check.ps1, selene tools/ & stylua --check tools/ = 0 virhettä; kaikki 8 tonttia päivitetty livenä Studioon, kuvakaappaus vahvistaa uuden sijoittelun & yksityiskohtaiset mallit, Playtest PASS (Dance Pad + Incubator-prompt toimivat 0 virheellä) ja Team Create tallennettu."
+    },
+    {
+      "id": "M11-01",
+      "title": "[Ko1so] Sculta 3D Lobby Hero Landmark Pack (6 Watertight GLB Models)",
+      "milestone": "M11",
+      "wave": 45,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 100,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-26"
+      ],
+      "files": [
+        "assets/sculta/starter_egg_pedestal.sculta",
+        "assets/models/starter_egg_pedestal.glb",
+        "assets/sculta/server_boost_totem.sculta",
+        "assets/models/server_boost_totem.glb",
+        "assets/sculta/vip_golden_arch.sculta",
+        "assets/models/vip_golden_arch.glb",
+        "assets/sculta/pet_fuse_machine.sculta",
+        "assets/models/pet_fuse_machine.glb",
+        "assets/sculta/leaderboard_trophy_podium.sculta",
+        "assets/models/leaderboard_trophy_podium.glb",
+        "assets/sculta/gift_chest_stand.sculta",
+        "assets/models/gift_chest_stand.glb"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md` ja `.agents/rules/3d-asset-roblox.md`! Luo ja validoi 6 huipputason vesitiivistä 3D-maamerkkimallia **Scultalla** (`--strict`, `WT=ok NM=0 B=0`, nimetyt `mat(...)`-slotit, 4-kulmainen PNG-tarkistus, bottom-center origo, ≤ 5 000 kolmiota/malli, `validate_glb.py` PASS):\n1) `starter_egg_pedestal`: näyttävä viistetty pyöreä koroke 4 kulmapylväällä & leijuvalla kruunurenkaalla.\n2) `server_boost_totem`: korkea toteemipylväs salamakristalleilla & hohtorenkailla.\n3) `vip_golden_arch`: monumentaalinen kultainen VIP-kaari kruunulla & pylväillä.\n4) `pet_fuse_machine`: tyylikäs cartoon sci-fi -yhdistämiskammio lasiputkella, putkistoilla & ylämittarilla.\n5) `leaderboard_trophy_podium`: 3-portainen kulta/hopea/pronssi-mestarikoroke pokaalilla.\n6) `gift_chest_stand`: muhkea metallivanteinen aarrearkku jalustalla.",
+      "acceptance": "Kaikki 6 `.sculta`-skriptiä & `.glb`-mallia generoitu, 4-view PNG tarkistettu ja `validate_glb.py` palauttaa PASS (0 virhettä, 0 varoitusta) jokaiselle mallille."
+    },
+    {
+      "id": "M11-02",
+      "title": "[Ko1so] High-Conversion Lobby Central Plaza Redesign & Visual Density Overhaul",
+      "milestone": "M11",
+      "wave": 45,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 99,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-26"
+      ],
+      "files": [
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Poista Lobbyn tyhjä tasainen nurmialue ja hajanaiset valkoiset pallot (`tools/Builders/LobbyWorldBuilder.luau` + live Studio Edit -rakennus, säilyttäen 8 Ranch-tonttia, Dance Padit & Seisovan Patrikin!):\n1) **Kivetty Keskusaukio (`R = 52` stud):** rakenna siisti pyöreä kivipäällysteinen keskusaukio koristekivireunuksilla Seisovan Patrikin & Spawnin ympärille sekä yhtenäiset kaarevat kivilaattapolut kaupoille, tonteille ja `Z = 0` rajalle (poista hajanaiset valkoiset polka-dot-pallot!).\n2) **10 sekunnin näköyhteyden konversiokehä:** tuo 3D-paikat suoraan Spawnin näkökenttään: `StarterPackPedestal`, `ServerBoostTotem` (`Z = 0` portilla), `VipGoldenLounge` (näkyvä kultakaari + punaiset köydet + VIP-arkku + 3x VIP Dance Pad), `PetFuseMachine`, `DailySpinStand`, `FreeRewardsChest` sekä eteläreunan **3 jättimäistä tulostaulua + Top-3 Podiumit** (`TopRichest`, `TopAltitude`, `TopSupporters`).\n3) **Elävä ympäristöviimeistely:** lisää lämpimiä lyhtypylväitä, värikkäitä viirinauhoja, pensaita, kukkalaatikoita ja koristeaitoja (kevyt part-budjetti, 60 FPS!).",
+      "acceptance": "selene tools/ & stylua --check tools/ = 0 virhettä; uusi tiivis & elävä Lobby rakennettu livenä Studioon ja Playtest PASS 0 konsolivirheellä."
+    },
+    {
+      "id": "M11-03",
+      "title": "[Ko1so] Developer Products Economy & Idempotent ProcessReceipt Server Engine",
+      "milestone": "M11",
+      "wave": 46,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 98,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M10-26"
+      ],
+      "files": [
+        "src/shared/Config/DevProductConfig.luau",
+        "src/server/Services/DevProductService.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/server/Services/PlotAndEconomyService.luau"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Toteuta tuotantotasoinen, tietoturvallinen `DeveloperProduct`-maksukerros (`--!strict`):\n1) `DevProductConfig.luau`: määrittele keskitetyt Dev Product -paketit (`StarterPack99`, `ServerLuck2x15m`, `ServerCash2x15m`, `ExtraSpin1`, `ExtraSpin5`, `InstantHatchAll`, `ExclusiveEggPack`, `CashBundleSmall`, `CashBundleMega` Anchor-hinnoittelulla, `StudioTestFallback` kun ProductId == 0).\n2) `DevProductService.luau`: toteuta `MarketplaceService.ProcessReceipt` idempotentilla kuittideduplikoinnilla (`ProcessedReceipts` `UpdateAsync` + Studio-muistifallback → ei koskaan kadonneita tai tuplattuja ostoksia!), tallenna pelaajan `TotalRobuxSpent` Supporter-tulostaululle ja palkitse heti oikea etu (Starter Pack kertaluontoisena, Instant Hatch kaikki incubaattorit heti valmiiksi, Spin-lipukkeet, Server Boost -käynnistys, Cash-niput).",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa DevProductServicen kuittideduplikoinnin, Instant Hatchin & Starter Pack -palkitsemisen 0 konsolivirheellä."
+    },
+    {
+      "id": "M11-04",
+      "title": "[Ko1so] 3D Starter Pack Pedestal, Exclusive Egg Showcase & 60s Delayed Offer UI",
+      "milestone": "M11",
+      "wave": 46,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 96,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M11-02",
+        "M11-03"
+      ],
+      "files": [
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Rakenna korkeakonversioinen mutta ei-ärsyttävä Starter Pack & Exclusive Egg -kokemus (`--!strict`, 100 % English UI):\n1) `LobbyConversionController.luau`: pyörittää ja leijuttaa oikeaa 3D-munaa/pettiä (`EggModelFactory` / `PetVisualBuilder`) Lobbyn `StarterPackPedestal`:in päällä kimalteilla & live-tarjouskyltillä (`STARTER PACK — 75% OFF · 99 R$`), ja näyttää pienen sykkivän `STARTER PACK` -ikonin vasemmassa reunassa vasta **60 sekunnin pelaamisen jälkeen** (ei koskaan spämmipopuppia liityttäessä!).\n2) `LobbyShopAndPlotUI.luau`: lisää Robux-kauppaan Anchor-hinnoitellut Dev Product -paketit (Starter Pack, Server Boosts, Instant Hatch All, 5x Spin Pack, Mega Bundle) Studded Cartoon -tyylillä.",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa pyörivän 3D-jalustan, 60 s viiveellä ilmestyvän Starter Pack -napin & Robux-kaupan paketit 0 virheellä."
+    },
+    {
+      "id": "M11-05",
+      "title": "[Ko1so] Social Server Boost Totem (2x Server Luck & 2x Server Cash — 15 Min Global Events)",
+      "milestone": "M11",
+      "wave": 47,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 97,
+      "estimated_minutes": 40,
+      "depends_on": [
+        "M11-02",
+        "M11-03"
+      ],
+      "files": [
+        "src/server/Services/ServerBoostService.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/UI/LiveEventBannerView.luau"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Toteuta sosiaalinen koko serverin boost-toteemi (`--!strict`):\n1) `ServerBoostService.luau`: hallinnoi pinoutuvia serverinlaajuisia 15 min ajastimia (`ServerLuckExpiresAt`, `ServerCashExpiresAt`) + `Workspace`-attribuutteja, kytkee `ServerBoostTotem`-`ProximityPrompt`:in ostopromptiin, lähettää kultaisen serverikuulutuksen (*\"🔥 [Player] GIFTED 2x SERVER LUCK TO EVERYONE (15:00)!\"*) ja ilotulitus-VFX:n.\n2) Kytke aktiivinen `2x Server Cash` `PlotAndEconomyService`:n tulolaskentaan ja `2x Server Luck` `BounceAndEggService`:n muna-arvontaan.\n3) Päivitä `LiveEventBannerView.luau` näyttämään aktiivisen Server Boostin lahjoittajan nimellä ja jäljellä olevalla ajalla!",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa globaalin 2x Luck / 2x Cash -kertoimen, live-bannerin & toteemin interaktion 0 konsolivirheellä."
+    },
+    {
+      "id": "M11-06",
+      "title": "[Ko1so] Visible 3D VIP Golden Lounge, 15m VIP Chest & 3x VIP Golden Dance Pad",
+      "milestone": "M11",
+      "wave": 47,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 95,
+      "estimated_minutes": 35,
+      "depends_on": [
+        "M11-02"
+      ],
+      "files": [
+        "src/server/Services/VipLoungeService.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/client/Controllers/SkyBiomeController.luau"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Herätä Lobbyn näkyvä kultainen VIP Lounge eloon (`--!strict`):\n1) `VipLoungeService.luau`: valvoo VIP-kaaren porttia (`GamepassService.OwnsPass(player, \"VIP\")`) — VIP:t pääsevät läpi vapaasti, ei-VIP-pelaaja pysähtyy pehmeästi ja hänelle avataan siisti VIP Gamepass -esittely/ostoprompti (5 s debounce).\n2) **15 min VIP Golden Chest:** VIP:t voivat lunastaa 15 min välein kultaisen arkun (`$500–$2,500` skaalautuva Cash + 5 min 2x Heat) live-ajastinkyltillä.\n3) **3x VIP Golden Dance Pad:** VIP-alueen sisällä oleva kultainen tanssipadi antaa pysyvän `3.0x` Jump Power -bonuksen!",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa VIP-portin tarkistuksen, 15 min VIP-arkun & 3x VIP Dance Padin 0 konsolivirheellä."
+    },
+    {
+      "id": "M11-07",
+      "title": "[Ko1so] 12-Step Playtime Gifts, 3D Top-3 Avatar Leaderboards & Pet Golden/Rainbow Fuse Machine",
+      "milestone": "M11",
+      "wave": 48,
+      "lane": "A",
+      "owner": "Ko1so",
+      "priority": 96,
+      "estimated_minutes": 55,
+      "depends_on": [
+        "M11-02",
+        "M11-03"
+      ],
+      "files": [
+        "src/server/Services/PlaytimeGiftService.luau",
+        "src/server/Services/LobbyLeaderboardService.luau",
+        "src/server/Services/PetFuseService.luau",
+        "src/client/UI/PlaytimeGiftView.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau"
+      ],
+      "spec": "Lue `docs/MONETIZATION_LOBBY_PLAYBOOK.md`! Rakenna 3 kovinta pitkäkestoisen sitouttamisen ja kulutuksen järjestelmää (`--!strict`, 100 % English UI):\n1) **12-Step Free Playtime Gifts (`PlaytimeGiftService` + `PlaytimeGiftView`):** 12 istuntolahjaa (1, 3, 5, 8, 12, 18, 25, 35, 45, 60, 75, 90 min → Cash, Jump Power, Free Spin, Festive/Brainrot/Creator Eggs!) punaisella `CLAIM!`-ilmoitusmerkillä HUDissa & Lobbyn `FreeRewardsChest`:illä.\n2) **3D Giant Leaderboards + Live Top-3 Avatar Statues (`LobbyLeaderboardService`):** päivittää 60 s välein 3 `OrderedDataStore`-taulua (`TopRichest`, `TopAltitude`, `TopSupporters`) ja spawnaa #1/#2/#3 pelaajien oikeat 3D-avatar-patsaat (`Players:CreateHumanoidModelFromUserId`) kulta-, hopea- ja pronssipodiumeille!\n3) **3D Pet Golden/Rainbow Fuse Machine (`PetFuseService` + UI):** anna pelaajan yhdistää `5× samaa harvinaisuutta` → **Golden Pet (`2.5×` Cash/s)** tai `5× Golden` → **Rainbow Pet (`5.0×` Cash/s)** server-auktoritatiivisesti (nolla duplikaattibugeja, atomiset lukot)!",
+      "acceptance": "check.ps1 = 0 virhettä; Studio Playtest vahvistaa 12-vaiheiset Playtime-lahjat, Top-3 avatar-podiumit & Golden/Rainbow Pet Fusen 0 konsolivirheellä."
     }
   ]
 }
