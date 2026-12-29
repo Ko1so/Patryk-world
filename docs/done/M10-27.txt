@@ -1,0 +1,13 @@
+task_id: M10-27
+title: Relocate Plot Incubators to Front of Fence, Shift Dance Pad to Side & High-Detail 3D Models
+milestone: M10
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-29T19:48:43Z
+git: haara=feat/m10-27-plot-incubators-dancepad-overhaul, muutoksia=4
+note: Relocated EggIncubator_1..3 to front-of-fence row + shifted PlotTrainingPad to front-left + upgraded both 3D models across Plot_1..8, verified live Playtest (0 errors), check.ps1 + selene tools/ OK, Team Create saved v109
+files:
+  - tools/Builders/LobbyWorldBuilder.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md

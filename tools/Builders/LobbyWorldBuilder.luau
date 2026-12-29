@@ -506,12 +506,12 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	})
 	plotModel.PrimaryPart = spawnPad
 
-	-- Iconic Steal-an-Egg Glowing Circular Safe Pet Meadow Ring in the heart of the plot!
+	-- Iconic Steal-an-Egg Glowing Circular Safe Pet Meadow Ring centered cleanly in the plot!
 	local enclosure = Instance.new("Folder")
 	enclosure.Name = "PetEnclosure"
 	enclosure.Parent = plotModel
 
-	local meadowCenter = originCf * CFrame.new(4, 0.24, 6)
+	local meadowCenter = originCf * CFrame.new(0, 0.24, 5)
 	-- Crisp bright white outer outline ring (exact look from reference screenshot!)
 	makePart({
 		Name = "MeadowOutline",
@@ -546,9 +546,18 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	sparkles.SpreadAngle = Vector2.new(25, 25)
 	sparkles.Parent = meadowPad
 
-	-- 3 Sleek Glass-Dome Egg Incubators along the Left Wing of the plot
+	-- 3 High-Detail Sci-Fi Bio-Pod Egg Incubators arranged in a clean row right in front of the fence (M10-27)!
+	local incXPositions = { -11.2, -18.8, -26.4 }
+	local slateMetal = Color3.fromRGB(36, 44, 58)
+	local slateDark = Color3.fromRGB(22, 27, 36)
+	local ledColors = {
+		Color3.fromRGB(80, 255, 130),
+		Color3.fromRGB(255, 214, 62),
+		Color3.fromRGB(72, 232, 255),
+	}
+
 	for slot = 1, 3 do
-		local incLocal = Vector3.new(-19.5, 0.2, -5 + (slot - 1) * 12)
+		local incLocal = Vector3.new(incXPositions[slot], 0.2, -(half + 6.5))
 		local incCf = originCf * CFrame.new(incLocal)
 		local incModel = Instance.new("Model")
 		incModel.Name = "EggIncubator_" .. tostring(slot)
@@ -556,39 +565,207 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		incModel:SetAttribute("SlotIndex", slot)
 		incModel.Parent = plotModel
 
+		-- Stepped metallic + pearl-white base plinth with recessed floor aura
+		makePart({
+			Name = "FloorGlowRing",
+			Size = Vector3.new(0.22, 6.45, 6.45),
+			CFrame = incCf * CFrame.new(0, 0.16, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.AwningMint,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "BaseRim",
+			Size = Vector3.new(0.75, 6.15, 6.15),
+			CFrame = incCf * CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = slateMetal,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			Parent = incModel,
+		})
 		local ped = makePart({
 			Name = "Pedestal",
-			Size = Vector3.new(2.0, 6.8, 6.8),
-			CFrame = incCf * CFrame.new(0, 1.0, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(1.45, 5.4, 5.4),
+			CFrame = incCf * CFrame.new(0, 1.42, 0) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = PALETTE.AwningWhite,
+			Material = Enum.Material.SmoothPlastic,
 			Shape = Enum.PartType.Cylinder,
 			Parent = incModel,
 		})
 		makePart({
 			Name = "NeonRing",
-			Size = Vector3.new(0.35, 7.2, 7.2),
-			CFrame = incCf * CFrame.new(0, 2.02, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Size = Vector3.new(0.28, 5.68, 5.68),
+			CFrame = incCf * CFrame.new(0, 2.18, 0) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = PALETTE.AwningMint,
 			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "NestCradle",
+			Size = Vector3.new(0.24, 3.2, 3.2),
+			CFrame = incCf * CFrame.new(0, 2.34, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+
+		-- Front Control Console (angled digital readout screen + 3 glowing LED indicators)
+		local consoleCf = incCf * CFrame.new(0, 1.25, -2.75) * CFrame.Angles(math.rad(-22), 0, 0)
+		makePart({
+			Name = "ConsoleHousing",
+			Size = Vector3.new(2.25, 1.45, 0.85),
+			CFrame = consoleCf,
+			Color = slateDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "ConsoleScreen",
+			Size = Vector3.new(1.78, 0.62, 0.12),
+			CFrame = consoleCf * CFrame.new(0, 0.24, -0.42),
+			Color = Color3.fromRGB(64, 232, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+		for b = 1, 3 do
+			makePart({
+				Name = "ConsoleLED_" .. tostring(b),
+				Size = Vector3.new(0.32, 0.22, 0.12),
+				CFrame = consoleCf * CFrame.new((b - 2) * 0.54, -0.34, -0.42),
+				Color = ledColors[b],
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = incModel,
+			})
+		end
+
+		-- 4 Metallic Containment Ribs framing the crystal bio-chamber
+		for _, deg in { 45, 135, 225, 315 } do
+			local ribCf = incCf * CFrame.Angles(0, math.rad(deg), 0)
+			makePart({
+				Name = "SupportRib_" .. tostring(deg),
+				Size = Vector3.new(0.38, 4.75, 0.44),
+				CFrame = ribCf * CFrame.new(0, 4.5, 2.48),
+				Color = slateMetal,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = incModel,
+			})
+			makePart({
+				Name = "RibGlow_" .. tostring(deg),
+				Size = Vector3.new(0.14, 4.1, 0.14),
+				CFrame = ribCf * CFrame.new(0, 4.5, 2.26),
+				Color = PALETTE.AwningMint,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = incModel,
+			})
+		end
+
+		-- Crystal-clear Bio-Glass Cylinder + Dome Cap
+		makePart({
+			Name = "GlassChamber",
+			Size = Vector3.new(4.35, 4.5, 4.5),
+			CFrame = incCf * CFrame.new(0, 4.42, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.Glass,
+			Material = Enum.Material.Glass,
+			Transparency = 0.72,
+			CanCollide = false,
+			Shape = Enum.PartType.Cylinder,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "GlassDome",
+			Size = Vector3.new(4.45, 2.2, 4.45),
+			CFrame = incCf * CFrame.new(0, 6.45, 0),
+			Color = PALETTE.Glass,
+			Material = Enum.Material.Glass,
+			Transparency = 0.72,
+			CanCollide = false,
+			Shape = Enum.PartType.Ball,
+			Parent = incModel,
+		})
+
+		-- Top Tech Crown Cap + Golden Energy Emitter Finial
+		makePart({
+			Name = "TopCollar",
+			Size = Vector3.new(0.56, 5.05, 5.05),
+			CFrame = incCf * CFrame.new(0, 6.82, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = slateMetal,
+			Material = Enum.Material.Metal,
 			Shape = Enum.PartType.Cylinder,
 			CanCollide = false,
 			Parent = incModel,
 		})
 		makePart({
-			Name = "GlassDome",
-			Size = Vector3.new(5.0, 5.6, 5.0),
-			CFrame = incCf * CFrame.new(0, 4.7, 0),
-			Color = PALETTE.Glass,
-			Material = Enum.Material.Glass,
-			Transparency = 0.68,
+			Name = "TopCap",
+			Size = Vector3.new(0.46, 3.85, 3.85),
+			CFrame = incCf * CFrame.new(0, 7.24, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.AwningWhite,
+			Material = Enum.Material.SmoothPlastic,
+			Shape = Enum.PartType.Cylinder,
 			CanCollide = false,
-			Shape = Enum.PartType.Ball,
 			Parent = incModel,
 		})
+		makePart({
+			Name = "TopGlowRing",
+			Size = Vector3.new(0.18, 4.3, 4.3),
+			CFrame = incCf * CFrame.new(0, 7.08, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.AwningMint,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "HeatFinialStem",
+			Size = Vector3.new(0.45, 0.7, 0.7),
+			CFrame = incCf * CFrame.new(0, 7.62, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldMetal,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = incModel,
+		})
+		makePart({
+			Name = "HeatFinialOrb",
+			Size = Vector3.new(0.62, 0.62, 0.62),
+			CFrame = incCf * CFrame.new(0, 8.05, 0),
+			Color = Color3.fromRGB(72, 240, 255),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = incModel,
+		})
+
+		-- Centered EggAnchor inside the bio-pod (PlotAndEconomyService spawns custom 3D EggModelFactory eggs here!)
 		local eggAnchor = makePart({
 			Name = "EggAnchor",
 			Size = Vector3.new(2.4, 3.0, 2.4),
-			CFrame = incCf * CFrame.new(0, 3.8, 0),
+			CFrame = incCf * CFrame.new(0, 4.35, 0),
 			Color = PALETTE.GoldGlow,
 			Shape = Enum.PartType.Ball,
 			Transparency = 1,
@@ -610,8 +787,8 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		createBillboardCard(
 			eggAnchor,
 			"TimerGui",
-			Vector2.new(8.5, 2.6),
-			Vector3.new(0, 4.4, 0),
+			Vector2.new(6.6, 2.1),
+			Vector3.new(0, 5.4, 0),
 			string.format("INCUBATOR #%d", slot),
 			"EMPTY — Bring an Egg!",
 			PALETTE.AwningMint
@@ -671,26 +848,75 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		PALETTE.GoldGlow
 	)
 
-	-- Iconic Plot-Front Leg Dance-Training Pad directly outside the ranch gate (M10-04)!
-	local padCf = originCf * CFrame.new(0, 0.2, -(half + 10.5))
+	-- High-Detail Arcade / DJ Neon Dance Stage Pad shifted cleanly to the side of the gate (M10-27)!
+	local padCf = originCf * CFrame.new(18.5, 0.2, -(half + 8.5))
 	local danceModel = Instance.new("Model")
 	danceModel.Name = "PlotTrainingPad"
 	danceModel:SetAttribute("PlotIndex", plotIndex)
 	danceModel.Parent = plotModel
 
+	-- Stepped metallic stage base + neon outer trim halo
 	makePart({
-		Name = "DanceBaseRing",
-		Size = Vector3.new(0.65, 11.8, 11.8),
-		CFrame = padCf * CFrame.new(0, 0.32, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(36, 46, 58),
+		Name = "DanceOuterGlow",
+		Size = Vector3.new(0.24, 13.75, 13.75),
+		CFrame = padCf * CFrame.new(0, 0.16, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(190, 88, 255),
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = danceModel,
+	})
+	makePart({
+		Name = "DanceBasePlinth",
+		Size = Vector3.new(0.58, 13.2, 13.2),
+		CFrame = padCf * CFrame.new(0, 0.34, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = slateDark,
 		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = danceModel,
 	})
+	makePart({
+		Name = "DanceBaseRing",
+		Size = Vector3.new(0.56, 11.6, 11.6),
+		CFrame = padCf * CFrame.new(0, 0.64, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = slateMetal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = danceModel,
+	})
+
+	-- 4 Chamfered Corner Stage Bumpers with gold accent strips
+	for _, deg in { 45, 135, 225, 315 } do
+		local bCf = padCf * CFrame.Angles(0, math.rad(deg), 0)
+		makePart({
+			Name = "StageBumper_" .. tostring(deg),
+			Size = Vector3.new(2.2, 0.78, 1.35),
+			CFrame = bCf * CFrame.new(0, 0.44, 6.2),
+			Color = slateMetal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = danceModel,
+		})
+		makePart({
+			Name = "StageBumperTrim_" .. tostring(deg),
+			Size = Vector3.new(1.75, 0.16, 0.35),
+			CFrame = bCf * CFrame.new(0, 0.85, 6.2),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+	end
+
+	-- Active Glowing Dance Trigger Floor (preserves exact tags & attributes for BounceAndEggService!)
 	local danceDisc = makePart({
 		Name = "DancePadTrigger",
-		Size = Vector3.new(0.45, 9.8, 9.8),
-		CFrame = padCf * CFrame.new(0, 0.72, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.42, 10.2, 10.2),
+		CFrame = padCf * CFrame.new(0, 0.92, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = Color3.fromRGB(80, 255, 130),
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
@@ -698,8 +924,7 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		Parent = danceModel,
 	})
 	danceDisc:SetAttribute("PlotIndex", plotIndex)
-	-- Store world-facing CFrame where the dancing player stands facing out into the valley
-	danceDisc:SetAttribute("StandPosition", (padCf * CFrame.new(0, 3.6, 0)).Position)
+	danceDisc:SetAttribute("StandPosition", (padCf * CFrame.new(0, 3.8, 0)).Position)
 	danceDisc:SetAttribute("StandForward", padCf.LookVector)
 	CollectionService:AddTag(danceDisc, "PlotTrainingPad")
 	CollectionService:AddTag(danceDisc, "LegTrainingPad")
@@ -707,8 +932,8 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 
 	makePart({
 		Name = "DanceInnerRing",
-		Size = Vector3.new(0.18, 6.2, 6.2),
-		CFrame = padCf * CFrame.new(0, 0.96, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.18, 5.1, 5.1),
+		CFrame = padCf * CFrame.new(0, 1.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
@@ -718,11 +943,143 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		Parent = danceModel,
 	})
 
+	-- 4 Illuminated Arcade DDR Rhythm-Arrow Tiles around the center ring!
+	local arrowSpecs = {
+		{ Deg = 0, Color = Color3.fromRGB(72, 240, 255) },
+		{ Deg = 90, Color = Color3.fromRGB(255, 86, 224) },
+		{ Deg = 180, Color = Color3.fromRGB(255, 214, 62) },
+		{ Deg = 270, Color = Color3.fromRGB(92, 255, 130) },
+	}
+	for idx, aSpec in arrowSpecs do
+		local tileCf = padCf * CFrame.Angles(0, math.rad(aSpec.Deg), 0) * CFrame.new(0, 1.16, -3.7)
+		makePart({
+			Name = "ArrowTile_" .. tostring(idx),
+			Size = Vector3.new(1.75, 0.08, 1.75),
+			CFrame = tileCf,
+			Color = slateDark,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+		-- Crisp glowing chevron arrow pointing outward!
+		makePart({
+			Name = "ArrowChevL_" .. tostring(idx),
+			Size = Vector3.new(0.32, 0.10, 0.95),
+			CFrame = tileCf * CFrame.new(-0.28, 0.04, -0.05) * CFrame.Angles(0, math.rad(-38), 0),
+			Color = aSpec.Color,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+		makePart({
+			Name = "ArrowChevR_" .. tostring(idx),
+			Size = Vector3.new(0.32, 0.10, 0.95),
+			CFrame = tileCf * CFrame.new(0.28, 0.04, -0.05) * CFrame.Angles(0, math.rad(38), 0),
+			Color = aSpec.Color,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+	end
+
+	-- Twin Rear-Corner Mini DJ Speaker Towers framing the dancing player!
+	for _, side in { -1, 1 } do
+		local tag = if side < 0 then "L" else "R"
+		local spkCf = padCf
+			* CFrame.new(side * 5.2, 0, 4.3)
+			* CFrame.Angles(0, math.rad(-side * 22), 0)
+		makePart({
+			Name = "SpeakerCabinet_" .. tag,
+			Size = Vector3.new(2.3, 4.8, 1.9),
+			CFrame = spkCf * CFrame.new(0, 2.4, 0),
+			Color = slateDark,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = danceModel,
+		})
+		makePart({
+			Name = "SpeakerTrim_" .. tag,
+			Size = Vector3.new(2.45, 0.28, 2.05),
+			CFrame = spkCf * CFrame.new(0, 4.78, 0),
+			Color = Color3.fromRGB(72, 232, 255),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+		-- Dual Woofer & Tweeter Cones on the front face
+		for _, cone in
+			{
+				{ Y = 1.65, D = 1.55, Col = Color3.fromRGB(255, 86, 224) },
+				{ Y = 3.55, D = 1.15, Col = PALETTE.GoldGlow },
+			}
+		do
+			makePart({
+				Name = "SpeakerRing_" .. tag,
+				Size = Vector3.new(0.18, cone.D, cone.D),
+				CFrame = spkCf * CFrame.new(0, cone.Y, -0.96) * CFrame.Angles(0, math.rad(90), 0),
+				Color = cone.Col,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = danceModel,
+			})
+			makePart({
+				Name = "SpeakerCone_" .. tag,
+				Size = Vector3.new(0.22, cone.D * 0.72, cone.D * 0.72),
+				CFrame = spkCf * CFrame.new(0, cone.Y, -0.99) * CFrame.Angles(0, math.rad(90), 0),
+				Color = slateMetal,
+				Material = Enum.Material.Metal,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = danceModel,
+			})
+		end
+	end
+
+	-- Twin Front-Corner Angled Stage Spotlights aimed up at the dancer!
+	for _, side in { -1, 1 } do
+		local tag = if side < 0 then "L" else "R"
+		local lampCf = padCf
+			* CFrame.new(side * 5.0, 0.72, -4.4)
+			* CFrame.Angles(math.rad(34), math.rad(side * 145), 0)
+		makePart({
+			Name = "StageSpotBody_" .. tag,
+			Size = Vector3.new(1.15, 0.95, 1.35),
+			CFrame = lampCf,
+			Color = slateMetal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = danceModel,
+		})
+		makePart({
+			Name = "StageSpotLens_" .. tag,
+			Size = Vector3.new(0.92, 0.72, 0.16),
+			CFrame = lampCf * CFrame.new(0, 0, -0.68),
+			Color = Color3.fromRGB(255, 240, 140),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = danceModel,
+		})
+	end
+
 	createBillboardCard(
 		danceDisc,
 		"DancePadSign",
 		Vector2.new(11.5, 3.2),
-		Vector3.new(0, 6.2, 0),
+		Vector3.new(0, 7.6, 0),
 		"LEG DANCE PAD",
 		"Step On to Dance & Train Jump Power!",
 		Color3.fromRGB(80, 255, 130)
