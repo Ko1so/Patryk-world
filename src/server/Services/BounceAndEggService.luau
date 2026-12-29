@@ -1151,15 +1151,15 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		Claimed = false,
 	}
 
-	-- Grant AntiCheat exemption for the full vertical Space Ascent + Sky-Drop arc
+	-- Grant AntiCheat exemption for the full vertical Space Ascent (no premature landing clamp while rising!)
 	local antiCheat = getOptionalService("AntiCheatService")
 	if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
 		pcall(
 			antiCheat.GrantExemptionWindow,
 			player,
 			"InSkyDrop",
-			duration + GameConfig.DropInDuration + 1.8,
-			GameConfig.WorldCoordinates.DropInStart
+			duration + GameConfig.DropInDuration + 2.4,
+			nil
 		)
 	end
 
@@ -1203,13 +1203,13 @@ local function handleEmptyReturnRequest(player: Player)
 		return
 	end
 
-	CollisionService.SetPlayerSafeZone(player)
 	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
 	if homeCf and player.Character then
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		player.Character:PivotTo(homeCf)
 	end
+	CollisionService.SetPlayerSafeZone(player)
 end
 
 local function handleInterceptRequest(player: Player)

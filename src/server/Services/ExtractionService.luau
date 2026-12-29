@@ -277,16 +277,28 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 		player:SetAttribute("CarriedEggRarity", nil)
 	end
 
-	-- Upgrade egg rarity & queue Pet Quality Multiplier for when this egg hatches!
+	-- Upgrade egg rarity & pass full Heist metadata straight into PlotAndEconomyService!
+	local rawActiveEventPre = workspace:GetAttribute("ActiveGlobalEventId")
+	local activeEventPre = if typeof(rawActiveEventPre) == "string"
+			and #rawActiveEventPre > 0
+		then rawActiveEventPre
+		else nil
 	local upgradedRarity = upgradeEggRarity(baseRarity, rarityBoost)
 	local deposited, placedInIncubator =
-		PlotAndEconomyService.DepositExtractedEgg(player, upgradedRarity)
+		PlotAndEconomyService.DepositExtractedEgg(player, upgradedRarity, {
+			GateTier = portalTier,
+			GateMultiplier = qualityMult,
+			TierPrefix = tierPrefix,
+			RemainingShields = remainingShields,
+			ActiveEventId = activeEventPre,
+		})
 	if not deposited then
 		extractionLocks[player] = nil
 		return false
 	end
 
-	if qualityMult > 1.0 or #tierPrefix > 0 then
+	-- Only queue fallback pet-upgrade watcher if incubators were full (egg went to inventory)
+	if not placedInIncubator and (qualityMult > 1.0 or #tierPrefix > 0) then
 		local queue = pendingPetUpgrades[player]
 		if not queue then
 			queue = {}
@@ -314,23 +326,23 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 		pcall(threatSvc.ClearGuardsForCarrier, player)
 	end
 
-	-- Restore SafeZone collision group
-	local colSvc = getOptionalService("CollisionService")
-	if colSvc and typeof(colSvc.SetPlayerSafeZone) == "function" then
-		pcall(colSvc.SetPlayerSafeZone, player)
-	end
-	player:SetAttribute("InRunZone", false)
-
-	-- Teleport safely home to Plot SpawnPad (with AntiCheat server-teleport exemption)
+	-- Teleport safely home to Plot SpawnPad FIRST, then restore SafeZone collision group
+	-- (prevents stepBorderWatch from re-triggering InRunZone while client still replicates Z = -725!)
 	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
 	if homeCf and player.Character then
 		if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
-			pcall(antiCheat.GrantExemptionWindow, player, "InterceptLaunch", 0.6, homeCf.Position)
+			pcall(antiCheat.GrantExemptionWindow, player, "InterceptLaunch", 0.9, homeCf.Position)
 		end
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		player.Character:PivotTo(homeCf)
 	end
+
+	local colSvc = getOptionalService("CollisionService")
+	if colSvc and typeof(colSvc.SetPlayerSafeZone) == "function" then
+		pcall(colSvc.SetPlayerSafeZone, player)
+	end
+	player:SetAttribute("InRunZone", false)
 
 	-- Celebration VFX & Server-wide Risk/Reward Alert!
 	if celebrationRemote then

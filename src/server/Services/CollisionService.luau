@@ -23,11 +23,14 @@ local GROUPS = Remotes.CollisionGroups
 local RUN_ENTRY_Z = GameConfig.WorldCoordinates.RunEntryZ
 local VOID_FALL_Y = GameConfig.VoidFallY
 local ONE_WAY_WALL_TAG = Remotes.Tags.OneWayWall
+local SAFE_ZONE_GRACE_SECONDS = 1.5
+local LOBBY_AUTO_HEAL_Z = 4.0
 
 local globalJanitor = Janitor.new()
 local playerJanitors: { [Player]: Janitor.Janitor } = {}
 local charJanitors: { [Player]: Janitor.Janitor } = {}
 local playerInRun: { [Player]: boolean } = {}
+local safeZoneGraceUntil: { [Player]: number } = {}
 local transitionLocks: { [Player]: boolean } = {}
 
 local runZoneChangedRemote: RemoteEvent? = nil
@@ -149,6 +152,7 @@ end
 function CollisionService.SetPlayerSafeZone(player: Player)
 	local wasInRun = playerInRun[player] == true
 	playerInRun[player] = false
+	safeZoneGraceUntil[player] = os.clock() + SAFE_ZONE_GRACE_SECONDS
 	player:SetAttribute("InRunZone", false)
 
 	local char = player.Character
@@ -168,6 +172,7 @@ function CollisionService.SetPlayerInRun(player: Player)
 		return
 	end
 	transitionLocks[player] = true
+	safeZoneGraceUntil[player] = nil
 	playerInRun[player] = true
 	player:SetAttribute("InRunZone", true)
 
@@ -207,8 +212,9 @@ local function bindCharacter(player: Player, character: Model)
 end
 
 local function stepBorderWatch()
+	local now = os.clock()
 	for _, player in Players:GetPlayers() do
-		if playerInRun[player] or transitionLocks[player] then
+		if transitionLocks[player] then
 			continue
 		end
 		local char = player.Character
@@ -220,8 +226,20 @@ local function stepBorderWatch()
 			continue
 		end
 		local pos = root.Position
-		if pos.Z < RUN_ENTRY_Z and pos.Y > VOID_FALL_Y then
-			CollisionService.SetPlayerInRun(player)
+		if playerInRun[player] then
+			-- Self-heal: if an empty-handed player is clearly back inside Safe Home Lobby (Z > 4),
+			-- guarantee InRunZone NEVER gets stuck true across client/server teleport replication!
+			if pos.Z > LOBBY_AUTO_HEAL_Z and player:GetAttribute("CarriedEggRarity") == nil then
+				CollisionService.SetPlayerSafeZone(player)
+			end
+		else
+			-- Respect safe-zone return grace window while PivotTo(homeCf) replicates to client!
+			if now < (safeZoneGraceUntil[player] or 0) then
+				continue
+			end
+			if pos.Z < RUN_ENTRY_Z and pos.Y > VOID_FALL_Y then
+				CollisionService.SetPlayerInRun(player)
+			end
 		end
 	end
 end
@@ -264,6 +282,7 @@ end
 
 function CollisionService.OnPlayerRemoving(player: Player)
 	playerInRun[player] = nil
+	safeZoneGraceUntil[player] = nil
 	transitionLocks[player] = nil
 
 	local cJan = charJanitors[player]
@@ -289,6 +308,7 @@ function CollisionService.OnShutdown()
 		playerJanitors[player] = nil
 	end
 	table.clear(playerInRun)
+	table.clear(safeZoneGraceUntil)
 	table.clear(transitionLocks)
 end
 

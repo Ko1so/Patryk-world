@@ -162,7 +162,6 @@ local function clearAIGuardsFor(player: Player)
 end
 
 local function returnPlayerSafeHome(player: Player)
-	CollisionService.SetPlayerSafeZone(player)
 	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
 	if homeCf and player.Character then
 		local root = player.Character:FindFirstChild("HumanoidRootPart")
@@ -172,6 +171,7 @@ local function returnPlayerSafeHome(player: Player)
 		end
 		player.Character:PivotTo(homeCf)
 	end
+	CollisionService.SetPlayerSafeZone(player)
 end
 
 local function getDistanceToNearestExtractionGate(pos: Vector3): number

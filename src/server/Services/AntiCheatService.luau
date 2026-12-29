@@ -15,6 +15,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local NetFolder = Shared:WaitForChild("Net")
+local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
@@ -333,7 +335,8 @@ function AntiCheatService.GrantExemptionWindow(
 	end
 
 	local now = os.clock()
-	local clampedDuration = math.clamp(duration, 0.2, 4.0)
+	-- Space Ascent + Apex Hold + SkyDrop can legitimately span up to ~9s on high JumpPower launches!
+	local clampedDuration = math.clamp(duration, 0.2, 12.0)
 	exemptionWindows[player] = {
 		Kind = kind,
 		GrantedAt = now,
@@ -376,6 +379,21 @@ function AntiCheatService.Init()
 		return
 	end
 	initialized = true
+
+	-- Consume client Tachyon Flow telemetry safely (prevents RemoteEvent invocation queue overflow warnings)
+	local flowSyncRemote = Remotes.GetEvent(Remotes.EventNames.FlowStateSync)
+	globalJanitor:Add(
+		flowSyncRemote.OnServerEvent:Connect(function(player: Player, payload: unknown)
+			if typeof(payload) ~= "table" then
+				return
+			end
+			local data = payload :: { [string]: unknown }
+			local tier = data.FlowTier
+			if isFiniteNumber(tier) then
+				player:SetAttribute("FlowTier", math.clamp(math.floor(tier :: number), 1, 3))
+			end
+		end)
+	)
 end
 
 function AntiCheatService.Start()
