@@ -38,18 +38,9 @@ local SHARED_COLORS = {
 	CloudStone = Color3.fromRGB(246, 248, 252),
 }
 
-type BiomeStyle =
-	"TerracedCanyon"
-	| "PalaceCorridor"
-	| "NuclearCity"
-	| "UnderwaterTrench"
-	| "RuinsColumns"
-	| "HarborDocks"
-
 type BiomeTheme = {
 	Id: string,
 	Name: string,
-	Style: BiomeStyle,
 	AccentColor: Color3,
 	DeckColor: Color3,
 	DeckMaterial: Enum.Material,
@@ -58,8 +49,6 @@ type BiomeTheme = {
 	BaseColor: Color3,
 	WallMainColor: Color3,
 	WallUpperColor: Color3,
-	OverhangColor: Color3,
-	OverhangNeon: boolean,
 	FloorColor: Color3,
 	FloorMaterial: Enum.Material,
 	RiverColor: Color3,
@@ -68,8 +57,6 @@ type BiomeTheme = {
 	WallRunStripe: Color3,
 	SlideBarColor: Color3,
 	VaultColor: Color3,
-	TreeTrunkColor: Color3,
-	TreeLeafColor: Color3,
 	NeonRailColor: Color3?,
 }
 
@@ -78,7 +65,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 	{
 		Id = "Winter",
 		Name = "Winter",
-		Style = "TerracedCanyon",
 		AccentColor = Color3.fromRGB(130, 226, 255),
 		DeckColor = Color3.fromRGB(224, 244, 255),
 		DeckMaterial = Enum.Material.Ice,
@@ -87,8 +73,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(132, 166, 198),
 		WallMainColor = Color3.fromRGB(142, 174, 206),
 		WallUpperColor = Color3.fromRGB(116, 152, 188),
-		OverhangColor = Color3.fromRGB(242, 250, 255),
-		OverhangNeon = false,
 		FloorColor = Color3.fromRGB(226, 242, 252),
 		FloorMaterial = Enum.Material.Snow,
 		RiverColor = Color3.fromRGB(92, 198, 248),
@@ -97,14 +81,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(140, 242, 255),
 		SlideBarColor = Color3.fromRGB(64, 96, 128),
 		VaultColor = Color3.fromRGB(196, 232, 252),
-		TreeTrunkColor = Color3.fromRGB(98, 72, 54),
-		TreeLeafColor = Color3.fromRGB(218, 244, 255),
 		NeonRailColor = nil,
 	},
 	{
 		Id = "PrehistoricForest",
 		Name = "Prehistoric Forest",
-		Style = "TerracedCanyon",
 		AccentColor = Color3.fromRGB(96, 232, 72),
 		DeckColor = Color3.fromRGB(102, 204, 68),
 		DeckMaterial = Enum.Material.Grass,
@@ -113,8 +94,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(122, 82, 50),
 		WallMainColor = Color3.fromRGB(130, 86, 52),
 		WallUpperColor = Color3.fromRGB(104, 68, 42),
-		OverhangColor = Color3.fromRGB(78, 224, 52),
-		OverhangNeon = false,
 		FloorColor = Color3.fromRGB(88, 192, 62),
 		FloorMaterial = Enum.Material.Grass,
 		RiverColor = Color3.fromRGB(48, 172, 232),
@@ -123,14 +102,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(115, 255, 92),
 		SlideBarColor = Color3.fromRGB(116, 74, 42),
 		VaultColor = Color3.fromRGB(228, 220, 196),
-		TreeTrunkColor = Color3.fromRGB(118, 74, 42),
-		TreeLeafColor = Color3.fromRGB(88, 224, 58),
 		NeonRailColor = nil,
 	},
 	{
 		Id = "DeepWaters",
 		Name = "Deep Waters",
-		Style = "UnderwaterTrench",
 		AccentColor = Color3.fromRGB(42, 228, 248),
 		DeckColor = Color3.fromRGB(58, 152, 186),
 		DeckMaterial = Enum.Material.Cobblestone,
@@ -139,8 +115,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(26, 74, 112),
 		WallMainColor = Color3.fromRGB(24, 72, 114),
 		WallUpperColor = Color3.fromRGB(18, 54, 92),
-		OverhangColor = Color3.fromRGB(54, 232, 218),
-		OverhangNeon = true,
 		FloorColor = Color3.fromRGB(36, 98, 134),
 		FloorMaterial = Enum.Material.Sand,
 		RiverColor = Color3.fromRGB(34, 216, 238),
@@ -149,14 +123,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(68, 246, 255),
 		SlideBarColor = Color3.fromRGB(26, 62, 92),
 		VaultColor = Color3.fromRGB(246, 136, 118),
-		TreeTrunkColor = Color3.fromRGB(28, 136, 108),
-		TreeLeafColor = Color3.fromRGB(255, 114, 148),
 		NeonRailColor = Color3.fromRGB(48, 232, 248),
 	},
 	{
 		Id = "Hell",
 		Name = "Hell",
-		Style = "TerracedCanyon",
 		AccentColor = Color3.fromRGB(255, 86, 28),
 		DeckColor = Color3.fromRGB(52, 40, 44),
 		DeckMaterial = Enum.Material.Slate,
@@ -165,8 +136,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(34, 22, 26),
 		WallMainColor = Color3.fromRGB(64, 26, 26),
 		WallUpperColor = Color3.fromRGB(42, 18, 20),
-		OverhangColor = Color3.fromRGB(255, 92, 24),
-		OverhangNeon = true,
 		FloorColor = Color3.fromRGB(34, 18, 20),
 		FloorMaterial = Enum.Material.Slate,
 		RiverColor = Color3.fromRGB(255, 88, 20),
@@ -175,14 +144,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(255, 126, 36),
 		SlideBarColor = Color3.fromRGB(44, 20, 22),
 		VaultColor = Color3.fromRGB(108, 62, 54),
-		TreeTrunkColor = Color3.fromRGB(32, 20, 22),
-		TreeLeafColor = Color3.fromRGB(255, 106, 28),
 		NeonRailColor = Color3.fromRGB(255, 96, 28),
 	},
 	{
 		Id = "AncientRuins",
 		Name = "Ancient Ruins",
-		Style = "RuinsColumns",
 		AccentColor = Color3.fromRGB(236, 198, 96),
 		DeckColor = Color3.fromRGB(204, 188, 152),
 		DeckMaterial = Enum.Material.Sandstone,
@@ -191,8 +157,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(132, 118, 94),
 		WallMainColor = Color3.fromRGB(174, 158, 128),
 		WallUpperColor = Color3.fromRGB(142, 128, 102),
-		OverhangColor = Color3.fromRGB(82, 164, 74),
-		OverhangNeon = false,
 		FloorColor = Color3.fromRGB(186, 168, 128),
 		FloorMaterial = Enum.Material.Sand,
 		RiverColor = Color3.fromRGB(58, 192, 188),
@@ -201,14 +165,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(82, 238, 224),
 		SlideBarColor = Color3.fromRGB(122, 108, 86),
 		VaultColor = Color3.fromRGB(192, 178, 146),
-		TreeTrunkColor = Color3.fromRGB(112, 84, 58),
-		TreeLeafColor = Color3.fromRGB(92, 172, 74),
 		NeonRailColor = nil,
 	},
 	{
 		Id = "MythicalParadise",
 		Name = "Mythical Paradise",
-		Style = "PalaceCorridor",
 		AccentColor = Color3.fromRGB(255, 214, 72),
 		DeckColor = Color3.fromRGB(246, 242, 234),
 		DeckMaterial = Enum.Material.Marble,
@@ -217,8 +178,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(218, 198, 148),
 		WallMainColor = Color3.fromRGB(246, 242, 232),
 		WallUpperColor = Color3.fromRGB(224, 198, 124),
-		OverhangColor = Color3.fromRGB(255, 214, 72),
-		OverhangNeon = false,
 		FloorColor = Color3.fromRGB(238, 234, 244),
 		FloorMaterial = Enum.Material.Marble,
 		RiverColor = Color3.fromRGB(132, 214, 255),
@@ -227,14 +186,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(255, 218, 78),
 		SlideBarColor = Color3.fromRGB(36, 58, 148),
 		VaultColor = Color3.fromRGB(252, 226, 132),
-		TreeTrunkColor = Color3.fromRGB(142, 102, 118),
-		TreeLeafColor = Color3.fromRGB(244, 182, 236),
 		NeonRailColor = Color3.fromRGB(255, 216, 84),
 	},
 	{
 		Id = "ShadowRealm",
 		Name = "Shadow Realm",
-		Style = "TerracedCanyon",
 		AccentColor = Color3.fromRGB(186, 78, 255),
 		DeckColor = Color3.fromRGB(24, 20, 36),
 		DeckMaterial = Enum.Material.SmoothPlastic,
@@ -243,8 +199,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(16, 12, 26),
 		WallMainColor = Color3.fromRGB(26, 18, 42),
 		WallUpperColor = Color3.fromRGB(18, 12, 30),
-		OverhangColor = Color3.fromRGB(178, 68, 255),
-		OverhangNeon = true,
 		FloorColor = Color3.fromRGB(14, 10, 22),
 		FloorMaterial = Enum.Material.SmoothPlastic,
 		RiverColor = Color3.fromRGB(166, 56, 255),
@@ -253,14 +207,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(206, 92, 255),
 		SlideBarColor = Color3.fromRGB(22, 16, 36),
 		VaultColor = Color3.fromRGB(64, 42, 98),
-		TreeTrunkColor = Color3.fromRGB(18, 14, 28),
-		TreeLeafColor = Color3.fromRGB(186, 78, 255),
 		NeonRailColor = Color3.fromRGB(186, 78, 255),
 	},
 	{
 		Id = "HarvestFields",
 		Name = "Harvest Fields",
-		Style = "TerracedCanyon",
 		AccentColor = Color3.fromRGB(255, 164, 48),
 		DeckColor = Color3.fromRGB(224, 168, 72),
 		DeckMaterial = Enum.Material.WoodPlanks,
@@ -269,8 +220,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(134, 86, 48),
 		WallMainColor = Color3.fromRGB(148, 92, 52),
 		WallUpperColor = Color3.fromRGB(124, 72, 42),
-		OverhangColor = Color3.fromRGB(242, 152, 38),
-		OverhangNeon = false,
 		FloorColor = Color3.fromRGB(218, 164, 64),
 		FloorMaterial = Enum.Material.Grass,
 		RiverColor = Color3.fromRGB(62, 178, 212),
@@ -279,14 +228,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(255, 198, 68),
 		SlideBarColor = Color3.fromRGB(154, 46, 38),
 		VaultColor = Color3.fromRGB(242, 198, 86),
-		TreeTrunkColor = Color3.fromRGB(108, 68, 40),
-		TreeLeafColor = Color3.fromRGB(238, 118, 36),
 		NeonRailColor = nil,
 	},
 	{
 		Id = "PhantomHarbor",
 		Name = "Phantom Harbor",
-		Style = "HarborDocks",
 		AccentColor = Color3.fromRGB(72, 248, 178),
 		DeckColor = Color3.fromRGB(74, 88, 92),
 		DeckMaterial = Enum.Material.WoodPlanks,
@@ -295,8 +241,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(36, 48, 54),
 		WallMainColor = Color3.fromRGB(48, 62, 68),
 		WallUpperColor = Color3.fromRGB(34, 46, 52),
-		OverhangColor = Color3.fromRGB(72, 248, 178),
-		OverhangNeon = true,
 		FloorColor = Color3.fromRGB(22, 44, 54),
 		FloorMaterial = Enum.Material.SmoothPlastic,
 		RiverColor = Color3.fromRGB(44, 186, 154),
@@ -305,14 +249,11 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(78, 255, 188),
 		SlideBarColor = Color3.fromRGB(38, 48, 54),
 		VaultColor = Color3.fromRGB(122, 92, 64),
-		TreeTrunkColor = Color3.fromRGB(58, 44, 36),
-		TreeLeafColor = Color3.fromRGB(82, 244, 176),
 		NeonRailColor = Color3.fromRGB(72, 248, 178),
 	},
 	{
 		Id = "NuclearWasteland",
 		Name = "Nuclear Wasteland",
-		Style = "NuclearCity",
 		AccentColor = Color3.fromRGB(88, 255, 62),
 		DeckColor = Color3.fromRGB(66, 72, 78),
 		DeckMaterial = Enum.Material.Concrete,
@@ -321,8 +262,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		BaseColor = Color3.fromRGB(42, 48, 54),
 		WallMainColor = Color3.fromRGB(54, 62, 70),
 		WallUpperColor = Color3.fromRGB(38, 44, 52),
-		OverhangColor = Color3.fromRGB(86, 255, 64),
-		OverhangNeon = true,
 		FloorColor = Color3.fromRGB(52, 58, 62),
 		FloorMaterial = Enum.Material.Concrete,
 		RiverColor = Color3.fromRGB(78, 255, 58),
@@ -331,8 +270,6 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallRunStripe = Color3.fromRGB(86, 255, 64),
 		SlideBarColor = Color3.fromRGB(42, 48, 52),
 		VaultColor = Color3.fromRGB(98, 106, 92),
-		TreeTrunkColor = Color3.fromRGB(48, 52, 48),
-		TreeLeafColor = Color3.fromRGB(86, 255, 64),
 		NeonRailColor = Color3.fromRGB(88, 255, 62),
 	},
 }
@@ -1605,48 +1542,6 @@ end
 -- RICH REFERENCE-IMAGE ENVIRONMENTAL CORRIDOR & LANDMARK BUILDERS (IMAGES 1-4!)
 -- =============================================================================
 
-local function addBlockyTree(
-	parent: Instance,
-	pos: Vector3,
-	trunkCol: Color3,
-	leafCol: Color3,
-	scale: number
-)
-	local h = 11 * scale
-	makePart({
-		Name = "BiomeTreeTrunk",
-		Size = Vector3.new(2.8 * scale, h, 2.8 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, h * 0.5, 0)),
-		Color = trunkCol,
-		Material = Enum.Material.Wood,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-	makePart({
-		Name = "BiomeTreeCrown1",
-		Size = Vector3.new(11 * scale, 6.2 * scale, 11 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, h + 2.2 * scale, 0)),
-		Color = leafCol,
-		Shape = Enum.PartType.Block,
-		StudsAll = true,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-	makePart({
-		Name = "BiomeTreeCrown2",
-		Size = Vector3.new(7.4 * scale, 4.8 * scale, 7.4 * scale),
-		CFrame = CFrame.new(pos + Vector3.new(0, h + 6.4 * scale, 0)),
-		Color = leafCol,
-		Shape = Enum.PartType.Block,
-		StudsAll = true,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-end
-
 -- [M12-07] MYTHICAL PARADISE — Celestial Palace facade (one 300-stud side of the corridor, decor only, no collisions).
 -- Local frame: `d` = studs out from the wall face toward the track, `y` = world height, `dz` = offset from biome center.
 local PALACE = {
@@ -1672,9 +1567,9 @@ local function addCelestialPalaceWall(
 	theme: BiomeTheme,
 	sideSign: number,
 	wallX: number,
-	midZ: number,
-	len: number
+	midZ: number
 )
+	local len = BIOME_LEN
 	local model = Instance.new("Model")
 	model.Name = if sideSign < 0 then "CelestialPalaceLeft" else "CelestialPalaceRight"
 
@@ -2099,6 +1994,2606 @@ local function addCelestialPalaceWall(
 	model.Parent = parent
 end
 
+-- =============================================================================
+-- [M12-09..11] BIOME WALL KIT — shared shapes for the hero side walls (decor only, no collisions).
+-- Local frame: `d` = studs out from the wall face toward the track, `y` = world height, `dz` = offset from biome center.
+-- Keep d <= 48 so decor never reaches the track lanes, and |dz| <= 150 so it stays inside its own biome slot.
+-- =============================================================================
+type WallOpts = {
+	Neon: boolean?,
+	Shadow: boolean?,
+	Studs: boolean?,
+	Rot: CFrame?,
+	Mat: Enum.Material?,
+	Shape: Enum.PartType?,
+}
+
+local function makeWallKit(
+	parent: Instance,
+	name: string,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local model = Instance.new("Model")
+	model.Name = name .. (if sideSign < 0 then "Left" else "Right")
+	local faceX = wallX - sideSign * 16
+	local upright = CFrame.Angles(0, 0, math.pi * 0.5)
+	local K = { SideSign = sideSign }
+
+	function K.at(d: number, y: number, dz: number): CFrame
+		return CFrame.new(faceX - sideSign * d, y, midZ + dz)
+	end
+	local function place(
+		partName: string,
+		size: Vector3,
+		cf: CFrame,
+		color: Color3,
+		opts: WallOpts?
+	)
+		local o: WallOpts = opts or {}
+		makePart({
+			Name = partName,
+			Size = size,
+			CFrame = cf,
+			Color = color,
+			Material = if o.Neon
+				then Enum.Material.Neon
+				else (o.Mat or Enum.Material.SmoothPlastic),
+			Shape = o.Shape,
+			StudsAll = o.Studs,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = o.Shadow == true,
+			Parent = model,
+		})
+	end
+	-- Box centered on (d, y, dz); size = depth x height x width
+	function K.box(
+		partName: string,
+		d: number,
+		y: number,
+		dz: number,
+		depth: number,
+		h: number,
+		w: number,
+		color: Color3,
+		opts: WallOpts?
+	)
+		local rot = if opts and opts.Rot then opts.Rot else CFrame.identity
+		place(partName, Vector3.new(depth, h, w), K.at(d, y, dz) * rot, color, opts)
+	end
+	-- Flat disc facing the track
+	function K.disc(
+		partName: string,
+		d: number,
+		y: number,
+		dz: number,
+		dia: number,
+		color: Color3,
+		neon: boolean?
+	)
+		place(
+			partName,
+			Vector3.new(1.2, dia, dia),
+			K.at(d, y, dz),
+			color,
+			{ Neon = neon, Shape = Enum.PartType.Cylinder }
+		)
+	end
+	-- Upright cylinder from y0 up to y0 + h
+	function K.column(
+		partName: string,
+		d: number,
+		y0: number,
+		dz: number,
+		h: number,
+		dia: number,
+		color: Color3,
+		opts: WallOpts?
+	)
+		local o = table.clone(opts or {}) :: WallOpts
+		o.Shape = Enum.PartType.Cylinder
+		place(partName, Vector3.new(h, dia, dia), K.at(d, y0 + h * 0.5, dz) * upright, color, o)
+	end
+	function K.ball(
+		partName: string,
+		d: number,
+		y: number,
+		dz: number,
+		dia: number,
+		color: Color3,
+		neon: boolean?
+	)
+		place(
+			partName,
+			Vector3.new(dia, dia, dia),
+			K.at(d, y, dz),
+			color,
+			{ Neon = neon, Shape = Enum.PartType.Ball }
+		)
+	end
+	-- Triangular prism with its apex up, standing on (d, y0, dz); rotate by pi around X to hang it down
+	function K.spike(
+		partName: string,
+		d: number,
+		y0: number,
+		dz: number,
+		h: number,
+		w: number,
+		depth: number,
+		color: Color3,
+		opts: WallOpts?
+	)
+		local o: WallOpts = opts or {}
+		local pivot = K.at(d, y0, dz) * (o.Rot or CFrame.identity)
+		for _, s in { -1, 1 } do
+			local turn = if s > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
+			makeWedge({
+				Name = partName,
+				Size = Vector3.new(depth, h, w * 0.5),
+				CFrame = pivot * CFrame.new(0, h * 0.5, s * w * 0.25) * turn,
+				Color = color,
+				Material = if o.Neon
+					then Enum.Material.Neon
+					else (o.Mat or Enum.Material.SmoothPlastic),
+				CastShadow = o.Shadow == true,
+				Parent = model,
+			})
+		end
+	end
+	-- Crystal shard: square shaft with a pointed tip, leaning by `lean` radians along the wall
+	function K.crystal(
+		d: number,
+		y0: number,
+		dz: number,
+		h: number,
+		w: number,
+		lean: number,
+		color: Color3,
+		neon: boolean?
+	)
+		local rot = CFrame.Angles(lean, 0, 0)
+		local shaft = h * 0.68
+		place(
+			"CrystalShaft",
+			Vector3.new(w, shaft, w),
+			K.at(d, y0, dz) * rot * CFrame.new(0, shaft * 0.5, 0),
+			color,
+			{ Neon = neon }
+		)
+		local tip = rot * CFrame.new(0, shaft, 0)
+		K.spike("CrystalTip", d, y0, dz, h - shaft, w, w, color, { Neon = neon, Rot = tip })
+	end
+	-- Smooth tapered tube through { d, y, dz, diameter } points (horns, tentacles, necks, trunks)
+	function K.chain(partName: string, points: { { number } }, color: Color3, opts: WallOpts?)
+		for i, p in points do
+			local a = K.at(p[1], p[2], p[3])
+			local o = table.clone(opts or {}) :: WallOpts
+			o.Shape = Enum.PartType.Ball
+			place(partName, Vector3.new(p[4], p[4], p[4]), a, color, o)
+			local q = points[i + 1]
+			if q then
+				local b = K.at(q[1], q[2], q[3])
+				local dia = (p[4] + q[4]) * 0.5
+				local size = Vector3.new((b.Position - a.Position).Magnitude, dia, dia)
+				local cf = CFrame.lookAt((a.Position + b.Position) * 0.5, b.Position)
+					* CFrame.Angles(0, math.pi * 0.5, 0)
+				local c = table.clone(o)
+				c.Shape = Enum.PartType.Cylinder
+				place(partName, size, cf, color, c)
+			end
+		end
+	end
+	-- Chunky studded tree matching the track's blocky style
+	function K.tree(
+		d: number,
+		y0: number,
+		dz: number,
+		s: number,
+		trunk: Color3,
+		leafA: Color3,
+		leafB: Color3
+	)
+		K.box("WallTreeTrunk", d, y0 + 6 * s, dz, 3 * s, 12 * s, 3 * s, trunk)
+		K.box("WallTreeLeaf", d, y0 + 13 * s, dz, 12 * s, 6 * s, 13 * s, leafA, { Studs = true })
+		K.box(
+			"WallTreeLeaf",
+			d + 1.5 * s,
+			y0 + 16.5 * s,
+			dz + 3 * s,
+			8 * s,
+			5 * s,
+			8 * s,
+			leafB,
+			{ Studs = true }
+		)
+		K.box(
+			"WallTreeLeaf",
+			d,
+			y0 + 19 * s,
+			dz - s,
+			7 * s,
+			4.5 * s,
+			7.5 * s,
+			leafA,
+			{ Studs = true }
+		)
+	end
+	-- Waterfall / lavafall: sheet, bright streaks, round pool & foam
+	function K.fall(
+		dz: number,
+		topY: number,
+		w: number,
+		sheet: Color3,
+		streak: Color3,
+		stone: Color3,
+		neonSheet: boolean?
+	)
+		local h = topY - WORLD_FLOOR_Y - 2
+		K.box("WallFallSheet", 8, topY - h * 0.5, dz, 3, h, w, sheet, { Neon = neonSheet })
+		for i, off in { -0.32, 0.02, 0.33 } do
+			local sh = h * (if i == 2 then 0.96 else 0.8)
+			K.box(
+				"WallFallStreak",
+				9.4,
+				topY - sh * 0.5,
+				dz + off * w,
+				1,
+				sh,
+				w * 0.09,
+				streak,
+				{ Neon = true }
+			)
+		end
+		K.column("WallFallPool", 13, WORLD_FLOOR_Y, dz, 5, w * 2.1, stone, { Shadow = true })
+		K.column(
+			"WallFallPoolTop",
+			13,
+			WORLD_FLOOR_Y + 4.4,
+			dz,
+			1.4,
+			w * 1.85,
+			sheet,
+			{ Neon = neonSheet }
+		)
+		for i = -1, 1 do
+			K.ball(
+				"WallFallFoam",
+				11,
+				WORLD_FLOOR_Y + 6.5,
+				dz + i * w * 0.32,
+				w * (0.42 - math.abs(i) * 0.1),
+				streak,
+				neonSheet
+			)
+		end
+	end
+	function K.finish()
+		model.Parent = parent
+	end
+	return K
+end
+
+-- Deterministic 0..1 pseudo-random so rebuilds always look identical
+local function wallHash(i: number): number
+	return (i * 37 % 17) / 16
+end
+
+-- HELL: horned demon-face gate, basalt columns, lavafalls & spiked watchtowers
+local function addHellWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "HellFortress", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local rock, dark, black =
+		Color3.fromRGB(104, 42, 36), Color3.fromRGB(66, 26, 28), Color3.fromRGB(34, 14, 20)
+	local lava, hot, bone =
+		Color3.fromRGB(226, 50, 0), Color3.fromRGB(255, 138, 0), Color3.fromRGB(236, 214, 176)
+
+	K.box("HellWallLower", -17, 2, 0, 34, 76, 300, dark, { Studs = true, Shadow = true })
+	K.box("HellWallUpper", -56, 19, 0, 36, 110, 300, black, { Studs = true, Shadow = true })
+	K.box("HellLavaSeam", -16, 40.8, 0, 35, 1.8, 300, lava, { Neon = true })
+	K.box("HellLavaSeam", -56, 74.6, 0, 37, 1.6, 300, lava, { Neon = true })
+
+	-- Uneven basalt columns, every third one with a glowing cap
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		if math.abs(dz) > 44 then
+			local h, depth = 30 + wallHash(i) * 40, 4 + wallHash(i + 5) * 5
+			K.box(
+				"HellBasalt",
+				depth * 0.5,
+				F + h * 0.5,
+				dz,
+				depth,
+				h,
+				11.6,
+				if i % 2 == 0 then rock else dark,
+				{ Shadow = true }
+			)
+			if i % 3 == 0 then
+				K.box(
+					"HellBasaltCap",
+					depth * 0.5,
+					F + h + 0.5,
+					dz,
+					depth + 0.6,
+					1.2,
+					12,
+					hot,
+					{ Neon = true }
+				)
+			end
+		end
+	end
+
+	-- Lavafalls pouring out of fanged stone maws
+	for _, dz in { -118, -68, 68, 118 } do
+		K.fall(dz, 36, 13, lava, hot, black, true)
+		K.box("HellMaw", 7, 39, dz, 12, 9, 21, rock, { Shadow = true })
+		for t = -1, 1 do
+			K.spike(
+				"HellMawFang",
+				13.4,
+				36,
+				dz + t * 6,
+				8,
+				4.4,
+				2,
+				bone,
+				{ Rot = CFrame.Angles(math.pi, 0, 0) }
+			)
+		end
+		for _, s in { -1, 1 } do
+			K.box(
+				"HellMawEye",
+				13.2,
+				40.6,
+				dz + s * 5.4,
+				1,
+				2.4,
+				5,
+				hot,
+				{ Neon = true, Rot = CFrame.Angles(-s * 0.35, 0, 0) }
+			)
+		end
+	end
+
+	-- GIANT DEMON FACE GATE
+	K.box("DemonSkull", 6, 26, 0, 22, 62, 66, rock, { Studs = true, Shadow = true })
+	K.box("DemonCrown", 4, 60, 0, 18, 10, 52, dark, { Studs = true, Shadow = true })
+	K.box("DemonJaw", 8, -26, 0, 26, 20, 58, dark, { Studs = true, Shadow = true })
+	K.box("DemonThroat", 4, -10, 0, 18, 16, 56, black)
+	K.box("DemonMouthGlow", 14, -10, 0, 1.6, 16, 48, lava, { Neon = true })
+	K.box("DemonMouthCore", 14.8, -11, 0, 1.4, 9, 34, hot, { Neon = true })
+	for t = 0, 5 do
+		local dz = -20 + t * 8
+		local fang = if t == 0 or t == 5 then 15 else 9
+		K.spike(
+			"DemonFangUpper",
+			18,
+			-4,
+			dz,
+			fang,
+			6.6,
+			3,
+			bone,
+			{ Rot = CFrame.Angles(math.pi, 0, 0) }
+		)
+	end
+	for t = 0, 4 do
+		K.spike("DemonFangLower", 20, -16.5, -16 + t * 8, 8, 6, 3, bone)
+	end
+	for _, s in { -1, 1 } do
+		local tilt = CFrame.Angles(-s * 0.36, 0, 0)
+		K.box("DemonSocket", 17.2, 31, s * 16, 1.4, 17, 25, black, { Rot = tilt })
+		K.box("DemonEye", 18, 30, s * 16, 1.4, 9, 19, hot, { Neon = true, Rot = tilt })
+		K.box("DemonPupil", 18.8, 30, s * 14, 1.4, 8.4, 3, black, { Rot = tilt })
+		K.box("DemonBrow", 19, 40, s * 17, 7, 8, 31, dark, { Rot = tilt, Shadow = true })
+		K.box(
+			"DemonCheek",
+			17.5,
+			11,
+			s * 25,
+			6,
+			9,
+			17,
+			dark,
+			{ Rot = CFrame.Angles(s * 0.45, 0, 0), Shadow = true }
+		)
+		K.spike("DemonNostril", 17.4, 9, s * 4.6, 8, 5, 1.4, black)
+		K.chain("DemonHorn", {
+			{ 6, 50, s * 30, 17 },
+			{ 6, 60, s * 46, 15 },
+			{ 7, 76, s * 56, 12 },
+			{ 10, 94, s * 57, 8.5 },
+			{ 15, 108, s * 50, 5 },
+			{ 19, 116, s * 42, 1.6 },
+		}, bone, { Shadow = true })
+		K.chain(
+			"DemonTusk",
+			{ { 19, -23, s * 25, 8 }, { 23, -12, s * 30, 6 }, { 25, 1, s * 30, 2 } },
+			bone
+		)
+	end
+	K.spike("DemonBrowGem", 14, 56, 0, 13, 11, 2, hot, { Neon = true })
+	K.spike(
+		"DemonBrowGem",
+		14,
+		56,
+		0,
+		9,
+		11,
+		2,
+		hot,
+		{ Neon = true, Rot = CFrame.Angles(math.pi, 0, 0) }
+	)
+
+	-- Spiked watchtowers
+	for _, s in { -1, 1 } do
+		for _, t in { { Z = 92, Top = 92, W = 19 }, { Z = 136, Top = 108, W = 23 } } do
+			local dz = s * t.Z
+			K.column("HellTower", -30, 40, dz, t.Top - 40, t.W, dark, { Shadow = true })
+			K.column("HellTowerBand", -30, t.Top - 20, dz, 2.4, t.W + 1.4, lava, { Neon = true })
+			K.column("HellTowerCrown", -30, t.Top - 4, dz, 7, t.W + 5, rock, { Shadow = true })
+			K.box(
+				"HellTowerWindow",
+				-30 + t.W * 0.5,
+				t.Top - 32,
+				dz,
+				1.6,
+				12,
+				4.4,
+				hot,
+				{ Neon = true }
+			)
+			for k = -1, 1 do
+				K.spike(
+					"HellTowerMerlon",
+					-30 + t.W * 0.5,
+					t.Top + 3,
+					dz + k * t.W * 0.42,
+					9,
+					6,
+					3.5,
+					rock
+				)
+			end
+			K.spike(
+				"HellTowerRoof",
+				-30,
+				t.Top + 3,
+				dz,
+				32,
+				t.W * 0.86,
+				5,
+				black,
+				{ Shadow = true }
+			)
+			K.spike(
+				"HellTowerRoof",
+				-30,
+				t.Top + 3,
+				dz,
+				32,
+				t.W * 0.86,
+				5,
+				black,
+				{ Rot = CFrame.Angles(0, math.pi * 0.5, 0) }
+			)
+			K.ball("HellTowerOrb", -30, t.Top + 35, dz, 4.4, hot, true)
+		end
+		-- Fire braziers on the lower battlement
+		for _, off in { 54, 74, 112 } do
+			local dz = s * off
+			K.column("HellBrazier", -7, 41, dz, 7, 4, black)
+			K.column("HellBrazierBowl", -7, 48, dz, 3, 9.6, rock)
+			K.spike("HellFlame", -7, 50.6, dz, 15, 8, 3, lava, { Neon = true })
+			K.spike("HellFlame", -5.4, 50.6, dz + 1.4, 9, 5, 2, hot, { Neon = true })
+		end
+	end
+	-- Jagged obsidian skyline with ember shards
+	for i = 0, 13 do
+		local dz = -139 + i * 21.4
+		local h = 18 + wallHash(i * 3) * 30
+		K.spike("HellObsidian", -58, 75, dz, h, 20, 12, black, { Shadow = true })
+		if i % 2 == 1 then
+			K.crystal(-46, 74, dz - 7, 17, 4.4, 0.22, lava, true)
+		end
+	end
+	K.finish()
+end
+
+-- SHADOW REALM: colossal watching eye, gothic lancets, void tentacles, floating isles & crescent moon
+local function addShadowRealmWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "ShadowCathedral", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local stone, dark, black =
+		Color3.fromRGB(78, 52, 124), Color3.fromRGB(44, 28, 74), Color3.fromRGB(16, 9, 30)
+	local violet, magenta, pale =
+		Color3.fromRGB(112, 18, 224), Color3.fromRGB(206, 16, 186), Color3.fromRGB(150, 104, 240)
+
+	K.box("ShadowWallLower", -17, 3, 0, 34, 78, 300, dark, { Studs = true, Shadow = true })
+	K.box("ShadowWallUpper", -56, 19, 0, 36, 110, 300, black, { Studs = true, Shadow = true })
+	K.box("ShadowPlinth", 3, F + 5, 0, 6, 10, 300, stone, { Shadow = true })
+	K.box("ShadowCornice", -14, 43, 0, 34, 3, 300, stone, { Shadow = true })
+	K.box("ShadowGlowLine", 3.4, 41, 0, 1, 1.2, 300, violet, { Neon = true })
+
+	for _, s in { -1, 1 } do
+		-- Buttresses with needle pinnacles
+		for _, off in { 53, 78, 103, 128, 146 } do
+			local dz = s * off
+			K.box("ShadowButtress", 4, 4, dz, 9, 80, 7, stone, { Shadow = true })
+			K.box("ShadowButtressStep", 7, -14, dz, 8, 44, 7.6, dark, { Shadow = true })
+			K.spike("ShadowPinnacle", 4, 44, dz, 24, 8, 5, stone, { Shadow = true })
+			K.ball("ShadowPinnacleOrb", 4, 68, dz, 3, magenta, true)
+		end
+		-- Pointed stained-glass lancets
+		for i, off in { 65.5, 90.5, 115.5 } do
+			local dz = s * off
+			local glow = if i % 2 == 0 then magenta else violet
+			K.box("ShadowLancetFrame", 0.6, -2, dz, 1.6, 40, 16, stone)
+			K.spike("ShadowLancetFrame", 0.6, 18, dz, 19, 16, 1.6, stone)
+			K.box("ShadowLancetInset", 1.2, -2, dz, 1.6, 38, 13, black)
+			K.spike("ShadowLancetInset", 1.2, 17, dz, 15, 13, 1.6, black)
+			for _, p in { -1, 1 } do
+				K.box(
+					"ShadowLancetGlass",
+					1.8,
+					-3,
+					dz + p * 2.9,
+					1.6,
+					34,
+					4.6,
+					glow,
+					{ Neon = true }
+				)
+				K.spike(
+					"ShadowLancetGlass",
+					1.8,
+					14,
+					dz + p * 2.9,
+					5,
+					4.6,
+					1.6,
+					glow,
+					{ Neon = true }
+				)
+			end
+			K.disc("ShadowLancetRose", 2.2, 22, dz, 5, pale, true)
+			K.box("ShadowLancetBar", 2.4, -4, dz, 1.2, 1.4, 12, stone)
+		end
+		-- Crystal clusters growing out of the abyss
+		for _, off in { 60, 96, 130 } do
+			local dz = s * off
+			K.crystal(15, F - 1, dz, 32, 7, 0.06, violet, true)
+			K.crystal(18, F - 1, dz + 7, 21, 5.4, 0.4, magenta, true)
+			K.crystal(17, F - 1, dz - 7, 23, 5.4, -0.36, stone, false)
+			K.crystal(22, F - 1, dz - 2, 13, 4.4, -0.16, pale, true)
+		end
+		-- Void tentacles curling around the eye
+		K.chain("ShadowTentacle", {
+			{ 26, F - 2, s * 66, 15 },
+			{ 28, -18, s * 58, 13 },
+			{ 27, -2, s * 60, 11 },
+			{ 25, 14, s * 70, 9 },
+			{ 24, 28, s * 72, 7 },
+			{ 25, 38, s * 64, 5 },
+			{ 27, 38, s * 56, 3.4 },
+			{ 28, 32, s * 54, 2 },
+		}, black, { Shadow = true })
+		for i, p in { { -18, 58 }, { -2, 60 }, { 14, 70 }, { 28, 72 } } do
+			K.ball("ShadowSucker", 33 - i * 0.7, p[1], s * p[2], 5.4 - i * 0.7, magenta, true)
+		end
+		-- Needle spires on the skyline
+		for i, off in { 50, 82, 110, 138 } do
+			local dz, dia = s * off, 15 - i
+			local top = if i == 1 then 104 elseif i % 2 == 0 then 84 else 96
+			K.column("ShadowSpire", -34, 44, dz, top - 44, dia, dark, { Shadow = true })
+			K.column("ShadowSpireRing", -34, top - 3, dz, 4, dia + 4, stone)
+			K.box(
+				"ShadowSpireWindow",
+				-34 + dia * 0.5,
+				top - 15,
+				dz,
+				1.4,
+				12,
+				3.4,
+				magenta,
+				{ Neon = true }
+			)
+			K.spike("ShadowSpireRoof", -34, top + 1, dz, 38, dia + 1, 5, stone, { Shadow = true })
+			K.spike(
+				"ShadowSpireRoof",
+				-34,
+				top + 1,
+				dz,
+				38,
+				dia + 1,
+				5,
+				stone,
+				{ Rot = CFrame.Angles(0, math.pi * 0.5, 0) }
+			)
+		end
+		-- Floating void isles
+		for i, off in { 66, 98, 126 } do
+			local dz, y = s * off, 78 + (i % 2) * 12
+			K.column("ShadowIsleTop", -2, y, dz, 3.4, 18, stone)
+			K.spike(
+				"ShadowIsleRoot",
+				-2,
+				y,
+				dz,
+				17,
+				16,
+				9,
+				dark,
+				{ Rot = CFrame.Angles(math.pi, 0, 0) }
+			)
+			K.crystal(-2, y + 3, dz + 2, 13, 4, 0.16, violet, true)
+			K.crystal(-1, y + 3, dz - 3.4, 8, 3, -0.3, magenta, true)
+		end
+	end
+
+	-- THE WATCHING EYE
+	K.box("ShadowEyeWall", 2, 18, 0, 8, 108, 94, dark, { Studs = true, Shadow = true })
+	K.spike("ShadowEyeGable", 2, 72, 0, 34, 98, 9, stone, { Shadow = true })
+	K.spike("ShadowEyeGable", 3, 72, 0, 25, 74, 9, black)
+	K.disc("ShadowGableRose", 8, 80, 0, 13, magenta, true)
+	for k = 0, 15 do
+		local a = k * math.pi / 8
+		local rot = CFrame.Angles(a, 0, 0) * CFrame.new(0, 38, 0)
+		K.spike(
+			"ShadowEyeLash",
+			6.6,
+			20,
+			0,
+			if k % 2 == 0 then 16 else 10,
+			9,
+			2.4,
+			if k % 2 == 0 then stone else violet,
+			{
+				Rot = rot,
+				Neon = k % 2 == 1,
+			}
+		)
+	end
+	for i, ring in
+		{
+			{ 80, stone, false },
+			{ 73, black, false },
+			{ 69, violet, true },
+			{ 63, black, false },
+			{ 55, magenta, true },
+			{ 47, violet, true },
+			{ 36, black, false },
+			{ 31, pale, true },
+		} :: { { any } }
+	do
+		K.disc("ShadowEyeRing", 6.8 + i * 0.4, 20, 0, ring[1], ring[2], ring[3])
+	end
+	K.box("ShadowEyePupil", 10.8, 20, 0, 1.4, 22, 9, black)
+	K.spike("ShadowEyePupil", 10.8, 31, 0, 12, 9, 1.4, black)
+	K.spike("ShadowEyePupil", 10.8, 9, 0, 12, 9, 1.4, black, { Rot = CFrame.Angles(math.pi, 0, 0) })
+	K.disc("ShadowEyeGlint", 11.4, 31, -10, 6, Color3.fromRGB(255, 240, 255), true)
+
+	-- Crescent moon above the gable
+	local moon = {}
+	for k = 0, 10 do
+		local a = math.rad(-65 + k * 23)
+		table.insert(
+			moon,
+			{ -58, 138 + math.sin(a) * 22, math.cos(a) * 22, 1.5 + math.sin(k / 10 * math.pi) * 11 }
+		)
+	end
+	K.chain("ShadowMoon", moon, pale, { Neon = true })
+	K.finish()
+end
+
+-- PREHISTORIC FOREST: friendly long-neck dinosaur, jungle cliffs, waterfalls, fossils, nest & volcano
+local function addPrehistoricWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "PrehistoricJungle", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local earth, clay, deep =
+		Color3.fromRGB(150, 98, 58), Color3.fromRGB(182, 126, 76), Color3.fromRGB(104, 66, 44)
+	local grass, moss, lime =
+		Color3.fromRGB(74, 192, 58), Color3.fromRGB(44, 142, 62), Color3.fromRGB(142, 226, 74)
+	local trunk, bone = Color3.fromRGB(118, 74, 42), Color3.fromRGB(240, 226, 192)
+	local dino, dinoDark, belly =
+		Color3.fromRGB(48, 168, 172), Color3.fromRGB(28, 116, 136), Color3.fromRGB(150, 226, 200)
+	local water, foam, stone =
+		Color3.fromRGB(84, 196, 255), Color3.fromRGB(222, 244, 255), Color3.fromRGB(122, 124, 116)
+	local lava, hot = Color3.fromRGB(226, 50, 0), Color3.fromRGB(255, 138, 0)
+
+	K.box("JungleCliffLower", -17, 1, 0, 34, 74, 300, earth, { Studs = true, Shadow = true })
+	K.box("JungleCliffUpper", -56, 18, 0, 36, 108, 300, deep, { Studs = true, Shadow = true })
+	K.box("JungleStrata", 0.6, -8, 0, 2, 7, 300, clay, { Studs = true })
+	K.box("JungleStrata", 0.6, 16, 0, 2, 4.4, 300, deep)
+	K.box("JungleTurf", -15.5, 40, 0, 37, 5, 300, grass, { Studs = true, Shadow = true })
+	K.box("JungleTurf", -54.5, 74, 0, 39, 5, 300, moss, { Studs = true, Shadow = true })
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		local drop = 5 + wallHash(i) * 12
+		K.box(
+			"JungleOverhang",
+			3.4,
+			40 - drop * 0.5,
+			dz,
+			2.6,
+			drop,
+			11.8,
+			if i % 2 == 0 then grass else moss,
+			{ Studs = true }
+		)
+		-- Rounded boulders & fern fans along the base
+		if i % 2 == 0 then
+			K.ball(
+				"JungleBoulder",
+				5,
+				F + 3,
+				dz * 0.95,
+				13 + wallHash(i + 3) * 8,
+				if i % 4 == 0 then stone else clay
+			)
+		else
+			for f = -1, 1 do
+				K.spike(
+					"JungleFern",
+					9 + math.abs(f),
+					F,
+					dz * 0.95 + f * 2,
+					17 - math.abs(f) * 3,
+					5,
+					1.6,
+					if f == 0 then lime else grass,
+					{
+						Rot = CFrame.Angles(f * 0.55, 0, 0),
+					}
+				)
+			end
+		end
+	end
+	for _, dz in { -112, 92 } do
+		K.fall(dz, 42, 17, water, foam, stone)
+		for _, s in { -1, 1 } do
+			K.ball("JungleFallRock", 7, 40, dz + s * 12, 12, stone)
+			K.ball("JungleFallRock", 9, -24, dz + s * 14, 14, stone)
+		end
+	end
+	-- Hanging flower vines
+	for i, dz in { -138, -88, -74, 68, 116, 142 } do
+		local length = 30 + wallHash(i) * 18
+		K.box("JungleVine", 5, 40 - length * 0.5, dz, 1.2, length, 1.6, moss)
+		for k = 1, 3 do
+			local y = 40 - length * k / 3
+			K.ball(
+				"JungleVineLeaf",
+				5.6,
+				y,
+				dz + (k % 2 - 0.5) * 3,
+				3.4,
+				if k == 3 then Color3.fromRGB(255, 108, 150) else lime
+			)
+		end
+	end
+
+	-- THE LONG-NECK DINOSAUR
+	for _, leg in { { 11, -20 }, { 25, -16 }, { 11, 14 }, { 25, 18 } } do
+		K.column("DinoLeg", leg[1], F, leg[2], 30, 11, dinoDark, { Shadow = true })
+		K.column("DinoFoot", leg[1] + 0.6, F, leg[2], 4, 13.4, dino)
+	end
+	K.chain(
+		"DinoBody",
+		{ { 18, -2, -18, 28 }, { 18, 1, -2, 34 }, { 18, 1, 14, 29 } },
+		dino,
+		{ Shadow = true }
+	)
+	K.ball("DinoBelly", 19.5, -6, -1, 31, belly)
+	K.chain("DinoNeck", {
+		{ 18, 6, 22, 22 },
+		{ 18, 22, 34, 16 },
+		{ 18, 42, 42, 13 },
+		{ 19, 62, 44, 11.5 },
+	}, dino, { Shadow = true })
+	K.chain("DinoHead", { { 20, 70, 45, 16 }, { 22, 67, 57, 11.5 } }, dino, { Shadow = true })
+	K.chain("DinoTail", {
+		{ 18, -4, -30, 21 },
+		{ 18, -10, -46, 14 },
+		{ 19, -14, -62, 8.5 },
+		{ 21, -12, -76, 4.5 },
+		{ 22, -5, -86, 1.8 },
+	}, dino, { Shadow = true })
+	K.ball("DinoEye", 26.4, 73, 47, 5, Color3.fromRGB(255, 255, 255))
+	K.ball("DinoPupil", 28, 73.2, 48, 2.9, Color3.fromRGB(24, 26, 34))
+	K.ball("DinoNostril", 26.6, 69, 60.4, 1.5, dinoDark)
+	K.box("DinoSmile", 27.4, 64.8, 56, 1, 1, 8, dinoDark, { Rot = CFrame.Angles(-0.2, 0, 0) })
+	K.ball("DinoCheek", 26.8, 67.6, 50, 3.4, Color3.fromRGB(255, 150, 160))
+	for i, p in
+		{
+			{ 16.5, -20 },
+			{ 19.6, -8 },
+			{ 19.4, 6 },
+			{ 22, 21 },
+			{ 34, 30 },
+			{ 52, 38 },
+			{ 72, 38 },
+		}
+	do
+		K.spike(
+			"DinoBackPlate",
+			18,
+			p[1] - 5,
+			p[2],
+			13 - i * 0.7,
+			9 - i * 0.5,
+			2.6,
+			Color3.fromRGB(255, 148, 60)
+		)
+	end
+	for i, p in { { 6, -14 }, { 11, -2 }, { 4, 8 }, { 9, 16 }, { -1, -24 } } do
+		K.ball("DinoSpot", 28.4, p[1], p[2], 7.5 - i * 0.4, dinoDark)
+	end
+
+	-- Fossil rib cage weathering out of the cliff + a nest of giant eggs
+	K.chain("FossilSpine", { { 3, 14, 112, 5 }, { 4, 18, 126, 5.6 }, { 3, 15, 142, 4 } }, bone)
+	for i = 0, 4 do
+		local dz = 114 + i * 6.6
+		K.chain("FossilRib", {
+			{ 5, 15, dz, 3 },
+			{ 10, 6, dz + 1, 2.8 },
+			{ 10, -5, dz + 1.6, 2.4 },
+			{ 6, -13, dz + 1, 1.4 },
+		}, bone)
+	end
+	K.column("DinoNest", 21, F, -138, 6, 22, trunk, { Shadow = true })
+	K.column("DinoNestStraw", 21, F + 5, -138, 2, 18.6, Color3.fromRGB(222, 184, 96))
+	for i, e in { { 18, -143, 10 }, { 18, -133, 9 }, { 26, -138, 9.4 } } do
+		K.ball("DinoEgg", e[1], F + 10, e[2], e[3], if i == 2 then belly else bone)
+		K.ball(
+			"DinoEggSpot",
+			e[1] + e[3] * 0.32,
+			F + 12,
+			e[2] + 1,
+			3.6,
+			if i == 2 then dino else Color3.fromRGB(255, 148, 60)
+		)
+	end
+
+	-- Layered jungle canopy
+	for i, dz in { -134, -92, -66, -40, 70, 118, 139 } do
+		K.tree(-12, 42, dz, 1.15 + wallHash(i) * 0.4, trunk, grass, lime)
+	end
+	for i, dz in { -132, -104, -82, 48, 76, 104, 132 } do
+		K.tree(-50, 76, dz, 1.6 + wallHash(i + 4) * 0.5, trunk, moss, grass)
+	end
+
+	-- Smoking volcano on the horizon
+	for i = 0, 5 do
+		K.column(
+			"VolcanoCone",
+			-62,
+			40 + i * 16,
+			-14,
+			17,
+			88 - i * 12,
+			if i % 2 == 0 then deep else Color3.fromRGB(86, 58, 50),
+			{ Shadow = true }
+		)
+	end
+	K.column("VolcanoCrater", -62, 136, -14, 3, 23, hot, { Neon = true })
+	for _, flow in { { -20, -26 }, { -6, 2 } } do
+		K.chain("VolcanoLava", {
+			{ -50, 137, flow[1], 7 },
+			{ -42, 121, flow[1], 6 },
+			{ -30, 104, flow[2], 5.4 },
+			{ -23, 88, flow[2], 4 },
+		}, lava, { Neon = true })
+	end
+	for i, p in { { 148, -12, 20 }, { 160, -2, 26 }, { 174, 12, 32 }, { 184, 32, 26 } } do
+		K.ball(
+			"VolcanoSmoke",
+			-62,
+			p[1],
+			p[2],
+			p[3],
+			Color3.fromRGB(196 + i * 8, 190 + i * 9, 192 + i * 9)
+		)
+	end
+	K.finish()
+end
+
+-- WINTER: giant top-hat snowman, frozen falls, icicle eaves, cozy cabins, snowy pines & alpine peaks
+local function addWinterWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "WinterWonderland", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local ice, iceDeep, frost =
+		Color3.fromRGB(126, 182, 226), Color3.fromRGB(82, 134, 192), Color3.fromRGB(176, 222, 250)
+	local snow, shade = Color3.fromRGB(246, 250, 255), Color3.fromRGB(212, 228, 246)
+	local log, logDark, coal =
+		Color3.fromRGB(138, 86, 52), Color3.fromRGB(94, 58, 40), Color3.fromRGB(34, 36, 48)
+	local red, green, carrot =
+		Color3.fromRGB(214, 46, 58), Color3.fromRGB(42, 138, 92), Color3.fromRGB(255, 132, 34)
+	local glowIce, glowWarm = Color3.fromRGB(16, 138, 214), Color3.fromRGB(255, 142, 20)
+
+	K.box("WinterCliffLower", -17, 1, 0, 34, 74, 300, ice, { Studs = true, Shadow = true })
+	K.box("WinterCliffUpper", -56, 18, 0, 36, 108, 300, iceDeep, { Studs = true, Shadow = true })
+	K.box("WinterSnowCap", -15, 40.5, 0, 38, 6, 300, snow, { Studs = true, Shadow = true })
+	K.box("WinterSnowCap", -54, 74.5, 0, 40, 6, 300, snow, { Studs = true, Shadow = true })
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		local drop = 4 + wallHash(i) * 7
+		K.box(
+			"WinterSnowDrip",
+			3,
+			38.5 - drop * 0.5,
+			dz,
+			3,
+			drop,
+			11.6,
+			if i % 2 == 0 then snow else shade
+		)
+		if math.abs(dz) > 34 then
+			K.spike(
+				"WinterIcicle",
+				3.4,
+				38 - drop,
+				dz - 3,
+				9 + wallHash(i + 2) * 11,
+				4,
+				2.4,
+				frost,
+				{
+					Rot = CFrame.Angles(math.pi, 0, 0),
+				}
+			)
+			K.spike(
+				"WinterIcicle",
+				3.2,
+				38 - drop,
+				dz + 2.6,
+				6 + wallHash(i + 7) * 8,
+				3,
+				2,
+				frost,
+				{
+					Rot = CFrame.Angles(math.pi, 0, 0),
+				}
+			)
+		end
+		if i % 2 == 0 then
+			K.ball(
+				"WinterSnowdrift",
+				7,
+				F + 1,
+				dz * 0.93,
+				17 + wallHash(i + 1) * 7,
+				if i % 4 == 0 then snow else shade
+			)
+		else
+			K.box(
+				"WinterIceFacet",
+				1.4,
+				-8 + wallHash(i) * 14,
+				dz,
+				3,
+				26,
+				8,
+				frost,
+				{ Rot = CFrame.Angles(0.12 * (i % 3 - 1), 0, 0) }
+			)
+		end
+	end
+
+	-- Frozen waterfalls lit from within
+	for _, dz in { -64, 64 } do
+		K.box("FrozenFall", 4, 4, dz, 4, 72, 20, glowIce, { Neon = true })
+		for i, off in { -8.4, -4, 0.6, 5, 9 } do
+			local h = 66 - wallHash(i * 2) * 22
+			K.column(
+				"FrozenFallPipe",
+				6.4,
+				41 - h,
+				dz + off,
+				h,
+				5.6 - (i % 2),
+				if i % 2 == 0 then snow else frost
+			)
+		end
+		for i = -1, 1 do
+			K.crystal(
+				13,
+				F,
+				dz + i * 9,
+				19 - math.abs(i) * 5,
+				5,
+				i * 0.25,
+				if i == 0 then glowIce else frost,
+				i == 0
+			)
+		end
+	end
+
+	-- Log cabins with warm windows, chimneys & string lights
+	for _, dz in { -112, 112 } do
+		for k = 0, 5 do
+			K.box(
+				"CabinLog",
+				14,
+				F + 3 + k * 4.4,
+				dz,
+				25,
+				4.2,
+				35 + (k % 2) * 1.6,
+				if k % 2 == 0 then log else logDark,
+				{ Shadow = true }
+			)
+		end
+		K.spike("CabinGable", 14, F + 27, dz, 17, 35, 24, log, { Shadow = true })
+		for _, s in { -1, 1 } do
+			K.box(
+				"CabinRoof",
+				14,
+				F + 38,
+				dz + s * 11,
+				30,
+				4,
+				29,
+				snow,
+				{ Rot = CFrame.Angles(s * 0.77, 0, 0), Shadow = true }
+			)
+			K.box("CabinWindowFrame", 27, F + 15, dz + s * 11, 1.4, 10.4, 10.4, logDark)
+			K.box("CabinWindow", 27.6, F + 15, dz + s * 11, 1.4, 8, 8, glowWarm, { Neon = true })
+			K.box("CabinWindowBar", 28.2, F + 15, dz + s * 11, 1, 8, 1, logDark)
+		end
+		K.box("CabinDoor", 27.4, F + 9, dz, 1.6, 17, 8.4, red)
+		K.ball("CabinDoorWreath", 28.4, F + 13, dz, 4.6, green)
+		K.box("CabinChimney", 8, F + 47, dz + 10, 7, 17, 7, Color3.fromRGB(150, 92, 84))
+		K.box("CabinChimneySnow", 8, F + 56, dz + 10, 8.4, 2.4, 8.4, snow)
+		for i, p in { { 63, 12, 8 }, { 71, 9, 11 } } do
+			K.ball("CabinSmoke", 8, F + p[1], dz + p[2], p[3], if i == 1 then shade else snow)
+		end
+		for i = -3, 3 do
+			local color = if i % 3 == 0 then red elseif i % 2 == 0 then glowWarm else glowIce
+			K.ball("CabinLights", 28.4, F + 24.5 + math.abs(i) * 0.7, dz + i * 5, 2.4, color, true)
+		end
+	end
+
+	-- THE GIANT SNOWMAN
+	K.ball("SnowmanBase", 21, F + 21, 0, 50, snow)
+	K.ball("SnowmanBody", 21, 18, 0, 37, snow)
+	K.ball("SnowmanHead", 21, 46, 0, 28, snow)
+	for _, s in { -1, 1 } do
+		K.ball("SnowmanEye", 33.2, 50.6, s * 5, 4.6, coal)
+		K.ball("SnowmanEyeGlint", 35, 51.8, s * 5 + 0.8, 1.4, snow, true)
+		K.ball("SnowmanCheek", 32.4, 43.4, s * 8.4, 4.2, Color3.fromRGB(255, 170, 184))
+		K.chain(
+			"SnowmanArm",
+			{ { 21, 24, s * 17, 4 }, { 24, 33, s * 31, 3.4 }, { 25, 45, s * 40, 2.8 } },
+			logDark,
+			{ Shadow = true }
+		)
+		K.chain("SnowmanFinger", { { 25, 44, s * 40, 2.4 }, { 25, 52, s * 45, 1.8 } }, logDark)
+		K.chain("SnowmanFinger", { { 25, 44, s * 40, 2.4 }, { 25, 53, s * 38, 1.8 } }, logDark)
+		K.ball("SnowmanMitten", 25, 43, s * 39.6, 7.4, red)
+	end
+	K.chain(
+		"SnowmanCarrot",
+		{ { 34, 46.6, 0, 5 }, { 40, 46.2, 0, 3.4 }, { 46, 45.6, 0, 1.2 } },
+		carrot
+	)
+	for i = -2, 2 do
+		K.ball("SnowmanSmile", 33.6 - math.abs(i) * 0.7, 39 + i * i * 0.8, i * 2.9, 2, coal)
+	end
+	for i, y in { 27, 19, 11 } do
+		K.ball("SnowmanButton", 39 - math.abs(i - 2) * 1.3, y, 0, 3.6, coal)
+	end
+	K.column("SnowmanScarf", 21, 31, 0, 6, 27, red, { Shadow = true })
+	K.column("SnowmanScarfStripe", 21, 33, 0, 1.8, 27.8, snow)
+	K.box("SnowmanScarfTail", 35, 20, 9, 2, 22, 7, red, { Rot = CFrame.Angles(-0.12, 0, 0) })
+	K.box(
+		"SnowmanScarfFringe",
+		35.2,
+		11,
+		10,
+		2.2,
+		3,
+		7.2,
+		snow,
+		{ Rot = CFrame.Angles(-0.12, 0, 0) }
+	)
+	K.column("SnowmanHatBrim", 21, 57, 0, 2.6, 34, coal, { Shadow = true })
+	K.column("SnowmanHat", 21, 59, 0, 21, 22, coal, { Shadow = true })
+	K.column("SnowmanHatBand", 21, 60, 0, 5, 22.8, red)
+	for _, a in { -0.5, 0.5 } do
+		K.box("SnowmanHolly", 32.8, 63, a * 7, 1.4, 4, 7, green, { Rot = CFrame.Angles(a, 0, 0) })
+	end
+	K.ball("SnowmanHollyBerry", 33.4, 63, 0, 3, red)
+
+	-- Snow-laden pines on both ledges
+	local function pine(d: number, y0: number, dz: number, s: number)
+		K.column("PineTrunk", d, y0, dz, 6 * s, 2.6 * s, logDark)
+		for k = 0, 2 do
+			local y, dia = y0 + (4 + k * 5.4) * s, (13 - k * 3.4) * s
+			K.column("PineBough", d, y, dz, 3.2 * s, dia, green, { Shadow = k == 0 })
+			K.column("PineSnow", d, y + 3 * s, dz, 1.6 * s, dia * 0.84, snow)
+		end
+		K.spike("PineTip", d, y0 + 19 * s, dz, 6 * s, 4 * s, 3 * s, snow)
+	end
+	for i, dz in { -138, -90, -44, 44, 90, 138 } do
+		pine(-13, 43, dz, 1.1 + wallHash(i) * 0.4)
+	end
+	for i, dz in { -128, -80, -30, 34, 78, 130 } do
+		pine(-46, 77, dz, 1.35 + wallHash(i + 3) * 0.4)
+	end
+	-- Alpine peaks with snow caps
+	for i, p in
+		{ { -112, 64, 74 }, { -58, 88, 90 }, { 4, 72, 82 }, { 60, 94, 94 }, { 114, 66, 70 } }
+	do
+		local dz, h, w = p[1], p[2], p[3]
+		K.spike(
+			"AlpinePeak",
+			-66,
+			72,
+			dz,
+			h,
+			w,
+			12 + i,
+			if i % 2 == 0 then iceDeep else ice,
+			{ Shadow = true }
+		)
+		K.spike("AlpineSnow", -65, 72 + h * 0.56, dz, h * 0.46, w * 0.46, 13 + i, snow)
+	end
+	K.finish()
+end
+
+-- DEEP WATERS: friendly kraken, coral gardens, kelp forest, sunken columns, pearl clams & treasure
+local function addDeepWatersWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "DeepReef", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local reef, reefDark, abyss =
+		Color3.fromRGB(34, 102, 150), Color3.fromRGB(24, 74, 122), Color3.fromRGB(16, 46, 90)
+	local sand, marble = Color3.fromRGB(226, 204, 150), Color3.fromRGB(190, 218, 216)
+	local kelp, kelpLite = Color3.fromRGB(28, 148, 98), Color3.fromRGB(94, 204, 96)
+	local coral, orange, purple =
+		Color3.fromRGB(255, 92, 122), Color3.fromRGB(255, 148, 62), Color3.fromRGB(168, 88, 220)
+	local kraken, krakenLite = Color3.fromRGB(226, 74, 116), Color3.fromRGB(255, 168, 176)
+	local gold, bubble = Color3.fromRGB(255, 190, 50), Color3.fromRGB(176, 238, 255)
+	local glowCyan, glowPink = Color3.fromRGB(0, 158, 206), Color3.fromRGB(214, 24, 110)
+
+	K.box("ReefWallLower", -17, 5, 0, 34, 82, 300, reef, { Studs = true, Shadow = true })
+	K.box("ReefWallUpper", -56, 21, 0, 36, 114, 300, abyss, { Studs = true, Shadow = true })
+	K.box("ReefSandLedge", -15, 47, 0, 38, 4, 300, sand, { Studs = true, Shadow = true })
+	for i = 0, 19 do
+		local dz = -142.5 + i * 15
+		-- Rounded rock shelves break up the flat trench wall
+		K.ball(
+			"ReefBoulder",
+			-2,
+			F + 8 + wallHash(i) * 52,
+			dz * 0.95,
+			17 + wallHash(i + 6) * 7,
+			if i % 2 == 0 then reefDark else reef
+		)
+		local rim = 5 + wallHash(i * 5) * 22
+		K.box(
+			"ReefTrenchRim",
+			-50,
+			77 + rim * 0.5,
+			dz,
+			24,
+			rim,
+			15,
+			if i % 3 == 0 then reefDark else abyss,
+			{ Studs = true }
+		)
+	end
+
+	-- Branching coral, brain coral & sea fans
+	local function branchCoral(d: number, y0: number, dz: number, s: number, color: Color3)
+		K.chain("CoralBranch", {
+			{ d, y0, dz, 4 * s },
+			{ d, y0 + 10 * s, dz, 3.4 * s },
+			{ d, y0 + 19 * s, dz + 2 * s, 2.6 * s },
+		}, color)
+		K.chain("CoralBranch", {
+			{ d, y0 + 6 * s, dz, 3 * s },
+			{ d + 1, y0 + 12 * s, dz - 6 * s, 2.6 * s },
+			{ d + 1, y0 + 19 * s, dz - 7 * s, 2 * s },
+		}, color)
+		K.chain("CoralBranch", {
+			{ d, y0 + 8 * s, dz, 3 * s },
+			{ d + 1, y0 + 13 * s, dz + 7 * s, 2.4 * s },
+			{ d + 1, y0 + 18 * s, dz + 9 * s, 1.8 * s },
+		}, color)
+	end
+	for i, dz in { -132, -84, 70, 126 } do
+		branchCoral(13, F, dz, 1.35 + wallHash(i) * 0.3, if i % 2 == 0 then orange else coral)
+	end
+	for i, dz in { -118, -62, 50, 104 } do
+		branchCoral(-10, 48, dz, 1.1, if i % 2 == 0 then purple else coral)
+	end
+	for i, dz in { -108, -72, 58, 92, 136 } do
+		local color = if i % 2 == 0 then purple else orange
+		K.ball("BrainCoral", 14, F + 4, dz, 15, color)
+		K.ball("BrainCoral", 20, F + 2, dz + 7, 9, if i % 2 == 0 then coral else purple)
+		K.disc("SeaFan", 3, F + 20, dz - 6, 19, color)
+		K.disc("SeaFanCore", 3.6, F + 20, dz - 6, 13, if i % 2 == 0 then coral else krakenLite)
+		K.box("SeaFanStem", 3.4, F + 8, dz - 6, 1.4, 16, 1.6, color)
+	end
+	-- Glowing anemones
+	for i, dz in { -96, -56, 82, 114 } do
+		for k = -2, 2 do
+			K.column(
+				"AnemoneStalk",
+				24,
+				F,
+				dz + k * 2.6,
+				9 - math.abs(k) * 1.4,
+				1.8,
+				if i % 2 == 0 then purple else coral
+			)
+			K.ball(
+				"AnemoneTip",
+				24,
+				F + 10 - math.abs(k) * 1.4,
+				dz + k * 2.6,
+				2.8,
+				if i % 2 == 0 then glowCyan else glowPink,
+				true
+			)
+		end
+	end
+	-- Swaying kelp ribbons
+	for i, dz in { -145, -122, -100, -78, 76, 98, 120, 144 } do
+		local top = 48 + wallHash(i) * 26
+		local points = {}
+		for k = 0, 5 do
+			local sway = math.sin(k * 1.5 + i) * 3.4
+			table.insert(
+				points,
+				{ 8, F + (top - F) * k / 5, math.clamp(dz + sway, -147, 147), 3.6 - k * 0.4 }
+			)
+			if k > 0 then
+				K.box(
+					"KelpLeaf",
+					9,
+					F + (top - F) * k / 5 - 6,
+					math.clamp(dz + sway + (k % 2 - 0.5) * 9, -145, 145),
+					1,
+					4,
+					9,
+					kelpLite,
+					{
+						Rot = CFrame.Angles(if k % 2 == 0 then -0.5 else 0.5, 0, 0),
+					}
+				)
+			end
+		end
+		K.chain("KelpStalk", points, kelp)
+	end
+
+	-- THE KRAKEN
+	K.chain(
+		"KrakenMantle",
+		{ { 14, 24, 0, 46 }, { 11, 42, 0, 44 }, { 6, 60, 0, 31 }, { 2, 73, 0, 17 } },
+		kraken,
+		{ Shadow = true }
+	)
+	for _, s in { -1, 1 } do
+		K.spike(
+			"KrakenFin",
+			4,
+			58,
+			s * 14,
+			22,
+			16,
+			4,
+			kraken,
+			{ Rot = CFrame.Angles(s * 1.05, 0, 0), Shadow = true }
+		)
+		K.ball("KrakenEye", 32, 30, s * 11.5, 15, Color3.fromRGB(255, 252, 240))
+		K.ball("KrakenIris", 37, 30, s * 10.8, 8.4, glowCyan, true)
+		K.ball("KrakenPupil", 39.4, 30, s * 10.4, 5, Color3.fromRGB(20, 22, 40))
+		K.ball("KrakenGlint", 41, 32, s * 10.4 + 1, 1.8, Color3.fromRGB(255, 255, 255), true)
+		K.box(
+			"KrakenBrow",
+			34,
+			40,
+			s * 12,
+			5,
+			3.4,
+			15,
+			Color3.fromRGB(174, 44, 92),
+			{ Rot = CFrame.Angles(-s * 0.2, 0, 0) }
+		)
+		K.ball("KrakenCheek", 34, 20, s * 15, 5, krakenLite)
+		for i, tent in
+			{
+				{
+					{ 22, 8, 8, 13 },
+					{ 32, -10, 14, 11 },
+					{ 38, -26, 18, 9 },
+					{ 38, -32, 28, 7 },
+					{ 36, -26, 36, 5 },
+					{ 35, -19, 34, 3 },
+				},
+				{
+					{ 18, 8, 16, 13 },
+					{ 26, -8, 30, 11 },
+					{ 28, -18, 46, 9 },
+					{ 26, -8, 58, 7 },
+					{ 25, 6, 58, 5 },
+					{ 25, 11, 51, 3 },
+				},
+				{
+					{ 14, 14, 20, 13 },
+					{ 18, 10, 38, 11 },
+					{ 20, 22, 54, 9 },
+					{ 19, 38, 58, 7 },
+					{ 19, 49, 50, 5 },
+					{ 20, 47, 42, 3 },
+				},
+			}
+		do
+			local points = {}
+			for k, p in tent do
+				table.insert(points, { p[1], p[2], s * p[3], p[4] })
+				if k > 1 then
+					K.ball(
+						"KrakenSucker",
+						p[1] + p[4] * 0.42,
+						p[2],
+						s * p[3],
+						p[4] * 0.46,
+						krakenLite
+					)
+				end
+			end
+			K.chain(
+				"KrakenTentacle",
+				points,
+				if i == 2 then Color3.fromRGB(204, 56, 104) else kraken,
+				{ Shadow = true }
+			)
+		end
+	end
+	K.chain("KrakenSmile", {
+		{ 36, 18, -7, 1.6 },
+		{ 37, 15, -3.4, 1.8 },
+		{ 37, 15, 3.4, 1.8 },
+		{ 36, 18, 7, 1.6 },
+	}, Color3.fromRGB(120, 24, 66))
+	for i, p in { { 54, -7, 5 }, { 60, 5, 4 }, { 49, 9, 6 } } do
+		K.ball("KrakenSpot", 25 - i * 3, p[1], p[2], p[3], krakenLite)
+	end
+
+	-- Sunken temple columns, pearl clam & treasure chest
+	for i, p in { { -138, 58 }, { -112, 44 }, { 110, 62 }, { 136, 38 } } do
+		K.column("SunkenColumn", 6, F, p[1], p[2], 10, marble, { Shadow = true })
+		K.box("SunkenBase", 6, F + 2, p[1], 14, 5, 14, marble)
+		if i % 2 == 1 then
+			K.box("SunkenCapital", 6, F + p[2] + 2, p[1], 14, 4.4, 14, marble, { Shadow = true })
+		end
+		K.column("SunkenGlyphRing", 6, F + p[2] * 0.6, p[1], 2, 10.8, glowCyan, { Neon = true })
+	end
+	K.ball("PearlClam", 31, F + 1, -78, 17, purple)
+	K.box(
+		"PearlClamLid",
+		24,
+		F + 13,
+		-78,
+		3.4,
+		16,
+		18,
+		purple,
+		{ Rot = CFrame.Angles(0, 0, -sideSign * 0.35) }
+	)
+	K.ball("Pearl", 33, F + 11, -78, 7.4, Color3.fromRGB(238, 214, 238), true)
+	K.box(
+		"TreasureChest",
+		31,
+		F + 5,
+		88,
+		11,
+		10,
+		17,
+		Color3.fromRGB(132, 78, 42),
+		{ Shadow = true }
+	)
+	K.box(
+		"TreasureLid",
+		25,
+		F + 14,
+		88,
+		3,
+		10,
+		17,
+		Color3.fromRGB(132, 78, 42),
+		{ Rot = CFrame.Angles(0, 0, -sideSign * 0.3) }
+	)
+	for i = -1, 1 do
+		K.box("TreasureBand", 31, F + 5, 88 + i * 6.4, 11.6, 10.4, 1.8, gold)
+		K.ball("TreasureGold", 31, F + 10.6, 88 + i * 4.4, 6, gold, i == 0)
+	end
+	-- Rising bubble streams
+	for i, dz in { -126, -90, -48, 48, 78, 132 } do
+		for k = 0, 4 do
+			local dia = 2.4 + k * 0.9
+			K.ball(
+				"ReefBubble",
+				18,
+				-20 + k * 17 + wallHash(i) * 8,
+				dz + math.sin(k * 2 + i) * 3,
+				dia,
+				bubble,
+				k % 2 == 0
+			)
+		end
+	end
+	K.finish()
+end
+
+-- HARVEST FIELDS: big red barn & silo, windmill, jack-o'-lanterns, corn rows, hay & autumn hills
+local function addHarvestWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "HarvestFarm", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local earth, earthDark = Color3.fromRGB(162, 104, 60), Color3.fromRGB(126, 78, 48)
+	local wheat, straw, turf =
+		Color3.fromRGB(240, 186, 70), Color3.fromRGB(250, 212, 112), Color3.fromRGB(198, 164, 58)
+	local red, redDark, cream =
+		Color3.fromRGB(198, 50, 44), Color3.fromRGB(146, 34, 36), Color3.fromRGB(252, 242, 222)
+	local wood, woodDark = Color3.fromRGB(150, 98, 58), Color3.fromRGB(104, 66, 42)
+	local pumpkin, pumpkinDark = Color3.fromRGB(255, 128, 28), Color3.fromRGB(222, 94, 20)
+	local green, leafRed, leafGold =
+		Color3.fromRGB(102, 156, 58), Color3.fromRGB(222, 82, 42), Color3.fromRGB(250, 168, 44)
+	local glow, steel = Color3.fromRGB(255, 146, 10), Color3.fromRGB(186, 196, 206)
+
+	K.box("HarvestCliffLower", -17, 0, 0, 34, 72, 300, earth, { Studs = true, Shadow = true })
+	K.box("HarvestCliffUpper", -56, 16, 0, 36, 104, 300, earthDark, { Studs = true, Shadow = true })
+	K.box("HarvestStrata", 0.6, 4, 0, 2, 5, 300, earthDark, { Studs = true })
+	K.box("HarvestTurf", -15, 38.5, 0, 38, 5, 300, wheat, { Studs = true, Shadow = true })
+	K.box("HarvestTurf", -54, 70.5, 0, 40, 5, 300, turf, { Studs = true, Shadow = true })
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		local drop = 4 + wallHash(i) * 9
+		K.box(
+			"HarvestOverhang",
+			3.6,
+			38 - drop * 0.5,
+			dz,
+			2.4,
+			drop,
+			11.8,
+			if i % 2 == 0 then wheat else turf,
+			{ Studs = true }
+		)
+		if math.abs(dz) > 48 then
+			K.box("FencePost", 27, F + 5, dz, 2, 10, 2, cream)
+		end
+		-- Corn rows against the cliff
+		if math.abs(dz) > 60 and math.abs(dz) < 140 then
+			for _, off in { -3.4, 2.8 } do
+				local h = 19 + wallHash(i + 3) * 7
+				K.box("CornStalk", 9, F + h * 0.5, dz + off, 1.6, h, 1.6, green)
+				K.spike("CornLeaf", 9.4, F + h * 0.35, dz + off, 10, 9, 1, green)
+				K.box("CornCob", 10.4, F + h * 0.72, dz + off + 1, 2.2, 5.4, 2.4, straw)
+			end
+		end
+	end
+	for _, s in { -1, 1 } do
+		for _, y in { 3.6, 7.6 } do
+			K.box("FenceRail", 27.8, F + y, s * 99, 1.2, 1.8, 100, cream)
+		end
+	end
+
+	-- THE RED BARN
+	K.box("BarnBody", 14, F + 23, 0, 32, 46, 66, red, { Shadow = true })
+	K.box("BarnLoft", 14, F + 53, 0, 31, 15, 49, red, { Shadow = true })
+	K.spike("BarnGable", 14, F + 60, 0, 15, 49, 31, red, { Shadow = true })
+	for _, s in { -1, 1 } do
+		K.spike("BarnShoulder", 14, F + 46, s * 24.5, 15, 17, 30.8, red)
+		K.box(
+			"BarnRoofLower",
+			15,
+			F + 53,
+			s * 29.6,
+			36,
+			3.4,
+			21,
+			redDark,
+			{ Rot = CFrame.Angles(s * 1.02, 0, 0), Shadow = true }
+		)
+		K.box(
+			"BarnRoofUpper",
+			15,
+			F + 69,
+			s * 13,
+			36,
+			3.4,
+			31,
+			redDark,
+			{ Rot = CFrame.Angles(s * 0.55, 0, 0), Shadow = true }
+		)
+		K.box("BarnCorner", 30.4, F + 23, s * 31.8, 1.6, 46, 3, cream)
+		-- Big X-braced doors
+		K.box("BarnDoor", 30.4, F + 14, s * 8, 1.4, 27, 15, redDark)
+		for _, a in { -1, 1 } do
+			K.box(
+				"BarnDoorBrace",
+				31.2,
+				F + 14,
+				s * 8,
+				1.2,
+				29,
+				1.8,
+				cream,
+				{ Rot = CFrame.Angles(a * 0.5, 0, 0) }
+			)
+			K.box("BarnDoorEdge", 31.3, F + 14, s * 8 + a * 7, 1.2, 27, 1.8, cream)
+		end
+		K.box("BarnWindowFrame", 30.4, F + 32, s * 23, 1.4, 11, 11, cream)
+		K.box("BarnWindow", 31, F + 32, s * 23, 1.4, 8, 8, glow, { Neon = true })
+		K.box("BarnWindowBar", 31.6, F + 32, s * 23, 1, 8, 1.2, cream)
+		K.box("BarnWindowBar", 31.6, F + 32, s * 23, 1, 1.2, 8, cream)
+	end
+	K.box("BarnDoorHeader", 31.2, F + 28.5, 0, 1.6, 2.6, 34, cream)
+	K.box("BarnBand", 30.6, F + 45.6, 0, 1.6, 2.6, 66, cream)
+	K.box("BarnLoftFrame", 30.2, F + 55, 0, 1.4, 14, 15, cream)
+	K.box("BarnLoftDoor", 30.8, F + 55, 0, 1.4, 11, 12, glow, { Neon = true })
+	K.box("BarnLoftHay", 31.6, F + 51.6, 0, 3.4, 5, 11, straw)
+	K.box("BarnCupola", 12, F + 81, 0, 11, 11, 11, cream, { Shadow = true })
+	K.spike("BarnCupolaRoof", 12, F + 86.5, 0, 9, 15, 14, redDark)
+	K.column("BarnVane", 12, F + 95, 0, 10, 1.2, woodDark)
+	K.spike(
+		"BarnVaneArrow",
+		12,
+		F + 103,
+		0,
+		9,
+		6,
+		1.2,
+		glow,
+		{ Rot = CFrame.Angles(math.pi * 0.5, 0, 0) }
+	)
+
+	-- Silo & windmill
+	K.column("SiloBody", 13, F, 53, 74, 24, steel, { Shadow = true })
+	for k = 0, 4 do
+		K.column("SiloBand", 13, F + 10 + k * 14, 53, 1.8, 25, Color3.fromRGB(140, 152, 164))
+	end
+	K.ball("SiloDome", 13, F + 74, 53, 24, red)
+	K.ball("SiloDomeCap", 13, F + 87, 53, 4, cream)
+	for k = 0, 3 do
+		K.column(
+			"WindmillTower",
+			-14,
+			40 + k * 15,
+			-84,
+			15.4,
+			27 - k * 3.6,
+			if k % 2 == 0 then cream else Color3.fromRGB(232, 214, 184),
+			{ Shadow = true }
+		)
+	end
+	K.spike("WindmillRoof", -14, 100, -84, 17, 23, 17, redDark, { Shadow = true })
+	K.box("WindmillDoor", 0, 48, -84, 1.6, 13, 8, woodDark)
+	K.box("WindmillWindow", -3.4, 78, -84, 1.6, 7, 6, glow, { Neon = true })
+	for k = 0, 3 do
+		local rot = CFrame.Angles(math.pi * 0.25 + k * math.pi * 0.5, 0, 0)
+		K.box(
+			"WindmillSpar",
+			2,
+			97,
+			-84,
+			1.6,
+			46,
+			2,
+			woodDark,
+			{ Rot = rot * CFrame.new(0, 23, 0) }
+		)
+		K.box(
+			"WindmillSail",
+			2.8,
+			97,
+			-84,
+			1,
+			33,
+			8.6,
+			cream,
+			{ Rot = rot * CFrame.new(0, 27, 4.6) }
+		)
+		for b = 0, 2 do
+			K.box(
+				"WindmillSlat",
+				3.4,
+				97,
+				-84,
+				1,
+				1.2,
+				9,
+				wood,
+				{ Rot = rot * CFrame.new(0, 16 + b * 11, 4.6) }
+			)
+		end
+	end
+	K.ball("WindmillHub", 3, 97, -84, 7, red)
+
+	-- Giant glowing jack-o'-lanterns
+	local function pumpkinFace(d: number, dz: number, s: number)
+		for k, off in { -0.52, 0.52, 0 } do
+			K.ball(
+				"PumpkinRib",
+				d + (if k == 3 then 1.6 * s else 0),
+				F + 8.4 * s,
+				dz + off * 10 * s,
+				18 * s,
+				if k == 3 then pumpkin else pumpkinDark
+			)
+		end
+		K.chain(
+			"PumpkinStem",
+			{ { d, F + 16 * s, dz, 4 * s }, { d + 1, F + 21 * s, dz + 2.4 * s, 2.6 * s } },
+			green
+		)
+		local f = d + 10 * s
+		for _, e in { -1, 1 } do
+			K.spike(
+				"PumpkinEye",
+				f,
+				F + 9.6 * s,
+				dz + e * 4 * s,
+				4.4 * s,
+				4.8 * s,
+				2.4,
+				glow,
+				{ Neon = true }
+			)
+		end
+		K.box("PumpkinMouth", f, F + 5.4 * s, dz, 2.4, 2.6 * s, 10 * s, glow, { Neon = true })
+		for _, e in { -1, 1 } do
+			K.box(
+				"PumpkinTooth",
+				f + 0.6,
+				F + (5.4 + e * 0.7) * s,
+				dz + e * 2.2 * s,
+				2.4,
+				1.5 * s,
+				1.8 * s,
+				pumpkin
+			)
+		end
+	end
+	pumpkinFace(33, -66, 1.5)
+	pumpkinFace(33, 82, 1.25)
+	pumpkinFace(33, -116, 1.05)
+	pumpkinFace(33, 124, 1.45)
+	-- Hay bales
+	for _, p in { { 20, F, -43 }, { 20, F, 101 }, { 20, F, -138 } } do
+		for k, off in { { 0, 0 }, { 0, 12 }, { 11, 6 } } do
+			local dz = math.min(p[3] + off[2], 142)
+			K.box(
+				"HayBale",
+				p[1],
+				p[2] + 6 + off[1],
+				dz - 6,
+				10,
+				11.4,
+				11.4,
+				if k == 3 then straw else wheat,
+				{ Shape = Enum.PartType.Cylinder, Shadow = true }
+			)
+			K.disc(
+				"HaySwirl",
+				p[1] + 5,
+				p[2] + 6 + off[1],
+				dz - 6,
+				7,
+				if k == 3 then wheat else straw
+			)
+			K.disc("HaySwirlCore", p[1] + 5.5, p[2] + 6 + off[1], dz - 6, 3, wood)
+		end
+	end
+	-- Scarecrow
+	K.box("ScarecrowPole", 30, F + 14, -90, 2, 28, 2, woodDark)
+	K.box("ScarecrowArms", 30, F + 20, -90, 2, 2, 22, woodDark)
+	K.box("ScarecrowShirt", 30.6, F + 17, -90, 5, 11, 9, Color3.fromRGB(62, 106, 178))
+	K.box("ScarecrowSleeves", 30.6, F + 20, -90, 4, 4, 17, Color3.fromRGB(196, 58, 52))
+	K.ball("ScarecrowHead", 31, F + 27, -90, 8, straw)
+	K.column("ScarecrowBrim", 31, F + 29.6, -90, 1.2, 12, wood)
+	K.column("ScarecrowHat", 31, F + 30.6, -90, 5, 6.4, wood)
+
+	-- Autumn trees on rolling hills
+	for i, dz in { -136, -48, -18, 22, 72, 104, 136 } do
+		K.tree(
+			-13,
+			41,
+			dz,
+			1.1 + wallHash(i) * 0.4,
+			woodDark,
+			if i % 2 == 0 then leafRed else leafGold,
+			if i % 2 == 0 then leafGold else pumpkin
+		)
+	end
+	for i, dz in { -124, -44, 4, 52, 90, 128 } do
+		K.tree(
+			-48,
+			73,
+			dz,
+			1.5 + wallHash(i + 5) * 0.5,
+			woodDark,
+			if i % 2 == 0 then leafGold else leafRed,
+			if i % 2 == 0 then straw else leafGold
+		)
+	end
+	K.finish()
+end
+
+-- ANCIENT RUINS: stepped sun pyramid, giant stone heads, broken colonnades, turquoise falls & jungle
+local function addAncientRuinsWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "SunTemple", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local sand, sandLite, sandDark =
+		Color3.fromRGB(198, 172, 126), Color3.fromRGB(226, 204, 158), Color3.fromRGB(152, 126, 92)
+	local moss, leaf, trunk =
+		Color3.fromRGB(84, 158, 70), Color3.fromRGB(128, 200, 84), Color3.fromRGB(112, 84, 58)
+	local gold, black = Color3.fromRGB(255, 190, 50), Color3.fromRGB(48, 40, 40)
+	local rune, water, foam =
+		Color3.fromRGB(0, 158, 146), Color3.fromRGB(66, 206, 206), Color3.fromRGB(224, 250, 248)
+
+	K.box("RuinsWallLower", -17, 0, 0, 34, 72, 300, sandDark, { Studs = true, Shadow = true })
+	K.box("RuinsWallUpper", -56, 16, 0, 36, 104, 300, sandDark, { Studs = true, Shadow = true })
+	K.box("RuinsLedge", -15, 38, 0, 38, 4.6, 300, sandLite, { Shadow = true })
+	K.box("RuinsLedgeUpper", -54, 70, 0, 40, 4.6, 300, sand, { Shadow = true })
+	-- Weathered block courses with mossy drips
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		local y = F + 7 + (i % 3) * 21
+		K.box(
+			"RuinsBlock",
+			1.2,
+			y,
+			dz,
+			3 + wallHash(i) * 2,
+			13,
+			11.4,
+			if i % 2 == 0 then sand else sandLite,
+			{ Shadow = true }
+		)
+		K.box("RuinsBlock", 1, y + 21, dz, 2.6, 11, 11, if i % 2 == 0 then sandLite else sand)
+		if i % 2 == 0 then
+			local drop = 5 + wallHash(i + 1) * 13
+			K.box(
+				"RuinsMoss",
+				4.4,
+				40 - drop * 0.5,
+				dz,
+				2,
+				drop,
+				9,
+				if i % 4 == 0 then moss else leaf,
+				{ Studs = true }
+			)
+		end
+	end
+	for _, dz in { -70, 70 } do
+		K.fall(dz, 36, 12, water, foam, sand)
+		K.box("RuinsSpout", 7, 38, dz, 14, 7, 17, sandLite, { Shadow = true })
+		K.disc("RuinsSpoutSun", 14.4, 38.4, dz, 5.4, gold)
+	end
+
+	-- THE SUN PYRAMID
+	for k = 0, 5 do
+		local depth, w, y = 44 - k * 6.6, 104 - k * 14, F + k * 14
+		K.box(
+			"PyramidTier",
+			depth * 0.5,
+			y + 7,
+			0,
+			depth,
+			14,
+			w,
+			if k % 2 == 0 then sand else sandLite,
+			{ Shadow = true }
+		)
+		K.box("PyramidTierLip", depth * 0.5, y + 13.4, 0, depth + 1.6, 2, w + 1.6, sandDark)
+		for _, s in { -1, 1 } do
+			K.box(
+				"PyramidRune",
+				depth + 0.4,
+				y + 6.4,
+				s * (w * 0.5 - 7),
+				1,
+				6,
+				6,
+				rune,
+				{ Neon = true }
+			)
+			K.box("PyramidRuneCore", depth + 0.8, y + 6.4, s * (w * 0.5 - 7), 1, 3, 3, sandDark)
+		end
+		for st = 0, 3 do
+			K.box(
+				"PyramidStair",
+				depth * 0.5 + 2.8 - st * 0.8,
+				y + 2.3 + st * 3.5,
+				0,
+				depth + 5.6 - st * 1.6,
+				3.5,
+				18,
+				if st % 2 == 0 then sandLite else sand
+			)
+		end
+		for _, s in { -1, 1 } do
+			K.box("PyramidStairRail", depth * 0.5 + 2, y + 8, s * 10.4, depth + 4, 16, 2.8, gold)
+		end
+	end
+	K.box("TempleHall", -4, 60, 0, 24, 24, 38, sandLite, { Shadow = true })
+	K.box("TempleDoorFrame", 8.6, 58, 0, 1.6, 19, 17, gold)
+	K.box("TempleDoor", 9.4, 57, 0, 1.6, 16, 12, rune, { Neon = true })
+	for _, s in { -1, 1 } do
+		K.column("TempleColumn", 10, 48, s * 14.6, 23, 5, sand, { Shadow = true })
+		K.box("TempleTorch", 14, 53, s * 20, 2.4, 9, 2.4, trunk)
+		K.spike(
+			"TempleFlame",
+			14,
+			57.4,
+			s * 20,
+			8,
+			5,
+			2.4,
+			Color3.fromRGB(255, 132, 0),
+			{ Neon = true }
+		)
+	end
+	K.box("TempleRoof", -3, 73.6, 0, 32, 4.4, 46, gold, { Shadow = true })
+	K.box("TempleCrown", -4, 79, 0, 22, 8, 34, sand, { Shadow = true })
+	-- Radiant sun disc above the temple
+	for k = 0, 15 do
+		local rot = CFrame.Angles(k * math.pi / 8, 0, 0) * CFrame.new(0, 19, 0)
+		K.spike(
+			"SunRay",
+			-6,
+			106,
+			0,
+			if k % 2 == 0 then 17 else 10,
+			7.4,
+			2.4,
+			gold,
+			{ Rot = rot, Shadow = true }
+		)
+	end
+	K.disc("SunDisc", -5.4, 106, 0, 41, gold)
+	K.disc("SunDiscInner", -4.8, 106, 0, 34, sandLite)
+	K.disc("SunDiscGlow", -4.2, 106, 0, 28, Color3.fromRGB(255, 128, 0), true)
+	for _, s in { -1, 1 } do
+		K.box("SunFaceEye", -3.4, 109, s * 5.6, 1.4, 4, 5.6, black)
+	end
+	K.spike("SunFaceNose", -3.4, 102, 0, 7, 4, 1.4, gold)
+	K.box("SunFaceMouth", -3.4, 98.6, 0, 1.4, 2, 9, black)
+
+	-- Giant carved stone guardians
+	for _, s in { -1, 1 } do
+		local dz = s * 104
+		K.box("GuardianHead", 14, F + 24, dz, 24, 48, 31, sand, { Shadow = true })
+		K.box("GuardianHeaddress", 13, F + 53, dz, 27, 12, 38, sandDark, { Shadow = true })
+		K.box("GuardianHeadband", 27, F + 48, dz, 2, 4.4, 38, gold)
+		for k = -2, 2 do
+			K.spike(
+				"GuardianFeather",
+				13,
+				F + 59,
+				dz + k * 7.4,
+				17 - math.abs(k) * 3,
+				7,
+				4,
+				if k % 2 == 0 then rune else gold
+			)
+		end
+		K.box("GuardianBrow", 27.4, F + 39, dz, 5, 5, 28, sandLite, { Shadow = true })
+		K.box("GuardianNose", 28.6, F + 28, dz, 7, 17, 6.4, sandLite, { Shadow = true })
+		K.box("GuardianMouth", 26.4, F + 13, dz, 2.4, 7.4, 17, black)
+		for k = -1, 1 do
+			K.box("GuardianTooth", 27.2, F + 15, dz + k * 5, 2, 3.6, 3.8, sandLite)
+		end
+		for _, e in { -1, 1 } do
+			K.box("GuardianEye", 26.6, F + 32.6, dz + e * 8, 1.6, 6, 7.4, rune, { Neon = true })
+			K.box("GuardianEar", 13, F + 28, dz + e * 18, 10, 17, 5, sandDark)
+			K.disc("GuardianEarring", 19, F + 18, dz + e * 18, 6.4, gold)
+		end
+		K.box("GuardianMoss", 15, F + 59.4, dz - 8, 25, 2, 14, moss, { Studs = true })
+		-- Broken colonnade beside each guardian
+		for i, c in { { 130, 62 }, { 143, 40 } } do
+			local cz = s * c[1]
+			K.box("ColonnadeBase", 13, F + 2.4, cz, 13, 5, 12, sandDark)
+			K.column("ColonnadeShaft", 13, F, cz, c[2], 8.6, sandLite, { Shadow = true })
+			for r = 1, 3 do
+				K.column("ColonnadeRing", 13, F + c[2] * r / 4, cz, 1.6, 9.6, sand)
+			end
+			if i == 1 then
+				K.box(
+					"ColonnadeCapital",
+					13,
+					F + c[2] + 2.4,
+					cz,
+					13,
+					5,
+					12,
+					sandDark,
+					{ Shadow = true }
+				)
+				K.spike(
+					"ColonnadeUrn",
+					13,
+					F + c[2] + 14,
+					cz,
+					10,
+					8,
+					6,
+					gold,
+					{ Rot = CFrame.Angles(math.pi, 0, 0) }
+				)
+			end
+		end
+		K.chain("FallenColumn", { { 32, F + 4, s * 122, 8 }, { 26, F + 4, s * 143, 8 } }, sand)
+	end
+	-- Jungle reclaiming both ledges
+	for i, dz in { -138, -88, -52, 50, 86, 138 } do
+		K.tree(-15, 40, dz, 1.1 + wallHash(i) * 0.4, trunk, moss, leaf)
+	end
+	for i, dz in { -126, -62, 62, 126 } do
+		K.tree(-44, 72, dz, 1.6 + wallHash(i + 2) * 0.4, trunk, leaf, moss)
+		-- Smaller overgrown pyramids behind the canopy
+		for k = 0, 3 do
+			K.box(
+				"DistantPyramid",
+				-60,
+				77 + k * 10,
+				dz * 0.76,
+				24,
+				10,
+				52 - k * 13,
+				if k % 2 == 0 then sand else sandDark,
+				{ Shadow = true }
+			)
+		end
+		K.box("DistantPyramidGlow", -47.4, 111, dz * 0.76, 1.4, 5, 5, rune, { Neon = true })
+	end
+	K.finish()
+end
+
+-- PHANTOM HARBOR: moored ghost galleon, crooked warehouses, lighthouse, crane & lantern docks
+local function addPhantomHarborWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "GhostHarbor", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local cliff, cliffDark = Color3.fromRGB(58, 78, 92), Color3.fromRGB(36, 50, 64)
+	local plank, plankLite, plankDark =
+		Color3.fromRGB(92, 70, 58), Color3.fromRGB(124, 96, 76), Color3.fromRGB(56, 42, 40)
+	local roof, brass = Color3.fromRGB(44, 84, 92), Color3.fromRGB(206, 160, 70)
+	local sail, sailDark, bone =
+		Color3.fromRGB(176, 220, 204), Color3.fromRGB(116, 166, 158), Color3.fromRGB(240, 246, 232)
+	local ghost, amber, black =
+		Color3.fromRGB(0, 172, 104), Color3.fromRGB(255, 146, 20), Color3.fromRGB(20, 24, 32)
+
+	K.box("HarborCliffLower", -17, 2, 0, 34, 76, 300, cliff, { Studs = true, Shadow = true })
+	K.box("HarborCliffUpper", -56, 16, 0, 36, 104, 300, cliffDark, { Studs = true, Shadow = true })
+	K.box("HarborQuay", -15, 41, 0, 38, 3, 300, plankLite, { Shadow = true })
+	K.box("HarborDock", 11, F + 11, 0, 22, 3, 300, plankLite, { Shadow = true })
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		K.box("DockPiling", 21, F + 7, dz, 3.4, 17, 3.4, plankDark)
+		K.box("QuayBeam", 1.6, 2 + wallHash(i) * 6, dz, 3, 68, 2.6, plankDark)
+		if i % 2 == 0 then
+			K.ball("HarborMist", 31, F + 1, dz * 0.93, 14 + wallHash(i) * 6, sailDark)
+			K.box("CliffStone", 1, -4 + wallHash(i + 2) * 30, dz + 6, 3, 9, 11, cliffDark)
+		end
+	end
+
+	-- THE GHOST GALLEON
+	for k = 0, 6 do
+		local color = if k == 5 then brass elseif k % 2 == 0 then plank else plankDark
+		K.box(
+			"GalleonHull",
+			30,
+			F + 3 + k * 5.4,
+			k * 2.6,
+			17 + k * 1.6,
+			5.6,
+			64 + k * 9,
+			color,
+			{ Shadow = true }
+		)
+	end
+	K.chain("GalleonStem", {
+		{ 30, F + 2, 31, 9 },
+		{ 30, F + 17, 53, 8 },
+		{ 30, F + 35, 73, 6 },
+	}, plankDark, { Shadow = true })
+	K.box("GalleonStern", 30, 13, -41, 27, 21, 27, plank, { Shadow = true })
+	K.box("GalleonSternDeck", 30, 24.4, -42, 30, 2.6, 32, brass, { Shadow = true })
+	K.box("GalleonSternCabin", 30, 31, -47, 23, 11, 18, plankDark, { Shadow = true })
+	K.box("GalleonSternRoof", 30, 37.4, -47, 26, 2.4, 21, roof)
+	for i = -1, 1 do
+		K.box("GalleonWindow", 43.8, 13, -41 + i * 8, 1.4, 9, 5.4, ghost, { Neon = true })
+		K.box("GalleonWindowBar", 44.4, 13, -41 + i * 8, 1, 1.2, 5.4, brass)
+	end
+	for i = 0, 5 do
+		local dz = -22 + i * 11
+		K.box("GalleonGunport", 40.4, -14, dz, 1.4, 6, 6, black)
+		K.disc("GalleonGunGlow", 41.2, -14, dz, 3.6, ghost, true)
+		K.box("GalleonRailPost", 40, 3, dz, 1.6, 7, 1.6, plankLite)
+	end
+	K.box("GalleonRail", 40, 6.6, 5, 2, 1.8, 66, brass)
+	K.chain(
+		"GalleonBowsprit",
+		{ { 30, 2, 66, 4.4 }, { 30, 14, 86, 3 }, { 30, 21, 98, 1.6 } },
+		plankLite
+	)
+	K.ball("GalleonFigurehead", 30, 4, 79, 7.4, bone)
+	for _, e in { -1, 1 } do
+		K.ball("GalleonFigureheadEye", 30 + e * 2.4, 5, 82, 2.2, ghost, true)
+	end
+	for i, m in { { -24, 76 }, { 8, 100 }, { 38, 72 } } do
+		local dz, top = m[1], m[2]
+		K.column("GalleonMast", 30, -4, dz, top + 4, 3.4, plankLite, { Shadow = true })
+		K.column("GalleonCrowNest", 30, top - 11, dz, 4, 9, plankDark)
+		K.ball("GalleonMastLantern", 30, top + 2, dz, 4, ghost, true)
+		local rows = if i == 2 then 3 else 2
+		for r = 0, rows - 1 do
+			local w = (if i == 2 then 36 else 29) - r * 5
+			local y = 28 + r * 23
+			K.box("GalleonYard", 32, y + 11, dz, 2, 2, w + 4, plankDark)
+			K.box(
+				"GalleonSail",
+				33.4,
+				y + 1.4,
+				dz,
+				1.4,
+				18,
+				w,
+				if r % 2 == 0 then sail else sailDark,
+				{ Shadow = true }
+			)
+			-- Tattered lower hem
+			for t = -1, 1 do
+				K.spike(
+					"GalleonSailTatter",
+					33.4,
+					y - 7.4,
+					dz + t * w / 3,
+					5 + wallHash(i * 3 + r + t + 1) * 5,
+					w / 3,
+					1.4,
+					if r % 2 == 0 then sail else sailDark,
+					{
+						Rot = CFrame.Angles(math.pi, 0, 0),
+					}
+				)
+			end
+		end
+	end
+	-- Skull & crossbones on the main sail
+	for _, a in { -0.7, 0.7 } do
+		K.box("SkullBone", 34.6, 29, 8, 1, 2.6, 25, bone, { Rot = CFrame.Angles(a, 0, 0) })
+	end
+	K.disc("SkullHead", 35, 32, 8, 13, bone)
+	K.box("SkullJaw", 35.2, 25, 8, 1.2, 5, 7.4, bone)
+	for _, e in { -1, 1 } do
+		K.disc("SkullEye", 35.8, 32.4, 8 + e * 3, 3.8, ghost, true)
+	end
+	K.spike("SkullNose", 35.8, 27.8, 8, 2.6, 2.2, 1, black)
+	K.box("GalleonFlag", 30, 99, 15, 1, 7, 13, black)
+	K.disc("GalleonFlagSkull", 30.6, 99.4, 15, 4.4, bone)
+
+	-- Crooked warehouses with lit windows
+	for i, h in { { -127, 46, -0.03 }, { -91, 38, 0.04 }, { 98, 44, -0.04 }, { 131, 36, 0.03 } } do
+		local dz, height, lean = h[1], h[2], h[3]
+		local rot = CFrame.Angles(lean, 0, 0)
+		local base = F + 12.5
+		for k = 0, 3 do
+			local color = if (k + i) % 2 == 0 then plank else plankDark
+			K.box(
+				"WarehousePlank",
+				6,
+				base + height * (k + 0.5) / 4,
+				dz,
+				19,
+				height / 4,
+				29,
+				color,
+				{ Rot = rot, Shadow = true }
+			)
+		end
+		K.spike(
+			"WarehouseGable",
+			6,
+			base + height,
+			dz,
+			20,
+			29,
+			18.4,
+			plankDark,
+			{ Rot = rot, Shadow = true }
+		)
+		for _, s in { -1, 1 } do
+			K.box(
+				"WarehouseRoof",
+				7,
+				base + height + 9.4,
+				dz + s * 8.6,
+				24,
+				2.6,
+				28,
+				roof,
+				{ Rot = CFrame.Angles(s * 0.94, 0, 0), Shadow = true }
+			)
+			K.box(
+				"WarehouseWindow",
+				16,
+				base + height * 0.7,
+				dz + s * 7.6,
+				1.4,
+				8,
+				6,
+				if (i + s) % 3 == 0 then amber else ghost,
+				{ Neon = true }
+			)
+			K.box("WarehouseShutter", 16.4, base + height * 0.7, dz + s * 12, 1.4, 9, 2.6, roof)
+		end
+		K.disc("WarehouseAttic", 15.8, base + height + 7, dz, 6, amber, true)
+		K.box("WarehouseDoor", 16, base + 8, dz, 1.4, 16, 12, black)
+		for _, a in { -0.65, 0.65 } do
+			K.box(
+				"WarehouseDoorBrace",
+				16.8,
+				base + 8,
+				dz,
+				1,
+				18,
+				1.6,
+				brass,
+				{ Rot = CFrame.Angles(a, 0, 0) }
+			)
+		end
+		-- Barrels & crates on the dock
+		K.box(
+			"DockCrate",
+			17,
+			F + 16.4,
+			dz + 13,
+			7.6,
+			7.6,
+			7.6,
+			plankLite,
+			{ Rot = CFrame.Angles(0, 0.3, 0) }
+		)
+		K.column("DockBarrel", 18, F + 12.5, dz - 13, 8, 6.4, plankLite)
+		K.column("DockBarrelHoop", 18, F + 15.6, dz - 13, 1.4, 7, brass)
+	end
+	-- Lantern posts along the dock
+	for _, dz in { -146, -110, -74, 78, 116, 146 } do
+		K.box("LanternPost", 22, F + 24, dz, 1.8, 24, 1.8, black)
+		K.box("LanternArm", 25, F + 35, dz, 7, 1.6, 1.6, black)
+		K.box("LanternGlow", 27.4, F + 30.6, dz, 4, 5.4, 4, ghost, { Neon = true })
+		K.spike("LanternCap", 27.4, F + 33.4, dz, 3, 5.4, 5.4, black)
+	end
+
+	-- Striped lighthouse with sweeping beams
+	for k = 0, 6 do
+		K.column(
+			"LighthouseTower",
+			-24,
+			41 + k * 10,
+			108,
+			10.4,
+			25 - k * 1.7,
+			if k % 2 == 0 then bone else Color3.fromRGB(168, 48, 56),
+			{ Shadow = true }
+		)
+	end
+	K.column("LighthouseGallery", -24, 111, 108, 3, 22, black, { Shadow = true })
+	K.column("LighthouseLamp", -24, 114, 108, 10, 12, ghost, { Neon = true })
+	K.column("LighthouseCap", -24, 124, 108, 3, 17, black)
+	K.ball("LighthouseDome", -24, 127, 108, 13, roof)
+	for _, s in { -1, 1 } do
+		local rot = CFrame.Angles(s * math.pi * 0.5, 0, 0) * CFrame.new(0, -36, 0)
+		K.spike("LighthouseBeam", -24, 119, 108, 30, 9, 1.2, sail, { Rot = rot })
+	end
+	-- Cargo crane
+	K.box("CraneTower", -20, 66, -104, 8, 50, 8, plankDark, { Shadow = true })
+	for k = 0, 3 do
+		K.box(
+			"CraneBrace",
+			-15.6,
+			48 + k * 12,
+			-104,
+			1.2,
+			14,
+			1.8,
+			brass,
+			{ Rot = CFrame.Angles(if k % 2 == 0 then 0.6 else -0.6, 0, 0) }
+		)
+	end
+	K.chain(
+		"CraneArm",
+		{ { -20, 88, -112, 5 }, { -4, 100, -88, 4 }, { 10, 108, -70, 3 } },
+		plankLite,
+		{ Shadow = true }
+	)
+	K.box("CraneRope", 10, 87, -70, 0.8, 42, 0.8, brass)
+	K.box("CraneCargo", 10, 61, -70, 11, 11, 11, plankLite, { Shadow = true })
+	K.box("CraneCargoBand", 10, 61, -70, 11.6, 2.4, 11.6, ghost, { Neon = true })
+	-- Ghostly rigging of moored ships on the horizon
+	for i, dz in { -138, -62, -28, 34, 66, 138 } do
+		local top = 104 + wallHash(i) * 22
+		K.column("DistantMast", -52, 66, dz, top - 66, 3, plankDark)
+		for r = 0, 1 do
+			K.box("DistantYard", -51, top - 10 - r * 15, dz, 1.6, 1.6, 20, plankDark)
+			K.spike(
+				"DistantSail",
+				-50.6,
+				top - 10 - r * 15,
+				dz,
+				13,
+				18,
+				1.2,
+				sailDark,
+				{ Rot = CFrame.Angles(math.pi, 0, 0) }
+			)
+		end
+	end
+	K.finish()
+end
+
+-- NUCLEAR WASTELAND: three-eyed slime, reactor block, cooling towers, ruined high-rises & toxic outfalls
+local function addNuclearWall(
+	parent: Instance,
+	_theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number
+)
+	local K = makeWallKit(parent, "ReactorCity", sideSign, wallX, midZ)
+	local F = WORLD_FLOOR_Y
+	local concrete, concreteLite, concreteDark =
+		Color3.fromRGB(104, 112, 118), Color3.fromRGB(146, 154, 156), Color3.fromRGB(62, 70, 80)
+	local yellow, black, rust =
+		Color3.fromRGB(255, 200, 30), Color3.fromRGB(26, 28, 34), Color3.fromRGB(168, 90, 52)
+	local toxic, toxicHot = Color3.fromRGB(28, 176, 10), Color3.fromRGB(120, 226, 20)
+	local slime, slimeDark, white =
+		Color3.fromRGB(116, 220, 66), Color3.fromRGB(66, 168, 50), Color3.fromRGB(250, 252, 246)
+
+	K.box("ReactorWallLower", -17, -4, 0, 34, 64, 300, concrete, { Shadow = true })
+	K.box("ReactorWallUpper", -56, 12, 0, 36, 96, 300, concreteDark, { Shadow = true })
+	K.box("ReactorParapet", -15, 29.4, 0, 38, 3, 300, concreteLite, { Shadow = true })
+	K.box("ReactorHazardBand", 0.8, 24, 0, 1.6, 6, 300, yellow)
+	for i = 0, 23 do
+		local dz = -143.75 + i * 12.5
+		K.box(
+			"ReactorHazardStripe",
+			1.4,
+			24,
+			dz,
+			1.2,
+			7.4,
+			3.4,
+			black,
+			{ Rot = CFrame.Angles(0.55, 0, 0) }
+		)
+		if i % 2 == 0 then
+			K.box("ReactorPilaster", 1.6, -8, dz, 3.4, 56, 3.4, concreteDark)
+		end
+	end
+	-- Long service pipes with flanges
+	for _, s in { -1, 1 } do
+		for i, p in
+			{ { 6, -21, 7, yellow }, { 5, -11, 5, rust }, { 5, 14, 4.4, toxic } } :: { { any } }
+		do
+			K.chain(
+				"ReactorPipe",
+				{ { p[1], p[2], s * 52, p[3] }, { p[1], p[2], s * 146, p[3] } },
+				p[4],
+				{ Neon = i == 3 }
+			)
+			for f = 0, 3 do
+				K.box(
+					"ReactorPipeFlange",
+					p[1],
+					p[2],
+					s * (62 + f * 26),
+					p[3] + 2.4,
+					p[3] + 2.4,
+					2.4,
+					concreteDark
+				)
+			end
+		end
+	end
+
+	-- Toxic outfall pipes
+	for _, dz in { -62, 62 } do
+		K.fall(dz, 10, 12, toxic, toxicHot, concreteDark, true)
+		K.box(
+			"OutfallPipe",
+			5,
+			12,
+			dz,
+			17,
+			19,
+			19,
+			concreteLite,
+			{ Shape = Enum.PartType.Cylinder, Shadow = true }
+		)
+		K.disc("OutfallRim", 13.6, 12, dz, 21, rust)
+		K.disc("OutfallSludge", 14.2, 12, dz, 15.4, toxic, true)
+	end
+
+	-- REACTOR BLOCK with a giant radiation sign
+	K.box("ReactorBlock", 3, 18, 0, 26, 108, 88, concreteLite, { Shadow = true })
+	K.box("ReactorBlockCap", 3, 73, 0, 30, 4, 94, concreteDark, { Shadow = true })
+	for _, s in { -1, 1 } do
+		K.box("ReactorButtress", 9, 14, s * 42, 24, 100, 8, concrete, { Shadow = true })
+		K.box("ReactorBeaconPole", 6, 81, s * 41, 2, 12, 2, black)
+		K.ball("ReactorBeacon", 6, 88, s * 41, 5.4, Color3.fromRGB(230, 20, 20), true)
+		for k = 0, 3 do
+			K.box(
+				"ReactorVent",
+				16.4,
+				34 + k * 8,
+				s * 30,
+				1.4,
+				4.4,
+				9,
+				if k % 2 == 0 then toxic else black,
+				{ Neon = k % 2 == 0 }
+			)
+		end
+	end
+	K.disc("RadiationRim", 16.8, 46, 0, 46, black)
+	K.disc("RadiationPlate", 17.4, 46, 0, 41, yellow)
+	for k = 0, 2 do
+		local rot = CFrame.Angles(k * math.pi * 2 / 3, 0, 0) * CFrame.new(0, -18, 0)
+		K.spike("RadiationBlade", 18, 46, 0, 18, 20, 1.4, black, { Rot = rot })
+	end
+	K.disc("RadiationHubRing", 18.8, 46, 0, 13, yellow)
+	K.disc("RadiationHub", 19.4, 46, 0, 8.4, black)
+
+	-- THE THREE-EYED SLIME climbing out of its toxic pool
+	K.column("SlimePool", 27, F, 0, 5, 50, concreteDark, { Shadow = true })
+	K.column("SlimePoolTop", 27, F + 4.2, 0, 1.4, 46, toxic, { Neon = true })
+	K.chain(
+		"SlimeBody",
+		{ { 25, F + 11, 0, 46 }, { 24, -8, 0, 38 }, { 24, 5, 0, 27 } },
+		slime,
+		{ Shadow = true }
+	)
+	for i, p in { { -17, 11 }, { 19, 9 }, { -8, 7 }, { 10, 6 } } do
+		K.ball("SlimeDrip", 36 - i, F + 7 + i, p[1], p[2], slimeDark)
+	end
+	for i, e in { { 0, 27, 13 }, { -14, 19, 10 }, { 14, 20, 10 } } do
+		local dz, y, dia = e[1], e[2], e[3]
+		K.chain("SlimeEyeStalk", { { 25, 8, dz * 0.5, 7 }, { 27, y - 3, dz, 5.4 } }, slime)
+		K.ball("SlimeEye", 28, y, dz, dia, white)
+		K.ball(
+			"SlimeIris",
+			28 + dia * 0.3,
+			y,
+			dz,
+			dia * 0.6,
+			if i == 1 then Color3.fromRGB(214, 40, 120) else toxic,
+			true
+		)
+		K.ball("SlimePupil", 28 + dia * 0.45, y, dz, dia * 0.36, black)
+	end
+	K.chain(
+		"SlimeMouth",
+		{ { 40, 1, -9, 3 }, { 42, -4, -4, 4.4 }, { 42, -4, 4, 4.4 }, { 40, 1, 9, 3 } },
+		black
+	)
+	for _, dz in { -4.6, 2.6 } do
+		K.spike(
+			"SlimeTooth",
+			44,
+			-2.4,
+			dz,
+			4,
+			3,
+			1.4,
+			white,
+			{ Rot = CFrame.Angles(math.pi, 0, 0) }
+		)
+	end
+	for _, s in { -1, 1 } do
+		K.chain("SlimeArm", {
+			{ 26, -10, s * 16, 11 },
+			{ 30, -2, s * 30, 8.4 },
+			{ 31, 13, s * 35, 7 },
+			{ 31, 19, s * 34, 9 },
+		}, slime, { Shadow = true })
+		for f = -1, 1 do
+			K.ball("SlimeFinger", 31, 24, s * 34 + f * 4, 4.4, slimeDark)
+		end
+	end
+
+	-- Cooling towers with glowing rims & steam
+	for _, s in { -1, 1 } do
+		for k = 0, 8 do
+			local u = k / 8
+			local dia = 40 + 26 * (u - 0.68) ^ 2 * 2.2
+			local color = if k == 7
+				then Color3.fromRGB(196, 58, 48)
+				elseif k % 2 == 0 then concreteLite
+				else concrete
+			K.column("CoolingTower", -56, 32 + k * 12, s * 66, 12.4, dia, color, { Shadow = true })
+		end
+		K.column("CoolingTowerRim", -56, 140.6, s * 66, 2.4, 42, toxic, { Neon = true })
+		for _, p in { { 150, 0, 30 }, { 164, 10, 36 }, { 180, 24, 30 } } do
+			K.ball("CoolingSteam", -56, p[1], s * 66 + p[2], p[3], Color3.fromRGB(206, 236, 200))
+		end
+	end
+
+	-- Ruined high-rises with half-dead windows
+	for i, b in { { -134, 112 }, { -101, 84 }, { 101, 96 }, { 134, 118 } } do
+		local dz, h = b[1], b[2]
+		local body = if i % 2 == 0 then concrete else concreteDark
+		K.box("RuinTower", -4, F + h * 0.5, dz, 26, h, 27, body, { Shadow = true })
+		for t = -1, 1 do
+			local extra = 5 + wallHash(i * 4 + t) * 15
+			K.box(
+				"RuinTowerBroken",
+				-4,
+				F + h + extra * 0.5,
+				dz + t * 9,
+				25,
+				extra,
+				8.6,
+				body,
+				{ Shadow = true }
+			)
+			K.box(
+				"RuinTowerRebar",
+				2,
+				F + h + extra + 4,
+				dz + t * 9 + 2,
+				0.8,
+				9,
+				0.8,
+				rust,
+				{ Rot = CFrame.Angles(t * 0.25, 0, 0) }
+			)
+		end
+		for row = 0, math.floor(h / 15) - 1 do
+			local y = F + 14 + row * 14
+			K.box("RuinTowerFloor", 9.6, y + 6.4, dz, 1.4, 1.8, 28, concreteLite)
+			for c = -1, 1 do
+				local lit = (row * 3 + c + i * 2) % 4 ~= 0
+				K.box(
+					"RuinTowerWindow",
+					9.6,
+					y,
+					dz + c * 8.4,
+					1.4,
+					7.4,
+					5.8,
+					if lit then toxic else black,
+					{ Neon = lit }
+				)
+			end
+		end
+		K.box(
+			"RuinTowerSign",
+			10.6,
+			F + h - 8,
+			dz,
+			1.6,
+			9,
+			15,
+			yellow,
+			{ Rot = CFrame.Angles(0.12, 0, 0) }
+		)
+		K.spike(
+			"RuinTowerWarning",
+			11.4,
+			F + h - 11.6,
+			dz,
+			7,
+			7.4,
+			1.4,
+			black,
+			{ Rot = CFrame.Angles(0.12, 0, 0) }
+		)
+	end
+	-- Leaking barrels & rubble
+	for i, dz in { -132, -114, -84, 84, 114, 134 } do
+		K.column("ToxicBarrel", 24, F, dz, 12, 9, yellow, { Shadow = true })
+		K.column("ToxicBarrelBand", 24, F + 4.6, dz, 2.6, 9.6, black)
+		K.column("ToxicBarrelTop", 24, F + 11.6, dz, 1.2, 7.8, toxicHot, { Neon = true })
+		K.box(
+			"ToxicBarrelTipped",
+			30,
+			F + 4.6,
+			dz + 8,
+			12,
+			8.4,
+			8.4,
+			if i % 2 == 0 then rust else yellow,
+			{ Shape = Enum.PartType.Cylinder }
+		)
+		K.column("ToxicPuddle", 37, F, dz + 7, 1.2, 13, toxic, { Neon = true })
+		K.box(
+			"RubbleBlock",
+			19,
+			F + 3,
+			dz - 9,
+			9,
+			8,
+			9,
+			concreteLite,
+			{ Rot = CFrame.Angles(0.4, 0.5, 0.2) }
+		)
+	end
+	K.finish()
+end
+
+-- Hero side-wall builder for every biome (keyed by BiomeTheme.Id)
+local BIOME_WALL_BUILDERS: { [string]: (Instance, BiomeTheme, number, number, number) -> () } = {
+	MythicalParadise = addCelestialPalaceWall,
+	Hell = addHellWall,
+	ShadowRealm = addShadowRealmWall,
+	PrehistoricForest = addPrehistoricWall,
+	Winter = addWinterWall,
+	DeepWaters = addDeepWatersWall,
+	HarvestFields = addHarvestWall,
+	AncientRuins = addAncientRuinsWall,
+	PhantomHarbor = addPhantomHarborWall,
+	NuclearWasteland = addNuclearWall,
+}
+
 -- Builds the Grounded World Floor (Y = -36) + Iconic Flanking Corridor Scenery for each 640-stud Biome!
 local function buildBiomeEnvironment(
 	parent: Instance,
@@ -2156,79 +4651,18 @@ local function buildBiomeEnvironment(
 		theme.AccentColor
 	)
 
-	-- 2. Iconic Flanking Corridor Walls & Theme Details (Images 1, 3 & 4!)
+	-- 2. Hero side walls on both flanks (M12-07 & M12-09..11)
 	local innerWallDist = 148
-	local outerWallDist = 186
-	local overhangTeeth = { 6, 11, 5, 13, 8, 4, 10 }
+	local wallBuilder = BIOME_WALL_BUILDERS[theme.Id]
+	if wallBuilder then
+		for _, sideSign in { -1, 1 } do
+			wallBuilder(parent, theme, sideSign, midX + sideSign * innerWallDist, midZ)
+		end
+	else
+		warn("[EscapeTrackWorldBuilder] No wall builder for biome " .. theme.Id)
+	end
 
-	if theme.Style == "PalaceCorridor" then
-		-- IMAGE 4: MYTHICAL PARADISE — Celestial Palace facades on both sides of the corridor (M12-07)!
-		for _, sideSign in { -1, 1 } do
-			addCelestialPalaceWall(
-				parent,
-				theme,
-				sideSign,
-				midX + sideSign * innerWallDist,
-				midZ,
-				len
-			)
-		end
-	elseif theme.Style == "NuclearCity" then
-		-- IMAGE 3: NUCLEAR WASTELAND — Towering Ruined Industrial City Buildings with Glowing Radioactive-Green Windows!
-		for _, sideSign in { -1, 1 } do
-			local bldgCount = 6
-			local step = len / bldgCount
-			for b = 0, bldgCount - 1 do
-				local bz = zStart - (b + 0.5) * step
-				local bH = 82 + ((b * 23) % 44)
-				local bx = midX + sideSign * (innerWallDist + (b % 2) * 14)
-				local faceX = bx - sideSign * 21
-				makePart({
-					Name = "NukeBuilding",
-					Size = Vector3.new(40, bH, step - 10),
-					CFrame = CFrame.new(bx, WORLD_FLOOR_Y + bH * 0.5, bz),
-					Color = if b % 2 == 0 then theme.WallMainColor else theme.WallUpperColor,
-					Material = Enum.Material.Concrete,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				-- Iconic Image 3 bright glowing radioactive-green window clusters!
-				for row = 0, 2 do
-					local wy = WORLD_FLOOR_Y + 26 + row * 22
-					if wy < WORLD_FLOOR_Y + bH - 8 then
-						makePart({
-							Name = "RadioactiveWindow",
-							Size = Vector3.new(2.0, 9.5, step * 0.58),
-							CFrame = CFrame.new(faceX, wy, bz),
-							Color = theme.OverhangColor,
-							Material = Enum.Material.Neon,
-							CanCollide = false,
-							CanQuery = false,
-							CastShadow = false,
-							Parent = parent,
-						})
-					end
-				end
-				-- Glowing green toxic waste barrel cluster upright on the shoulder
-				makePart({
-					Name = "ToxicBarrel",
-					Size = Vector3.new(9, 7, 7),
-					CFrame = CFrame.new(
-						midX + sideSign * (innerWallDist - 26),
-						WORLD_FLOOR_Y + 4.5,
-						bz
-					) * CFrame.Angles(0, 0, math.rad(90)),
-					Color = theme.OverhangColor,
-					Material = Enum.Material.Neon,
-					Shape = Enum.PartType.Cylinder,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = parent,
-				})
-			end
-		end
+	if theme.Id == "NuclearWasteland" then
 		-- Overhead industrial steel gantry truss spanning the wasteland road (Image 3 bridge!)
 		for _, zOff in { 0.3, 0.7 } do
 			local tz = zStart - len * zOff
@@ -2254,247 +4688,6 @@ local function buildBiomeEnvironment(
 				CastShadow = false,
 				Parent = parent,
 			})
-		end
-	elseif theme.Style == "HarborDocks" then
-		-- PHANTOM HARBOR: Weathered Dark Timber Dock Warehouses, Pirate Masts & Spectral-Green Lanterns!
-		for _, sideSign in { -1, 1 } do
-			local dockCount = 6
-			local step = len / dockCount
-			for b = 0, dockCount - 1 do
-				local bz = zStart - (b + 0.5) * step
-				local bx = midX + sideSign * innerWallDist
-				makePart({
-					Name = "HarborWarehouse",
-					Size = Vector3.new(36, 72, step - 16),
-					CFrame = CFrame.new(bx, WORLD_FLOOR_Y + 36, bz),
-					Color = if b % 2 == 0 then theme.WallMainColor else theme.WallUpperColor,
-					Material = Enum.Material.WoodPlanks,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				-- Tall leaning ship mast + tattered spectral sail & glowing green harbor lantern!
-				local mastX = bx - sideSign * 26
-				makePart({
-					Name = "ShipMast",
-					Size = Vector3.new(2.8, 96, 2.8),
-					CFrame = CFrame.new(mastX, WORLD_FLOOR_Y + 48, bz)
-						* CFrame.Angles(0, 0, math.rad(sideSign * -6)),
-					Color = theme.TreeTrunkColor,
-					Material = Enum.Material.Wood,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				makePart({
-					Name = "GhostLantern",
-					Size = Vector3.new(6, 7, 6),
-					CFrame = CFrame.new(mastX - sideSign * 4, HIGHWAY_Y + 18, bz),
-					Color = theme.OverhangColor,
-					Material = Enum.Material.Neon,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = parent,
-				})
-			end
-		end
-	elseif theme.Style == "UnderwaterTrench" then
-		-- DEEP WATERS: Abyssal Ocean Trench Walls, Giant Swaying Kelp Stalks, Glowing Coral & Pearls!
-		for _, sideSign in { -1, 1 } do
-			local wx = midX + sideSign * innerWallDist
-			makePart({
-				Name = "OceanTrenchWall",
-				Size = Vector3.new(36, 94, len),
-				CFrame = CFrame.new(wx, WORLD_FLOOR_Y + 47, midZ),
-				Color = theme.WallMainColor,
-				StudsAll = true,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = parent,
-			})
-			for k = 0, 8 do
-				local kz = zStart - (k + 0.5) * (len / 9)
-				local kelpX = wx - sideSign * 24
-				makePart({
-					Name = "GiantKelp",
-					Size = Vector3.new(4.5, 86, 4.5),
-					CFrame = CFrame.new(kelpX, WORLD_FLOOR_Y + 43, kz)
-						* CFrame.Angles(0, 0, math.rad(if k % 2 == 0 then 6 else -6)),
-					Color = theme.TreeTrunkColor,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				makePart({
-					Name = "GlowingCoral",
-					Size = Vector3.new(12, 10, 12),
-					CFrame = CFrame.new(kelpX, WORLD_FLOOR_Y + 6, kz + 14),
-					Color = if k % 2 == 0 then theme.TreeLeafColor else theme.OverhangColor,
-					Material = Enum.Material.Neon,
-					Shape = Enum.PartType.Ball,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = parent,
-				})
-			end
-		end
-	elseif theme.Style == "RuinsColumns" then
-		-- ANCIENT RUINS: Mossy Terraced Temple Walls, Towering Fluted Columns & Glowing Rune Tablets!
-		for _, sideSign in { -1, 1 } do
-			local wx = midX + sideSign * innerWallDist
-			makePart({
-				Name = "RuinsTerrace",
-				Size = Vector3.new(34, 72, len),
-				CFrame = CFrame.new(wx, WORLD_FLOOR_Y + 36, midZ),
-				Color = theme.WallMainColor,
-				Material = Enum.Material.Sandstone,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = parent,
-			})
-			for c = 0, 7 do
-				local cz = zStart - (c + 0.5) * (len / 8)
-				local colH = if c % 3 == 0 then 58 else 88
-				makePart({
-					Name = "RuinsColumn",
-					Size = Vector3.new(11, colH, 11),
-					CFrame = CFrame.new(wx - sideSign * 22, WORLD_FLOOR_Y + colH * 0.5, cz)
-						* CFrame.Angles(0, 0, math.rad(if c % 3 == 0 then sideSign * 9 else 0)),
-					Color = theme.WallUpperColor,
-					Material = Enum.Material.Sandstone,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				if c % 2 == 0 then
-					makePart({
-						Name = "RuneTablet",
-						Size = Vector3.new(2.2, 14, 9),
-						CFrame = CFrame.new(wx - sideSign * 18, HIGHWAY_Y + 6, cz),
-						Color = theme.WallRunStripe,
-						Material = Enum.Material.Neon,
-						CanCollide = false,
-						CanQuery = false,
-						CastShadow = false,
-						Parent = parent,
-					})
-				end
-			end
-		end
-	else
-		-- IMAGE 1 SIGNATURE STYLE ("TerracedCanyon"):
-		-- Prehistoric Forest, Winter, Hell, Shadow Realm, Harvest Fields!
-		-- 2-tier studded canyon cliffs with iconic STAGGERED HANGING BLOCKY OVERHANGS + multi-tier ledge trees/spires!
-		for _, sideSign in { -1, 1 } do
-			local tiers = {
-				{ X = midX + sideSign * innerWallDist, H = 74, W = 34, Col = theme.WallMainColor },
-				{
-					X = midX + sideSign * outerWallDist,
-					H = 112,
-					W = 36,
-					Col = theme.WallUpperColor,
-				},
-			}
-			for tIdx, tier in tiers do
-				local topY = WORLD_FLOOR_Y + tier.H
-				makePart({
-					Name = string.format("CanyonCliff_%d", tIdx),
-					Size = Vector3.new(tier.W, tier.H, len),
-					CFrame = CFrame.new(tier.X, WORLD_FLOOR_Y + tier.H * 0.5, midZ),
-					Color = tier.Col,
-					StudsAll = true,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				-- Top turf / snow / lava / autumn cap
-				makePart({
-					Name = string.format("CanyonCap_%d", tIdx),
-					Size = Vector3.new(tier.W + 2.4, 5, len),
-					CFrame = CFrame.new(tier.X, topY + 2.5, midZ),
-					Color = theme.OverhangColor,
-					Material = if theme.OverhangNeon
-						then Enum.Material.Neon
-						else Enum.Material.SmoothPlastic,
-					StudsAll = not theme.OverhangNeon,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = not theme.OverhangNeon,
-					Parent = parent,
-				})
-				-- Iconic Image 1 staggered dripping/hanging blocky overhangs along the inner cliff face!
-				local faceX = tier.X - sideSign * (tier.W * 0.5 + 0.8)
-				local toothCount = 12
-				local toothLen = len / toothCount
-				for i = 0, toothCount - 1 do
-					local dropH = overhangTeeth[(i + tIdx + slotIdx) % #overhangTeeth + 1]
-					makePart({
-						Name = "HangingOverhang",
-						Size = Vector3.new(1.6, dropH, toothLen - 1.2),
-						CFrame = CFrame.new(
-							faceX,
-							topY - dropH * 0.5 + 0.4,
-							zStart - (i + 0.5) * toothLen
-						),
-						Color = theme.OverhangColor,
-						Material = if theme.OverhangNeon
-							then Enum.Material.Neon
-							else Enum.Material.SmoothPlastic,
-						StudsAll = not theme.OverhangNeon,
-						CanCollide = false,
-						CanQuery = false,
-						CastShadow = not theme.OverhangNeon,
-						Parent = parent,
-					})
-				end
-
-				-- Theme-accurate props perched right along BOTH lower & upper cliff ledges!
-				local propCount = if tIdx == 1 then 5 else 4
-				for p = 0, propCount - 1 do
-					local pz = zStart - (p + 0.5) * (len / propCount)
-					local px = tier.X - sideSign * 4
-					if theme.Id == "Hell" or theme.Id == "ShadowRealm" then
-						-- Jagged obsidian / shadow crystal spire on the cliff ledge
-						makePart({
-							Name = "LedgeSpire",
-							Size = Vector3.new(9, 28, 9),
-							CFrame = CFrame.new(px, topY + 16, pz)
-								* CFrame.Angles(0, math.rad(35), math.rad(sideSign * -8)),
-							Color = theme.TreeLeafColor,
-							Material = Enum.Material.Neon,
-							CanCollide = false,
-							CanQuery = false,
-							CastShadow = false,
-							Parent = parent,
-						})
-					else
-						addBlockyTree(
-							parent,
-							Vector3.new(px, topY + 5, pz),
-							theme.TreeTrunkColor,
-							theme.TreeLeafColor,
-							if tIdx == 1 then 1.55 else 1.85
-						)
-						-- Bonus glowing Jack-o'-Lantern pumpkin for Harvest Fields!
-						if theme.Id == "HarvestFields" and tIdx == 1 and p % 2 == 0 then
-							makePart({
-								Name = "HarvestPumpkin",
-								Size = Vector3.new(7, 6.5, 7),
-								CFrame = CFrame.new(px - sideSign * 8, topY + 8, pz + 16),
-								Color = Color3.fromRGB(255, 134, 24),
-								Material = Enum.Material.Neon,
-								Shape = Enum.PartType.Ball,
-								CanCollide = false,
-								CanQuery = false,
-								CastShadow = false,
-								Parent = parent,
-							})
-						end
-					end
-				end
-			end
 		end
 	end
 end
