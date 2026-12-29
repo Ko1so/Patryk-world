@@ -2865,6 +2865,30 @@
       ],
       "spec": "Clean up the left-edge HUD stack observed in the live Lobby video so Shop, Index, Pets, Wheel, Robux, Home, Music, and FREE GIFTS never crowd or collide on desktop or mobile aspect ratios (consistent vertical spacing + UIScale responsiveness).",
       "acceptance": "check.ps1 4/4 PASS; zero overlap between Music toggle, FREE GIFTS button, and currency pills on 16:9 desktop and phone layouts."
+    },
+    {
+      "id": "M15-01",
+      "title": "[DEV 3] Space Launch Terrace: Lobby-to-Track Middle Area Redesign",
+      "milestone": "M15",
+      "wave": 65,
+      "lane": "B",
+      "priority": 98,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M14-02"
+      ],
+      "files": [
+        "tools/Builders/LaunchTerraceBuilder.luau",
+        "tools/Builders/JumpAndSkyWorldBuilder.luau",
+        "tools/Builders/LobbyWorldBuilder.luau",
+        "tools/BuildWorld.luau",
+        "src/server/Services/LobbyStationsService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "assets/sculta/egg_rocket.sculta",
+        "assets/models/egg_rocket.glb"
+      ],
+      "spec": "Remove the wall and border line between the Lobby and the jump zone, rebuild the jump zone as a themed launch terrace, hide the empty void on both sides with hills, and separate the terrace from the running route with a river canyon while keeping the route visible from the spawn. Pad positions, tags and attributes stay unchanged.",
+      "acceptance": "check.ps1 4/4 PASS; players walk both ways across Z = 0; space launch and drop-in still work; no void visible from the Lobby at player height; the route is visible from LobbySpawn."
     }
   ]
 }

@@ -1568,30 +1568,31 @@ local function buildTerracedValleyHills(parent: Instance)
 end
 
 local function buildGlobalMythicBoard(parent: Instance)
-	-- Tall open sky-arch at Z = 36 framing the view straight out toward SkyRings & Mythic Pillar!
+	-- Stands beside the walkway, turned to the plaza, so the Launch Terrace and the running route
+	-- stay visible from the spawn (M15-01). GlobalEventTimer hangs under it (LobbyStationsService).
 	local boardModel = Instance.new("Model")
 	boardModel.Name = "GlobalMythicTimer"
 	boardModel.Parent = parent
 
-	local center = Vector3.new(0, 0, 36)
+	local origin = CFrame.lookAt(Vector3.new(-78, 0, 18), Vector3.new(0, 0, 98))
 	makePart({
 		Name = "LeftPylon",
 		Size = Vector3.new(2.4, 18, 2.4),
-		CFrame = CFrame.new(center + Vector3.new(-16, 9, 0)),
+		CFrame = origin * CFrame.new(-16, 9, 0),
 		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
 	makePart({
 		Name = "RightPylon",
 		Size = Vector3.new(2.4, 18, 2.4),
-		CFrame = CFrame.new(center + Vector3.new(16, 9, 0)),
+		CFrame = origin * CFrame.new(16, 9, 0),
 		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
 	local screen = makePart({
 		Name = "TimerScreen",
 		Size = Vector3.new(34, 9.8, 1.8),
-		CFrame = CFrame.new(center + Vector3.new(0, 20.5, 0)),
+		CFrame = origin * CFrame.new(0, 20.5, 0),
 		Color = Color3.fromRGB(22, 24, 38),
 		Parent = boardModel,
 	})

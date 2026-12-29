@@ -373,6 +373,12 @@ Perustuu suoraan live-Lobby-videon (`2026-12-29`) kehysanalyysiin — 0 tiedosto
 | **Aalto 60** | **`M14-05`** | **`Ko1so` (DEV 1)** | **DONE** | **Theme-Park Polish — Festive Overhead Bunting Flags, Directional Signposts & Courtyard Life:** Lisätty painottomat värikkäät viirinauhat keskusaukion lyhtypylväiden väliin (ohittaen etelän Jumbotron-näkölinjat), 3 puista suuntakylttiä (`<- PET FUSE & ENCHANTS`, `VIP LOUNGE & REBIRTH ->`, `^ SPACE LAUNCH & HEIST ^`) sekä 4 puistopenkki + istutuslaatikko -nurkkausta tyhjiin `±132` kulmiin (`LobbyPlazaUpgradeService`). |
 | **Aalto 60** | **`M14-06`** | **`Ko1so` (DEV 1)** | **DONE** | **Left Sidebar Ergonomics & Mobile Clean-Up:** Tiivistetty ja tasattu vasemman reunan `leftDock` (`Y = 0.36`, `224×294`, `7 px` väli) ja `GiftsHudButton` sen alapuolelle yhteisellä responsiivisella `UIScale`-skaalauksella (`0.74..1.0`), poistaen `FREE GIFTS` / `Music`-törmäyksen (`LobbyShopAndPlotUI`, `PlaytimeGiftView`). |
 
+### Space Launch -terassi (`M15`, Omistaja: `iippana` / DEV 3)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 65** | **`M15-01`** | **`iippana` (DEV 3)** | **DONE** | **Lobbyn ja radan välialue uusiksi:** `OneWayReturnWall`, punakeltainen raja ja pylväät poistettu. Tilalla galaksikuvioinen laukaisuaukio, laukaisutelineet, munaraketit, tyhjyyden peittävät sivukukkulat vesiputouksineen ja jokikanjoni terassin ja radan välissä. Mythic- ja event-taulut siirretty polun viereen, jotta rata näkyy spawnista. Tutoriaalipelaaja, joka putoaa ilman munaa, palaa kotiin eikä radalle (`LaunchTerraceBuilder`, `JumpAndSkyWorldBuilder`, `LobbyWorldBuilder`, `LobbyStationsService`, `CombatAndStealService`, `egg_rocket.sculta/.glb`). |
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**

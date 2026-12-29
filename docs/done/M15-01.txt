@@ -1,0 +1,8 @@
+DONE: M15-01 Space Launch Terrace (Lobby-to-track middle area)
+- Removed OneWayReturnWall, the red/yellow border line and the pylons. Players walk freely between the Lobby and the terrace.
+- New LaunchTerraceBuilder.luau: galaxy launch plaza, launch clamps, egg rockets, flank hills with waterfalls, river canyon, railing and telescopes. Pad positions, tags and attributes unchanged.
+- GlobalMythicTimer and GlobalEventTimer moved beside the walkway (-78, 18) so the route is visible from the spawn.
+- A tutorial player who falls without an egg now goes home instead of onto the track.
+- egg_rocket.sculta/.glb is the Sculta source; the place uses the part-built twin until the mesh is uploaded.
+- Tested: check.ps1 4/4, solo playtest, 2-player test in a local copy (walk both ways, canyon fall, space launch and drop-in, carrier cannot bank an egg by walking home).
+- Not tested: phone, gamepad, saving, frame rate on low-end devices, other first biomes than Ancient Ruins.

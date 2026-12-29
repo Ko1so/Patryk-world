@@ -774,9 +774,11 @@ function CombatAndStealService.HandleCarrierEdgeDrop(
 	reason: "CombatLog" | "Died" | "VoidFall"
 )
 	-- [DEV 1] FTUE Step 2 Void-Fall Safety: NEVER lose your first egg — rescue back onto safe waypoint!
+	-- Without an egg (e.g. a fall off the Launch Terrace) the player goes home like everyone else.
 	if
 		reason == "VoidFall"
 		and player:GetAttribute("IsInFTUE") == true
+		and player:GetAttribute("CarriedEggRarity") ~= nil
 		and player.Parent == Players
 	then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

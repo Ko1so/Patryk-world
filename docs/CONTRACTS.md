@@ -139,11 +139,12 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 
 ### 4.2 `PhysicsService` Collision Groups (`Remotes.CollisionGroups`)
 - `SafeZone`, `InRun`, `OneWayReturnWall`, `AIGuard`, `DroppedEgg`
-- `SafeZone ↔ OneWayReturnWall = false`, `InRun ↔ OneWayReturnWall = true`
+- `SafeZone ↔ OneWayReturnWall = false`, `InRun ↔ OneWayReturnWall = true` (the world has no `OneWayWall` part since `M15-01`; the group and tag stay available)
 - `InRun ↔ InRun = false`, `SafeZone ↔ SafeZone = false` (prevents narrow-beam body-blocking)
 
 ### 4.3 Locked World Coordinates (`GameConfig.WorldCoordinates`)
 - **Safe Home Lobby:** `X = -260 .. +260`, `Z = 0 .. +240`, `BorderZ = 0`, `RunEntryZ = -2`, `8` plots (`56×56`, gap `16`, `PlotRowZ = 128`).
+- **Launch Terrace (`BorderAndJumpZone`, `M15-01`):** `X = -150 .. +150`, `Z = -85 .. 0`, no wall at `BorderZ`. `BouncePad (0, -45)`, `EmptyReturnPad (±105, -18)`, `ChaserInterceptPad (±76, -68)`. River canyon `Z = -125 .. -85`, floor `Y = -36`, not solid: a fall is caught at `VoidFallY`.
 - **Sky Jump Column:** `SkyRingCenter = (0, 0, -45)`.
 - **3,000-Stud Hyper-Gauntlet:** `DropInStart = (0, 95, -125)`, `DropInRampEnd = (0, 22, -213)`, `TRACK_LENGTH_STUDS = 3000`, `BIOME_LENGTH_STUDS = 300` (10 randomized biomes), `GATE_INTERVAL_STUDS = 600` (5 Extraction Gates: Bronze `600m` `1.0x`, Silver `1200m` `1.5x`, Gold `1800m` `2.25x +1R`, Diamond `2400m` `3.5x +1R`, Mythic `3000m` `5.0x +2R`), `WaypointCount = 136`, `MAX_SAFE_RUN_SPEED = 98`.
 

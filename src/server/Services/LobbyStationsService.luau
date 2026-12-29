@@ -22,7 +22,9 @@ type HeroModel = {
 
 local PLAZA_NAME = "M11_ConversionPlaza"
 local PLAZA_CENTER = Vector3.new(0, 0, 98)
-local TIMER_POSITION = Vector3.new(0, 12.4, 36) -- between the pylons of the Mythic timer arch
+-- The event timer hangs under the Mythic timer screen, between its pylons
+local TIMER_DROP = 8.1
+local TIMER_FALLBACK = CFrame.lookAt(Vector3.new(-78, 12.4, 18), Vector3.new(0, 12.4, 98))
 local TIMER_SIZE = Vector3.new(29.4, 5.4, 0.6)
 
 local NAVY = Color3.fromRGB(34, 40, 62)
@@ -492,14 +494,24 @@ local STATION_BUILDERS: { [string]: (Model, CFrame) -> BasePart } = {
 	ForeverPackStand = buildForeverPackStand,
 }
 
+local function getEventTimerCFrame(plaza: Instance): CFrame
+	local lobby = plaza.Parent
+	local mythicBoard = if lobby then lobby:FindFirstChild("GlobalMythicTimer") else nil
+	local screen = if mythicBoard then mythicBoard:FindFirstChild("TimerScreen") else nil
+	return if screen and screen:IsA("BasePart")
+		then screen.CFrame * CFrame.new(0, -TIMER_DROP, 0)
+		else TIMER_FALLBACK
+end
+
 local function buildEventTimer(plaza: Instance)
+	local timerCf = getEventTimerCFrame(plaza)
 	local board = Instance.new("Model")
 	board.Name = "GlobalEventTimer"
 	addPart(
 		board,
 		"TimerFrame",
 		TIMER_SIZE + Vector3.new(0, 0.5, -0.2),
-		CFrame.new(TIMER_POSITION),
+		timerCf,
 		GOLD,
 		Enum.Material.Metal
 	)
@@ -509,9 +521,7 @@ local function buildEventTimer(plaza: Instance)
 			board,
 			"TimerPanel",
 			Vector3.new(TIMER_SIZE.X - 0.6, TIMER_SIZE.Y - 0.6, 0.2),
-			CFrame.new(TIMER_POSITION)
-				* CFrame.Angles(0, math.rad(yaw), 0)
-				* CFrame.new(0, 0, -TIMER_SIZE.Z / 2),
+			timerCf * CFrame.Angles(0, math.rad(yaw), 0) * CFrame.new(0, 0, -TIMER_SIZE.Z / 2),
 			NAVY
 		)
 		local surface = Instance.new("SurfaceGui")

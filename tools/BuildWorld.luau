@@ -118,6 +118,7 @@ local BuildWorld = {}
 
 function BuildWorld.Run(builders: {
 	Lobby: BuilderFn?,
+	LaunchTerrace: BuilderFn?,
 	JumpAndSky: BuilderFn?,
 	EscapeTrack: BuilderFn?,
 }?)
@@ -131,9 +132,13 @@ function BuildWorld.Run(builders: {
 		map.Lobby(worldRoot)
 		print("[BuildWorld] Built Workspace/World/Lobby + ExtractionZone (Lane A).")
 	end
+	if map.LaunchTerrace then
+		map.LaunchTerrace(worldRoot)
+		print("[BuildWorld] Built Workspace/World/BorderAndJumpZone (Lane B).")
+	end
 	if map.JumpAndSky then
 		map.JumpAndSky(worldRoot)
-		print("[BuildWorld] Built Workspace/World/BorderAndJumpZone + SkyRings (Lane B).")
+		print("[BuildWorld] Built Workspace/World/SkyRings (Lane B).")
 	end
 	if map.EscapeTrack then
 		map.EscapeTrack(worldRoot)
