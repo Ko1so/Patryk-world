@@ -25,6 +25,10 @@ export type WallScanResult = {
 local FALLBACK_FLOOR_TAG = "FallbackFloor"
 local WALL_SPHERE_RADIUS = 1.25
 local WALL_SCAN_DISTANCE = 4.6
+-- A spherecast ignores parts it already overlaps, so start it behind the runner: otherwise the wall
+-- disappears from the scan exactly when the body presses against it and the wall-run flickers off
+local WALL_SCAN_BACKOFF = 1.6
+local WALL_MAX_FACING = 0.72
 local VAULT_SPHERE_RADIUS = 1.1
 local VAULT_SCAN_DISTANCE = 4.5
 local SLIDE_GATE_SPHERE_RADIUS = 1.15
@@ -103,11 +107,23 @@ end
 
 function SurfaceScanner.Start() end
 
+-- Spherecasts round off normals near edges. Snapping to the panel's own face keeps runs straight.
+local function getFaceNormal(part: BasePart, hitNormal: Vector3): Vector3
+	local cf = part.CFrame
+	local x, z = hitNormal:Dot(cf.RightVector), hitNormal:Dot(cf.LookVector)
+	local face = if math.abs(x) >= math.abs(z)
+		then cf.RightVector * math.sign(x)
+		else cf.LookVector * math.sign(z)
+	local flat = Vector3.new(face.X, 0, face.Z)
+	return if flat.Magnitude > 1e-3 then flat.Unit else hitNormal
+end
+
 -- Scans Left & Right (plus forward-angled diagonals for the 110-degree concave curve!)
 function SurfaceScanner.ScanWallRun(
 	rootPos: Vector3,
 	rightDir: Vector3,
-	forwardDir: Vector3
+	forwardDir: Vector3,
+	distance: number?
 ): WallScanResult?
 	if #wallRunList == 0 then
 		return nil
@@ -140,14 +156,19 @@ function SurfaceScanner.ScanWallRun(
 
 	for _, probe in probes do
 		local hit = Workspace:Spherecast(
-			rootPos,
+			rootPos - probe.Dir * WALL_SCAN_BACKOFF,
 			WALL_SPHERE_RADIUS,
-			probe.Dir * WALL_SCAN_DISTANCE,
+			probe.Dir * ((distance or WALL_SCAN_DISTANCE) + WALL_SCAN_BACKOFF),
 			wallRunParams
 		)
 		if hit and hit.Instance:IsA("BasePart") then
 			-- Must be roughly vertical wall (|normal.Y| < 0.45)
-			if math.abs(hit.Normal.Y) < 0.45 and hit.Distance < bestDist then
+			-- and a side face: end caps and corners would turn the run sideways
+			if
+				math.abs(hit.Normal.Y) < 0.45
+				and math.abs(hit.Normal:Dot(fFlat)) < WALL_MAX_FACING
+				and hit.Distance < bestDist
+			then
 				bestDist = hit.Distance
 				bestResult = hit
 				bestSide = probe.Side
@@ -158,17 +179,21 @@ function SurfaceScanner.ScanWallRun(
 	if bestResult and bestResult.Instance:IsA("BasePart") then
 		return {
 			Side = bestSide,
-			Normal = Vector3.new(bestResult.Normal.X, 0, bestResult.Normal.Z).Unit,
+			Normal = getFaceNormal(bestResult.Instance, bestResult.Normal),
 			Part = bestResult.Instance,
 			Position = bestResult.Position,
-			Distance = bestDist,
+			Distance = math.max(0, bestDist - WALL_SCAN_BACKOFF),
 		}
 	end
 
 	return nil
 end
 
-function SurfaceScanner.ScanVault(rootPos: Vector3, forwardDir: Vector3): RaycastResult?
+function SurfaceScanner.ScanVault(
+	rootPos: Vector3,
+	forwardDir: Vector3,
+	distance: number?
+): RaycastResult?
 	if #vaultBlockList == 0 then
 		return nil
 	end
@@ -181,12 +206,16 @@ function SurfaceScanner.ScanVault(rootPos: Vector3, forwardDir: Vector3): Raycas
 	return Workspace:Spherecast(
 		origin,
 		VAULT_SPHERE_RADIUS,
-		flat.Unit * VAULT_SCAN_DISTANCE,
+		flat.Unit * (distance or VAULT_SCAN_DISTANCE),
 		vaultBlockParams
 	)
 end
 
-function SurfaceScanner.ScanSlideGate(rootPos: Vector3, forwardDir: Vector3): RaycastResult?
+function SurfaceScanner.ScanSlideGate(
+	rootPos: Vector3,
+	forwardDir: Vector3,
+	distance: number?
+): RaycastResult?
 	if #slideGateList == 0 then
 		return nil
 	end
@@ -199,7 +228,7 @@ function SurfaceScanner.ScanSlideGate(rootPos: Vector3, forwardDir: Vector3): Ra
 	return Workspace:Spherecast(
 		origin,
 		SLIDE_GATE_SPHERE_RADIUS,
-		flat.Unit * SLIDE_GATE_SCAN_DISTANCE,
+		flat.Unit * (distance or SLIDE_GATE_SCAN_DISTANCE),
 		slideGateParams
 	)
 end

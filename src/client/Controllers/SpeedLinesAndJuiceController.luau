@@ -359,7 +359,10 @@ local function onRenderStepped(dt: number)
 		end
 
 		-- Decaying camera micro-shake (Camera.FieldOfView is unified solely in FeedbackController)
-		if shakeStrength > 0.005 then
+		-- ParkourEngine.CameraEngine owns CameraOffset whenever the World track exists (M12-13)
+		if workspace:FindFirstChild("World") ~= nil then
+			shakeStrength = 0
+		elseif shakeStrength > 0.005 then
 			hum.CameraOffset = Vector3.new(
 				rng:NextNumber(-shakeStrength, shakeStrength),
 				rng:NextNumber(-shakeStrength, shakeStrength),

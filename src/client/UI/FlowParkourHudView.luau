@@ -1,7 +1,7 @@
 --!strict
 -- Lane C (JUOKSU Client): FlowParkourHudView (Order = 58)
 -- Mobile-safe (CoreUISafeInsets) Tachyon Flow HUD shown cleanly during InRun:
---   - Bottom-Left Flow Combo Card (FLOW 1x/2x/3x, 2.6s decay bar, live STUDS/S & parkour state)
+--   - Bottom-Left Flow Combo Card (FLOW 1x/2x/3x, 3.2s decay bar, live STUDS/S & parkour state)
 --   - Top-Right Extraction Distance Tracker (distance in studs to nearest ExtractionPortal)
 --   - Bottom-Right Ergonomic SLIDE [C] button positioned clear of Jump & HeistCombatButtons!
 

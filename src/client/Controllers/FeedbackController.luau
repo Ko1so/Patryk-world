@@ -246,6 +246,10 @@ local function computeTargetFov(): number
 end
 
 local function onRenderStepFov(dt: number)
+	-- ParkourEngine.CameraEngine owns FieldOfView whenever the World track exists (M12-13)
+	if workspace:FindFirstChild("World") ~= nil then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return

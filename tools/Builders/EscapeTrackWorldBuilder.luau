@@ -26,6 +26,16 @@ local DECK_THICKNESS = 2.6
 local SLIDE_GATE_CLEARANCE = 4.2
 local VAULT_BLOCK_HEIGHT = 2.8
 local WAYPOINT_COUNT = 136 -- ~22 studs per waypoint across 3,000m
+local MAIN_RIBBON_STEP = 7 -- Short deck segments keep hills and curves smooth at ~98 studs/s
+local SIDE_RIBBON_STEP = 16
+local PIER_SPACING = 24
+local HUB_LEVEL_STUDS = 34 -- level road on both sides of a hub/gate center (covers the longest plaza)
+local HUB_BLEND_STUDS = 40
+local ROAD_END_LEVEL_STUDS = 12 -- biome hills start and end this far inside the ribbon
+-- Minimum studs between two Vaults/SlideGates, so back-to-back obstacles keep a playable rhythm
+local OBSTACLE_SPACING = 40
+local OBSTACLE_SPACING_FIRST_BIOME = 32 -- slower speed zone and a shorter run
+local OBSTACLE_JUMP_MARGIN = 8 -- extra studs between an obstacle and a WallRun/jump run-up or landing
 
 local SHARED_COLORS = {
 	WallRunCyan = Color3.fromRGB(0, 225, 255),
@@ -307,11 +317,22 @@ local function getSpineXY(z: number): (number, number)
 	local env = math.sin(u * math.pi)
 	local env2 = env * env
 
+	-- [M12-14] Level ground around every hub and gate plaza, so road and plaza meet without a lip
+	local hubDist = math.round(clampedDist / BIOME_LEN) * BIOME_LEN
+	local offHub =
+		math.clamp((math.abs(clampedDist - hubDist) - HUB_LEVEL_STUDS) / HUB_BLEND_STUDS, 0, 1)
+	offHub = offHub * offHub * (3 - 2 * offHub)
+	local function hillAt(d: number): number
+		local v = (d % ZONE_LEN) / ZONE_LEN
+		return 4.8 * math.sin(v * math.pi * 2) * math.sin(v * math.pi) ^ 2
+	end
+
 	local waveAmp = 24 + zoneIdx * 4
 	local waveFreq = if zoneIdx % 2 == 1 then 1.75 else 2.0
 	local waveSign = if zoneIdx % 2 == 1 then 1 else -1
 	local swayX = waveSign * waveAmp * math.sin(u * math.pi * waveFreq) * env2
-	local hillY = 4.8 * math.sin(u * math.pi * 2) * env2
+	local hubHillY = hillAt(hubDist)
+	local hillY = hubHillY + (hillAt(clampedDist) - hubHillY) * offHub
 
 	if zoneIdx == 1 and localDist < 140 then
 		local blend = math.clamp((localDist - DROPIN_LEN) / 52, 0, 1)
@@ -640,43 +661,59 @@ local function addCurvedRibbon(
 	gapMaxZ: number?,
 	extraGaps: { ZGap }?
 )
-	local effectiveStep = if (extraGaps and #extraGaps > 0) or (gapMinZ and gapMaxZ)
-		then math.min(stepLen, 8)
-		else stepLen
-	local steps = math.max(1, math.round(math.abs(zFrom - zTo) / effectiveStep))
-	local dz = (zTo - zFrom) / steps
-	for i = 0, steps - 1 do
-		local zA = zFrom + dz * i
-		local zB = zFrom + dz * (i + 1)
-		local zMid = (zA + zB) * 0.5
-		if gapMinZ and gapMaxZ and zMid <= gapMaxZ and zMid >= gapMinZ then
-			continue
-		end
-		local skip = false
-		if extraGaps then
-			for _, g in extraGaps do
-				if zMid <= g.MaxZ and zMid >= g.MinZ then
-					skip = true
-					break
-				end
-			end
-		end
-		if skip then
-			continue
-		end
-		addFlushSegment(
-			parent,
-			string.format("%s_%02d", namePrefix, i + 1),
-			Vector3.new(xFn(zA), yFn(zA), zA),
-			Vector3.new(xFn(zB), yFn(zB), zB),
-			width,
-			topColor,
-			topMat,
-			if i % 2 == 0 then underColor else nil,
-			neonRailColor,
-			if i % 2 == 0 then 0 else 0.006
-		)
+	-- [M12-14] Build solid spans between the gaps, so every chasm edge sits exactly where its
+	-- WallRun or jump expects it, then split each span into short segments that read as one curve
+	local hasGaps = (extraGaps ~= nil and #extraGaps > 0) or (gapMinZ ~= nil and gapMaxZ ~= nil)
+	local maxStep = math.min(stepLen, if hasGaps then MAIN_RIBBON_STEP else SIDE_RIBBON_STEP)
+	local gaps: { ZGap } = {}
+	if gapMinZ and gapMaxZ then
+		table.insert(gaps, { MinZ = gapMinZ, MaxZ = gapMaxZ })
 	end
+	for _, g in extraGaps or {} do
+		table.insert(gaps, g)
+	end
+	table.sort(gaps, function(g1: ZGap, g2: ZGap): boolean
+		return g1.MaxZ > g2.MaxZ
+	end)
+
+	local index = 0
+	local lastPierZ = math.huge
+	local function buildSpan(spanFrom: number, spanTo: number)
+		local spanLen = spanFrom - spanTo
+		if spanLen < 1 then
+			return
+		end
+		local steps = math.max(1, math.ceil(spanLen / maxStep))
+		local dz = spanLen / steps
+		for i = 0, steps - 1 do
+			index += 1
+			local zA = spanFrom - dz * i
+			local zB = zA - dz
+			local wantsPier = lastPierZ - zA >= PIER_SPACING
+			if wantsPier then
+				lastPierZ = zA
+			end
+			addFlushSegment(
+				parent,
+				string.format("%s_%02d", namePrefix, index),
+				Vector3.new(xFn(zA), yFn(zA), zA),
+				Vector3.new(xFn(zB), yFn(zB), zB),
+				width,
+				topColor,
+				topMat,
+				if wantsPier then underColor else nil,
+				neonRailColor,
+				if index % 2 == 0 then 0 else 0.006
+			)
+		end
+	end
+
+	local cursor = zFrom
+	for _, g in gaps do
+		buildSpan(cursor, math.max(g.MaxZ, zTo))
+		cursor = math.min(cursor, g.MinZ)
+	end
+	buildSpan(cursor, zTo)
 end
 
 -- Per-biome unique center-spine X/Y modulation (smoothly tapered to 0 at both ends so Hub/Gate joins stay 100% flush!)
@@ -703,7 +740,7 @@ local function getBiomeSpineDelta(themeId: string, u: number): (number, number)
 		return 0, 5.5 * env
 	elseif themeId == "ShadowRealm" then
 		-- Sharp fractured dark-matter zig-zag!
-		return 13.5 * math.sin(uc * math.pi * 3) * env, 5.0 * math.cos(uc * math.pi * 2) * env
+		return 10 * math.sin(uc * math.pi * 3) * env, 5.0 * math.cos(uc * math.pi * 2) * env
 	elseif themeId == "HarvestFields" then
 		-- Bouncy country rolling hills!
 		return 0, 4.8 * math.abs(math.sin(uc * math.pi * 3)) * env
@@ -715,6 +752,100 @@ local function getBiomeSpineDelta(themeId: string, u: number): (number, number)
 		return 0, 7.2 * env
 	end
 	return 0, 0
+end
+
+-- [M12-14] WallRun placement per biome. Known before the road is shaped, because the road runs
+-- dead straight along every wall: players land where the wall points them.
+type WallRunSpec = { U: number, Length: number, Side: number }
+local SIGNATURE_WALL_RUNS: { [string]: { WallRunSpec } } = {
+	Winter = { { U = 0.64, Length = 66, Side = -1 } },
+	PrehistoricForest = {
+		{ U = 0.46, Length = 55, Side = -1 },
+		{ U = 0.767, Length = 55, Side = 1 },
+	},
+	DeepWaters = { { U = 0.56, Length = 67, Side = 1 } },
+	Hell = {
+		{ U = 0.45, Length = 52, Side = -1 },
+		{ U = 0.85, Length = 52, Side = 1 },
+	},
+	AncientRuins = { { U = 0.73, Length = 66, Side = -1 } },
+	MythicalParadise = { { U = 0.72, Length = 67, Side = 1 } },
+	ShadowRealm = { { U = 0.74, Length = 74, Side = -1 } },
+	HarvestFields = { { U = 0.8, Length = 65, Side = 1 } },
+	NuclearWasteland = { { U = 0.78, Length = 67, Side = 1 } },
+}
+
+local function getChasmHalf(wallLength: number): number
+	return math.max(18, math.floor(wallLength * 0.5 - 5))
+end
+
+local PROFILE_SAMPLE_STUDS = 2
+local PROFILE_ROUNDS = 12
+local PROFILE_SMOOTH_PASSES = 30
+
+-- Samples a biome's X/Y road profile, straightens it along each WallRun and relaxes the rest,
+-- which removes kinks while keeping every biome's own hills and curves. Both ends stay fixed.
+local function buildFlowProfile(
+	themeId: string,
+	zRunA: number,
+	zRunB: number,
+	straightSpans: { ZGap }
+): (z: number) -> (number, number)
+	local runLen = math.max(1, zRunA - zRunB)
+	local count = math.max(8, math.round(runLen / PROFILE_SAMPLE_STUDS))
+	local xs: { number } = table.create(count + 1, 0)
+	local ys: { number } = table.create(count + 1, 0)
+	for i = 0, count do
+		local u = i / count
+		local bx, by = getSpineXY(zRunA - u * runLen)
+		local dx, dy = getBiomeSpineDelta(themeId, u)
+		-- The biome's own hills fade out before the plazas at both ends
+		local fromEnd = math.min(u, 1 - u) * runLen
+		local w = math.clamp((fromEnd - ROAD_END_LEVEL_STUDS) / HUB_BLEND_STUDS, 0, 1)
+		w = w * w * (3 - 2 * w)
+		xs[i + 1] = bx + dx * w
+		ys[i + 1] = by + dy * w
+	end
+
+	local levelSamples = math.max(2, math.floor(ROAD_END_LEVEL_STUDS / PROFILE_SAMPLE_STUDS))
+
+	local function toIndex(z: number): number
+		return math.clamp(math.round((zRunA - z) / runLen * count), 0, count) + 1
+	end
+	local function straighten(values: { number })
+		for _, span in straightSpans do
+			local i0, i1 = toIndex(span.MaxZ), toIndex(span.MinZ)
+			local v0, v1 = values[i0], values[i1]
+			for i = i0, i1 do
+				values[i] = v0 + (v1 - v0) * (i - i0) / math.max(1, i1 - i0)
+			end
+		end
+	end
+	local function relax(values: { number })
+		for _ = 1, PROFILE_SMOOTH_PASSES do
+			local prev = values[levelSamples]
+			for i = 1 + levelSamples, count + 1 - levelSamples do
+				local cur = values[i]
+				values[i] = prev * 0.25 + cur * 0.5 + values[i + 1] * 0.25
+				prev = cur
+			end
+		end
+	end
+	for _ = 1, PROFILE_ROUNDS do
+		for _, values in { xs, ys } do
+			straighten(values)
+			relax(values)
+		end
+	end
+	straighten(xs)
+	straighten(ys)
+
+	return function(z: number): (number, number)
+		local t = math.clamp((zRunA - z) / runLen, 0, 1) * count
+		local i = math.min(math.floor(t), count - 1)
+		local f = t - i
+		return xs[i + 1] + (xs[i + 2] - xs[i + 1]) * f, ys[i + 1] + (ys[i + 2] - ys[i + 1]) * f
+	end
 end
 
 -- Signature non-colliding overhead on-track architectural set pieces (10 distinct biome silhouettes!)
@@ -5058,34 +5189,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	addBoostAtCF(trackFolder, CFrame.new(0, HIGHWAY_Y, -236), 22, 12)
 
 	-- 1. Build ALL 10 Randomized Biomes — EACH WITH ITS OWN BESPOKE TRACK LAYOUT & SET PIECES (M11-09)!
-	type SlotProfile = { ThemeId: string, ZRunA: number, ZRunB: number }
+	type SlotProfile = { GetXY: (z: number) -> (number, number), ZRunA: number, ZRunB: number }
 	local slotProfiles: { SlotProfile } = {}
 	local wallRunCenters: { { Z: number, Side: number } } = {}
 	local slideCenters: { number } = {}
 	local vaultCenters: { number } = {}
-
-	local function getTrackXYForSlot(
-		themeId: string,
-		zRunA: number,
-		zRunB: number,
-		z: number
-	): (number, number)
-		local bx, by = getSpineXY(z)
-		local u = math.clamp((zRunA - z) / math.max(1, zRunA - zRunB), 0, 1)
-		local dx, dy = getBiomeSpineDelta(themeId, u)
-		return bx + dx, by + dy
-	end
-
-	local function getTrackCFForSlot(
-		themeId: string,
-		zRunA: number,
-		zRunB: number,
-		z: number
-	): CFrame
-		local x0, y0 = getTrackXYForSlot(themeId, zRunA, zRunB, z)
-		local x1, y1 = getTrackXYForSlot(themeId, zRunA, zRunB, z - 12)
-		return CFrame.lookAt(Vector3.new(x0, y0, z), Vector3.new(x1, y1, z - 12))
-	end
 
 	for slot = 1, 10 do
 		local theme = biomes[slot]
@@ -5117,21 +5225,66 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		local zRunA = if slot == 1 then -252 else (zBiomeStart - 22)
 		local zRunB = zBiomeEnd + 22
 		local runLen = zRunA - zRunB
-		table.insert(slotProfiles, { ThemeId = theme.Id, ZRunA = zRunA, ZRunB = zRunB })
 
 		local function zAt(u: number): number
 			return zRunA - u * runLen
 		end
+		-- Side-route progress: level at both ends, so side roads also meet the plazas flush
+		local function sideU(z: number): number
+			local usable = math.max(1, runLen - 2 * ROAD_END_LEVEL_STUDS)
+			return math.clamp((zRunA - ROAD_END_LEVEL_STUDS - z) / usable, 0, 1)
+		end
+		-- [M12-14] Road reservations: walls and jumps claim their run-up and landing first, then
+		-- obstacles, then boosts. Whatever would crowd an earlier claim is left out of the layout.
+		local reserved: { ZGap } = {}
+		local function isFree(zFrom: number, zTo: number): boolean
+			for _, span in reserved do
+				if zFrom > span.MinZ and zTo < span.MaxZ then
+					return false
+				end
+			end
+			return true
+		end
+		local function reserve(zFrom: number, zTo: number): boolean
+			if not isFree(zFrom, zTo) then
+				return false
+			end
+			table.insert(reserved, { MinZ = zTo, MaxZ = zFrom })
+			return true
+		end
+
+		local wallRuns: { { Z: number, Length: number, Side: number } } = {}
+		local straightSpans: { ZGap } = {}
+		for _, spec in SIGNATURE_WALL_RUNS[theme.Id] or {} do
+			local z = zAt(spec.U)
+			local runUp = z + getChasmHalf(spec.Length) + 22
+			local landing = z - spec.Length * 0.5 - 6
+			if runUp <= zRunA + 6 and landing >= zRunB - 6 and reserve(runUp, landing) then
+				table.insert(wallRuns, { Z = z, Length = spec.Length, Side = spec.Side })
+				table.insert(straightSpans, {
+					MinZ = z - spec.Length * 0.5 - 4,
+					MaxZ = z + spec.Length * 0.5 + 4,
+				})
+			end
+		end
+
+		local spineXY = buildFlowProfile(theme.Id, zRunA, zRunB, straightSpans)
+		table.insert(slotProfiles, { GetXY = spineXY, ZRunA = zRunA, ZRunB = zRunB })
 		local function spineX(z: number): number
-			local x = getTrackXYForSlot(theme.Id, zRunA, zRunB, z)
+			local x = spineXY(z)
 			return x
 		end
 		local function spineY(z: number): number
-			local _, y = getTrackXYForSlot(theme.Id, zRunA, zRunB, z)
+			local _, y = spineXY(z)
 			return y
 		end
+		-- Centered tangent: props sit parallel to the road under them, not to the road ahead
 		local function spineCF(z: number): CFrame
-			return getTrackCFForSlot(theme.Id, zRunA, zRunB, z)
+			local x, y = spineXY(z)
+			local xa, ya = spineXY(z + 4)
+			local xb, yb = spineXY(z - 4)
+			local at = Vector3.new(x, y, z)
+			return CFrame.lookAt(at, at + Vector3.new(xb - xa, yb - ya, -8))
 		end
 
 		local westOff = makeSplitOffsetFn(zRunA, zRunB, -46)
@@ -5142,39 +5295,87 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		-- [M12-04] Mandatory WallRun Chasms:
 		-- Cuts out the main road cleanly directly underneath every WallRun wall so players MUST WallRun!
 		-- Wall extends 5 studs onto solid road at both ends + pre-chasm Boost strip for smooth entry!
-		local function addSignatureWallRun(
-			zMid: number,
-			wallLen: number,
-			_gapHalf: number,
-			sideSign: number,
-			laneW: number,
-			gaps: { ZGap }
-		)
-			local compactLen = math.clamp(math.floor(wallLen * 0.64), 50, 74)
-			local chasmHalf = math.max(18, math.floor(compactLen * 0.5 - 5))
-			table.insert(gaps, { MinZ = zMid - chasmHalf, MaxZ = zMid + chasmHalf })
-			table.insert(wallRunCenters, { Z = zMid, Side = sideSign })
-			addBoostAtCF(biomeFolder, spineCF(zMid + chasmHalf + 15), 14, math.min(10, laneW - 2))
-			addWallRunAtCF(
-				biomeFolder,
-				spineCF(zMid),
-				compactLen,
-				26,
-				sideSign,
-				laneW * 0.5,
-				theme.WallRunBody,
-				theme.WallRunStripe
-			)
+		local function addSignatureWallRuns(laneW: number, gaps: { ZGap })
+			for _, run in wallRuns do
+				local chasmHalf = getChasmHalf(run.Length)
+				table.insert(gaps, { MinZ = run.Z - chasmHalf, MaxZ = run.Z + chasmHalf })
+				table.insert(wallRunCenters, { Z = run.Z, Side = run.Side })
+				addBoostAtCF(
+					biomeFolder,
+					spineCF(run.Z + chasmHalf + 15),
+					14,
+					math.min(10, laneW - 2)
+				)
+				addWallRunAtCF(
+					biomeFolder,
+					spineCF(run.Z),
+					run.Length,
+					26,
+					run.Side,
+					laneW * 0.5,
+					theme.WallRunBody,
+					theme.WallRunStripe
+				)
+			end
 		end
 
+		-- Boosted jump over a short gap
+		local function addSignatureHop(zPos: number, gapHalf: number, gaps: { ZGap })
+			if reserve(zPos + gapHalf + 18, zPos - gapHalf - 10) then
+				table.insert(gaps, { MinZ = zPos - gapHalf, MaxZ = zPos + gapHalf })
+				addBoostAtCF(biomeFolder, spineCF(zPos + gapHalf + 9), 14, 10)
+			end
+		end
+
+		local minObstacleGap = if slot == 1 then OBSTACLE_SPACING_FIRST_BIOME else OBSTACLE_SPACING
+		local function claimObstacle(zPos: number): boolean
+			if not isFree(zPos + OBSTACLE_JUMP_MARGIN, zPos - OBSTACLE_JUMP_MARGIN) then
+				return false
+			end
+			for _, list in { slideCenters, vaultCenters } do
+				for _, z in list do
+					if math.abs(z - zPos) < minObstacleGap then
+						return false
+					end
+				end
+			end
+			return true
+		end
 		local function addSignatureSlide(zPos: number, laneW: number)
-			table.insert(slideCenters, zPos)
-			addSlideGateAtCF(biomeFolder, spineCF(zPos), laneW, theme.SlideBarColor)
+			if claimObstacle(zPos) then
+				table.insert(slideCenters, zPos)
+				addSlideGateAtCF(biomeFolder, spineCF(zPos), laneW, theme.SlideBarColor)
+			end
 		end
 
 		local function addSignatureVault(zPos: number, laneW: number)
-			table.insert(vaultCenters, zPos)
-			addVaultAtCF(biomeFolder, spineCF(zPos), math.max(9, laneW - 1.5), theme.VaultColor)
+			if claimObstacle(zPos) then
+				table.insert(vaultCenters, zPos)
+				addVaultAtCF(biomeFolder, spineCF(zPos), math.max(9, laneW - 1.5), theme.VaultColor)
+			end
+		end
+
+		-- Obstacles only need the pad itself clear, so boosts may sit between them
+		local function addSignatureBoost(zPos: number, length: number, width: number)
+			for _, z in slideCenters do
+				if math.abs(z - zPos) < length * 0.5 + 4 then
+					return
+				end
+			end
+			for _, z in vaultCenters do
+				if math.abs(z - zPos) < length * 0.5 + 4 then
+					return
+				end
+			end
+			for _, run in wallRuns do
+				if
+					zPos - length * 0.5 < run.Z + getChasmHalf(run.Length) + 22
+					and zPos + length * 0.5 > run.Z - run.Length * 0.5
+				then
+					return
+				end
+			end
+			addBoostAtCF(biomeFolder, spineCF(zPos), length, width)
 		end
 
 		-- =====================================================================
@@ -5184,7 +5385,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 1. WINTER: Glacier Roller-Coaster + Double SlideGate Ice Tunnel + Alpine Slalom Floes + Glass Ice Slide!
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.64), 104, 38, -1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_IceCoaster",
@@ -5203,11 +5404,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				gaps
 			)
 			-- Double SlideGate Ice Tunnel + Triple Boost Speed Hills
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.12)), 26, 9)
-			addSignatureSlide(zAt(0.24), laneW)
-			addSignatureSlide(zAt(0.36), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.46)), 24, 9)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 9)
+			addSignatureBoost(zAt(0.05), 20, 9)
+			addSignatureSlide(zAt(0.16), laneW)
+			addSignatureSlide(zAt(0.35), laneW)
+			addSignatureBoost(zAt(0.255), 24, 9)
+			addSignatureBoost(zAt(0.90), 28, 9)
 			for _, uArch in { 0.18, 0.42, 0.84 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5245,7 +5446,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 13 * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(196, 242, 255),
@@ -5257,8 +5458,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 2. PREHISTORIC FOREST: Dino Rib-Cage Canyon + Dual Alternating WallRuns + High Canopy Stumps + Sunken Riverbed!
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.42), 86, 30, -1, laneW, gaps)
-			addSignatureWallRun(zAt(0.74), 86, 30, 1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_JungleTrail",
@@ -5276,10 +5476,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureVault(zAt(0.16), laneW)
-			addSignatureVault(zAt(0.25), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.57)), 22, 9)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 26, 9)
+			addSignatureVault(zAt(0.05), laneW)
+			addSignatureVault(zAt(0.21), laneW)
+			addSignatureBoost(zAt(0.95), 20, 9)
 			for _, uArch in { 0.12, 0.30, 0.58, 0.88 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5310,13 +5509,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				return getSpineXY(z) + eastOff(z)
 			end, function(z)
 				local _, sy = getSpineXY(z)
-				local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+				local u = sideU(z)
 				return sy - 5.5 * math.sin(u * math.pi)
 			end, theme.AltDeckColor, theme.AltDeckMaterial, theme.BaseColor, nil)
 			for _, uLog in { 0.34, 0.68 } do
 				local lz = zAt(uLog)
 				local lx, ly = getSpineXY(lz)
-				local dip = -5.5 * math.sin(uLog * math.pi)
+				local dip = -5.5 * math.sin(sideU(lz) * math.pi)
 				addSlideGateAtCF(
 					biomeFolder,
 					CFrame.new(lx + eastOff(lz), ly + dip, lz),
@@ -5328,7 +5527,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 3. DEEP WATERS: -9.5 Stud Sunken Coral Trench + Bioluminescent Coral Rings + Bubble Stepping Pearls + Twin Aqua Tubes!
 			local laneW = 16.0
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.56), 106, 40, 1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_CoralTrench",
@@ -5346,10 +5545,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureSlide(zAt(0.20), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.30)), 26, 10)
-			addSignatureSlide(zAt(0.78), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			addSignatureSlide(zAt(0.18), laneW)
+			addSignatureBoost(zAt(0.28), 26, 10)
+			addSignatureSlide(zAt(0.82), laneW)
+			addSignatureBoost(zAt(0.92), 28, 10)
 			for _, uArch in { 0.14, 0.34, 0.72, 0.86 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5388,7 +5587,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 					end,
 					function(z)
 						local _, sy = getSpineXY(z)
-						local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+						local u = sideU(z)
 						return sy + 7.5 * math.sin(u * math.pi)
 					end,
 					Color3.fromRGB(64, 218, 242),
@@ -5401,12 +5600,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 4. HELL: Wide Mobile-Friendly Lava-Leap Gauntlet (2 Jumpable Hops + Twin Flanking WallRuns) + Iron Skywalk + Basalt Columns!
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			-- 1 Crisp Magma Hop (u=0.22) + Back-to-back Alternating Obsidian WallRuns (0.50 & 0.82)!
-			local zh = zAt(0.22)
-			table.insert(gaps, { MinZ = zh - 7, MaxZ = zh + 7 })
-			addBoostAtCF(biomeFolder, spineCF(zh + 16), 14, 10)
-			addSignatureWallRun(zAt(0.50), 82, 29, -1, laneW, gaps)
-			addSignatureWallRun(zAt(0.82), 82, 29, 1, laneW, gaps)
+			-- 1 Crisp Magma Hop (u=0.19) + Back-to-back Alternating Obsidian WallRuns (0.45 & 0.85)!
+			addSignatureHop(zAt(0.19), 7, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_ObsidianGauntlet",
@@ -5424,8 +5620,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureVault(zAt(0.08), laneW)
-			addSignatureVault(zAt(0.69), laneW)
+			addSignatureVault(zAt(0.02), laneW)
+			addSignatureVault(zAt(0.64), laneW)
 			for _, uArch in { 0.14, 0.38, 0.68, 0.92 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5442,7 +5638,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 12 * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(58, 36, 40),
@@ -5476,7 +5672,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 5. ANCIENT RUINS: +15 Stud Ziggurat Pyramid Ascent (Vault-Slide-Vault Temple Traps) + Rune WallRun + Catacombs!
 			local laneW = 16.0
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.70), 104, 38, -1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_ZigguratSpine",
@@ -5495,11 +5691,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				gaps
 			)
 			-- Classic Vault -> Slide -> Vault Temple Gauntlet along the soaring Ziggurat peak!
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.10)), 26, 10)
-			addSignatureVault(zAt(0.22), laneW)
-			addSignatureSlide(zAt(0.35), laneW)
-			addSignatureVault(zAt(0.48), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			addSignatureBoost(zAt(0.04), 18, 10)
+			addSignatureVault(zAt(0.13), laneW)
+			addSignatureSlide(zAt(0.29), laneW)
+			addSignatureVault(zAt(0.45), laneW)
+			addSignatureBoost(zAt(0.93), 28, 10)
 			for _, uArch in { 0.16, 0.42, 0.56, 0.88 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5508,7 +5704,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				return getSpineXY(z) + westOff(z)
 			end, function(z)
 				local _, sy = getSpineXY(z)
-				local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+				local u = sideU(z)
 				return sy - 6 * math.sin(u * math.pi)
 			end, theme.AltDeckColor, Enum.Material.Cobblestone, theme.BaseColor, nil)
 			for _, uGate in { 0.25, 0.50, 0.75 } do
@@ -5516,7 +5712,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				local gx, gy = getSpineXY(gz)
 				addSlideGateAtCF(
 					biomeFolder,
-					CFrame.new(gx + westOff(gz), gy - 6 * math.sin(uGate * math.pi), gz),
+					CFrame.new(gx + westOff(gz), gy - 6 * math.sin(sideU(gz) * math.pi), gz),
 					11,
 					theme.SlideBarColor
 				)
@@ -5547,7 +5743,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- 6. MYTHICAL PARADISE: Wide 16-Stud Marble Boulevard with Golden Median Divider + Royal Arches + Cloud Balconies!
 			local laneW = 16.5
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.66), 106, 40, 1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_RoyalBoulevard",
@@ -5565,13 +5761,15 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			-- Ornate Golden Fountain Median splitting the first half of the boulevard (weave Left or Right!)
-			for _, uMed in { 0.16, 0.28, 0.40 } do
+			-- Golden planters alternate along the road edges: a gentle slalom that never blocks the racing line
+			for i, uMed in { 0.14, 0.24, 0.34 } do
+				local side = if i % 2 == 0 then 1 else -1
+				local edgeX = side * (laneW * 0.5 - 1.8)
 				local mCf = spineCF(zAt(uMed))
 				makePart({
 					Name = "RoyalMedianPlanter",
 					Size = Vector3.new(3.2, 3.6, 26),
-					CFrame = mCf * CFrame.new(0, 1.8, 0),
+					CFrame = mCf * CFrame.new(edgeX, 1.8, 0),
 					Color = Color3.fromRGB(255, 214, 72),
 					Material = Enum.Material.Metal,
 					Parent = biomeFolder,
@@ -5579,7 +5777,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				makePart({
 					Name = "RoyalMedianCrystal",
 					Size = Vector3.new(2.0, 4.8, 2.0),
-					CFrame = mCf * CFrame.new(0, 4.6, 0) * CFrame.Angles(0, math.rad(45), 0),
+					CFrame = mCf * CFrame.new(edgeX, 4.6, 0) * CFrame.Angles(0, math.rad(45), 0),
 					Color = Color3.fromRGB(116, 224, 255),
 					Material = Enum.Material.Neon,
 					CanCollide = false,
@@ -5588,9 +5786,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 					Parent = biomeFolder,
 				})
 			end
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.08)), 26, 12)
-			addSignatureSlide(zAt(0.50), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 12)
+			addSignatureBoost(zAt(0.05), 22, 12)
+			addSignatureSlide(zAt(0.43), laneW)
+			addSignatureBoost(zAt(0.93), 28, 12)
 			for _, uArch in { 0.10, 0.34, 0.54, 0.88 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5629,7 +5827,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 6.5 * math.sin(u * math.pi * 2) * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(246, 206, 238),
@@ -5642,13 +5840,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			-- 2 Crisp Mobile-Jumpable Void Shard Hops (14-stud gap + Boost strip!)
-			for _, uShard in { 0.18, 0.38 } do
-				local zs = zAt(uShard)
-				table.insert(gaps, { MinZ = zs - 7, MaxZ = zs + 7 })
-				addBoostAtCF(biomeFolder, spineCF(zs + 16), 14, 10)
+			for _, uShard in { 0.12, 0.42 } do
+				addSignatureHop(zAt(uShard), 7, gaps)
 			end
 			-- Extra-Long 116-Stud Void WallRun Chasm!
-			addSignatureWallRun(zAt(0.70), 116, 44, -1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_VoidFracture",
@@ -5666,8 +5862,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureSlide(zAt(0.54), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.91)), 26, 9)
+			addSignatureSlide(zAt(0.265), laneW)
+			addSignatureBoost(zAt(0.94), 26, 9)
 			for _, uArch in { 0.12, 0.36, 0.56, 0.90 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5735,10 +5931,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				theme.AccentColor
 			)
 		elseif id == "HarvestFields" then
-			-- 8. HARVEST FIELDS: 4 Golden Hay-Bale Hurdles + Red Barn Tunnel (2 SlideGates) + Silo WallRun + Pumpkin Coaster!
+			-- 8. HARVEST FIELDS: 3 Golden Hay-Bale Hurdles + Red Barn Tunnel (SlideGate) + Silo WallRun + Pumpkin Coaster!
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
-			addSignatureWallRun(zAt(0.72), 102, 38, 1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_CountryPlankRoad",
@@ -5756,17 +5952,16 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			-- Rhythmic 4-Hurdle Golden Hay-Bale Sprint in first half!
-			for _, uHay in { 0.12, 0.20, 0.28, 0.36 } do
+			-- Rhythmic 3-Hurdle Golden Hay-Bale Sprint in first half!
+			for _, uHay in { 0.03, 0.19, 0.35 } do
 				addSignatureVault(zAt(uHay), laneW)
 			end
-			-- Enclosed Red Barn Tunnel Section (u = 0.44..0.58) with 2 SlideGates inside!
-			addSignatureSlide(zAt(0.47), laneW)
-			addSignatureSlide(zAt(0.55), laneW)
+			-- Enclosed Red Barn Tunnel Section (u = 0.44..0.58) with a SlideGate inside!
+			addSignatureSlide(zAt(0.51), laneW)
 			for _, uBarn in { 0.44, 0.49, 0.54, 0.58 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uBarn)), laneW * 0.5)
 			end
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.90)), 28, 10)
+			addSignatureBoost(zAt(0.97), 14, 10)
 			-- West: Fast Rolling Pumpkin-Patch Coaster Hills (+9 * |sin(4*pi*u)|)
 			addCurvedRibbon(
 				biomeFolder,
@@ -5780,7 +5975,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 9.5 * math.abs(math.sin(u * math.pi * 3)) * math.sin(u * math.pi)
 				end,
 				theme.AltDeckColor,
@@ -5801,7 +5996,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 10.5 * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(168, 104, 52),
@@ -5815,8 +6010,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			local gaps: { ZGap } = {}
 			-- 1 Clean Galleon Water-Gap Leap (u=0.68) with solid deck underneath every Boost, Vault & Slide!
 			local zLeap = zAt(0.68)
-			table.insert(gaps, { MinZ = zLeap - 7.5, MaxZ = zLeap + 7.5 })
-			addBoostAtCF(biomeFolder, spineCF(zLeap + 19), 18, 10)
+			addSignatureHop(zLeap, 7.5, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_GalleonDecks",
@@ -5835,10 +6029,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				gaps
 			)
 			addSignatureVault(zAt(0.14), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.24)), 18, 10)
+			addSignatureBoost(zAt(0.24), 18, 10)
 			addSignatureSlide(zAt(0.36), laneW)
-			addSignatureVault(zAt(0.50), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 22, 11)
+			addSignatureVault(zAt(0.53), laneW)
+			addSignatureBoost(zAt(0.88), 22, 11)
 			for _, uArch in { 0.12, 0.34, 0.54, 0.88 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5855,7 +6049,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 13.5 * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(78, 60, 46),
@@ -5876,7 +6070,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy - 5 * math.sin(u * math.pi)
 				end,
 				theme.AltDeckColor,
@@ -5889,7 +6083,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				local cx, cy = getSpineXY(cz)
 				addVaultAtCF(
 					biomeFolder,
-					CFrame.new(cx + eastOff(cz), cy - 5 * math.sin(uCrate * math.pi), cz),
+					CFrame.new(cx + eastOff(cz), cy - 5 * math.sin(sideU(cz) * math.pi), cz),
 					9.5,
 					theme.VaultColor
 				)
@@ -5899,11 +6093,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			local laneW = 15.5
 			local gaps: { ZGap } = {}
 			-- Mobile-Jumpable Toxic Crater Hop in first half
-			local zCrater = zAt(0.30)
-			table.insert(gaps, { MinZ = zCrater - 8, MaxZ = zCrater + 8 })
-			addBoostAtCF(biomeFolder, spineCF(zCrater + 18), 20, 10)
+			local zCrater = zAt(0.25)
+			addSignatureHop(zCrater, 8, gaps)
 			-- Reactor-Wall WallRun in second half
-			addSignatureWallRun(zAt(0.66), 106, 40, 1, laneW, gaps)
+			addSignatureWallRuns(laneW, gaps)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_CollapsedHighway",
@@ -5921,10 +6114,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				nil,
 				gaps
 			)
-			addSignatureSlide(zAt(0.16), laneW)
-			addSignatureVault(zAt(0.42), laneW)
-			addSignatureSlide(zAt(0.50), laneW)
-			addBoostAtCF(biomeFolder, spineCF(zAt(0.88)), 28, 10)
+			addSignatureSlide(zAt(0.06), laneW)
+			addSignatureVault(zAt(0.39), laneW)
+			addSignatureSlide(zAt(0.55), laneW)
+			addSignatureBoost(zAt(0.96), 16, 10)
 			for _, uArch in { 0.14, 0.44, 0.84 } do
 				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
 			end
@@ -5941,7 +6134,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				function(z)
 					local _, sy = getSpineXY(z)
-					local u = math.clamp((zRunA - z) / math.max(1, runLen), 0, 1)
+					local u = sideU(z)
 					return sy + 14 * math.sin(u * math.pi)
 				end,
 				Color3.fromRGB(78, 84, 90),
@@ -6024,7 +6217,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	local function getFullTrackXY(z: number): (number, number)
 		for _, prof in slotProfiles do
 			if z <= prof.ZRunA and z >= prof.ZRunB then
-				return getTrackXYForSlot(prof.ThemeId, prof.ZRunA, prof.ZRunB, z)
+				return prof.GetXY(z)
 			end
 		end
 		return getSpineXY(z)

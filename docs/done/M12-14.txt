@@ -1,0 +1,3 @@
+M12-14 DONE
+- Road profile smoothed and straight along every WallRun; level, lip-free joins at every hub and gate; exact chasm edges; 7-stud deck segments; at least 40 studs between obstacles.
+- tools/Builders/EscapeTrackWorldBuilder.luau. Same tags, waypoints and biome slots.
