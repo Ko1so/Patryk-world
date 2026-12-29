@@ -1,0 +1,3 @@
+M12-09 DONE
+- Hell, Shadow Realm & Prehistoric Forest: hero side walls (demon-face gate, lavafalls, watchtowers; watching eye, gothic spires, tentacles; long-neck dinosaur, waterfalls, volcano).
+- tools/Builders/EscapeTrackWorldBuilder.luau, decor only; track, obstacles & tags untouched.

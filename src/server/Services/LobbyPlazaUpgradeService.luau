@@ -18,7 +18,7 @@ local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local PLAZA_UPGRADE_TAG = "M11_PlazaVersion"
-local TARGET_VERSION = 4
+local TARGET_VERSION = 5
 
 local PALETTE = {
 	PlazaStone = Color3.fromRGB(175, 168, 158),
@@ -3316,6 +3316,468 @@ local function buildSkyVista(parent: Instance)
 	end
 end
 
+-- [DEV 1] M14-03: Warm Sandstone Paved Pad beneath every outer Lobby station (eliminates floating-on-grass look!)
+local function buildStationPavedPad(parent: Instance, name: string, center: Vector3, radius: number)
+	local diam = radius * 2
+	local curb = makePart({
+		Name = name .. "_Curb",
+		Size = Vector3.new(0.14, diam + 3.0, diam + 3.0),
+		CFrame = CFrame.new(center.X, 0.07, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.PlazaTrim,
+		Material = Enum.Material.Cobblestone,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	curb.Reflectance = 0
+	local deck = makePart({
+		Name = name .. "_Stone",
+		Size = Vector3.new(0.18, diam, diam),
+		CFrame = CFrame.new(center.X, 0.09, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.PlazaStone,
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	deck.Reflectance = 0
+end
+
+-- [DEV 1] M14-02: Grand North "SPACE HEIST" Gateway Arch & Floor Chevron Guide Arrows (Z = 5 -> Space Jump Pad!)
+local function buildNorthSpaceHeistGateway(parent: Instance)
+	local arch = Instance.new("Model")
+	arch.Name = "NorthSpaceHeistGateway"
+	arch.Parent = parent
+
+	local zArch = 5.0
+	for _, side in { -1, 1 } do
+		local px = side * 24
+		-- Stepped dark stone & gold-trimmed gateway pylons
+		makePart({
+			Name = "ArchBase",
+			Size = Vector3.new(6.8, 2.2, 6.8),
+			CFrame = CFrame.new(px, 1.1, zArch),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			Parent = arch,
+		})
+		makePart({
+			Name = "ArchPylon",
+			Size = Vector3.new(4.8, 23.0, 4.8),
+			CFrame = CFrame.new(px, 13.7, zArch),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.SmoothPlastic,
+			Parent = arch,
+		})
+		makePart({
+			Name = "ArchCollarMid",
+			Size = Vector3.new(5.6, 1.1, 5.6),
+			CFrame = CFrame.new(px, 13.5, zArch),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			Parent = arch,
+		})
+		makePart({
+			Name = "ArchNeonStrip",
+			Size = Vector3.new(0.55, 19.5, 0.55),
+			CFrame = CFrame.new(px - side * 2.45, 13.6, zArch),
+			Color = PALETTE.CyanGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = arch,
+		})
+		makePart({
+			Name = "ArchCap",
+			Size = Vector3.new(6.2, 1.4, 6.2),
+			CFrame = CFrame.new(px, 25.8, zArch),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = arch,
+		})
+		local orb = makePart({
+			Name = "ArchFinialOrb",
+			Size = Vector3.new(2.8, 2.8, 2.8),
+			CFrame = CFrame.new(px, 28.0, zArch),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = arch,
+		})
+		orb.CanTouch = false
+	end
+
+	-- Overhead Marquee Beam with double-sided crisp SurfaceGui
+	local beam = makePart({
+		Name = "ArchMarquee",
+		Size = Vector3.new(50, 5.8, 3.2),
+		CFrame = CFrame.new(0, 23.4, zArch),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = arch,
+	})
+	makePart({
+		Name = "ArchTrimTop",
+		Size = Vector3.new(51.4, 0.65, 3.6),
+		CFrame = CFrame.new(0, 26.5, zArch),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = arch,
+	})
+	makePart({
+		Name = "ArchTrimBottom",
+		Size = Vector3.new(47.2, 0.45, 3.5),
+		CFrame = CFrame.new(0, 20.3, zArch),
+		Color = PALETTE.CyanGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = arch,
+	})
+
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "GatewaySign_" .. face.Name
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 34
+		sg.LightInfluence = 0.1
+		sg.Parent = beam
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
+		bg.BorderSizePixel = 0
+		bg.Parent = sg
+
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.fromScale(0.96, 0.58)
+		title.Position = UDim2.fromScale(0.02, 0.04)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.FredokaOne
+		title.Text = "SPACE HEIST & EGG RUN!"
+		title.TextColor3 = PALETTE.GoldGlow
+		title.TextStrokeColor3 = Color3.fromRGB(10, 14, 24)
+		title.TextStrokeTransparency = 0
+		title.TextScaled = true
+		title.Parent = bg
+
+		local sub = Instance.new("TextLabel")
+		sub.Size = UDim2.fromScale(0.96, 0.32)
+		sub.Position = UDim2.fromScale(0.02, 0.64)
+		sub.BackgroundTransparency = 1
+		sub.Font = Enum.Font.GothamBlack
+		sub.Text = "JUMP INTO SPACE · ESCAPE THROUGH HIGHER GATES FOR STRONGER PETS!"
+		sub.TextColor3 = PALETTE.CyanGlow
+		sub.TextScaled = true
+		sub.Parent = bg
+	end
+
+	-- 6 Matte Glowing Floor Chevron Guide Arrows pulling eyes North from Central Plaza -> Space Jump Pad!
+	for idx, zPos in { 42, 35, 28, 21, 14, 7 } do
+		local col = if idx % 2 == 1 then PALETTE.GoldRoyal else PALETTE.CyanGlow
+		for _, side in { -1, 1 } do
+			local chev = makePart({
+				Name = string.format("NorthFloorChevron_%d_%s", idx, if side < 0 then "L" else "R"),
+				Size = Vector3.new(4.2, 0.08, 1.15),
+				CFrame = CFrame.new(side * 1.45, 0.22, zPos)
+					* CFrame.Angles(0, math.rad(side * 34), 0),
+				Color = col,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = arch,
+			})
+			chev.CanTouch = false
+		end
+	end
+end
+
+-- [DEV 1] M14-04: Hero Standing Patrik Courtyard Stage & Canonical Vintage Slavic Sofa Backdrop (PATRYK_STUDY.md!)
+local function buildPatrikHeroStageAndSofa(parent: Instance)
+	local stage = Instance.new("Model")
+	stage.Name = "PatrikHeroCourtyardStage"
+	stage.Parent = parent
+
+	-- 4 Sculpted Golden Corner Brazier Posts framing Standing Patrik at (0, 0, 108)
+	for _, ox in { -13.5, 13.5 } do
+		for _, oz in { -10.5, 10.5 } do
+			local bPos = Vector3.new(ox, 0, 108 + oz)
+			makePart({
+				Name = "HeroBrazierBase",
+				Size = Vector3.new(2.4, 0.8, 2.4),
+				CFrame = CFrame.new(bPos + Vector3.new(0, 0.4, 0)),
+				Color = PALETTE.ObsidianDark,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = stage,
+			})
+			makePart({
+				Name = "HeroBrazierStem",
+				Size = Vector3.new(1.5, 3.2, 1.5),
+				CFrame = CFrame.new(bPos + Vector3.new(0, 2.4, 0)),
+				Color = PALETTE.GoldRoyal,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = stage,
+			})
+			local flame = makePart({
+				Name = "HeroBrazierOrb",
+				Size = Vector3.new(1.4, 1.4, 1.4),
+				CFrame = CFrame.new(bPos + Vector3.new(0, 4.7, 0)),
+				Color = PALETTE.LimeGlow,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = stage,
+			})
+			flame.CanTouch = false
+		end
+	end
+
+	-- Canonical Vintage Slavic Patterned Sofa Backdrop cleanly behind Patrik (Z = 123.5, facing North -Z!)
+	-- Patrik himself remains standing rigidly upright on his pedestal (100% faithful to docs/PATRYK_STUDY.md!)
+	local sofaCf = CFrame.new(0, 0.2, 123.5)
+	local burgundy = Color3.fromRGB(132, 38, 46)
+	local terracotta = Color3.fromRGB(186, 98, 56)
+	local patternGold = Color3.fromRGB(224, 184, 92)
+
+	makePart({
+		Name = "SofaPlinth",
+		Size = Vector3.new(14.6, 0.55, 6.2),
+		CFrame = sofaCf * CFrame.new(0, 0.28, 0),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		Parent = stage,
+	})
+	makePart({
+		Name = "SofaSeat",
+		Size = Vector3.new(12.2, 2.0, 4.6),
+		CFrame = sofaCf * CFrame.new(0, 1.55, -0.3),
+		Color = burgundy,
+		Material = Enum.Material.Fabric,
+		Parent = stage,
+	})
+	makePart({
+		Name = "SofaBackrest",
+		Size = Vector3.new(13.4, 4.4, 1.5),
+		CFrame = sofaCf * CFrame.new(0, 3.6, 2.0),
+		Color = burgundy,
+		Material = Enum.Material.Fabric,
+		Parent = stage,
+	})
+	-- Vintage Slavic geometric woven accent strip along backrest
+	makePart({
+		Name = "SofaPatternBand",
+		Size = Vector3.new(12.4, 0.85, 0.22),
+		CFrame = sofaCf * CFrame.new(0, 4.4, 1.18),
+		Color = terracotta,
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		Parent = stage,
+	})
+	for i = -4, 4 do
+		makePart({
+			Name = "SofaDiamond_" .. tostring(i),
+			Size = Vector3.new(0.55, 0.55, 0.14),
+			CFrame = sofaCf * CFrame.new(i * 1.35, 4.4, 1.04) * CFrame.Angles(0, 0, math.rad(45)),
+			Color = patternGold,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = stage,
+		})
+	end
+	for _, side in { -1, 1 } do
+		makePart({
+			Name = "SofaArm_" .. (if side < 0 then "L" else "R"),
+			Size = Vector3.new(1.5, 3.2, 5.2),
+			CFrame = sofaCf * CFrame.new(side * 6.4, 2.15, 0),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			Parent = stage,
+		})
+	end
+	-- Little crisp glowing Kapustochka resting on Patrik's sofa!
+	makePart({
+		Name = "SofaKapustochka",
+		Size = Vector3.new(1.75, 1.55, 1.75),
+		CFrame = sofaCf * CFrame.new(3.2, 3.2, -0.3),
+		Color = Color3.fromRGB(96, 232, 92),
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		Parent = stage,
+	})
+end
+
+-- [DEV 1] M14-05: Festive Overhead Bunting Flags, Wooden Directional Signposts & Corner Benches
+local function buildThemeParkPolish(parent: Instance, plazaCenter: Vector3)
+	local polish = Instance.new("Folder")
+	polish.Name = "ThemeParkPolish"
+	polish.Parent = parent
+
+	-- 1. Weightless Overhead Bunting Pennant Strings linking Central Plaza lanterns (skips South Jumbotrons!)
+	local pennantColors = {
+		PALETTE.GoldGlow,
+		PALETTE.CyanGlow,
+		PALETTE.LimeGlow,
+		PALETTE.FlowerPink,
+	}
+	local lanternPositions: { [number]: Vector3 } = {}
+	for i = 0, 7 do
+		if i ~= 1 and i ~= 2 then
+			local ang = math.rad(i * 45 + 22.5)
+			lanternPositions[i] = Vector3.new(
+				plazaCenter.X + math.cos(ang) * 54,
+				12.6,
+				plazaCenter.Z + math.sin(ang) * 54
+			)
+		end
+	end
+	local stringPairs = { { 3, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 0 } }
+	for sIdx, pair in stringPairs do
+		local pA = lanternPositions[pair[1]]
+		local pB = lanternPositions[pair[2]]
+		if not pA or not pB then
+			continue
+		end
+		local flagsCount = 9
+		for f = 1, flagsCount do
+			local t = f / (flagsCount + 1)
+			local sag = math.sin(t * math.pi) * 2.4
+			local fPos = pA:Lerp(pB, t) - Vector3.new(0, sag, 0)
+			local lookCf = CFrame.lookAt(fPos, Vector3.new(pB.X, fPos.Y, pB.Z))
+			local flag = makePart({
+				Name = string.format("BuntingFlag_%d_%d", sIdx, f),
+				Size = Vector3.new(0.18, 1.55, 1.45),
+				CFrame = lookCf * CFrame.Angles(math.rad(45), 0, 0),
+				Color = pennantColors[(f + sIdx) % #pennantColors + 1],
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = polish,
+			})
+			flag.CanTouch = false
+		end
+	end
+
+	-- 2. 3 Stylized Wooden Directional Signposts at Plaza Intersections
+	local signSpecs = {
+		{
+			Pos = Vector3.new(-46, 0, 88),
+			Yaw = 68,
+			Text = "<- PET FUSE & ENCHANTS",
+			Accent = PALETTE.MagentaGlow,
+		},
+		{
+			Pos = Vector3.new(46, 0, 88),
+			Yaw = -68,
+			Text = "VIP LOUNGE & REBIRTH ->",
+			Accent = PALETTE.GoldGlow,
+		},
+		{
+			Pos = Vector3.new(-13, 0, 47),
+			Yaw = 12,
+			Text = "^ SPACE LAUNCH & HEIST ^",
+			Accent = PALETTE.CyanGlow,
+		},
+	}
+	for idx, sp in signSpecs do
+		local cf = CFrame.new(sp.Pos) * CFrame.Angles(0, math.rad(sp.Yaw), 0)
+		makePart({
+			Name = "SignPost_" .. tostring(idx),
+			Size = Vector3.new(0.85, 8.2, 0.85),
+			CFrame = cf * CFrame.new(0, 4.1, 0),
+			Color = PALETTE.CedarDark,
+			Material = Enum.Material.Wood,
+			Parent = polish,
+		})
+		local plank = makePart({
+			Name = "SignPlank_" .. tostring(idx),
+			Size = Vector3.new(9.2, 2.2, 0.45),
+			CFrame = cf * CFrame.new(0, 6.8, 0),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			Parent = polish,
+		})
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = face
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 36
+			sg.LightInfluence = 0.2
+			sg.Parent = plank
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.fromScale(0.94, 0.86)
+			lbl.Position = UDim2.fromScale(0.03, 0.07)
+			lbl.BackgroundTransparency = 1
+			lbl.Font = Enum.Font.FredokaOne
+			lbl.Text = sp.Text
+			lbl.TextColor3 = sp.Accent
+			lbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+			lbl.TextStrokeTransparency = 0
+			lbl.TextScaled = true
+			lbl.Parent = sg
+		end
+	end
+
+	-- 3. 4 Cozy Courtyard Park Benches + Flower Planters filling the empty ±132 grass corners!
+	local cornerNooks = {
+		{ Pos = Vector3.new(-132, 0, 162), Yaw = 35 },
+		{ Pos = Vector3.new(132, 0, 162), Yaw = -35 },
+		{ Pos = Vector3.new(-132, 0, 28), Yaw = 145 },
+		{ Pos = Vector3.new(132, 0, 28), Yaw = -145 },
+	}
+	for idx, nook in cornerNooks do
+		local cf = CFrame.new(nook.Pos) * CFrame.Angles(0, math.rad(nook.Yaw), 0)
+		makePart({
+			Name = "ParkBenchSeat_" .. tostring(idx),
+			Size = Vector3.new(7.4, 0.48, 2.2),
+			CFrame = cf * CFrame.new(0, 1.8, 0),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			Parent = polish,
+		})
+		makePart({
+			Name = "ParkBenchBack_" .. tostring(idx),
+			Size = Vector3.new(7.4, 1.8, 0.38),
+			CFrame = cf * CFrame.new(0, 2.9, 1.0) * CFrame.Angles(math.rad(-10), 0, 0),
+			Color = PALETTE.CedarWood,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+			Parent = polish,
+		})
+		for _, sx in { -2.8, 2.8 } do
+			makePart({
+				Name = "ParkBenchLeg",
+				Size = Vector3.new(0.45, 1.8, 2.0),
+				CFrame = cf * CFrame.new(sx, 0.9, 0),
+				Color = PALETTE.ObsidianDark,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = polish,
+			})
+		end
+		buildFlowerPlanter(polish, (cf * CFrame.new(6.4, 0, 0.6)).Position, idx % 2 == 0)
+	end
+end
+
 local function upgradeLobby(lobby: Instance)
 	if lobby:GetAttribute(PLAZA_UPGRADE_TAG) == TARGET_VERSION then
 		return
@@ -3400,18 +3862,34 @@ local function upgradeLobby(lobby: Instance)
 	})
 	patrikGoldInner.Reflectance = 0
 
-	-- Clean continuous flagstone walkways (North to Heist Border, West/East to Shops & Plots, South to Leaderboards!)
+	-- Clean continuous flagstone walkways connecting Central Plaza -> ALL outer stations & wings (M14-03!)
 	buildPavedPath(plaza, "Path_NorthBorder", Vector3.new(0, 0, 48), Vector3.new(0, 0, 4), 16)
 	buildPavedPath(plaza, "Path_WestWing", Vector3.new(-48, 0, 98), Vector3.new(-158, 0, 128), 11)
 	buildPavedPath(plaza, "Path_EastWing", Vector3.new(48, 0, 98), Vector3.new(158, 0, 128), 11)
 	buildPavedPath(plaza, "Path_LegsShop", Vector3.new(-32, 0, 76), Vector3.new(-84, 0, 56), 10)
 	buildPavedPath(plaza, "Path_GearShop", Vector3.new(32, 0, 76), Vector3.new(84, 0, 56), 10)
 	buildPavedPath(plaza, "Path_SouthPlaza", Vector3.new(0, 0, 144), Vector3.new(0, 0, 166), 16)
+	buildPavedPath(plaza, "Path_PetFuse", Vector3.new(-52, 0, 98), Vector3.new(-112, 0, 98), 10)
+	buildPavedPath(plaza, "Path_PetEnchant", Vector3.new(-112, 0, 98), Vector3.new(-116, 0, 62), 9)
+	buildPavedPath(plaza, "Path_VipLounge", Vector3.new(52, 0, 104), Vector3.new(112, 0, 108), 11)
+	buildPavedPath(plaza, "Path_Rebirth", Vector3.new(42, 0, 126), Vector3.new(78, 0, 142), 9)
+	buildPavedPath(plaza, "Path_RestockShop", Vector3.new(-16, 0, 54), Vector3.new(-36, 0, 32), 9)
+	buildPavedPath(plaza, "Path_BoostTotem", Vector3.new(16, 0, 54), Vector3.new(36, 0, 32), 9)
 
-	-- 2. All 7 High-Detail 3D Stations right in the 10-Second Conversion Sightline!
+	-- Paved sandstone pads under EVERY outer station (zero floating-on-grass look! M14-03)
+	buildStationPavedPad(plaza, "Pad_PetFuse", Vector3.new(-112, 0, 98), 16)
+	buildStationPavedPad(plaza, "Pad_PetEnchant", Vector3.new(-116, 0, 62), 14)
+	buildStationPavedPad(plaza, "Pad_LegsShop", Vector3.new(-84, 0, 56), 15)
+	buildStationPavedPad(plaza, "Pad_GearShop", Vector3.new(84, 0, 56), 15)
+	buildStationPavedPad(plaza, "Pad_VipLounge", Vector3.new(112, 0, 108), 24)
+	buildStationPavedPad(plaza, "Pad_Rebirth", Vector3.new(78, 0, 142), 14)
+	buildStationPavedPad(plaza, "Pad_RestockShop", Vector3.new(-36, 0, 32), 14)
+	buildStationPavedPad(plaza, "Pad_BoostTotem", Vector3.new(36, 0, 32), 13)
+
+	-- 2. All 7 High-Detail 3D Stations (FreeRewardsChest shifted to (-46, 0, 114) to unblock TOP RICHEST Jumbotron!)
 	buildStarterPackPedestal(plaza, Vector3.new(-32, 0, 76))
 	buildDailySpinStand(plaza, Vector3.new(32, 0, 76))
-	buildFreeRewardsChest(plaza, Vector3.new(-32, 0, 122))
+	buildFreeRewardsChest(plaza, Vector3.new(-46, 0, 114))
 	buildServerBoostTotem(plaza, Vector3.new(36, 0, 32))
 	buildVipGoldenLounge(plaza, Vector3.new(112, 0, 108))
 	buildPetFuseMachine(plaza, Vector3.new(-112, 0, 98))
@@ -3430,9 +3908,12 @@ local function upgradeLobby(lobby: Instance)
 		buildFlowerPlanter(plaza, Vector3.new(bx, 0, bz), i % 2 == 0)
 	end
 
-	-- 4. Canyon Boulders, Shrubs, World-Edge Coping & Weightless Sky Vista (M13-04)
+	-- 4. Canyon Boulders, World-Edge Coping, Sky Vista (M13-04) + Grand North Arch, Patrik Stage/Sofa & Bunting (M14-02..05)!
 	buildCanyonAndEdgeFraming(plaza)
 	buildSkyVista(plaza)
+	buildNorthSpaceHeistGateway(plaza)
+	buildPatrikHeroStageAndSofa(plaza)
+	buildThemeParkPolish(plaza, plazaCenter)
 
 	plaza.Parent = lobby
 	upgradeLobbyPaletteAndPlots(lobby)
