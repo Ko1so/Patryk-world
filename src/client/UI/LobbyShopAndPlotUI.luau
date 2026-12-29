@@ -1526,7 +1526,7 @@ local function buildGui()
 	leftDock.Name = "SimulatorLeftDock"
 	leftDock.Size = UDim2.fromOffset(224, 302)
 	leftDock.AnchorPoint = Vector2.new(0, 0.5)
-	leftDock.Position = UDim2.new(0, 14, 0.46, 0)
+	leftDock.Position = UDim2.new(0, 14, 0.41, 0)
 	leftDock.BackgroundTransparency = 1
 	leftDock.ZIndex = 10
 	leftDock.Parent = gui
