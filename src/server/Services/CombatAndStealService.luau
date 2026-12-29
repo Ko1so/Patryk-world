@@ -50,6 +50,7 @@ type DroppedEggRecord = {
 	PickupReadyAt: number,
 	Claimed: boolean,
 	DroppedByPlayer: Player?,
+	DroppedBountyStreak: number,
 	Janitor: Janitor.Janitor,
 }
 
@@ -196,7 +197,8 @@ local function spawnDroppedEgg(
 	nearPos: Vector3,
 	lifetimeSeconds: number,
 	useWaypointSnap: boolean,
-	droppedByPlayer: Player?
+	droppedByPlayer: Player?,
+	droppedBountyStreak: number?
 )
 	local eggDef = EggConfig.GetByRarity(rarity)
 	if not eggDef then
@@ -252,6 +254,7 @@ local function spawnDroppedEgg(
 		PickupReadyAt = os.clock() + GameConfig.EggDropPickupDelay,
 		Claimed = false,
 		DroppedByPlayer = droppedByPlayer,
+		DroppedBountyStreak = droppedBountyStreak or 0,
 		Janitor = dJan,
 	}
 	droppedEggs[dropKey] = record
@@ -291,6 +294,20 @@ local function spawnDroppedEgg(
 		local eventBus = getOptionalService("GameEventBus")
 		if eventBus and typeof(eventBus.Fire) == "function" and isRealSteal then
 			pcall(eventBus.Fire, "EggStolen", stealer, victim, rarity, distToGate, isClutch)
+		end
+
+		-- [M15 DEV 1] Award PvP Bounty (Cash + 2x PvP XP) if victim had an active 3+ Streak!
+		if isRealSteal and victim and record.DroppedBountyStreak >= GameConfig.BountyMinStreak then
+			local hotStreakSvc = getOptionalService("HotStreakService")
+			if hotStreakSvc and typeof(hotStreakSvc.AwardBountyForStreak) == "function" then
+				pcall(
+					hotStreakSvc.AwardBountyForStreak,
+					stealer,
+					victim,
+					record.DroppedBountyStreak,
+					rarity
+				)
+			end
 		end
 
 		if isClutch and isRealSteal and clutchStealVfxRemote then
@@ -481,6 +498,11 @@ local function applyGuardStrike(
 		return "Missed"
 	end
 	clearAIGuardsFor(target)
+	-- [M15 DEV 1] Losing egg to Nightmare Hare breaks Hot Streak & triggers 12s Streak Restore offer!
+	local hotStreakSvc = getOptionalService("HotStreakService")
+	if hotStreakSvc and typeof(hotStreakSvc.OnStreakLost) == "function" then
+		pcall(hotStreakSvc.OnStreakLost, target, "NightmareHare")
+	end
 	captureCarrier(target, root, cleared.Rarity, guardId)
 	return "Captured"
 end
@@ -537,6 +559,17 @@ local function applyCarrierHit(attacker: Player, target: Player, hitSourcePos: V
 	clearAIGuardsFor(target)
 	local eggDef = EggConfig.GetByRarity(cleared.Rarity)
 
+	-- [M15 DEV 1] Capture victim's Bounty streak BEFORE breaking streak so the thief claims the bounty
+	-- AND victim immediately receives the 12s Robux Streak Restore offer!
+	local lostBountyStreak = 0
+	local hotStreakSvc = getOptionalService("HotStreakService")
+	if hotStreakSvc and typeof(hotStreakSvc.OnStreakLost) == "function" then
+		local ok, lost = pcall(hotStreakSvc.OnStreakLost, target, "PlayerSteal")
+		if ok and typeof(lost) == "number" then
+			lostBountyStreak = lost
+		end
+	end
+
 	-- Player hit at 0 shields: drop egg safely at FloorY + 3 for mid-escape Steal!
 	targetRoot.AssemblyLinearVelocity = lateralVel
 	spawnDroppedEgg(
@@ -545,7 +578,8 @@ local function applyCarrierHit(attacker: Player, target: Player, hitSourcePos: V
 		targetRoot.Position,
 		DROPPED_EGG_DEFAULT_LIFETIME,
 		false,
-		target
+		target,
+		lostBountyStreak
 	)
 
 	if combatFeedbackRemote then
@@ -813,6 +847,22 @@ function CombatAndStealService.HandleCarrierEdgeDrop(
 	local carried = BounceAndEggService.ClearCarriedEgg(player, reason)
 	clearAIGuardsFor(player)
 
+	-- [M15 DEV 1] Non-FTUE death or void-fall during a heist breaks Hot Streak & offers 12s Streak Restore!
+	local lostBountyStreak = 0
+	if
+		carried
+		and (reason == "Died" or reason == "VoidFall")
+		and player:GetAttribute("IsInFTUE") ~= true
+	then
+		local hotStreakSvc = getOptionalService("HotStreakService")
+		if hotStreakSvc and typeof(hotStreakSvc.OnStreakLost) == "function" then
+			local ok, lost = pcall(hotStreakSvc.OnStreakLost, player, reason)
+			if ok and typeof(lost) == "number" then
+				lostBountyStreak = lost
+			end
+		end
+	end
+
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local refPos = if root and root:IsA("BasePart")
 		then root.Position
@@ -827,7 +877,8 @@ function CombatAndStealService.HandleCarrierEdgeDrop(
 				refPos,
 				GameConfig.CombatLogEggLifetimeSeconds,
 				true,
-				player
+				player,
+				lostBountyStreak
 			)
 		end
 	end

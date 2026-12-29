@@ -218,6 +218,9 @@ export type PupupomppuProfile = {
 	-- Sparse numeric keys do not survive DataStore JSON, so tier maps above use string keys.
 	PendingGiftTargets: { [string]: PendingGiftTarget }?,
 	PersonalLuckUntil: number?,
+	-- [M15 DEV 1] Hot Streak & Best Streak persistence
+	CurrentStreak: number?,
+	BestStreak: number?,
 }
 
 export type CarriedEggState = {
@@ -359,6 +362,26 @@ export type SkyLaunchApprovedPayload = {
 	BaseRarity: EggRarity,
 	UpgradeRarity: EggRarity?,
 	UpgradeChance: number,
+	-- [M15 DEV 1] Endless Deep Space telemetry (>2,600m)
+	EndlessDeepSpaceTiers: number?,
+	EndlessWeightBonusMult: number?,
+	EndlessHugeSecretMult: number?,
+}
+
+-- [M15 DEV 1] Hot Streak, PvP Bounty & 12s Robux Streak Restore contracts
+export type StreakRestoreTierKey =
+	"StreakRestore_T1"
+	| "StreakRestore_T2"
+	| "StreakRestore_T3"
+	| "StreakRestore_T4"
+	| "StreakRestore_T5"
+
+export type StreakRestoreOfferPayload = {
+	LostStreak: number,
+	TierKey: StreakRestoreTierKey,
+	PriceRobux: number,
+	Duration: number,
+	ExpiresAt: number,
 }
 
 export type PowerTrainResultPayload = {

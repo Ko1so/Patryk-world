@@ -64,8 +64,15 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 | `ConfirmDisclosedPurchase` | `Pupu_ConfirmDisclosedPurchase` | C → S | `(id)`: player accepted the odds. Ignored unless the server showed that id in the last 180 s |
 | `RequestGiftProduct` | `Pupu_RequestGiftProduct` | C → S | `(recipientUserId, giftProductId)`: start a gift purchase for a player in this server |
 | `ForeverPackSync` / `RequestForeverPackStep` | `Pupu_ForeverPackSync` / `Pupu_RequestForeverPackStep` | C ↔ S | `{ Step, ResetsAt }` / claim or buy the current step |
-| `SeasonPassSync` / `RequestClaimSeasonTier` | `Pupu_SeasonPassSync` / `Pupu_RequestClaimSeasonTier` | C ↔ S | Season state / `(tier, isPremium)` |
+| `RequestClaimSeasonTier` | `Pupu_RequestClaimSeasonTier` | C → S | `(tier, isPremium)` |
 | `RequestEventAdminAction` | `Pupu_RequestEventAdminAction` | C → S | `MegaMeteor`, `PhonkFever`, `ServerLuck`, `EventEgg`; admins only |
+
+### 1.4.1 M15 Progression 2.0 & Hot Streak Remotes (`[M15 DEV 1]`, `M15-03`)
+| Key (`Remotes.EventNames.*`) | Instance Name | Direction | Purpose |
+|---|---|---|---|
+| `StreakRestoreOfferEvent` | `StreakRestoreOfferEvent` | S → C | `{ LostStreak, TierKey, PriceRobux, Duration, ExpiresAt }`: 12s offer when losing a `2+` Hot Streak |
+| `RequestStreakRestorePrompt` | `RequestStreakRestorePrompt` | C → S | Zero-Trust prompt trigger: server strictly looks up its own `pending.TierKey` (`29/49/99/199/399 R$`) |
+| `DismissStreakRestore` | `DismissStreakRestore` | C → S | Dismisses active 12s Streak Restore banner cleanly |
 
 Any Robux product or pass that is random or changes odds must be listed in `PaidOddsConfig` and opened through `PolicyGateService.Check`. `DevProductService.PromptProduct` already does this.
 
@@ -98,6 +105,13 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | `"EggStolen"` | `(thief: Player, victim: Player, eggRarity: string, distanceToGate: number, isClutch: boolean)` | `CombatAndStealService` (DEV 1) | `DailyQuestService` / `AchievementAndTitleService` (DEV 2), `SeasonPassService` / `AnalyticsTelemetryService` (DEV 3) |
 | `"PetHatched"` | `(player: Player, petRecord: HatchedPetRecord)` | `PlotAndEconomyService` (DEV 2) | `SeasonPassService` / `AnalyticsTelemetryService` / `PetVisualBuilder` (DEV 3) |
 | `"GlobalEventChanged"` | `(eventId: string?, endsAt: number)` | `GlobalEventScheduler` (DEV 3) | `LiveEventService` / `PlotAndEconomyService` (DEV 2), `ExtractionService` (DEV 1), `AnalyticsTelemetryService` (DEV 3) |
+| `"StreakUpdated"` | `(player: Player, newStreak: number, isBounty: boolean)` | `HotStreakService` (M15 DEV 1) | HUD / Bounty visuals / Mastery / Analytics |
+| `"StreakLost"` | `(player: Player, lostStreak: number, restoreTierKey: string, priceRobux: number, expiresAt: number)` | `HotStreakService` (M15 DEV 1) | Streak Restore UI / Analytics |
+| `"StreakRestored"` | `(player: Player, restoredStreak: number)` | `HotStreakService` (M15 DEV 1) | Analytics / HUD |
+| `"BountyClaimed"` | `(thief: Player, victim: Player, lostStreak: number, cashReward: number, xpReward: number)` | `HotStreakService` (M15 DEV 1) | `PlayerLevelService` / `MasteryService` (DEV 2), Analytics (DEV 3) |
+| `"KapustochkaCollected"` | `(player: Player, isGolden: boolean, amount: number)` | `KapustochkaService` (M15 DEV 1) | `PlayerLevelService` / Kapustochka Overclock fuel inventory (DEV 2) |
+| `"PerfectLaunch"` | `(player: Player, altitudeY: number)` | `BounceAndEggService` (M15 DEV 1) | `MasteryService` (`SkyJumper`) (DEV 2) |
+| `"DanceOverdriveHit"` | `(player: Player, comboCount: number)` | `BounceAndEggService` (M15 DEV 1) | `PlayerLevelService` / `MasteryService` (`SkyJumper`) (DEV 2) |
 
 ### 2.1 Replicated Attributes (`[DEV 3]`)
 | Attribute | On | Written by | Meaning |
@@ -140,8 +154,9 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - No new remotes, tags or profile fields. New index milestones: `Index_90` and `Index_All`.
 
 ### 3.3 `PupupomppuProfile` Key Extension Fields
-- `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `BestAltitude > 0`)
-- `[M15 DEV 2]`: `PlayerLevel` (1-100), `PlayerXP`, `UnlockedIncubators` (3-6), `LegacyRebirthMigrated`. Player attributes for UI: `PlayerLevel`, `PlayerXP`, `PlayerXPToNext` (0 at max). Small XP gains update only the attributes, not `ProfileSync`. Other services call `PlayerLevelService.GetLevel` and `GetLevelJumpBonus`; `AddXP(player, amount)` is server-only.
+- `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `BestAltitude > 0`), `CurrentStreak: number?`, `BestStreak: number?`
+- `[M15 DEV 1]` Player Attributes: `CurrentStreak`, `BestStreak`, `IsBounty` (`>= 3`), `StreakWeightMutationMult` (`1.0..1.75`), `StreakXpMult` (`1.0..2.0`), `ActiveRunEndlessTiers`, `ActiveRunEndlessWeightMult` (`1.0..4.0`), `ActiveRunEndlessHugeSecretMult` (`1.0..4.0`), `CurrentTrackSegment` (`1..5`), `CurrentSegmentLabel` (`BRONZE..MYTHIC`). Reads `ActiveBuddyPetId` (18-stud Kapustochka magnet).
+- `[M15 DEV 2]`: `PlayerLevel` (1-100), `PlayerXP`, `UnlockedIncubators` (3-6), `LegacyRebirthMigrated`, `KapustochkaNormal`, `KapustochkaGolden`, `Masteries`. Player attributes for UI: `PlayerLevel`, `PlayerXP`, `PlayerXPToNext` (0 at max). Small XP gains update only the attributes, not `ProfileSync`. Other services call `PlayerLevelService.GetLevel` and `GetLevelJumpBonus`; `AddXP(player, amount)` is server-only.
 - `[DEV 2]`: `Rebirths` (frozen, only old saves have more than 0), `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`
 - `[DEV 3]`: `ProcessedReceipts`, `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`, `PendingGiftTargets` (`{ [giftProductId]: { UserId, Name } }`), `PersonalLuckUntil` (unix time)
 

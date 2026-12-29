@@ -8,6 +8,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
+local ConfigFolder = Shared:WaitForChild("Config")
+local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local PupuRemotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
@@ -40,8 +42,34 @@ local PUPU_NORMAL_LETTUCE_POWER = 2
 local PUPU_GOLDEN_LETTUCE_CASH = 125
 local PUPU_GOLDEN_LETTUCE_POWER = 6
 local LETTUCE_WAYPOINT_STRIDE = 4
-local LETTUCE_MAGNET_RADIUS_STUDS = 7.5
 local LETTUCE_SWEEP_INTERVAL = 0.1
+
+local cachedEventBus: any = nil
+local checkedEventBus = false
+
+local function getGameEventBus(): any
+	if checkedEventBus then
+		return cachedEventBus
+	end
+	checkedEventBus = true
+	local inst = script.Parent:FindFirstChild("GameEventBus")
+	if inst and inst:IsA("ModuleScript") then
+		local ok, mod = pcall(require, inst)
+		if ok and typeof(mod) == "table" then
+			cachedEventBus = mod
+		end
+	end
+	return cachedEventBus
+end
+
+-- [M15 DEV 1] Active Buddy expands run-track Kapustochka pickup magnet from 6 studs -> 18 studs!
+local function getPlayerMagnetRadius(player: Player): number
+	local buddyId = player:GetAttribute("ActiveBuddyPetId")
+	if typeof(buddyId) == "string" and #buddyId > 0 then
+		return GameConfig.BuddyKapustochkaMagnetStuds
+	end
+	return GameConfig.BaseKapustochkaMagnetStuds
+end
 
 type CachedRunLettuce = {
 	Model: Model,
@@ -186,7 +214,8 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 		return
 	end
 
-	if (root.Position - part.Position).Magnitude > MAX_PICKUP_DISTANCE then
+	local maxDist = math.max(MAX_PICKUP_DISTANCE, getPlayerMagnetRadius(player) + 4)
+	if (root.Position - part.Position).Magnitude > maxDist then
 		return
 	end
 
@@ -229,6 +258,11 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 		local powerGain = if isGolden then PUPU_GOLDEN_LETTUCE_POWER else PUPU_NORMAL_LETTUCE_POWER
 		PlotAndEconomyService.AddCash(player, cashGain)
 		PlotAndEconomyService.AddJumpPower(player, powerGain)
+		-- [M15 DEV 1] Emit KapustochkaCollected so DEV 2 adds to Overclock/XP fuel inventory & PlayerXP!
+		local bus = getGameEventBus()
+		if bus and typeof(bus.Fire) == "function" then
+			pcall(bus.Fire, "KapustochkaCollected", player, isGolden, 1)
+		end
 	else
 		FlowMomentumService.AddSurge(player, 0.28)
 	end
@@ -602,10 +636,11 @@ function KapustochkaService.Start()
 						continue
 					end
 					local pPos = root.Position
+					local magnetRadius = getPlayerMagnetRadius(player)
 					for _, item in runLettuceCache do
 						if
 							item.Model.Parent
-							and (item.Position - pPos).Magnitude <= LETTUCE_MAGNET_RADIUS_STUDS
+							and (item.Position - pPos).Magnitude <= magnetRadius
 						then
 							collectKapustochka(player, item.Model, item.Core)
 						end

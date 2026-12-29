@@ -261,9 +261,31 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 		end
 	end
 
-	-- Capture remaining shields BEFORE consuming the carried egg (for GameEventBus -> DEV 2 VoidTouched & DEV 3 Analytics!)
+	-- Capture remaining shields & FTUE state BEFORE consuming the carried egg
+	local wasInFTUE = player:GetAttribute("IsInFTUE") == true
 	local rawShields = player:GetAttribute("CarriedEggShields")
 	local remainingShields = if typeof(rawShields) == "number" then math.floor(rawShields) else 0
+	local hotStreakSvc = getOptionalService("HotStreakService")
+	local streakWeightMult = 1.0
+	if hotStreakSvc and typeof(hotStreakSvc.GetStreakMultipliers) == "function" then
+		local ok, mults = pcall(hotStreakSvc.GetStreakMultipliers, player)
+		if ok and typeof(mults) == "table" and typeof(mults.WeightMutationLuckMult) == "number" then
+			streakWeightMult = mults.WeightMutationLuckMult
+		end
+	end
+	local rawEndlessWeight = player:GetAttribute("ActiveRunEndlessWeightMult")
+	local endlessWeightMult = if typeof(rawEndlessWeight) == "number"
+			and rawEndlessWeight > 1.0
+		then rawEndlessWeight
+		else 1.0
+	local rawEndlessHuge = player:GetAttribute("ActiveRunEndlessHugeSecretMult")
+	local endlessHugeMult = if typeof(rawEndlessHuge) == "number" and rawEndlessHuge > 1.0
+		then rawEndlessHuge
+		else 1.0
+	local rawEndlessTiers = player:GetAttribute("ActiveRunEndlessTiers")
+	local endlessTiers = if typeof(rawEndlessTiers) == "number" and rawEndlessTiers > 0
+		then math.floor(rawEndlessTiers)
+		else 0
 
 	-- Atomically consume carried egg from BounceAndEggService
 	local bounceSvc = getOptionalService("BounceAndEggService")
@@ -291,11 +313,20 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 			TierPrefix = tierPrefix,
 			RemainingShields = remainingShields,
 			ActiveEventId = activeEventPre,
+			StreakWeightMutationMult = streakWeightMult,
+			EndlessWeightMult = endlessWeightMult,
+			EndlessHugeSecretMult = endlessHugeMult,
+			EndlessDeepSpaceTiers = endlessTiers,
 		})
 	if not deposited then
 		extractionLocks[player] = nil
 		return false
 	end
+
+	-- Clear per-run Endless Deep Space attributes after depositing egg
+	player:SetAttribute("ActiveRunEndlessWeightMult", nil)
+	player:SetAttribute("ActiveRunEndlessHugeSecretMult", nil)
+	player:SetAttribute("ActiveRunEndlessTiers", nil)
 
 	-- Only queue fallback pet-upgrade watcher if incubators were full (egg went to inventory)
 	if not placedInIncubator and (qualityMult > 1.0 or #tierPrefix > 0) then
@@ -311,10 +342,27 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 		})
 	end
 
-	-- Bonus longer 2x Heat duration for braving deeper highway portals!
-	local heatSeconds = math.floor(GameConfig.HeatDurationSeconds * heatMult)
-	if heatMult > 1.0 then
+	-- Bonus longer 2x Heat duration for braving deeper highway portals + EscapeArtist Mastery Lv 25 (+25% Heat)!
+	local escapeHeatMult = 1.0
+	local masterySvc = getOptionalService("MasteryService")
+	if masterySvc and typeof(masterySvc.GetLevel) == "function" then
+		local ok, lvl = pcall(masterySvc.GetLevel, player, "EscapeArtist")
+		if ok and typeof(lvl) == "number" and lvl >= 25 then
+			escapeHeatMult = 1.25
+		end
+	end
+	local heatSeconds = math.floor(GameConfig.HeatDurationSeconds * heatMult * escapeHeatMult)
+	if heatMult > 1.0 or escapeHeatMult > 1.0 then
 		PlotAndEconomyService.ActivateHeatMultiplier(player, heatSeconds)
+	end
+
+	-- [M15 DEV 1] Increment Hot Streak on every post-FTUE extraction!
+	local newStreak = 0
+	if hotStreakSvc and typeof(hotStreakSvc.OnExtractionSuccess) == "function" then
+		local ok, s = pcall(hotStreakSvc.OnExtractionSuccess, player, wasInFTUE)
+		if ok and typeof(s) == "number" then
+			newStreak = s
+		end
 	end
 
 	lastExtractionAt[player] = now
@@ -357,6 +405,8 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 			QualityMultiplier = qualityMult,
 			TierPrefix = tierPrefix,
 			AccentColor = accentColor,
+			CurrentStreak = newStreak,
+			IsBounty = newStreak >= GameConfig.BountyMinStreak,
 		})
 	end
 
