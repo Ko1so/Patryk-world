@@ -1,0 +1,4 @@
+M12-15 DONE
+- Sky-Drop lands along DropInRamp, automatic slide to the plaza, camera swings behind, then the player takes control (z = -222, 60 studs/s).
+- New ParkourEngine/DropInSlide.luau (path math); MovementController, CameraEngine, BounceAndEggService (anti-cheat window), GameConfig DropIn values. No new remotes.
+- Not tested: phone, gamepad, high ping, shared Team Create place.

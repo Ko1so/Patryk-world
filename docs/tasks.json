@@ -2536,6 +2536,27 @@
       "acceptance": "WallRun landing offset 0 studs, Full-track autopilot run without falls, check.ps1 4/4 PASS."
     },
     {
+      "id": "M12-15",
+      "title": "Clean Run Start: Automatic Ramp Slide After the Sky-Drop",
+      "milestone": "M12",
+      "wave": 63,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-14"
+      ],
+      "files": [
+        "src/client/ParkourEngine/DropInSlide.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/ParkourEngine/CameraEngine.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "src/shared/Config/GameConfig.luau"
+      ],
+      "spec": "The Sky-Drop arc lands tangent to DropInRamp, the runner slides down it automatically while the camera swings behind, and the player takes control on the EntryLaunchPlaza. Jump, dash and slide input are locked during the ride; DropInInvuln covers it.",
+      "acceptance": "No position or speed jump between drop, slide and control; camera never enters the ramp; either lane reachable after control; smooth for a second player; check.ps1 4/4 PASS."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",

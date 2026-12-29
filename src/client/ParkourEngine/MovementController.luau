@@ -26,6 +26,7 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local DropInSlide = require(script.Parent:WaitForChild("DropInSlide") :: ModuleScript)
 local CameraEngine = require(script.Parent:WaitForChild("CameraEngine") :: ModuleScript)
 local SpeedVFX = require(script.Parent:WaitForChild("SpeedVFX") :: ModuleScript)
 local SurfaceScanner = require(script.Parent:WaitForChild("SurfaceScanner") :: ModuleScript)
@@ -52,6 +53,7 @@ type BezierArc = {
 	StartedAt: number,
 	Duration: number,
 	ExitSpeed: number,
+	Slide: DropInSlide.SlidePath?, -- Sky-Drop only: the ramp slide it flows into
 }
 
 local LOBBY_WALK_SPEED = 26
@@ -69,6 +71,12 @@ local SLIDE_COOLDOWN = 0.42
 local SLIDE_HIP_REDUCTION = 1.15
 local SLIDE_MIN_HIP_HEIGHT = 0.8
 local STAND_UP_RATE = 9 -- studs/s
+
+-- [M12-15] Automatic slide down DropInRamp between the Sky-Drop and the player taking control
+local DROP_IN_POP_LIMIT = 120 -- studs the client may start the drop away from the server's point
+local DROP_IN_ABORT_DISTANCE = 40 -- further off the path than this = the server moved the player
+-- Always looks down steeper than the ramp itself, otherwise the camera ends up inside it
+local DROP_IN_CAMERA_PITCH_BIAS = math.rad(-12)
 
 local VAULT_MIN_DURATION = 0.16
 local VAULT_MAX_DURATION = 0.5
@@ -179,6 +187,10 @@ local currentSpeed = 0
 
 -- Active maneuver timers & vectors
 local activeArc: BezierArc? = nil
+local dropInSlide: DropInSlide.SlidePath? = nil
+local dropInSlideStartedAt = 0
+local dropInSlideLastPos = Vector3.zero
+local jumpLockedHum: Humanoid? = nil
 local wallNormal = Vector3.zero
 local wallSide = 0 -- -1 left, +1 right
 local wallRunStartedAt = 0
@@ -393,7 +405,7 @@ local function steerToward(current: Vector3, hum: Humanoid, maxRadians: number):
 end
 
 local function canStartManeuver(): boolean
-	if localPlayer:GetAttribute("IsDanceTraining") == true then
+	if dropInSlide or localPlayer:GetAttribute("IsDanceTraining") == true then
 		return false
 	end
 	if
@@ -605,6 +617,82 @@ local function tryLedgeAssist(now: number, hum: Humanoid, root: BasePart, horizS
 	root.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, up), vel.Z)
 end
 
+-- Behind the runner, looking down the track
+local function setDropInCamera(travelDir: Vector3)
+	local flat = Vector3.new(travelDir.X, 0, travelDir.Z)
+	if flat.Magnitude < 1e-3 then
+		return
+	end
+	local slope = math.asin(math.clamp(travelDir.Y, -1, 1))
+	local pitch = slope + DROP_IN_CAMERA_PITCH_BIAS
+	CameraEngine.SetFollowLook(flat.Unit * math.cos(pitch) + Vector3.new(0, math.sin(pitch), 0))
+end
+
+-- A jump during the ride would shake the runner off the path for a frame
+local function lockJump(hum: Humanoid)
+	jumpLockedHum = hum
+	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+end
+
+local function unlockJump()
+	local hum = jumpLockedHum
+	if hum then
+		jumpLockedHum = nil
+		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	end
+end
+
+-- Safe to call from anywhere: leaves no lowered hips, camera pull, jump lock or slide behind
+local function cancelDropIn()
+	activeArc = nil
+	unlockJump()
+	CameraEngine.SetFollowLook(nil)
+	if dropInSlide then
+		dropInSlide = nil
+		restoreHipHeight()
+	end
+end
+
+local function beginDropInSlide(startedAt: number, path: DropInSlide.SlidePath, hum: Humanoid)
+	dropInSlide = path
+	dropInSlideStartedAt = startedAt
+	dropInSlideLastPos = path.Top
+	state = "Slide"
+	isStandingUp = false
+	hum.HipHeight = math.max(SLIDE_MIN_HIP_HEIGHT, origHipHeight - SLIDE_HIP_REDUCTION)
+end
+
+local function stepDropInSlide(now: number, path: DropInSlide.SlidePath, root: BasePart)
+	-- Caught, sent home or corrected by the server: let go instead of fighting it
+	if root.Anchored or (root.Position - dropInSlideLastPos).Magnitude > DROP_IN_ABORT_DISTANCE then
+		cancelDropIn()
+		state = "Airborne"
+		return
+	end
+
+	local elapsed = now - dropInSlideStartedAt
+	local pos, dir, speed = DropInSlide.Sample(path, elapsed)
+	local forward = Vector3.new(dir.X, 0, dir.Z).Unit
+	root.CFrame = CFrame.lookAt(pos, pos + forward)
+	root.AssemblyLinearVelocity = dir * speed
+	root.AssemblyAngularVelocity = Vector3.zero
+	dropInSlideLastPos = pos
+	currentSpeed = speed
+
+	if elapsed >= path.Duration then
+		-- The player takes over at full speed on flat ground, already facing down the track
+		cancelDropIn()
+		state = "AutoSprint"
+		root.AssemblyLinearVelocity = forward * speed
+		carryMomentum(speed)
+		refreshFlowTimer(now)
+		boostBonusUntil = now + 0.7
+		wasGroundedLastFrame = false -- a jump pressed right at the end still counts
+	else
+		setDropInCamera(dir)
+	end
+end
+
 local function startBezierArc(
 	kind: "SkyDrop" | "InterceptLaunch",
 	startPos: Vector3,
@@ -612,12 +700,39 @@ local function startBezierArc(
 	duration: number,
 	exitSpeed: number
 )
+	cancelDropIn()
 	restoreHipHeight()
 	wallSide = 0
 	local landing = targetPos + Vector3.new(0, 4.5, 0)
+	local arcDuration = math.clamp(duration, 0.35, 2.0)
+	local slidePath: DropInSlide.SlidePath? = nil
+	local root = cachedRoot
+	local hum = cachedHum
+	if kind == "SkyDrop" and root and hum then
+		lockJump(hum)
+		local slideHip = math.max(SLIDE_MIN_HIP_HEIGHT, origHipHeight - SLIDE_HIP_REDUCTION)
+		local path = DropInSlide.Create(
+			targetPos,
+			GameConfig.WorldCoordinates.DropInRampEnd,
+			root.Size.Y * 0.5 + slideHip,
+			exitSpeed,
+			GameConfig.DropInSlideExitSpeed
+		)
+		slidePath = path
+		landing = path.Top
+		-- Drop from where the character really is, so the hand-off from the apex never pops
+		if (root.Position - startPos).Magnitude < DROP_IN_POP_LIMIT then
+			startPos = root.Position
+		end
+		setDropInCamera(path.Direction)
+	end
 	local arcLift = math.max(24, math.abs(startPos.Y - landing.Y) * 0.22)
 	local p1 = startPos:Lerp(landing, 0.30) + Vector3.new(0, arcLift, 0)
 	local p2 = startPos:Lerp(landing, 0.72) + Vector3.new(0, 16, 0)
+	if slidePath then
+		-- Arrive along the ramp at exactly the slide's entry speed: no bump on landing
+		p2 = landing - slidePath.Direction * (slidePath.EntrySpeed * arcDuration / 3)
+	end
 
 	activeArc = {
 		Kind = kind,
@@ -626,8 +741,9 @@ local function startBezierArc(
 		P2 = p2,
 		P3 = landing,
 		StartedAt = os.clock(),
-		Duration = math.clamp(duration, 0.35, 2.0),
+		Duration = arcDuration,
 		ExitSpeed = exitSpeed,
+		Slide = slidePath,
 	}
 	state = kind
 	bumpFlowCombo(os.clock())
@@ -650,7 +766,7 @@ local function bindCharacter(character: Model)
 	table.clear(cachedMotors)
 	dashPoseWeight = 0
 	slidePoseWeight = 0
-	activeArc = nil
+	cancelDropIn()
 	wallSide = 0
 	state = "Lobby"
 	resetFlowCombo()
@@ -669,7 +785,7 @@ local function bindCharacter(character: Model)
 	cacheCharacterMotors(character)
 
 	charJanitor:Add(hum.Died:Connect(function()
-		activeArc = nil
+		cancelDropIn()
 		wallSide = 0
 		dashPoseWeight = 0
 		slidePoseWeight = 0
@@ -787,7 +903,12 @@ local function onPreSimulation(dt: number)
 		root.AssemblyLinearVelocity = Vector3.zero
 		currentSpeed = arc.ExitSpeed
 
-		if t >= 1 then
+		if t >= 1 and arc.Slide then
+			activeArc = nil
+			-- Counted from the arc's exact end and stepped at once, so no frame stands still
+			beginDropInSlide(arc.StartedAt + arc.Duration, arc.Slide, hum)
+			stepDropInSlide(now, arc.Slide, root)
+		elseif t >= 1 then
 			activeArc = nil
 			state = "AutoSprint"
 			root.AssemblyLinearVelocity = lookDir * arc.ExitSpeed
@@ -795,6 +916,15 @@ local function onPreSimulation(dt: number)
 			boostBonusUntil = now + 0.7
 		end
 
+		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
+		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
+		return
+	end
+
+	-- [M12-15] Automatic ramp slide: no input until the runner reaches the plaza
+	local slide = dropInSlide
+	if slide then
+		stepDropInSlide(now, slide, root)
 		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
 		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
 		return
@@ -1135,6 +1265,10 @@ local function handleJumpInput(now: number)
 	if not hum or not root then
 		return
 	end
+	if activeArc or dropInSlide then
+		jumpBufferUntil = now + GameConfig.JumpBufferSeconds
+		return
+	end
 	if state == "WallRun" then
 		performWallKick(now)
 		return
@@ -1260,6 +1394,9 @@ function MovementController.Start()
 				return
 			end
 			if payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
+				if dropInSlide then
+					cancelDropIn()
+				end
 				restoreHipHeight()
 				wallSide = 0
 				state = "Stumbled"
@@ -1304,10 +1441,10 @@ function MovementController.Start()
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacter))
 	globalJanitor:Add(localPlayer.CharacterRemoving:Connect(function()
 		charJanitor:Cleanup()
+		cancelDropIn()
 		cachedHum = nil
 		cachedRoot = nil
 		table.clear(cachedMotors)
-		activeArc = nil
 	end))
 	if localPlayer.Character then
 		task.spawn(bindCharacter, localPlayer.Character)
@@ -1318,6 +1455,7 @@ function MovementController.Start()
 end
 
 function MovementController.Cleanup()
+	cancelDropIn()
 	if cachedHum and cachedHum.Parent then
 		cachedHum.HipHeight = origHipHeight
 	end
@@ -1325,7 +1463,6 @@ function MovementController.Cleanup()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
 	table.clear(cachedMotors)
-	activeArc = nil
 end
 
 return table.freeze(MovementController)

@@ -5,6 +5,7 @@
 --   - Dutch Tilt (+-14 deg) during WallRun (including smooth 110-deg concave curve!)
 --   - Smooth -2.2 stud vertical camera drop during Slide
 --   - Sky-Drop pullback & CarrotBat impact camera shake
+--   - Swings behind the runner during the Sky-Drop & automatic ramp slide (M12-15)
 --   - Zero allocations in RenderStepped; cleans up cleanly via Janitor
 
 local Players = game:GetService("Players")
@@ -31,6 +32,7 @@ local WALL_RUN_TILT_DEG = 14
 local SLIDE_CAMERA_DROP = -1.15
 local DASH_FOV_BONUS = 6
 local SKY_DROP_FOV_BONUS = 8
+local FOLLOW_LOOK_RATE = 5
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
@@ -54,6 +56,9 @@ local fovPunchBonus = 0
 local fovPunchRemaining = 0
 local fovPunchDuration = 0.35
 
+-- While set, the camera eases toward this look direction (nil = the player owns the camera)
+local followLook: Vector3? = nil
+
 local cachedHumanoid: Humanoid? = nil
 local initialized = false
 
@@ -69,6 +74,30 @@ local function bindCharacter(character: Model)
 	end
 end
 
+-- Orbits around the camera's own focus. Roblox's camera script reads its angle back from
+-- camera.CFrame every frame, so the new angle sticks and the player keeps it afterwards.
+local function stepFollowLook(camera: Camera, dt: number)
+	local look = followLook
+	if not look then
+		return
+	end
+	local current = camera.CFrame.LookVector
+	local pitch = math.asin(math.clamp(current.Y, -1, 1))
+	local yaw = math.atan2(-current.X, -current.Z)
+	local wantedPitch = math.asin(math.clamp(look.Y, -1, 1))
+	local wantedYaw = math.atan2(-look.X, -look.Z)
+	-- Yaw and pitch separately: a straight blend would flip over the top on a 180-degree turn
+	local yawDelta = (wantedYaw - yaw + math.pi) % (2 * math.pi) - math.pi
+	yaw = smoothExp(yaw, yaw + yawDelta, FOLLOW_LOOK_RATE, dt)
+	pitch = smoothExp(pitch, wantedPitch, FOLLOW_LOOK_RATE, dt)
+
+	local focus = camera.Focus.Position
+	local distance = (camera.CFrame.Position - focus).Magnitude
+	camera.CFrame = CFrame.new(focus)
+		* CFrame.fromOrientation(pitch, yaw, 0)
+		* CFrame.new(0, 0, distance)
+end
+
 local function onRenderStep(dt: number)
 	if not activeInPupu then
 		return
@@ -78,6 +107,8 @@ local function onRenderStep(dt: number)
 	if not camera then
 		return
 	end
+
+	stepFollowLook(camera, dt)
 
 	-- 1. Compute target FOV (70 -> 86 dynamic Hyper-Gauntlet speed + Flow ramp, up to 96 on Dash/Clutch!)
 	local speedNorm = math.clamp((targetSpeed - 24) / (GameConfig.MAX_SAFE_RUN_SPEED - 24), 0, 1.0)
@@ -160,6 +191,11 @@ function CameraEngine.SetTelemetry(
 	targetWallSide = wallSide
 end
 
+-- Eases the camera toward `look` (unit vector) until called with nil
+function CameraEngine.SetFollowLook(look: Vector3?)
+	followLook = look
+end
+
 function CameraEngine.TriggerShake(intensity: number, duration: number?)
 	shakeIntensity = math.max(shakeIntensity, math.clamp(intensity, 0.1, 2.5))
 	shakeDuration = math.clamp(duration or 0.25, 0.08, 0.8)
@@ -218,6 +254,7 @@ end
 function CameraEngine.Cleanup()
 	globalJanitor:Cleanup()
 	activeInPupu = false
+	followLook = nil
 	cachedHumanoid = nil
 end
 
