@@ -330,6 +330,7 @@ Perustuu suoraan pelin Lobby-auditointiin ja tutkimusoppaaseen [docs/MONETIZATIO
 | **Aalto 63** | **`M12-13`** | **C / JUOKSU** | **DONE** | **Radan flow 1/2 – liike:** ParkourEngine on ainoa liike- ja kameraohjain, kun `Workspace.World` on olemassa (vanhat Tachyon/FlowParkour/FOV/CameraOffset-kirjoittajat pois päältä). Vauhti säilyy siirtymissä, automaattinen vault, ohjattava slide ja dash, automaattinen kumarrus SlideGaten alla (ei Flow-palkintoa), seinäjuoksun imu ja reunan nousuapu. Boost ei enää hidasta. `FlowDecayTime` 2.6 → 3.2. |
 | **Aalto 63** | **`M12-14`** | **C / TRACK** | **DONE** | **Radan flow 2/2 – geometria:** `buildFlowProfile` tasoittaa tien ja pitää sen suorana jokaisen WallRun-seinän kohdalla, joten laskeutuminen osuu tielle. Tie liittyy jokaiseen tasanteeseen ilman kynnystä. Kuilujen reunat tarkasti kohdilleen, 7 studin tiesegmentit ja vähintään 40 studia esteiden väliin (1. biomissa 32). |
 | **Aalto 63** | **`M12-15`** | **C / JUOKSU** | **DONE** | **Juoksun siisti alku:** avaruuspudotus laskeutuu rampin suuntaisesti, hahmo liukuu `DropInRamp`in alas automaattisesti (`DropInSlide.luau`) ja kamera kääntyy radan suuntaan. Pelaaja saa ohjauksen tasanteen alussa (z ≈ -222, 60 studs/s). Hyppy on lukittu ja `DropInInvuln` (3.25 s) kattaa koko liu'un. |
+| **Aalto 64** | **`M12-16`** | **C / JUOKSU** | **DONE** | **Jahtaaja uudella radalla:** jänis syntyy ~65 studin päähän pelaajan taakse eikä radan alkuun. Dash iskun aikana väistää aina (palvelin saa dashista tiedon `FlowStateSync`illä, ping huomioidaan). Iskun heitto ei hidasta eikä pudota rotkoon: `ParkourEngine` tekee sen. `CapturedByGuard` pysäyttää liikemoottorin. Reunalla painettu hyppy ei enää katoa. |
 
 ---
 
@@ -343,6 +344,20 @@ Nostaa Lobbyn, valaistuksen, filttereiden ja visuaalisen hygienian 2026 Roblox T
 | **Aalto 57** | **`M13-03`** | **`Ko1so` (DEV 1)** | **DONE** | **Centralized `HighlightBudgetManager` (`MAX_HIGHLIGHTS = 24`):** Poistettu staattisten perusobjektien, peruspelaajien ja tavallisten pettien massa-Highlightit (`BorderlandsOutlineController` → puhdas delegaatti) ja rakennettu prioriteettipohjainen `HighlightBudgetManager` (Prio 1 FTUE-kohde kultaisella pulssilla, Prio 2 `<12` stud lähin interaktiokohde, Prio 3 lähimmät `IsHuge`/`IsSecret`/Mutated flex-petit; kova katto `<= 24` Highlightia). |
 | **Aalto 57** | **`M13-04`** | **`Ko1so` (DEV 1)** | **DONE** | **Central Plaza 60-30-10 Contrast, Canyon Framing & Weightless Sky Vista (`Y=180..900`):** Lämmin keskitumma hiekkakiviaukio (`175,168,158`), tummat reunakivet (`115,110,105`), ohut kultainen Patrik-rengas (`Reflectance=0`), luonnollisempi smaragdinurmi (`92,178,86` / `82,166,78`), kerrokselliset kalliolohkareet/puut/pensaat & maailmanreunan peitto sekä painoton **Sky Vista** (5 leijuvaa pilvisaarta, 3 kultaista korkeusrengasta & kaukainen kuu-siluetti Space Jump Padin yllä, 100 % `CanCollide=false, CastShadow=false`) (`LobbyPlazaUpgradeService`, `LobbyWorldBuilder`). |
 | **Aalto 57** | **`M13-05`** | **`Ko1so` (DEV 1)** | **DONE** | **Closed-Loop Verification & Visual QA:** `check.ps1` (`4/4 PASS`), `rojo sourcemap`, live Studio Playtest konsoli (`0` virhettä), aktiivisten `Highlight`-instanssien määrä `<= 24` sekä 3-näkymän (Keskusaukio, Oma tontti, Space Jump/Event) ruutukaappausarviointi. |
+
+### Avaruushypyn muna-arvonta (`M12-08`, Omistaja: `iippana` / DEV 3, Aalto 60)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 60** | **`M12-08`** | **`iippana` (DEV 3)** | **DONE** | **Space Launch Egg Gamble Cinematic:** Muna kehittyy nousun aikana biomi biomilta, huipulla pyörii 10 munan 3D-karuselli oikeilla serverin todennäköisyyksillä, ja paljastus kasvaa harvinaisuuden mukaan (renkaat, säteet, valopilari, Mythic/Cosmic-imploosio) ennen Sky-Dropia. Serveri arpoo tuloksen ennen animaatiota (`SkyBiomeConfig.GetUpgradeChance` = sama luku arvonnassa ja näytöllä, todennäköisyydet ennallaan). Ohitus: Space / A / SKIP. Korjattu myös: kesken laukaisun kuollut pelaaja ei enää saa munaa respawnin jälkeen. UUDET `EggGambleConfig`, `EggGambleController`, `EggGambleStage`, `EggGambleView`; muokattu `SkyBiomeController`, `BounceAndEggService`, `SkyBiomeConfig`, `HeistHudView`, `PupupomppuTypes`. Ei uusia binaareja eikä remoteja. |
+
+---
+
+### Painajaisjänis-jahtaaja ja näyttävämpi avaruusnousu (`M12-12`, Omistaja: `iippana` / DEV 3, Aalto 63)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 63** | **`M12-12`** | **`iippana` (DEV 3)** | **DONE** | **Nightmare Hare & Sky Ascent:** `SKY GUARD` -möykyn tilalla animoitu painajaisjänis (16 niveltä, nousee portaalista). Isku näkyy 0,4 s ennakkoon ja sen voi väistää dashilla. Kilpi rikkoutuu → pelaaja sinkoutuu rataa eteenpäin (ei kuiluun) ja jänis on 3 s tainnuksissa. Viimeinen kilpi → jänis nappaa pelaajan käteen, maailma muuttuu verenpunaiseksi, leuat sulkeutuvat ja pelaaja palaa kotiin ilman munaa. Tutoriaalissa muna säilyy aina. Taustapeili, sydämenlyönnit ja `DASH!`-kehote. Nousuun rakettiliekki, komeetat, porttirenkaat biomien rajoille, avaruusromu, korkeusmittari ja musta munasiluetti ennen paljastusta. UUDET `ChaserRig`, `ChaserPoses`, `ChaserScareController`, `ChaserScareView`, `SkyAscentStage`, `SkyAscentView`, `nightmare_hare.sculta/.glb`. Ei uusia remoteja eikä latauksia. |
 
 ---
 

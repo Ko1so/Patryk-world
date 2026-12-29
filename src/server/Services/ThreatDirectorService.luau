@@ -6,7 +6,9 @@
 --       3-6 players -> 1 guard ONLY for Epic+ eggs
 --       7+  players -> 0 guards (0% AI CPU load)
 --   - CFrame spline advancement along Workspace/World/TrackWaypoints (Node_1..45)
---   - DirectChase intercept (<= 24 studs + clear Raycast) + CarrotBat strike (<= 10 studs -> ApplyAIGuardHit)
+--   - DirectChase intercept (<= 24 studs + clear Raycast)
+--   - M12-12 strike: Windup (dodge window) -> Swing -> ApplyAIGuardHit decides the outcome:
+--       Captured -> guard holds the player (Grab), ShieldBroken / TutorialEscape -> guard is Stunned
 --   - 93% ChaserBaseSpeed + soft rubber-banding (max +12% if > 70 studs behind)
 --   - Replicates compact 18 Hz snapshots via UnreliableRemoteEvent to client AIGuardRenderer
 
@@ -27,6 +29,8 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 
 type EggRarity = PupupomppuTypes.EggRarity
 type WaypointAction = PupupomppuTypes.WaypointAction
+type AIGuardAction = PupupomppuTypes.AIGuardAction
+type AIGuardHitOutcome = PupupomppuTypes.AIGuardHitOutcome
 type AIGuardSnapshot = PupupomppuTypes.AIGuardSnapshot
 
 type CachedWaypoint = {
@@ -43,10 +47,16 @@ type ActiveGuard = {
 	Position: Vector3,
 	LookDir: Vector3,
 	CurrentNodeOrder: number,
-	Action: WaypointAction | "Swing",
+	Action: AIGuardAction,
+	Scale: number,
 	SpawnedAt: number,
 	AttackCooldown: number,
 	SwingAnimUntil: number,
+	-- 0 = not winding up, otherwise the moment the strike lands
+	StrikeAt: number,
+	WindupAt: number,
+	StunnedUntil: number,
+	GrabUntil: number,
 	TargetPlayer: Player,
 	TargetUserId: number,
 }
@@ -158,6 +168,33 @@ local function refreshWaypointCache()
 	end)
 end
 
+local function findClosestWaypointIndex(pos: Vector3): number
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+	local bestIdx = 1
+	local bestDist = math.huge
+	for i = 1, #waypoints do
+		local d = (waypoints[i].Pos - pos).Magnitude
+		if d < bestDist then
+			bestDist = d
+			bestIdx = i
+		end
+	end
+	return bestIdx
+end
+
+-- Last waypoint on solid road at least this far behind the carrier, nil near the track start
+local function findWaypointBehind(pos: Vector3, minDistance: number): number?
+	for i = findClosestWaypointIndex(pos) - 1, 1, -1 do
+		local wp = waypoints[i]
+		if wp.Action == "Run" and (wp.Pos - pos).Magnitude >= minDistance then
+			return i
+		end
+	end
+	return nil
+end
+
 local function hasClearLineOfSight(fromPos: Vector3, toPos: Vector3, targetChar: Model): boolean
 	local delta = toPos - fromPos
 	if delta.Magnitude < 0.5 then
@@ -190,6 +227,7 @@ local function broadcastSnapshots(forceEmpty: boolean)
 			LookDir = g.LookDir,
 			Action = g.Action,
 			TargetUserId = g.TargetUserId,
+			Scale = g.Scale,
 		}
 	end
 	snapshotsRemote:FireAllClients(payload)
@@ -202,9 +240,11 @@ local function clearGuardsForPlayerInternal(carrier: Player)
 		cJan:Cleanup()
 	end
 
+	local now = os.clock()
 	local removedAny = false
 	for i = #activeGuards, 1, -1 do
-		if activeGuards[i].TargetPlayer == carrier then
+		-- A guard that is holding the player finishes its grab first
+		if activeGuards[i].TargetPlayer == carrier and now >= activeGuards[i].GrabUntil then
 			table.remove(activeGuards, i)
 			removedAny = true
 		end
@@ -243,20 +283,77 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number)
 		+ math.max(0, guardIndex - 1) * GUARD_EXTRA_BACK_PER_INDEX
 	local startPos = anchorPos - forwardDir * backDist + Vector3.new(0, 2, 0)
 
+	-- A fast carrier is far down the track by now: climb out right behind them, not at the start
+	local root = getCharacterRoot(carrier)
+	local behindIdx = if root then findWaypointBehind(root.Position, backDist) else nil
+	if behindIdx then
+		local wp = waypoints[behindIdx]
+		startPos = wp.Pos
+		startOrder = behindIdx + 1
+		local flat = Vector3.new(wp.LookDir.X, 0, wp.LookDir.Z)
+		if flat.Magnitude > 1e-3 then
+			forwardDir = flat.Unit
+		end
+	end
+
 	nextGuardId += 1
 	table.insert(activeGuards, {
 		Id = nextGuardId,
 		Position = startPos,
 		LookDir = forwardDir,
 		CurrentNodeOrder = startOrder,
-		Action = "Run",
+		Action = "Emerge",
+		Scale = if guardIndex == 1
+			then GameConfig.AIGuardLeaderScale
+			else GameConfig.AIGuardPackScale,
 		SpawnedAt = os.clock(),
 		AttackCooldown = GUARD_SPAWN_ATTACK_GRACE,
 		SwingAnimUntil = 0,
+		StrikeAt = 0,
+		WindupAt = 0,
+		StunnedUntil = 0,
+		GrabUntil = 0,
 		TargetPlayer = carrier,
 		TargetUserId = carrier.UserId,
 	})
 	lastSnapshotWasEmpty = false
+end
+
+-- The windup is over: hit the carrier if they are still in reach, then react to what happened
+local function resolveStrike(g: ActiveGuard, distToCarrier: number, now: number)
+	g.StrikeAt = 0
+	g.AttackCooldown = GUARD_ATTACK_COOLDOWN
+	g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
+	if distToCarrier > GameConfig.AIGuardAttackRange + GameConfig.AIGuardReachBonusStuds then
+		return
+	end
+	-- A dash during the windup always dodges, even if the server still sees the carrier up close
+	local dashedAt = g.TargetPlayer:GetAttribute("LastDashAt")
+	if
+		typeof(dashedAt) == "number"
+		and dashedAt >= g.WindupAt - GameConfig.AIGuardDodgeEarlySeconds
+	then
+		return
+	end
+	local combatSvc = getOptionalService("CombatAndStealService")
+	if not combatSvc then
+		return
+	end
+	-- Marked first: capturing clears the egg, which would otherwise despawn this guard
+	g.GrabUntil = now + GameConfig.AIGuardCaptureSeconds
+	local ok, result = pcall(combatSvc.ApplyAIGuardHit, g.TargetPlayer, g.Position, g.Id)
+	if not ok then
+		warn("[ThreatDirectorService] Guard strike failed: " .. tostring(result))
+	end
+	local outcome: AIGuardHitOutcome = if ok then result else "Missed"
+	if outcome == "Captured" then
+		g.Action = "Grab"
+		return
+	end
+	g.GrabUntil = 0
+	if outcome ~= "Missed" then
+		g.StunnedUntil = now + GameConfig.AIGuardStunSeconds
+	end
 end
 
 local function stepGuards(dt: number)
@@ -266,13 +363,20 @@ local function stepGuards(dt: number)
 	end
 
 	local now = os.clock()
-	local combatSvc = getOptionalService("CombatAndStealService")
 	local baseSpeed = GameConfig.ChaserBaseSpeed * GameConfig.AIGuardSpeedRatio
 	local waypointCount = #waypoints
 
 	for i = #activeGuards, 1, -1 do
 		local g = activeGuards[i]
 		local target = g.TargetPlayer
+
+		-- Holding a caught player: stand still until the server sends them home
+		if g.GrabUntil > 0 then
+			if now >= g.GrabUntil or target.Parent ~= Players then
+				table.remove(activeGuards, i)
+			end
+			continue
+		end
 
 		-- Immediately despawn if carrier left, returned to Safe Home, or dropped/extracted egg
 		if
@@ -297,6 +401,14 @@ local function stepGuards(dt: number)
 		local targetPos = root.Position
 		local toCarrier = targetPos - g.Position
 		local distToCarrier = toCarrier.Magnitude
+
+		if now - g.SpawnedAt < GameConfig.AIGuardEmergeSeconds then
+			g.Action = "Emerge"
+			continue
+		elseif now < g.StunnedUntil then
+			g.Action = "Stunned"
+			continue
+		end
 
 		-- Gentle opening speed ramp (0.55x -> 1.0x over 6.5s) prevents unfair spawn-kills!
 		local guardAge = math.max(0, now - g.SpawnedAt)
@@ -334,16 +446,17 @@ local function stepGuards(dt: number)
 			and targetChar ~= nil
 			and hasClearLineOfSight(g.Position, targetPos, targetChar)
 
-		local desiredAction: WaypointAction | "Swing" = "Run"
+		local desiredAction: AIGuardAction = "Run"
 		local moveSpeed = math.min(
 			GameConfig.MAX_SAFE_RUN_SPEED * 0.94,
 			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult
 		)
 
 		if useDirectChase then
-			if distToCarrier > 2.2 then
+			local gap = distToCarrier - GameConfig.AIGuardStopDistance
+			if gap > 0.2 then
 				local dir = toCarrier.Unit
-				local stepDist = math.min(distToCarrier - 2.0, moveSpeed * dt)
+				local stepDist = math.min(gap, moveSpeed * dt)
 				g.Position += dir * stepDist
 				local flatDir = Vector3.new(dir.X, 0, dir.Z)
 				if flatDir.Magnitude > 1e-3 then
@@ -376,20 +489,25 @@ local function stepGuards(dt: number)
 			end
 		end
 
-		-- CarrotBat melee strike within 10 studs (never confiscates a new player's FTUE egg!)
-		if
-			not isTargetFTUE
-			and distToCarrier <= GameConfig.AIGuardAttackRange
-			and g.AttackCooldown <= 0
-			and combatSvc
-			and typeof(combatSvc.ApplyAIGuardHit) == "function"
-		then
-			g.AttackCooldown = GUARD_ATTACK_COOLDOWN
-			g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
-			pcall(combatSvc.ApplyAIGuardHit, target, g.Position)
+		if g.StrikeAt > 0 then
+			if now >= g.StrikeAt then
+				resolveStrike(g, distToCarrier, now)
+			end
+		elseif distToCarrier <= GameConfig.AIGuardAttackRange and g.AttackCooldown <= 0 then
+			local pingGrace = math.clamp(target:GetNetworkPing(), 0, GameConfig.AIGuardMaxPingGrace)
+			g.WindupAt = now
+			g.StrikeAt = now + GameConfig.AIGuardWindupSeconds + pingGrace
 		end
 
-		g.Action = if now < g.SwingAnimUntil then "Swing" else desiredAction
+		if g.GrabUntil > 0 then
+			continue
+		elseif g.StrikeAt > 0 then
+			g.Action = "Windup"
+		elseif now < g.SwingAnimUntil then
+			g.Action = "Swing"
+		else
+			g.Action = desiredAction
+		end
 	end
 
 	snapshotAccum += dt
@@ -476,19 +594,7 @@ end
 
 -- [DEV 1] Dynamic waypoint lookup helpers for Intercept PvP & FTUE void-rescue!
 function ThreatDirectorService.FindClosestWaypointIndex(pos: Vector3): number
-	if #waypoints == 0 then
-		refreshWaypointCache()
-	end
-	local bestIdx = 1
-	local bestDist = math.huge
-	for i = 1, #waypoints do
-		local d = (waypoints[i].Pos - pos).Magnitude
-		if d < bestDist then
-			bestDist = d
-			bestIdx = i
-		end
-	end
-	return bestIdx
+	return findClosestWaypointIndex(pos)
 end
 
 function ThreatDirectorService.GetWaypointData(index: number): {

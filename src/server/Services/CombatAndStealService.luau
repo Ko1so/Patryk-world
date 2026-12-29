@@ -5,7 +5,8 @@
 --   - StickyCabbage: max 3 active / player, 35% slow for 2.5s, 25s lifetime
 --   - Carrier Hit (outside HitIFrames 0.65s & DropInInvuln 1.5s): -1 shield -> 0.55s stumble + knockback
 --   - 0 Shields (Player Hit): safe FloorY + 3 drop (NEVER falls into void!) + 0.45s pickup delay -> steal alert!
---   - 0 Shields (AI Guard Hit): confiscates egg, notifies player & teleports cleanly to Safe Home plot
+--   - Chaser strike (M12-12): last shield -> the monster grabs the player and eats the egg, then the server
+--     sends them home. Earlier shield -> shield breaks. Tutorial -> thrown clear with the egg kept.
 --   - Mandatory Edge Cases: Combat Log (PlayerRemoving -> 15s waypoint drop), Humanoid.Died, Void Fall (Y < -80)
 
 local CollectionService = game:GetService("CollectionService")
@@ -33,6 +34,7 @@ local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
+type AIGuardHitOutcome = PupupomppuTypes.AIGuardHitOutcome
 
 type ActiveTrap = {
 	Owner: Player,
@@ -53,6 +55,7 @@ type DroppedEggRecord = {
 
 local DROPPED_EGG_DEFAULT_LIFETIME = 30
 local VOID_CHECK_INTERVAL = 0.25
+local ESCAPE_PROBE_STUDS = { 6, 12, 18, 24 }
 
 local globalJanitor = Janitor.new()
 local playerJanitors: { [Player]: Janitor.Janitor } = {}
@@ -311,12 +314,168 @@ local function spawnDroppedEgg(
 	end))
 end
 
-local function applyCarrierHit(
-	attacker: Player?,
+local function breakShield(
 	target: Player,
-	hitSourcePos: Vector3,
-	isAIGuard: boolean
-): boolean
+	root: BasePart,
+	newShields: number,
+	impulse: Vector3,
+	fromGuard: boolean
+)
+	BounceAndEggService.UpdateCarriedShields(target, newShields, os.clock() + GameConfig.HitIFrames)
+	-- ParkourEngine on the target's client applies the chaser's throw to the speed they already have
+	if not fromGuard then
+		root.AssemblyLinearVelocity = impulse
+	end
+	if combatFeedbackRemote then
+		combatFeedbackRemote:FireClient(target, {
+			Kind = "ShieldBreak",
+			RemainingShields = newShields,
+			Impulse = impulse,
+			StumbleDuration = GameConfig.StumbleDuration,
+			HitPosition = root.Position,
+			FromGuard = fromGuard,
+		})
+	end
+end
+
+-- The egg is already gone. Pin the player in the monster's hand, then send them home.
+-- Clients move the pinned character along with the hand while CapturedByGuard is set.
+local function captureCarrier(target: Player, root: BasePart, rarity: EggRarity, guardId: number)
+	local character = target.Character
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = true
+	target:SetAttribute("CapturedByGuard", guardId)
+	if combatFeedbackRemote then
+		combatFeedbackRemote:FireClient(target, {
+			Kind = "MonsterCapture",
+			GuardId = guardId,
+			Rarity = rarity,
+			Duration = GameConfig.AIGuardCaptureSeconds,
+			HitPosition = root.Position,
+		})
+	end
+
+	task.delay(GameConfig.AIGuardCaptureSeconds, function()
+		target:SetAttribute("CapturedByGuard", nil)
+		root.Anchored = false
+		-- Left, reset or respawned meanwhile: the normal spawn flow already took over
+		if
+			target.Parent ~= Players
+			or target.Character ~= character
+			or not getCharacterRoot(target)
+		then
+			return
+		end
+		returnPlayerSafeHome(target)
+		local eggDef = EggConfig.GetByRarity(rarity)
+		if heistAlertRemote and eggDef then
+			heistAlertRemote:FireClient(target, {
+				Kind = "EggConfiscated",
+				PlayerName = target.DisplayName,
+				Rarity = rarity,
+				Message = string.format(
+					"The Nightmare Hare ate your %s! DASH when it rears up.",
+					eggDef.DisplayName
+				),
+				AccentColor = GameConfig.Colors.BorderDanger,
+			})
+		end
+	end)
+end
+
+-- True when a player thrown this way passes over and lands on solid track
+local function hasGroundAlong(root: BasePart, direction: Vector3, character: Instance?): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = if character then { character } else {}
+	params.RespectCanCollide = true
+	for _, distance in ESCAPE_PROBE_STUDS do
+		local above = root.Position + direction * distance + Vector3.new(0, 8, 0)
+		if not Workspace:Raycast(above, Vector3.new(0, -28, 0), params) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Throws the player along the track, away from the monster, but never into a gap:
+-- without solid ground ahead they only hop on the spot.
+local function computeEscapeImpulse(target: Player, root: BasePart, guardPos: Vector3): Vector3
+	local up = Vector3.new(0, GameConfig.AIGuardEscapeUpSpeed, 0)
+	local directions: { Vector3 } = {}
+	local function addDirection(offset: Vector3)
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		if flat.Magnitude > 0.1 then
+			table.insert(directions, flat.Unit)
+		end
+	end
+
+	local threatSvc = getOptionalService("ThreatDirectorService")
+	if threatSvc then
+		local nearest = threatSvc.FindClosestWaypointIndex(root.Position)
+		for ahead = 1, 2 do
+			local node = threatSvc.GetWaypointData(nearest + ahead)
+			if node then
+				addDirection(node.Pos - root.Position)
+			end
+		end
+	end
+	addDirection(root.Position - guardPos)
+
+	for _, direction in directions do
+		if hasGroundAlong(root, direction, target.Character) then
+			return direction * GameConfig.AIGuardEscapeForwardSpeed + up
+		end
+	end
+	return up
+end
+
+local function applyGuardStrike(
+	target: Player,
+	guardPos: Vector3,
+	guardId: number
+): AIGuardHitOutcome
+	local carried = BounceAndEggService.GetCarriedEgg(target)
+	local root = getCharacterRoot(target)
+	local now = os.clock()
+	if not carried or not root or now < carried.InvulnUntil or now < carried.HitIFramesUntil then
+		return "Missed"
+	end
+
+	local impulse = computeEscapeImpulse(target, root, guardPos)
+
+	-- A new player's first egg is never taken: they get the scare and a head start instead
+	if target:GetAttribute("IsInFTUE") == true then
+		BounceAndEggService.UpdateCarriedShields(
+			target,
+			carried.Shields,
+			now + GameConfig.HitIFrames
+		)
+		if combatFeedbackRemote then
+			combatFeedbackRemote:FireClient(target, {
+				Kind = "TutorialEscape",
+				Impulse = impulse,
+				HitPosition = root.Position,
+			})
+		end
+		return "TutorialEscape"
+	end
+
+	if carried.Shields > 1 then
+		breakShield(target, root, carried.Shields - 1, impulse, true)
+		return "ShieldBroken"
+	end
+
+	local cleared = BounceAndEggService.ClearCarriedEgg(target, "AIConfiscated")
+	if not cleared then
+		return "Missed"
+	end
+	clearAIGuardsFor(target)
+	captureCarrier(target, root, cleared.Rarity, guardId)
+	return "Captured"
+end
+
+local function applyCarrierHit(attacker: Player, target: Player, hitSourcePos: Vector3): boolean
 	-- [DEV 1] 100% PvP & AI-confiscation protection during Guided 60s FTUE!
 	if target:GetAttribute("IsInFTUE") == true then
 		return false
@@ -337,7 +496,6 @@ local function applyCarrierHit(
 	end
 
 	local newShields = carried.Shields - 1
-	local iFramesUntil = now + GameConfig.HitIFrames
 
 	-- Lateral knockback + stumble feedback
 	local delta = targetRoot.Position - hitSourcePos
@@ -348,65 +506,26 @@ local function applyCarrierHit(
 
 	if newShields > 0 then
 		-- Shield absorbed the hit! Break 1 shield + knockback + stumble + i-frames
-		BounceAndEggService.UpdateCarriedShields(target, newShields, iFramesUntil)
-		targetRoot.AssemblyLinearVelocity = lateralVel
-
-		if combatFeedbackRemote then
-			combatFeedbackRemote:FireClient(target, {
-				Kind = "ShieldBreak",
-				RemainingShields = newShields,
-				Impulse = lateralVel,
-				StumbleDuration = GameConfig.StumbleDuration,
+		breakShield(target, targetRoot, newShields, lateralVel, false)
+		if combatFeedbackRemote and attacker.Parent == Players then
+			combatFeedbackRemote:FireClient(attacker, {
+				Kind = "HitConfirmed",
+				TargetUserId = target.UserId,
+				ShieldBroken = true,
 				HitPosition = targetRoot.Position,
 			})
-			if attacker and attacker.Parent == Players then
-				combatFeedbackRemote:FireClient(attacker, {
-					Kind = "HitConfirmed",
-					TargetUserId = target.UserId,
-					ShieldBroken = true,
-					HitPosition = targetRoot.Position,
-				})
-			end
 		end
 		return true
 	end
 
 	-- 0 Shields left!
-	local cleared = BounceAndEggService.ClearCarriedEgg(
-		target,
-		if isAIGuard then "AIConfiscated" else "PlayerHitDrop"
-	)
+	local cleared = BounceAndEggService.ClearCarriedEgg(target, "PlayerHitDrop")
 	if not cleared then
 		return false
 	end
 
 	clearAIGuardsFor(target)
 	local eggDef = EggConfig.GetByRarity(cleared.Rarity)
-
-	if isAIGuard then
-		-- AI Guard hit at 0 shields: confiscate egg & return player safely home to their plot
-		returnPlayerSafeHome(target)
-		if combatFeedbackRemote then
-			combatFeedbackRemote:FireClient(target, {
-				Kind = "EggConfiscated",
-				Rarity = cleared.Rarity,
-				HitPosition = targetRoot.Position,
-			})
-		end
-		if heistAlertRemote and eggDef then
-			heistAlertRemote:FireClient(target, {
-				Kind = "EggConfiscated",
-				PlayerName = target.DisplayName,
-				Rarity = cleared.Rarity,
-				Message = string.format(
-					"AI Guard confiscated your %s! Returning to Safe Home.",
-					eggDef.DisplayName
-				),
-				AccentColor = GameConfig.Colors.BorderDanger,
-			})
-		end
-		return true
-	end
 
 	-- Player hit at 0 shields: drop egg safely at FloorY + 3 for mid-escape Steal!
 	targetRoot.AssemblyLinearVelocity = lateralVel
@@ -427,7 +546,7 @@ local function applyCarrierHit(
 			StumbleDuration = GameConfig.StumbleDuration,
 			HitPosition = targetRoot.Position,
 		})
-		if attacker and attacker.Parent == Players then
+		if attacker.Parent == Players then
 			combatFeedbackRemote:FireClient(attacker, {
 				Kind = "HitConfirmed",
 				TargetUserId = target.UserId,
@@ -513,7 +632,7 @@ local function handleCarrotBatUse(attacker: Player)
 	end
 
 	if bestTarget then
-		applyCarrierHit(attacker, bestTarget, attackerRoot.Position, false)
+		applyCarrierHit(attacker, bestTarget, attackerRoot.Position)
 	end
 end
 
@@ -641,8 +760,12 @@ local CombatAndStealService = {
 }
 
 -- Called by Lane C ThreatDirectorService when a CFrame AI guard strikes the carrier
-function CombatAndStealService.ApplyAIGuardHit(target: Player, guardPos: Vector3): boolean
-	return applyCarrierHit(nil, target, guardPos, true)
+function CombatAndStealService.ApplyAIGuardHit(
+	target: Player,
+	guardPos: Vector3,
+	guardId: number
+): AIGuardHitOutcome
+	return applyGuardStrike(target, guardPos, guardId)
 end
 
 -- Unified edge-case handler for Combat Log (PlayerRemoving), Humanoid.Died, and Void Fall (Y < -80)

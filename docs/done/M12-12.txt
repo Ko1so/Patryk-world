@@ -1,0 +1,9 @@
+M12-12 DONE by iippana
+- Chaser: the SKY GUARD blob is now the Nightmare Hare, a 16-joint animated monster that climbs out of a rift, rears up before it strikes, and can be dodged with a dash.
+- Being caught now does something. Shield left: shield breaks, player is thrown along the track, hare is stunned for 3 s. Last shield: grab, blood-red silhouette, jaws, sent home without the egg. Tutorial: player is thrown forward and always keeps the egg.
+- Root cause of "the blob does nothing": the guard and the hit code both skipped players with IsInFTUE, and an unsaved Studio session is always in the tutorial.
+- Ascent: thruster, comet helix, warp gates at biome borders, sky debris, altitude counter, and a black-egg silhouette beat before the reveal.
+- No new remotes, no uploads. The hare is drawn from parts; nightmare_hare.glb is ready to import but is not used yet. To use it, place it in ReplicatedStorage/Assets/Models/nightmare_hare (this path is untested).
+- Guard count is unchanged: 1-3 with 1-2 players, 1 for Epic and rarer with 3-6 players, none with 7+.
+- Tested in isolated local Studio copies: full launch to Mythic, tutorial escape, shield break, dodge, capture, death during capture, 2 players (bystander sees the grab), iPhone 14 landscape layout of the chase. Frame time about 17 ms with 0 and with 3 hares on PC. Capture and one launch repeated on main @ 6904360. check.ps1 4/4 PASS.
+- Not tested: a real phone, audio by ear, gamepad, the ascent on a phone layout, leaving the server mid-capture, Cosmic reveal, live DataStore saving, the shared Team Create place.
