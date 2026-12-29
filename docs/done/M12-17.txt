@@ -1,0 +1,5 @@
+M12-17 DONE
+- Entry plaza is 67 studs long (was 38). The first road leaves from its center and bends in gradually; before, it started about 10 studs to the side, so running straight ahead fell off.
+- No vaults or slide gates in the first 190 studs. The first jump comes about 1.7 s after the player takes control.
+- tools/Builders/EscapeTrackWorldBuilder.luau. Rebuilt in the Winners place with seed 461261; only biome slot 1 changed (one vault fewer, waypoints 18-136 unchanged).
+- Tested in Studio, one player on PC: real launch, drop, slide and full-track autopilot run, no falls.
