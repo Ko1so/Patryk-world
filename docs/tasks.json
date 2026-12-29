@@ -2160,6 +2160,28 @@
       ],
       "spec": "Lisää tanssipadeilla (Plot Dance Pad & 3x VIP Dance Pad) treenaamiseen referenssikuvan mukainen interaktiivinen **×2 Pop-Up Speed Boost** -klikkausminipeli, **Super Saiyan Blue -aura** ja rytmiset ruuduntärähdykset (`--!strict`, 100 % English UI):\n1) **Referenssikuvan mukainen ×2 Pop-Up -ympyrä (`HeistHudView`):** Tanssiessa ruudulle ponnahtaa satunnaiseen turvalliseen kohtaan ~1.25 s ajaksi kiiltävä liila-pinkki kultareunainen ympyränappi valkoisella sarjakuvasormella & paksureunaisella `×2`-merkillä + ajastinpalkilla.\n2) **Zero-Trust 2x Boost Serverillä (`Remotes`, `BounceAndEggService`, `VipLoungeService`):** Klikkaus lähettää `RequestDanceBoostClick`-remoten (cooldown- ja tanssitilavalidointi) → antaa 4.5 s **2x Jump Power + 1.5x nopeampi treenisykli** -boostin sekä kasvavan `COMBO`-ketjun, ja synkkaa `DanceOverdriveSync`-tapahtuman kaikille pelaajille.\n3) **Super Saiyan Blue VFX, Turbo-tanssi & Screen Shakes (`SkyBiomeController`):** Boostin aikana hahmon tanssianimaatio kiihtyy `1.85×`-nopeuteen (ja tanssimusiikki `1.14×`), hahmon ympärille leimahtavat siniset Super Saiyan -liekit, sähkönsiniset salamakipinät, hohtava syaani `Highlight`-ääriviiva, sininen aura-`PointLight` ja shokkiaaltorenkaat. Lisää lisäksi tanssimiseen hetkittäiset bassotahti-ruuduntärähdykset (voimistuvat Super Saiyan -tilassa!) & live-Overdrive-mittari HUDiin.",
       "acceptance": "check.ps1 = 0 virhettä; Studio Playtest + kuvakaappaus vahvistavat ×2 pop-up -napin, klikkauksesta aktivoituvan 2x boostin, Super Saiyan Blue -liekkiauran & 0 konsolivirhettä; Team Create tallennettu."
+    },
+    {
+      "id": "M11-11",
+      "title": "Borderlands-Style Solid Black Outlines for Players, Pets, Eggs & All Hero 3D Models (31-Highlight Safe Pool)",
+      "milestone": "M11",
+      "wave": 52,
+      "lane": "B",
+      "priority": 98,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M11-08",
+        "M11-10"
+      ],
+      "files": [
+        "src/client/Controllers/BorderlandsOutlineController.luau",
+        "src/client/Controllers/PlotPetMeadowController.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Lisää Borderlands / referenssikuvan tyyliset terävät mustat `Highlight`-ääriviivat (`OutlineColor = Color3.fromRGB(0,0,0)`, `FillTransparency = 1`, `DepthMode = Occluded`) pelaajahahmoille sekä kaikille keskeisille 3D-malleille noudattaen tiukasti Robloxin **31 Highlight -laiterajaa** (`--!strict`, 0 per-frame allokaatiota):\n1) **Pelaajahahmot (max 8 slottia):** Kaikille pelaajille oma musta `BorderlandsOutline`, joka väistää automaattisesti Super Saiyan Blue -tilassa (`PupuSSBHighlight.Enabled == true`) ja palautuu heti boostin päätyttyä.\n2) **Dynaaminen 20-slottinen lähimpien Hero-mallien pooli (`BorderlandsOutlineController`):** Kierrättää esiluotuja `Highlight`-instansseja `.Adornee`-ominaisuudella (yhteensä max `28 <= 31` aktiivista Highlightia!) ja ääriviivoittaa lähimmät sankarimallit: Seisova Patrik (`HeroBunnyMonument`), kaikki tonttien pyörivät petit (`PlotRoamingPetsModel` — 1 Highlight/tontti ryhmiteltynä!), kaikki M11-maamerkit (`StarterPackPedestal`, `DailySpinStand`, `FreeRewardsChest`, `ServerBoostTotem`, `VipGoldenLounge`, `PetFuseMachine`, `ChampionPodium`), kaupat (`Shop_*`, `Board_EggIndex`), tonttien `EggIncubator_1..3` + `PlotTrainingPad` + `CashCollector`, 3D-munat (`CarriedEggModel`, `DroppedEgg`, `DisplayEggModel`), `RunLettuces` ja AI-vartijat.\n3) **Pet-ryhmittely (`PlotPetMeadowController`):** Ryhmittele kunkin tontin 3D-petit yhteen `PlotRoamingPetsModel`-malliin `PetEnclosure`:n sisällä, jotta 1 Highlight ääriviivoittaa kaikki 12 pettiä kerralla!",
+      "acceptance": "check.ps1 = 0 virhettä; live Studio Playtest vahvistaa Borderlands-ääriviivat pelaajalla & ympäröivillä malleilla (aktiivisia Highlighteja <= 28, 0 virhettä) ja Super Saiyan -väistön; Team Create tallennettu."
     }
   ]
 }

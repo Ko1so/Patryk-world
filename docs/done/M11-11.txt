@@ -1,0 +1,14 @@
+task_id: M11-11
+title: Borderlands-Style Solid Black Outlines for Players, Pets, Eggs & All Hero 3D Models (31-Highlight Safe Pool)
+milestone: M11
+lane: B
+completed_by: Tappaja567
+completed_at_utc: 2026-12-29T20:24:34Z
+git: haara=feat/m11-11-borderlands-black-outlines, muutoksia=5
+note: Added Borderlands-style solid black Highlight outlines for all players, grouped roaming meadow pets (PlotRoamingPetsModel), eggs, Standing Patrik, M11 Lobby Landmarks, Shops, Plot Incubators/Dance Pads/Cash Collectors, RunLettuces & AI Guards using a zero-GC <=28 Highlight proximity pool (safely under Roblox 31-cap + auto-yields to Super Saiyan Blue aura). Verified live Playtest (46 controllers, 0 errors, 21 active outlines), check.ps1 PASS, Team Create saved v118.
+files:
+  - src/client/Controllers/BorderlandsOutlineController.luau
+  - src/client/Controllers/PlotPetMeadowController.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
