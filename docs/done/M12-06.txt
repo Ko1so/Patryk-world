@@ -1,0 +1,8 @@
+M12-06 DONE by Tappaja567
+- Upgraded all Escape Track 3D models in tools/Builders/EscapeTrackWorldBuilder.luau:
+  - VaultBlock -> Heavy Spiked Hazard Barricades with razor-sharp ^ WedgePart metallic spikes, glowing red crest tips, black/yellow hazard stripes & end beacons.
+  - SlideGate -> Industrial Laser-Beam Gates with 3 horizontal red/yellow neon laser cylinders, downward v v v neon arrows, armored pillars, footings & top beacons.
+  - WallRun -> Armored Cyber-Parkour panels with steel frames, end pylon beacons, rear ribs & inner 3D >>> neon running arrows.
+  - ExtractionPortal -> Multi-tiered Sci-Fi Stargate arches with stepped plinths, swept WedgePart wings, inner energy strips & floating crown crystals.
+  - Bridge Piers -> Architectural metal pier caps (_PierCap).
+- Rebuilt live in Roblox Studio, visually verified with close-up screenshots, check.ps1 4/4 PASS, Playtest 0 script errors, Team Create saved & merged to main.
