@@ -1,0 +1,9 @@
+M12-02 DONE by Tappaja567 (DEV 2, feat/dev2-economy-mutations-rebirth)
+- Shop Lock (Epic..Cosmic SKY HEIST ONLY, server-enforced + MinY UI) & 5-Min Globally Synchronized Restock Shop (RestockShopConfig, RestockShopService)
+- Endgame Pet Depth: WeightKg (1-100kg Standard/Heavy/Giant/TITANIC), 4 Heist/Event Mutations (3x-12x), Huge (1.5x dynamic) & Secret (4x), Pet Lock protection in PetFuseService, overflow-proof FormatCash ($K-$Qi)
+- Exponential Rebirth (RebirthConfig, RebirthService: 50k * 4.5^N, preserves Pets/Slots/Gamepasses/Index/Codes/Titles, +50% Cash, +25% Jump Apex, 3->6 incubators, PlotTier)
+- Pet Trait/Enchant Cash Sink (PetEnchantService: MagnetCash, LuckyAura, FastHatch, HeatExtender, HeavyWeight)
+- Claimable Egg Index Milestones (15/30/45/64) + 5 Revived Legacy Services on Cash + GameEventBus (PromoCodeService, DailyQuestService, PetCraftAndRebirthService, LiveEventService, AchievementAndTitleService)
+- DEV 3 (iippa) hooks added: SaveProfileNow, CommitProfile, loadFailedPlayers overwrite guard, MonetizationProfile reconcile passthrough, ActiveGlobalEventId sync & numeric % odds disclosure
+- LobbyShopAndPlotUI upgraded to 10 crisp right-side tabs (Restock, Rebirth, Quests/Codes/Titles, Lock & Enchant on Pets, Index Milestones & Shop Lock)
+- Verified: check.ps1 (0 errors, 0 diffs), rojo sourcemap (0 errors), live Studio Playtest (52 server modules + 46 client controllers booted with 0 script errors, real RemoteEvent integration PASS), Team Create saved.

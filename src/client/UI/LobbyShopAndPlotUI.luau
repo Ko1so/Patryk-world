@@ -1473,7 +1473,7 @@ local function rebuildTabContent()
 				formatCash(boostedRate)
 			),
 			string.format(
-				"Bag: %d / %d Pets · Lock prized pets to protect from Fuse · Enchant for Passive Traits!",
+				"Bag: %d / %d Pets · Enchant Odds: 24%% Magnet · 22%% FastHatch · 20%% Lucky · 18%% Heat · 16%% Heavy",
 				#profile.Pets,
 				GameConfig.MaxPetInventory
 			),
@@ -1841,11 +1841,12 @@ local function rebuildTabContent()
 			local altInfo = if not canBuyInShop
 				then string.format("Min Altitude: %dm · ", def.MinY)
 				else ""
+			local petPct = math.floor((100 / math.max(1, #def.PetNames)) * 10 + 0.5) / 10
 			local info = string.format(
-				"%s+%s/s · Hatch %ds · Bag: %d%s · Pets: %s",
+				"%s+%s/s · %.1f%%/pet (Wt: 72%% Std/20%% Hvy/6.5%% Gnt/1.5%% Tit) · Bag: %d%s · %s",
 				altInfo,
 				formatCash(def.BaseCashPerSec),
-				def.HatchSeconds,
+				petPct,
 				bagCount,
 				if discovered then " · FOUND ✓" else "",
 				petPreview

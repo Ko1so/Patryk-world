@@ -306,12 +306,16 @@ function DailyQuestService.Start()
 	if busMod and busMod:IsA("ModuleScript") then
 		local ok, bus = pcall(require, busMod)
 		if ok and typeof(bus) == "table" and typeof(bus.Connect) == "function" then
-			pcall(bus.Connect, "HeistExtracted", function(player: Player, gateTier: any)
-				if typeof(player) == "Instance" and player:IsA("Player") then
-					local tierNum = if typeof(gateTier) == "number" then gateTier else nil
-					DailyQuestService.RecordExtraction(player, tierNum)
+			pcall(
+				bus.Connect,
+				"HeistExtracted",
+				function(player: Player, _eggRarity: any, gateTier: any)
+					if typeof(player) == "Instance" and player:IsA("Player") then
+						local tierNum = if typeof(gateTier) == "number" then gateTier else nil
+						DailyQuestService.RecordExtraction(player, tierNum)
+					end
 				end
-			end)
+			)
 			pcall(bus.Connect, "PetHatched", function(player: Player)
 				if typeof(player) == "Instance" and player:IsA("Player") then
 					DailyQuestService.RecordEggHatched(player)

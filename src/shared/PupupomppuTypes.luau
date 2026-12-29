@@ -148,13 +148,28 @@ export type PupupomppuProfile = {
 	JumpPower: number,
 	BestAltitude: number,
 	DancePadLevel: number,
+	-- [DEV 1] Guided 60s FTUE completion flag (auto-migrated for existing players)
+	FTUECompleted: boolean?,
 	-- [DEV 2] Endgame Economy, Rebirth, Index Milestones, Promo Codes, Quests & Titles
 	Rebirths: number?,
 	ClaimedIndexMilestones: { [string]: boolean }?,
 	RedeemedCodes: { [string]: boolean }?,
-	DailyQuestState: { DateKey: string, Quests: { any } }?,
+	DailyQuestState: any?,
 	UnlockedTitles: { [string]: boolean }?,
 	EquippedTitle: string?,
+	-- [DEV 3] Monetization, Gifting, Forever Pack & Season Pass persistence fields
+	ProcessedReceipts: { [string]: boolean }?,
+	ForeverPackStep: number?,
+	ForeverPackDayKey: string?,
+	SeasonPassXP: number?,
+	SeasonPassPremium: boolean?,
+	SeasonPassSeasonId: string?,
+	ClaimedFreeTiers: { [string]: boolean }?,
+	ClaimedPremiumTiers: { [string]: boolean }?,
+	LifetimeRobuxSpent: number?,
+	StarterPackClaimed: boolean?,
+	GiftedPasses: { [string]: boolean }?,
+	BonusWheelSpins: number?,
 }
 
 export type CarriedEggState = {
@@ -197,6 +212,27 @@ export type HeistAlertKind =
 	| "EggExtracted"
 	| "EggConfiscated"
 	| "MythicSpawned"
+
+-- [DEV 1] Live PvP Intercept Alert & Guided 60s FTUE payloads
+export type InterceptAlertPayload = {
+	TargetUserId: number,
+	TargetName: string,
+	Rarity: EggRarity,
+	DisplayName: string,
+	DistanceStuds: number,
+	AccentColor: Color3,
+	DurationSeconds: number,
+}
+
+export type FTUEStep = "NONE" | "LAUNCH" | "ESCAPE" | "HATCH" | "COMPLETED"
+
+export type FTUEStatePayload = {
+	Step: FTUEStep,
+	Completed: boolean,
+	Title: string,
+	TargetPosition: Vector3?,
+	ShowCelebrateTip: boolean?,
+}
 
 export type HeistAlertPayload = {
 	Kind: HeistAlertKind,

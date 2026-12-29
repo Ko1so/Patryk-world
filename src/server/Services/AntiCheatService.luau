@@ -41,7 +41,8 @@ type MotionSample = {
 
 local TELEPORT_CHECK_INTERVAL = 0.25
 local LANDING_TOLERANCE_STUDS = 80
-local HORIZONTAL_SPEED_ENVELOPE = GameConfig.ChaserMaxFlowSpeed * 1.65 + 28
+-- [DEV 1] Scales cleanly with 3,000m Hyper Speed Escalation (up to MAX_SAFE_RUN_SPEED = 98 + Dash/Boost bursts!)
+local HORIZONTAL_SPEED_ENVELOPE = GameConfig.MAX_SAFE_RUN_SPEED * 1.55 + 32
 local STRIKE_RESET_SECONDS = 4.0
 local MAX_STRIKES_BEFORE_CORRECT = 3
 local BOUNCE_BASE_HEIGHT_MARGIN = 12
@@ -294,10 +295,11 @@ function AntiCheatService.ValidateExtractionTime(
 	local sample = motionSamples[player]
 	local root = getCharacterRoot(player)
 
-	-- Full Sky-Drop run: enforce complete 850-stud physical max Flow speed floor (0.82 tolerance)
+	-- Full Sky-Drop run: enforce physical max Flow + Hyper Speed Escalation speed floor (0.82 tolerance)
 	if sample and sample.SkyDropPickupAt and math.abs(sample.SkyDropPickupAt - startedAt) < 2.0 then
-		local minSeconds = (trackDistance / GameConfig.CarrierMaxFlowSpeed)
-			* GameConfig.AntiCheatMinTimeTolerance
+		local maxPossibleSpeed =
+			math.max(GameConfig.CarrierMaxFlowSpeed, GameConfig.MAX_SAFE_RUN_SPEED)
+		local minSeconds = (trackDistance / maxPossibleSpeed) * GameConfig.AntiCheatMinTimeTolerance
 		return elapsed >= minSeconds
 	end
 
@@ -305,7 +307,9 @@ function AntiCheatService.ValidateExtractionTime(
 	if sample and sample.EggPickupPos and root then
 		local straightDist = (root.Position - sample.EggPickupPos).Magnitude
 		if straightDist > 60 then
-			local minStealSeconds = (straightDist / GameConfig.ChaserMaxFlowSpeed)
+			local maxPossibleSpeed =
+				math.max(GameConfig.ChaserMaxFlowSpeed, GameConfig.MAX_SAFE_RUN_SPEED)
+			local minStealSeconds = (straightDist / maxPossibleSpeed)
 				* GameConfig.AntiCheatMinTimeTolerance
 			return elapsed >= minStealSeconds
 		end
@@ -356,6 +360,15 @@ end
 function AntiCheatService.IsExempt(player: Player): boolean
 	local win = exemptionWindows[player]
 	return win ~= nil and os.clock() <= win.ExpiresAt
+end
+
+-- [DEV 1] Explicit helper for server-authoritative Intercept & FTUE teleports
+function AntiCheatService.RegisterAuthorizedTeleport(
+	player: Player,
+	targetPos: Vector3,
+	duration: number?
+)
+	AntiCheatService.GrantExemptionWindow(player, "InterceptLaunch", duration or 0.9, targetPos)
 end
 
 function AntiCheatService.Init()

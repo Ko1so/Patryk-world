@@ -48,6 +48,7 @@ local memoryProfiles: { [number]: PupupomppuProfile } = {}
 
 local profiles: { [Player]: PupupomppuProfile } = {}
 local dirtyPlayers: { [Player]: boolean } = {}
+local loadFailedPlayers: { [Player]: boolean } = {}
 local plotOwnerByIndex: { [number]: Player } = {}
 local plotIndexByPlayer: { [Player]: number } = {}
 local plotLock = false
@@ -423,6 +424,59 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	end
 	if typeof(data.EquippedTitle) == "string" and #data.EquippedTitle <= 48 then
 		base.EquippedTitle = data.EquippedTitle
+	end
+	if data.FTUECompleted == true then
+		base.FTUECompleted = true
+	end
+
+	-- [DEV 3] Preserve monetization / Forever Pack / Season Pass / Gifting fields across reloads!
+	local monHelper = UtilsFolder:FindFirstChild("MonetizationProfile")
+	if monHelper and monHelper:IsA("ModuleScript") then
+		local okMon, mod = pcall(require, monHelper)
+		if
+			okMon
+			and typeof(mod) == "table"
+			and typeof((mod :: any).ReconcileInto) == "function"
+		then
+			pcall((mod :: any).ReconcileInto, base, raw)
+		end
+	else
+		if typeof(data.ProcessedReceipts) == "table" then
+			base.ProcessedReceipts = data.ProcessedReceipts
+		end
+		if typeof(data.ForeverPackStep) == "number" then
+			base.ForeverPackStep = math.max(0, math.floor(data.ForeverPackStep))
+		end
+		if typeof(data.ForeverPackDayKey) == "string" then
+			base.ForeverPackDayKey = data.ForeverPackDayKey
+		end
+		if typeof(data.SeasonPassXP) == "number" then
+			base.SeasonPassXP = math.max(0, math.floor(data.SeasonPassXP))
+		end
+		if typeof(data.SeasonPassPremium) == "boolean" then
+			base.SeasonPassPremium = data.SeasonPassPremium
+		end
+		if typeof(data.SeasonPassSeasonId) == "string" then
+			base.SeasonPassSeasonId = data.SeasonPassSeasonId
+		end
+		if typeof(data.ClaimedFreeTiers) == "table" then
+			base.ClaimedFreeTiers = data.ClaimedFreeTiers
+		end
+		if typeof(data.ClaimedPremiumTiers) == "table" then
+			base.ClaimedPremiumTiers = data.ClaimedPremiumTiers
+		end
+		if typeof(data.LifetimeRobuxSpent) == "number" then
+			base.LifetimeRobuxSpent = math.max(0, math.floor(data.LifetimeRobuxSpent))
+		end
+		if typeof(data.StarterPackClaimed) == "boolean" then
+			base.StarterPackClaimed = data.StarterPackClaimed
+		end
+		if typeof(data.GiftedPasses) == "table" then
+			base.GiftedPasses = data.GiftedPasses
+		end
+		if typeof(data.BonusWheelSpins) == "number" then
+			base.BonusWheelSpins = math.max(0, math.floor(data.BonusWheelSpins))
+		end
 	end
 
 	base.LastCollectorTickAt = os.time()
@@ -917,9 +971,9 @@ local function broadcastPlots()
 	end
 end
 
-local function loadProfileAsync(userId: number): PupupomppuProfile
+local function loadProfileAsync(userId: number): (PupupomppuProfile, boolean)
 	if useMemoryFallback or not profileStore then
-		return reconcileProfile(memoryProfiles[userId])
+		return reconcileProfile(memoryProfiles[userId]), false
 	end
 
 	local key = "player_" .. tostring(userId)
@@ -928,7 +982,7 @@ local function loadProfileAsync(userId: number): PupupomppuProfile
 			return (profileStore :: DataStore):GetAsync(key)
 		end)
 		if ok then
-			return reconcileProfile(result)
+			return reconcileProfile(result), false
 		end
 		local errStr = tostring(result)
 		if
@@ -936,18 +990,18 @@ local function loadProfileAsync(userId: number): PupupomppuProfile
 			or string.find(errStr, "Studio access to APIs is not allowed", 1, true)
 		then
 			useMemoryFallback = true
-			return reconcileProfile(memoryProfiles[userId])
+			return reconcileProfile(memoryProfiles[userId]), false
 		end
 		task.wait(0.5 * attempt)
 	end
 
 	warn(
 		string.format(
-			"[PlotAndEconomyService] Failed to load profile for %d; using fresh fallback.",
+			"[PlotAndEconomyService] Failed to load profile for %d; blocking saves this session to prevent overwrite.",
 			userId
 		)
 	)
-	return createDefaultProfile()
+	return createDefaultProfile(), true
 end
 
 -- Always uses DataStoreService:UpdateAsync with retry backoff (never blind SetAsync!).
@@ -1101,7 +1155,8 @@ function PlotAndEconomyService.DepositExtractedEgg(
 	local now = os.time()
 	local hatchSec = computeHatchSeconds(player, profile, eggDef.HatchSeconds)
 	local unlockedSlots = getUnlockedIncubatorCount(profile)
-	local liveEventAttr = Workspace:GetAttribute("ActiveGlobalEvent")
+	local liveEventAttr = Workspace:GetAttribute("ActiveGlobalEventId")
+		or Workspace:GetAttribute("ActiveGlobalEvent")
 	local activeEv = if heistMeta and typeof(heistMeta.ActiveEventId) == "string"
 		then heistMeta.ActiveEventId
 		elseif typeof(liveEventAttr) == "string" and #liveEventAttr > 0 then liveEventAttr
@@ -1216,7 +1271,8 @@ function PlotAndEconomyService.InteractIncubator(
 			else 0
 		local totalLuck = 1.0 + idxBonuses.LuckBonus + tBonuses.LuckyAuraBonus + elixirBonus
 
-		local liveEv = Workspace:GetAttribute("ActiveGlobalEvent")
+		local liveEv = Workspace:GetAttribute("ActiveGlobalEventId")
+			or Workspace:GetAttribute("ActiveGlobalEvent")
 		local rollCtx: PetMutationConfig.HeistRollContext = {
 			FromHeist = inc.FromHeist == true,
 			GateTier = inc.GateTier,
@@ -1866,7 +1922,7 @@ function PlotAndEconomyService.Start()
 		if autosaveAccum >= AUTOSAVE_INTERVAL_SECONDS then
 			autosaveAccum = 0
 			for player, isDirty in dirtyPlayers do
-				if isDirty and profiles[player] then
+				if isDirty and profiles[player] and not loadFailedPlayers[player] then
 					dirtyPlayers[player] = nil
 					task.spawn(saveProfileAsync, player.UserId, profiles[player])
 				end
@@ -1879,7 +1935,7 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	local pJan = Janitor.new()
 	playerJanitors[player] = pJan
 
-	local profile = loadProfileAsync(player.UserId)
+	local profile, loadFailed = loadProfileAsync(player.UserId)
 	if player.Parent ~= Players then
 		pJan:Destroy()
 		playerJanitors[player] = nil
@@ -1887,6 +1943,9 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	end
 
 	profiles[player] = profile
+	if loadFailed then
+		loadFailedPlayers[player] = true
+	end
 	local plotIdx = allocatePlotAtomic(player)
 
 	-- Teleport character cleanly to their Safe Home Plot SpawnPad on every respawn
@@ -2335,6 +2394,24 @@ function PlotAndEconomyService.SyncProfileNow(player: Player)
 	broadcastPlots()
 end
 
+-- [DEV 3] Alias for granting pets/rewards directly into profile and refreshing visuals/sync
+function PlotAndEconomyService.CommitProfile(player: Player)
+	PlotAndEconomyService.SyncProfileNow(player)
+end
+
+-- [DEV 3] Synchronous UpdateAsync save for ProcessReceipt atomicity (respects loadFailed guard!)
+function PlotAndEconomyService.SaveProfileNow(player: Player): boolean
+	local profile = profiles[player]
+	if not profile or loadFailedPlayers[player] then
+		return false
+	end
+	local saved = saveProfileAsync(player.UserId, profile)
+	if saved then
+		dirtyPlayers[player] = nil
+	end
+	return saved
+end
+
 function PlotAndEconomyService.GetDiscoveredIndexCount(player: Player): number
 	local profile = profiles[player]
 	return if profile then getDiscoveredIndexCount(profile) else 0
@@ -2364,12 +2441,13 @@ end
 
 function PlotAndEconomyService.OnPlayerRemoving(player: Player)
 	local profile = profiles[player]
-	if profile then
+	if profile and not loadFailedPlayers[player] then
 		saveProfileAsync(player.UserId, profile)
 	end
 
 	profiles[player] = nil
 	dirtyPlayers[player] = nil
+	loadFailedPlayers[player] = nil
 	actionCooldowns[player] = nil
 
 	local pJan = playerJanitors[player]
@@ -2384,7 +2462,9 @@ end
 
 function PlotAndEconomyService.OnShutdown()
 	for player, profile in profiles do
-		saveProfileAsync(player.UserId, profile)
+		if not loadFailedPlayers[player] then
+			saveProfileAsync(player.UserId, profile)
+		end
 	end
 	globalJanitor:Cleanup()
 	for player, pJan in playerJanitors do

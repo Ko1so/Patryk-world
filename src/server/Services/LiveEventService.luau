@@ -237,13 +237,19 @@ local function syncWorkspaceAttributes()
 	local def = EVENT_DEFS[activeEventId]
 
 	Workspace:SetAttribute("ActiveLiveEvent", activeEventId)
-	Workspace:SetAttribute(
-		"ActiveGlobalEvent",
-		if activeEventId ~= "None" then activeEventId else ""
-	)
+	local globalId = if activeEventId == "KapustochkaRain"
+		then "KapustochkaMeteorShower"
+		elseif activeEventId ~= "None" then activeEventId
+		else ""
+	Workspace:SetAttribute("ActiveGlobalEvent", globalId)
+	Workspace:SetAttribute("ActiveGlobalEventId", globalId)
 	Workspace:SetAttribute("LiveEventTitle", if def then def.Title else "")
 	Workspace:SetAttribute(
 		"LiveEventEndsAt",
+		if activeEventId ~= "None" then serverNow + math.max(0, activeEventEndsAt - now) else 0
+	)
+	Workspace:SetAttribute(
+		"ActiveGlobalEventEndsAt",
 		if activeEventId ~= "None" then serverNow + math.max(0, activeEventEndsAt - now) else 0
 	)
 	Workspace:SetAttribute(
@@ -372,9 +378,12 @@ function LiveEventService.Start()
 	if busMod and busMod:IsA("ModuleScript") then
 		local ok, bus = pcall(require, busMod)
 		if ok and typeof(bus) == "table" and typeof(bus.Connect) == "function" then
-			pcall(bus.Connect, "GlobalEventChanged", function(eventName: any)
-				if typeof(eventName) == "string" then
-					Workspace:SetAttribute("ActiveGlobalEvent", eventName)
+			pcall(bus.Connect, "GlobalEventChanged", function(eventName: any, endsAt: any)
+				local evStr = if typeof(eventName) == "string" then eventName else ""
+				Workspace:SetAttribute("ActiveGlobalEvent", evStr)
+				Workspace:SetAttribute("ActiveGlobalEventId", evStr)
+				if typeof(endsAt) == "number" then
+					Workspace:SetAttribute("ActiveGlobalEventEndsAt", endsAt)
 				end
 			end)
 		end
