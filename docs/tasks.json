@@ -2592,6 +2592,113 @@
       ],
       "spec": "Run full check.ps1 (4/4 gates), rojo sourcemap, Studio Playtest console check (0 errors), live Highlight count verification (<=24), and 3-view visual inspection (Central Plaza, Player Plot, Space Jump/Event).",
       "acceptance": "All 5 M13 tasks verified live with 0 errors and <=24 active Highlights."
+    },
+    {
+      "id": "M14-01",
+      "title": "[DEV 1] Top-Center HUD De-Collision (FTUE vs Global Event Pill) & Real Pupupomppu leaderstats",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 100,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M13-05"
+      ],
+      "files": [
+        "src/client/Controllers/FTUEController.luau",
+        "src/client/Controllers/GlobalEventController.luau",
+        "src/server/Services/PlayerDataService.luau",
+        "src/server/Services/PlotAndEconomyService.luau"
+      ],
+      "spec": "Fix the top-center UI overlap observed in the live Lobby video where FTUEObjectiveCard sits directly on top of GlobalEventController's EventCountdown pill (automatically offset or defer the EventCountdown pill while FTUEObjectiveCard is visible), and replace legacy 0/0/-- Coins/BestWave/W1Best leaderstats in Pupupomppu mode with live Cash, BestJump, and Rebirths columns.",
+      "acceptance": "check.ps1 4/4 PASS; zero top-center pill overlap during FTUE; Roblox PlayerList shows live Cash, BestJump, and Rebirths."
+    },
+    {
+      "id": "M14-02",
+      "title": "[DEV 1] Grand North SPACE HEIST Gateway Arch & Floor Chevron Flow (Z = 0)",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 99,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M13-04"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau"
+      ],
+      "spec": "Build a dramatic North Gateway Arch at Z = 0 ('LAUNCH INTO SPACE & STEAL EGGS!') with high-contrast stone pylons, glowing accent banner, and matte floor chevron guide arrows leading from Spawn -> Patrik -> North Arch -> Space Jump Pad so the Z = 0 transition pulls players straight into the core loop.",
+      "acceptance": "check.ps1 4/4 PASS; North Arch visible from Spawn without blocking OneWayReturnWall or sightlines to Sky Vista."
+    },
+    {
+      "id": "M14-03",
+      "title": "[DEV 1] Outer Station Paved Pads, Connector Paths & Unblocked Leaderboard Jumbotrons",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 25,
+      "depends_on": [
+        "M13-04"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/server/Services/LobbyStationsService.luau"
+      ],
+      "spec": "Add paved sandstone pads and flagstone connector walkways beneath all outer stations currently sitting on raw grass (Pet Fuse, Pet Enchants, VIP Golden Lounge, Rebirth Pedestal, Shops), separate Pet Enchants from Legs Shop so their labels never visually collide, and shift Free Playtime Gifts / Forever Pack slightly outward so TOP RICHEST and TOP ROBUX SUPPORTERS jumbotrons are 100% unobstructed from Central Plaza.",
+      "acceptance": "check.ps1 4/4 PASS; every outer station sits on a paved pad with walkways; all 3 Leaderboard Jumbotrons completely unobstructed."
+    },
+    {
+      "id": "M14-04",
+      "title": "[DEV 1] Hero Standing Patrik Courtyard Stage & Canonical Slavic Sofa Alcove",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M14-02"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau"
+      ],
+      "spec": "Elevate Standing Patrik's presence in the center of the Courtyard with a stepped marble/gold hero stage, warm uplighting, and a stylized vintage Slavic patterned sofa backdrop (faithful to docs/PATRYK_STUDY.md) so Patrik stands out immediately as the iconic mascot centerpiece.",
+      "acceptance": "check.ps1 4/4 PASS; Patrik centerpiece clearly dominates Central Plaza sightline with zero collision issues."
+    },
+    {
+      "id": "M14-05",
+      "title": "[DEV 1] Theme-Park Polish: Festive Bunting Flags, Directional Signposts & Corner Decor",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M14-03"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau"
+      ],
+      "spec": "Add weightless festive overhead bunting pennant strings linking Central Plaza lantern posts, wooden directional signposts ('FUSE & ENCHANTS', 'VIP & REBIRTH', 'SPACE LAUNCH'), and stylized benches/planters in the bare ±130-stud grass corners so the entire valley feels dense, cohesive, and handcrafted at locked 60 FPS.",
+      "acceptance": "check.ps1 4/4 PASS; all decor Anchored with CanCollide=false, CastShadow=false on pennants; zero obstructed walkways."
+    },
+    {
+      "id": "M14-06",
+      "title": "[DEV 1] Left Sidebar Ergonomics & Unified Layout (Fix FREE GIFTS / Music Crowding)",
+      "milestone": "M14",
+      "wave": 60,
+      "lane": "A",
+      "priority": 95,
+      "estimated_minutes": 20,
+      "depends_on": [
+        "M14-01"
+      ],
+      "files": [
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/UI/PlaytimeGiftView.luau"
+      ],
+      "spec": "Clean up the left-edge HUD stack observed in the live Lobby video so Shop, Index, Pets, Wheel, Robux, Home, Music, and FREE GIFTS never crowd or collide on desktop or mobile aspect ratios (consistent vertical spacing + UIScale responsiveness).",
+      "acceptance": "check.ps1 4/4 PASS; zero overlap between Music toggle, FREE GIFTS button, and currency pills on 16:9 desktop and phone layouts."
     }
   ]
 }
