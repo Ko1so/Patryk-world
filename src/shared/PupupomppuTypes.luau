@@ -123,6 +123,12 @@ export type HatchedPetRecord = {
 	Locked: boolean?,
 }
 
+-- [DEV 3] Recipient chosen for a gift product before the Roblox checkout opens
+export type PendingGiftTarget = {
+	UserId: number,
+	Name: string,
+}
+
 export type PupupomppuProfile = {
 	SchemaVersion: number,
 	Cash: number,
@@ -170,6 +176,9 @@ export type PupupomppuProfile = {
 	StarterPackClaimed: boolean?,
 	GiftedPasses: { [string]: boolean }?,
 	BonusWheelSpins: number?,
+	-- Sparse numeric keys do not survive DataStore JSON, so tier maps above use string keys.
+	PendingGiftTargets: { [string]: PendingGiftTarget }?,
+	PersonalLuckUntil: number?,
 }
 
 export type CarriedEggState = {

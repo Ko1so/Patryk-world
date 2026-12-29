@@ -36,6 +36,13 @@ export type BuiltPetModel = {
 	Scale: number,
 }
 
+-- [DEV 3] Aura pieces orbit the pet: CFrame = root * Angles(0, clock * SpinSpeed, 0) * Offset
+export type AuraSubPart = {
+	Part: Part,
+	Offset: CFrame,
+	SpinSpeed: number,
+}
+
 type RarityPalette = {
 	Body: Color3,
 	Belly: Color3,
@@ -139,7 +146,15 @@ local function makePart(
 	return p
 end
 
-local function detectTierPrefix(petName: string): (string?, Color3?, string)
+local HUGE_SCALE = 3.5
+local MAX_WEIGHT_SCALE = 2.4
+local MAX_SCALED_WEIGHT_KG = 100
+local HUGE_PREFIX = "Huge "
+
+local function detectTierPrefix(rawName: string): (string?, Color3?, string)
+	local petName = if string.sub(rawName, 1, #HUGE_PREFIX) == HUGE_PREFIX
+		then string.sub(rawName, #HUGE_PREFIX + 1)
+		else rawName
 	if string.sub(petName, 1, 10) == "Prismatic " then
 		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 11)
 	elseif string.sub(petName, 1, 8) == "Diamond " then
@@ -162,6 +177,24 @@ function PetVisualBuilder.GetRarityPalette(rarity: EggRarity): RarityPalette
 	return RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
 end
 
+-- [DEV 3] 1 kg = 1.0x up to 100 kg = 2.4x. Pets saved before weights existed stay at 1.0x.
+function PetVisualBuilder.GetWeightScale(weightKg: number?): number
+	local kg = math.clamp(weightKg or 1, 1, MAX_SCALED_WEIGHT_KG)
+	return 1 + (MAX_WEIGHT_SCALE - 1) * (kg - 1) / (MAX_SCALED_WEIGHT_KG - 1)
+end
+
+function PetVisualBuilder.GetPetScale(
+	rarity: EggRarity,
+	weightKg: number?,
+	isHuge: boolean?
+): number
+	if isHuge then
+		return HUGE_SCALE
+	end
+	return PetVisualBuilder.GetRarityPalette(rarity).Scale
+		* PetVisualBuilder.GetWeightScale(weightKg)
+end
+
 function PetVisualBuilder.Build(
 	parent: Instance,
 	petName: string,
@@ -170,12 +203,15 @@ function PetVisualBuilder.Build(
 		ModelName: string?,
 		ScaleOverride: number?,
 		YShift: number?,
+		WeightKg: number?,
+		IsHuge: boolean?,
 	}?
 ): BuiltPetModel
-	local opts = options or {}
+	local opts = options or ({} :: any)
 	local pal = RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
 	local tierPrefix, tierColor, baseName = detectTierPrefix(petName)
-	local s = opts.ScaleOverride or pal.Scale
+	-- Every offset below is measured from the ground (y = 0), so scaling never sinks a pet
+	local s = opts.ScaleOverride or PetVisualBuilder.GetPetScale(rarity, opts.WeightKg, opts.IsHuge)
 	local yShift = opts.YShift or 0
 
 	local bodyColor = pal.Body
@@ -249,6 +285,34 @@ function PetVisualBuilder.Build(
 	elseif hasWord(baseName, "Black Hole") then
 		bodyColor = Color3.fromRGB(14, 12, 22)
 		bellyColor = Color3.fromRGB(255, 136, 48)
+	elseif hasWord(baseName, "Neon Phonk") then
+		bodyColor = Color3.fromRGB(150, 44, 255)
+		bellyColor = Color3.fromRGB(38, 255, 236)
+	elseif hasWord(baseName, "Kapustochka Knight") then
+		bodyColor = Color3.fromRGB(84, 176, 74)
+		bellyColor = Color3.fromRGB(206, 214, 226)
+	elseif hasWord(baseName, "Deadpan") then
+		bodyColor = Color3.fromRGB(148, 104, 70)
+		bellyColor = Color3.fromRGB(236, 214, 184)
+	elseif hasWord(baseName, "Void Cabbage") then
+		bodyColor = Color3.fromRGB(46, 18, 62)
+		bellyColor = Color3.fromRGB(96, 226, 108)
+	elseif hasWord(baseName, "Kapustochka Emperor") then
+		bodyColor = Color3.fromRGB(96, 214, 84)
+		bellyColor = Color3.fromRGB(255, 214, 72)
+	elseif hasWord(baseName, "Cyber Patrik") then
+		bodyColor = Color3.fromRGB(34, 40, 58)
+		bellyColor = Color3.fromRGB(0, 235, 255)
+		earInner = Color3.fromRGB(255, 62, 196)
+	elseif hasWord(baseName, "Courier") then
+		bodyColor = Color3.fromRGB(196, 148, 92)
+		bellyColor = Color3.fromRGB(64, 126, 226)
+	elseif hasWord(baseName, "Lockpick") then
+		bodyColor = Color3.fromRGB(58, 62, 74)
+		bellyColor = Color3.fromRGB(255, 206, 62)
+	elseif hasWord(baseName, "Getaway") then
+		bodyColor = Color3.fromRGB(150, 98, 60)
+		bellyColor = Color3.fromRGB(236, 60, 60)
 	end
 
 	-- Extraction Tier metallic/prismatic finish overrides base material!
@@ -724,6 +788,155 @@ function PetVisualBuilder.Build(
 		TierColor = tierColor,
 		Scale = s,
 	}
+end
+
+type AuraStyle = {
+	Color: Color3,
+	Secondary: Color3,
+	RingRadius: number,
+	RingHeight: number,
+	RingTilt: number,
+	Segments: number,
+	SegmentSize: Vector3,
+	SpinSpeed: number,
+	HasShell: boolean,
+	LightEmission: number,
+	Rise: number,
+}
+
+-- Mutation auras. Deliberately no Highlight instances: the client may only show 31 of them and
+-- BorderlandsOutlineController already manages that budget.
+local AURA_STYLES: { [string]: AuraStyle } = {
+	Radioactive = {
+		Color = Color3.fromRGB(110, 255, 60),
+		Secondary = Color3.fromRGB(200, 255, 120),
+		RingRadius = 1.9,
+		RingHeight = 0.35,
+		RingTilt = 0,
+		Segments = 6,
+		SegmentSize = Vector3.new(1.0, 0.14, 0.2),
+		SpinSpeed = 1.2,
+		HasShell = true,
+		LightEmission = 0.9,
+		Rise = 3,
+	},
+	PhonkOvercharged = {
+		Color = Color3.fromRGB(176, 58, 255),
+		Secondary = Color3.fromRGB(255, 120, 250),
+		RingRadius = 2.0,
+		RingHeight = 1.4,
+		RingTilt = 18,
+		Segments = 8,
+		SegmentSize = Vector3.new(0.9, 0.16, 0.16),
+		SpinSpeed = 5,
+		HasShell = false,
+		LightEmission = 1,
+		Rise = 0,
+	},
+	VoidTouched = {
+		Color = Color3.fromRGB(150, 16, 110),
+		Secondary = Color3.fromRGB(24, 4, 30),
+		RingRadius = 2.1,
+		RingHeight = 1.1,
+		RingTilt = -12,
+		Segments = 6,
+		SegmentSize = Vector3.new(1.3, 0.3, 0.3),
+		SpinSpeed = -1.8,
+		HasShell = true,
+		LightEmission = 0,
+		Rise = 0.5,
+	},
+	KapustochkaBlessed = {
+		Color = Color3.fromRGB(255, 208, 56),
+		Secondary = Color3.fromRGB(140, 236, 96),
+		RingRadius = 0.95,
+		RingHeight = 4.7,
+		RingTilt = 0,
+		Segments = 6,
+		SegmentSize = Vector3.new(0.28, 0.7, 0.2),
+		SpinSpeed = 0.9,
+		HasShell = false,
+		LightEmission = 0.8,
+		Rise = -1,
+	},
+}
+
+function PetVisualBuilder.HasAura(mutation: string?): boolean
+	return mutation ~= nil and AURA_STYLES[mutation] ~= nil
+end
+
+function PetVisualBuilder.GetAuraColor(mutation: string?): Color3?
+	local style = if mutation then AURA_STYLES[mutation] else nil
+	return if style then style.Color else nil
+end
+
+-- Builds the aura as its own Model so callers can keep it out of outlined pet groups.
+function PetVisualBuilder.BuildMutationAura(
+	parent: Instance,
+	mutation: string,
+	scale: number,
+	yShift: number?
+): (Model?, { AuraSubPart })
+	local style = AURA_STYLES[mutation]
+	if not style then
+		return nil, {}
+	end
+	local model = Instance.new("Model")
+	model.Name = "MutationAura_" .. mutation
+	local lift = CFrame.new(0, yShift or 0, 0)
+	local parts: { AuraSubPart } = {}
+	local tilt = CFrame.Angles(math.rad(style.RingTilt), 0, 0)
+	for index = 1, style.Segments do
+		local segment = makePart(
+			model,
+			"AuraRing",
+			style.SegmentSize * scale,
+			if index % 2 == 0 then style.Secondary else style.Color,
+			Enum.Material.Neon
+		)
+		local offset = lift
+			* CFrame.new(0, style.RingHeight * scale, 0)
+			* tilt
+			* CFrame.Angles(0, index / style.Segments * math.pi * 2, 0)
+			* CFrame.new(0, 0, -style.RingRadius * scale)
+		segment.CFrame = offset
+		table.insert(parts, { Part = segment, Offset = offset, SpinSpeed = style.SpinSpeed })
+	end
+
+	local core = makePart(
+		model,
+		"AuraCore",
+		Vector3.one * (4.2 * scale),
+		style.Color,
+		Enum.Material.ForceField,
+		Enum.PartType.Ball,
+		if style.HasShell then 0.35 else 1
+	)
+	local coreOffset = lift * CFrame.new(0, 1.7 * scale, 0)
+	core.CFrame = coreOffset
+	table.insert(parts, { Part = core, Offset = coreOffset, SpinSpeed = 0 })
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "AuraParticles"
+	emitter.Color = ColorSequence.new(style.Color, style.Secondary)
+	emitter.LightEmission = style.LightEmission
+	emitter.Size = NumberSequence.new(0.34 * scale, 0)
+	emitter.Lifetime = NumberRange.new(0.7, 1.3)
+	emitter.Rate = 10
+	emitter.Speed = NumberRange.new(1, 2.5)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Acceleration = Vector3.new(0, style.Rise * 2, 0)
+	emitter.Parent = core
+
+	local light = Instance.new("PointLight")
+	light.Color = style.Color
+	light.Range = math.min(16, 7 * scale)
+	light.Brightness = 1.4
+	light.Shadows = false
+	light.Parent = core
+
+	model.Parent = parent
+	return model, parts
 end
 
 return table.freeze(PetVisualBuilder)

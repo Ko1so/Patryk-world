@@ -81,6 +81,16 @@ local EventNames = table.freeze({
 	RequestTogglePetLock = "Pupu_RequestTogglePetLock",
 	RequestClaimIndexMilestone = "Pupu_RequestClaimIndexMilestone",
 	IndexMilestoneResult = "Pupu_IndexMilestoneResult",
+
+	-- [DEV 3] Monetization, live events & social
+	PurchaseDisclosure = "Pupu_PurchaseDisclosure",
+	ConfirmDisclosedPurchase = "Pupu_ConfirmDisclosedPurchase",
+	RequestGiftProduct = "Pupu_RequestGiftProduct",
+	ForeverPackSync = "Pupu_ForeverPackSync",
+	RequestForeverPackStep = "Pupu_RequestForeverPackStep",
+	SeasonPassSync = "Pupu_SeasonPassSync",
+	RequestClaimSeasonTier = "Pupu_RequestClaimSeasonTier",
+	RequestEventAdminAction = "Pupu_RequestEventAdminAction",
 })
 
 local UnreliableEventNames = table.freeze({

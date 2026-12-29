@@ -13,6 +13,8 @@ local DataFolder = Shared:WaitForChild("Data")
 local DailyRewards = require(DataFolder:WaitForChild("DailyRewards") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local MonetizationProfileService =
+	require(script.Parent:WaitForChild("MonetizationProfileService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
@@ -157,6 +159,19 @@ local function sendWheelError(player: Player, message: string, freeAt: number)
 	end
 end
 
+-- [DEV 3] Spins bought with Robux or won from packs. Used automatically once the free spin is gone.
+local function tryUseBonusSpin(player: Player): boolean
+	local profile = MonetizationProfileService.Get(player)
+	local spins = if profile then profile.BonusWheelSpins or 0 else 0
+	if not profile or spins <= 0 then
+		return false
+	end
+	profile.BonusWheelSpins = spins - 1
+	MonetizationProfileService.Sync(player)
+	MonetizationProfileService.RequestSave(player)
+	return true
+end
+
 local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 	if not RateLimitGuard.Allow(player, "SpinDailyWheel", SPIN_RATE_LIMIT_SECONDS) then
 		return
@@ -190,8 +205,8 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 			end
 			return
 		end
-	else
-		if now < freeAt then
+	elseif now < freeAt then
+		if not (pupuMode and tryUseBonusSpin(player)) then
 			local errMsg =
 				string.format("Next Free Spin in %s", formatRemainingCooldown(freeAt - now))
 			sendWheelError(player, errMsg, freeAt)
@@ -200,6 +215,7 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 			end
 			return
 		end
+	else
 		freeAt = now + DailyRewards.FreeSpinCooldownSeconds
 		nextFreeSpinAt[player] = freeAt
 		player:SetAttribute("NextFreeSpinAt", freeAt)

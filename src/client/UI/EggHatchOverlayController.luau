@@ -65,6 +65,14 @@ local EGG_WOBBLE_DURATION = 1.78
 local SILHOUETTE_HOLD_DURATION = 1.05
 local SPIN_REVEAL_DURATION = 0.68
 local SHOWCASE_AUTO_CLOSE_SECONDS = 5.2
+local QUEUED_AUTO_CLOSE_SECONDS = 1.8
+local MAX_QUEUED_HATCHES = 24
+local TITANIC_WEIGHT_KG = 40
+local HUGE_PREVIEW_SCALE = 1.28
+local STAGE_FOV = 42
+local DRAMATIC_FOV = 25
+local RAY_TRANSPARENCY = 0.82
+local DRAMATIC_RAY_TRANSPARENCY = 0.45
 
 local STUDIO_AMBIENT = Color3.fromRGB(196, 208, 228)
 local STUDIO_LIGHT = Color3.fromRGB(255, 250, 242)
@@ -110,6 +118,36 @@ local canDismiss = false
 local rayAngle = 0
 local showcaseClock = 0
 local initialized = false
+-- Multi-egg packs arrive as several events in one frame and are shown one after another
+local hatchQueue: { EggHatchedPayload } = {}
+local shockwaves: { Frame } = {}
+local auraSubParts: { PetVisualBuilder.AuraSubPart } = {}
+
+local function isTitanic(payload: EggHatchedPayload): boolean
+	return (payload.WeightKg or 0) > TITANIC_WEIGHT_KG
+end
+
+local function isSpecial(payload: EggHatchedPayload): boolean
+	return payload.Mutation ~= nil
+		or payload.IsHuge == true
+		or payload.IsSecret == true
+		or isTitanic(payload)
+end
+
+local function getRevealAccent(payload: EggHatchedPayload): Color3
+	return PetVisualBuilder.GetAuraColor(payload.Mutation) or getRarityAccent(payload.Rarity)
+end
+
+local function getSpecialTitle(payload: EggHatchedPayload): string
+	if payload.IsSecret then
+		return "SECRET PET!!!"
+	elseif payload.IsHuge then
+		return "HUGE PET!!!"
+	elseif isTitanic(payload) then
+		return "TITANIC PET!!"
+	end
+	return "MUTATED PET!!"
+end
 
 local function addCorner(parent: GuiObject, radius: number)
 	local c = Instance.new("UICorner")
@@ -129,6 +167,7 @@ local function clearViewportModels()
 	table.clear(eggSubParts)
 	table.clear(eggCrackParts)
 	table.clear(petSubParts)
+	table.clear(auraSubParts)
 	table.clear(petSavedLooks)
 end
 
@@ -214,10 +253,15 @@ local function build3DPet(payload: EggHatchedPayload)
 	end
 	local built = PetVisualBuilder.Build(worldModel, payload.PetName, payload.Rarity, {
 		ModelName = "HatchedPet3D",
-		ScaleOverride = 1.0,
+		ScaleOverride = if payload.IsHuge then HUGE_PREVIEW_SCALE else 1.0,
 		YShift = -1.65,
 	})
 	activePetModel = built.Model
+	if payload.Mutation then
+		local _, auraParts =
+			PetVisualBuilder.BuildMutationAura(built.Model, payload.Mutation, built.Scale, -1.65)
+		auraSubParts = auraParts
+	end
 	for _, entry in built.Parts do
 		table.insert(petSubParts, { Part = entry.Part, Offset = entry.Offset })
 	end
@@ -253,6 +297,20 @@ local function setPetSilhouetteMode(isSilhouette: boolean)
 	end
 end
 
+local function setAuraVisible(visible: boolean)
+	for _, aura in auraSubParts do
+		local shown = visible and aura.Part.Name ~= "AuraCore"
+		aura.Part.Transparency = if shown then 0 else 1
+	end
+end
+
+local function poseAura(rootCf: CFrame)
+	local spin = os.clock()
+	for _, aura in auraSubParts do
+		aura.Part.CFrame = rootCf * CFrame.Angles(0, spin * aura.SpinSpeed, 0) * aura.Offset
+	end
+end
+
 local function setModelPose(parts: { PetSubPart }, rootCf: CFrame)
 	for _, item in parts do
 		if item.Part.Parent then
@@ -279,6 +337,43 @@ local function triggerFlash(color: Color3, peakAlpha: number, duration: number)
 		end
 	end)
 	tw:Play()
+end
+
+-- Expanding colored rings behind the pet; special pets get two extra ones
+local function triggerShockwaves(color: Color3, count: number)
+	for index = 1, math.min(count, #shockwaves) do
+		local ring = shockwaves[index]
+		local stroke = ring:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			task.delay((index - 1) * 0.16, function()
+				ring.Size = UDim2.fromOffset(60, 60)
+				ring.Visible = true
+				stroke.Color = color
+				stroke.Transparency = 0
+				local info = TweenInfo.new(0.75, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+				TweenService:Create(ring, info, { Size = UDim2.fromOffset(980, 980) }):Play()
+				TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+			end)
+		end
+	end
+end
+
+local function triggerDramaticReveal(payload: EggHatchedPayload)
+	local accent = getRevealAccent(payload)
+	triggerShockwaves(accent, 3)
+	CameraEngine.TriggerShake(1.4, 0.5)
+	for _, ray in rayFrames do
+		ray.BackgroundColor3 = accent
+		ray.BackgroundTransparency = DRAMATIC_RAY_TRANSPARENCY
+	end
+	if vpCamera then
+		vpCamera.FieldOfView = DRAMATIC_FOV
+		TweenService:Create(
+			vpCamera,
+			TweenInfo.new(0.9, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+			{ FieldOfView = STAGE_FOV }
+		):Play()
+	end
 end
 
 local function triggerConfettiBurst(spread: number)
@@ -324,29 +419,42 @@ local function popLabelScale(scaleObj: UIScale?, fromScale: number)
 	):Play()
 end
 
+local startHatchSequence: (payload: EggHatchedPayload, skipEgg: boolean?) -> ()
+
 local function closeOverlay()
 	phase = "Idle"
 	canDismiss = false
 	activePayload = nil
 	clearViewportModels()
+	local queued = table.remove(hatchQueue, 1)
+	if queued then
+		startHatchSequence(queued, true)
+		return
+	end
 	if screenGui then
 		screenGui.Enabled = false
 	end
 end
 
 local function revealFinalPetDetails(payload: EggHatchedPayload)
-	local accentCol = getRarityAccent(payload.Rarity)
+	local special = isSpecial(payload)
+	local accentCol = getRevealAccent(payload)
 	setPetSilhouetteMode(false)
-	triggerFlash(Color3.fromRGB(255, 248, 200), 0.15, 0.45)
+	setAuraVisible(true)
+	triggerFlash(if special then accentCol else Color3.fromRGB(255, 248, 200), 0.15, 0.45)
+	if special then
+		triggerDramaticReveal(payload)
+	end
 	triggerConfettiBurst(0.46)
 	CameraEngine.TriggerShake(0.65, 0.25)
 
 	if topBadge then
 		topBadge.Visible = true
-		topBadge.Text = if payload.IsNew
-			then "NEW DISCOVERY!"
+		topBadge.Text = if special
+			then getSpecialTitle(payload)
+			elseif payload.IsNew then "NEW DISCOVERY!"
 			else string.upper(payload.Rarity) .. " PET!"
-		topBadge.BackgroundColor3 = if payload.IsNew
+		topBadge.BackgroundColor3 = if payload.IsNew and not special
 			then Color3.fromRGB(255, 204, 48)
 			else accentCol
 		topBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
@@ -378,6 +486,13 @@ local function revealFinalPetDetails(payload: EggHatchedPayload)
 			)
 			subLabel.TextColor3 = Color3.fromRGB(215, 232, 255)
 		end
+		if payload.Mutation then
+			subLabel.Text = string.upper(payload.Mutation) .. " · " .. subLabel.Text
+		end
+		if payload.WeightKg then
+			subLabel.Text =
+				string.format("%d KG · %s", math.floor(payload.WeightKg + 0.5), subLabel.Text)
+		end
 	end
 	if continueBtn then
 		continueBtn.Visible = true
@@ -398,16 +513,17 @@ local function enterPetPopPhase(payload: EggHatchedPayload)
 	triggerConfettiBurst(0.42)
 	CameraEngine.TriggerShake(0.95, 0.3)
 
-	if payload.IsNew then
+	if payload.IsNew or isSpecial(payload) then
 		-- NEW PET: Pop out as pitch-black mystery silhouette first!
 		setPetSilhouetteMode(true)
+		setAuraVisible(false)
 		silhouetteRevealed = false
 		phase = "SilhouetteHold"
 		phaseStartedAt = os.clock()
 
 		if topBadge then
 			topBadge.Visible = true
-			topBadge.Text = "NEW PET UNLOCKED!"
+			topBadge.Text = if payload.IsNew then "NEW PET UNLOCKED!" else "WAIT... WHAT IS THIS?"
 			topBadge.BackgroundColor3 = Color3.fromRGB(255, 204, 48)
 			topBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
 			popLabelScale(topBadgeScale, 0.45)
@@ -433,7 +549,7 @@ local function enterPetPopPhase(payload: EggHatchedPayload)
 	end
 end
 
-local function startHatchSequence(payload: EggHatchedPayload)
+startHatchSequence = function(payload: EggHatchedPayload, skipEgg: boolean?)
 	if not screenGui then
 		return
 	end
@@ -450,6 +566,10 @@ local function startHatchSequence(payload: EggHatchedPayload)
 	local accentCol = getRarityAccent(payload.Rarity)
 	for _, r in rayFrames do
 		r.BackgroundColor3 = accentCol
+		r.BackgroundTransparency = RAY_TRANSPARENCY
+	end
+	if vpCamera then
+		vpCamera.FieldOfView = STAGE_FOV
 	end
 	if viewport then
 		viewport.Ambient = STUDIO_AMBIENT
@@ -503,12 +623,16 @@ local function startHatchSequence(payload: EggHatchedPayload)
 
 	phase = "EggPopIn"
 	phaseStartedAt = os.clock()
+	if skipEgg then
+		enterPetPopPhase(payload)
+	end
 
 	-- Safety auto-close after showcase completes so player is never stuck
-	local totalMaxTime = EGG_POP_DURATION
-		+ EGG_WOBBLE_DURATION
-		+ (if payload.IsNew then SILHOUETTE_HOLD_DURATION + SPIN_REVEAL_DURATION else 0)
-		+ SHOWCASE_AUTO_CLOSE_SECONDS
+	local totalMaxTime = (if skipEgg then 0 else EGG_POP_DURATION + EGG_WOBBLE_DURATION)
+		+ (if payload.IsNew or isSpecial(payload)
+			then SILHOUETTE_HOLD_DURATION + SPIN_REVEAL_DURATION
+			else 0)
+		+ (if #hatchQueue > 0 then QUEUED_AUTO_CLOSE_SECONDS else SHOWCASE_AUTO_CLOSE_SECONDS)
 	task.delay(totalMaxTime, function()
 		if sequenceId == mySeq and phase == "Showcase" then
 			closeOverlay()
@@ -603,6 +727,7 @@ local function onRenderStepped(dt: number)
 			vpCamera.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, 7.6), Vector3.new(0, 0.15, 0))
 		end
 		setModelPose(petSubParts, CFrame.new(0, hopY, 0) * CFrame.Angles(0, spinYaw, 0))
+		poseAura(CFrame.new(0, hopY, 0))
 
 		if t >= 0.5 and not silhouetteRevealed then
 			silhouetteRevealed = true
@@ -622,6 +747,7 @@ local function onRenderStepped(dt: number)
 			vpCamera.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, 7.6), Vector3.new(0, 0.15, 0))
 		end
 		setModelPose(petSubParts, CFrame.new(0, bob, 0) * CFrame.Angles(0, yaw, 0))
+		poseAura(CFrame.new(0, bob, 0))
 	end
 end
 
@@ -706,6 +832,21 @@ local function buildUi()
 		table.insert(rayFrames, ray)
 	end
 
+	table.clear(shockwaves)
+	for index = 1, 3 do
+		local ring = Instance.new("Frame")
+		ring.Name = "Shockwave" .. tostring(index)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.47)
+		ring.BackgroundTransparency = 1
+		ring.Visible = false
+		ring.ZIndex = 3
+		ring.Parent = gui
+		addCorner(ring, 1000)
+		Theme.AddBorderStroke(ring, Color3.new(1, 1, 1), 14, 0)
+		table.insert(shockwaves, ring)
+	end
+
 	-- Centered 3D ViewportFrame Stage
 	local vp = Instance.new("ViewportFrame")
 	vp.Name = "HatchViewport3D"
@@ -725,7 +866,7 @@ local function buildUi()
 	worldModel = wm
 
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 42
+	cam.FieldOfView = STAGE_FOV
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, 8.2), Vector3.new(0, 0, 0))
 	cam.Parent = vp
 	vp.CurrentCamera = cam
@@ -882,7 +1023,7 @@ function EggHatchOverlayController.Start()
 			if typeof(d.PetName) ~= "string" or not EggConfig.IsValidRarity(d.Rarity) then
 				return
 			end
-			startHatchSequence({
+			local payload: EggHatchedPayload = {
 				PetName = d.PetName,
 				Rarity = d.Rarity :: EggRarity,
 				CashPerSec = if typeof(d.CashPerSec) == "number" then d.CashPerSec else 1,
@@ -890,7 +1031,16 @@ function EggHatchOverlayController.Start()
 				AutoEquipped = d.AutoEquipped == true,
 				SoldForOverflow = d.SoldForOverflow == true,
 				SellValue = if typeof(d.SellValue) == "number" then d.SellValue else 0,
-			})
+				WeightKg = if typeof(d.WeightKg) == "number" then d.WeightKg else nil,
+				Mutation = if typeof(d.Mutation) == "string" then d.Mutation else nil,
+				IsHuge = d.IsHuge == true,
+				IsSecret = d.IsSecret == true,
+			}
+			if phase == "Idle" then
+				startHatchSequence(payload, false)
+			elseif #hatchQueue < MAX_QUEUED_HATCHES then
+				table.insert(hatchQueue, payload)
+			end
 		end))
 	end
 
@@ -898,6 +1048,7 @@ function EggHatchOverlayController.Start()
 end
 
 function EggHatchOverlayController.Cleanup()
+	table.clear(hatchQueue)
 	closeOverlay()
 	janitor:Cleanup()
 	table.clear(rayFrames)
