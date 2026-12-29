@@ -1,0 +1,4 @@
+M12-13 DONE
+- ParkourEngine is the single movement/camera owner while Workspace.World exists; legacy controllers are gated off.
+- Momentum carries between maneuvers; auto-vault, auto-duck, steerable slide/dash, wall-run magnet, ledge assist; boosts never reduce speed.
+- src/client/ParkourEngine/{MovementController,SurfaceScanner}.luau + Tachyon/FlowParkour/SpeedLinesAndJuice/Feedback controllers, GameConfig.FlowDecayTime 3.2.

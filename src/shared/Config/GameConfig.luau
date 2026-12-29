@@ -9,7 +9,7 @@ local GameConfig = {
 	CarrierMaxFlowSpeed = 70,
 
 	-- Tachyon Flow parkour physics
-	FlowDecayTime = 2.6,
+	FlowDecayTime = 3.2,
 	FlowComboMultipliers = table.freeze({ 1.0, 1.18, 1.38 }),
 	DropInSpeed = 58,
 	DropInDuration = 0.85,

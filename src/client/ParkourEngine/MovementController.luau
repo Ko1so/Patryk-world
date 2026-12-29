@@ -68,12 +68,45 @@ local SLIDE_COOLDOWN = 0.42
 -- while the -56 deg lean-back lowers head clearance cleanly below 3.0 studs for 4.2-stud SlideGates!
 local SLIDE_HIP_REDUCTION = 1.15
 local SLIDE_MIN_HIP_HEIGHT = 0.8
+local STAND_UP_RATE = 9 -- studs/s
 
-local VAULT_DURATION = 0.26
-local VAULT_COOLDOWN = 0.42
+local VAULT_MIN_DURATION = 0.16
+local VAULT_MAX_DURATION = 0.5
+local VAULT_SPEED_BONUS = 6
+local VAULT_LOOKAHEAD_SECONDS = 0.16
+local VAULT_FOOT_CLEARANCE = 0.6
 local BOOST_COOLDOWN = 0.55
+local BOOST_SPEED_BONUS = 16
 local WALL_RUN_MAX_DURATION = 2.8
+-- [M12-13] Soft magnet: a wall is reachable from mid-lane, and pulls the runner in smoothly
+local WALL_RUN_REACH = 10
+local WALL_RUN_PULL_RATE = 8
+local WALL_RUN_MAX_PULL = 45
+local WALL_RUN_MAX_RISE = 14
+local WALL_RUN_MIN_HEIGHT = 6.5 -- root height above the wall's base (= deck level): always lands on the deck
+local WALL_RUN_LIFT_RATE = 9
+local WALL_RUN_MIN_KICK_TIME = 0.12
+local WALL_RUN_EXIT_HOP = 12
+local WALL_RUN_MIN_NORMAL_MATCH = 0.9 -- a sudden normal change means the wall ended
+local WALL_RUN_EXIT_NUDGE = 10 -- studs/s back toward the lane center
 local FLOW_SYNC_INTERVAL = 0.35
+
+-- [M12-13] Momentum: every maneuver hands its exit speed to the sprint, which eases to the target speed
+local MOMENTUM_ACCEL = 60
+local MOMENTUM_DECEL = 16
+local MOMENTUM_BRAKE = 120
+local SLIDE_STEER_RATE = 2.8 -- rad/s
+local DASH_STEER_RATE = 2.0 -- rad/s
+
+-- [M12-13] A missed SlideGate auto-ducks (slower, no Flow reward) instead of stopping the runner dead
+local AUTO_DUCK_SECONDS = 0.1
+local AUTO_DUCK_SPEED_MULT = 0.86
+local PASS_THROUGH_SECONDS = 0.45
+
+-- [M12-13] Ledge assist: clipping a platform edge lifts the runner onto it
+local LEDGE_ASSIST_MAX_HEIGHT = 4.5
+local LEDGE_ASSIST_COOLDOWN = 0.3
+local JUMP_REQUEST_REPEAT_GAP = 0.15
 
 -- Pre-computed procedural R15 Motor6D.Transform target poses (zero per-frame CFrame allocations!)
 local R15_DASH_POSE: { [string]: CFrame } = {
@@ -132,6 +165,7 @@ local cachedRoot: BasePart? = nil
 local cachedMotors: { [string]: Motor6D | AnimationConstraint } = {}
 local isR6Rig = false
 local origHipHeight = 2.0
+local isStandingUp = false
 
 -- Smooth procedural animation blend weights (zero snapping, zero stuck joints!)
 local dashPoseWeight = 0
@@ -148,6 +182,8 @@ local activeArc: BezierArc? = nil
 local wallNormal = Vector3.zero
 local wallSide = 0 -- -1 left, +1 right
 local wallRunStartedAt = 0
+local wallRunVelocity = Vector3.zero -- along the wall, without the sideways pull
+local wallRunRise = 0 -- vertical speed relative to the (possibly sloped) wall
 local wallKickLockSide = 0
 local wallKickLockUntil = 0
 
@@ -159,10 +195,22 @@ local slideEndsAt = 0
 local lastSlideAt = -10
 local slideDir = Vector3.new(0, 0, -1)
 local slidePassedGate = false
+local slideIsAutoDuck = false
 
 local vaultEndsAt = 0
-local lastVaultAt = -10
 local vaultDir = Vector3.new(0, 0, -1)
+local vaultSpeed = 0
+
+-- Obstacles this client is currently clearing (locally non-colliding until the stored time)
+local passThroughUntil: { [BasePart]: number } = {}
+
+local momentumSpeed = 0
+local lastLedgeAssistAt = -10
+local lastJumpRequestAt = -10
+local ledgeParams = RaycastParams.new()
+ledgeParams.FilterType = Enum.RaycastFilterType.Exclude
+ledgeParams.IgnoreWater = true
+ledgeParams.RespectCanCollide = true
 
 local lastBoostAt = -10
 local boostBonusUntil = 0
@@ -275,10 +323,73 @@ local function resetFlowCombo()
 	flowExpiresAt = 0
 end
 
+-- Stands up over a few frames: an instant HipHeight jump on a slope brakes the runner
 local function restoreHipHeight()
-	if cachedHum and cachedHum.Parent then
-		cachedHum.HipHeight = origHipHeight
+	isStandingUp = true
+end
+
+local function stepHipHeight(hum: Humanoid, dt: number)
+	if not isStandingUp then
+		return
 	end
+	hum.HipHeight = math.min(origHipHeight, hum.HipHeight + STAND_UP_RATE * dt)
+	isStandingUp = hum.HipHeight < origHipHeight
+end
+
+-- The local character glides past an obstacle it is already clearing, so a pixel-tight
+-- vault or slide never stops the run. Collision comes back as soon as the runner is through.
+local function passThrough(part: BasePart, now: number)
+	if passThroughUntil[part] == nil then
+		part.CanCollide = false
+	end
+	passThroughUntil[part] = now + PASS_THROUGH_SECONDS
+end
+
+local function restorePassedObstacles(now: number)
+	for part, untilTime in passThroughUntil do
+		if now >= untilTime then
+			passThroughUntil[part] = nil
+			part.CanCollide = true
+		end
+	end
+end
+
+local function carryMomentum(speed: number)
+	momentumSpeed = math.clamp(math.max(momentumSpeed, speed), 0, GameConfig.MAX_SAFE_RUN_SPEED)
+end
+
+-- Eases the sprint speed toward its target instead of snapping between Flow tiers, zones and maneuvers
+local function stepMomentum(target: number, horizSpeed: number, moving: boolean, dt: number): number
+	if not moving then
+		momentumSpeed = math.max(horizSpeed, momentumSpeed - MOMENTUM_BRAKE * dt)
+	elseif momentumSpeed < target then
+		momentumSpeed = math.min(target, momentumSpeed + MOMENTUM_ACCEL * dt)
+	else
+		momentumSpeed = math.max(target, momentumSpeed - MOMENTUM_DECEL * dt)
+	end
+	-- Never fall below the base sprint, so starting from a standstill stays snappy
+	momentumSpeed = math.max(momentumSpeed, math.min(target, GameConfig.CarrierBaseSpeed))
+	return momentumSpeed
+end
+
+-- False once the runner has passed either end of the panel
+local function isBesideWall(wall: BasePart, position: Vector3, normal: Vector3): boolean
+	local offset = wall.CFrame:PointToObjectSpace(position)
+	local alongX = math.abs(normal:Dot(wall.CFrame.LookVector)) > 0.7
+	return if alongX
+		then math.abs(offset.X) <= wall.Size.X * 0.5
+		else math.abs(offset.Z) <= wall.Size.Z * 0.5
+end
+
+local function steerToward(current: Vector3, hum: Humanoid, maxRadians: number): Vector3
+	local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+	if move.Magnitude < 0.1 then
+		return current
+	end
+	local wanted = move.Unit
+	local angle = math.atan2(current:Cross(wanted).Y, current:Dot(wanted))
+	local turn = math.clamp(angle, -maxRadians, maxRadians)
+	return CFrame.fromAxisAngle(Vector3.yAxis, turn):VectorToWorldSpace(current)
 end
 
 local function canStartManeuver(): boolean
@@ -322,10 +433,7 @@ local function enterDash(now: number)
 
 	local inRun = isPlayerInRun(root)
 	local burstSpeed = if inRun
-		then math.min(
-			GameConfig.ChaserMaxFlowSpeed + 22,
-			computeTargetRunSpeed(now) + DASH_SPEED_BONUS
-		)
+		then computeTargetRunSpeed(now) + DASH_SPEED_BONUS
 		else LOBBY_DASH_SPEED
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	local curVel = root.AssemblyLinearVelocity
@@ -338,7 +446,7 @@ local function enterDash(now: number)
 	SpeedVFX.TriggerDashBurst(root.Position, dashDir)
 end
 
-local function enterSlide(now: number)
+local function enterSlide(now: number, isAutoDuck: boolean?)
 	local hum = cachedHum
 	local root = cachedRoot
 	if not hum or not root or not canStartManeuver() then
@@ -352,6 +460,7 @@ local function enterSlide(now: number)
 	state = "Slide"
 	slideEndsAt = now + SLIDE_DURATION
 	slidePassedGate = false
+	slideIsAutoDuck = isAutoDuck == true
 	wallSide = 0
 	wallNormal = Vector3.zero
 
@@ -361,17 +470,19 @@ local function enterSlide(now: number)
 
 	-- Gentle HipHeight drop paired with the -56 deg procedural baseball-slide pose:
 	-- clears < 3.0 studs under 4.2-stud SlideGates without burying legs underground!
+	isStandingUp = false
 	hum.HipHeight = math.max(SLIDE_MIN_HIP_HEIGHT, origHipHeight - SLIDE_HIP_REDUCTION)
 
 	local inRun = isPlayerInRun(root)
-	local burstSpeed = if inRun
-		then computeTargetRunSpeed(now) + GameConfig.SlideBoost
+	local burstSpeed = if slideIsAutoDuck
+		then computeTargetRunSpeed(now) * AUTO_DUCK_SPEED_MULT
+		elseif inRun then computeTargetRunSpeed(now) + GameConfig.SlideBoost
 		else LOBBY_SLIDE_SPEED
 	local curVel = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity =
 		Vector3.new(slideDir.X * burstSpeed, math.min(curVel.Y, 0), slideDir.Z * burstSpeed)
 
-	if inRun then
+	if inRun and not slideIsAutoDuck then
 		-- Award Flow boost immediately if sliding beneath a SlideGate!
 		if SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil then
 			slidePassedGate = true
@@ -385,6 +496,9 @@ end
 local function performWallKick(now: number)
 	local root = cachedRoot
 	if not root or state ~= "WallRun" then
+		return
+	end
+	if now - wallRunStartedAt < WALL_RUN_MIN_KICK_TIME then
 		return
 	end
 
@@ -407,7 +521,88 @@ local function performWallKick(now: number)
 	wallSide = 0
 	wallNormal = Vector3.zero
 	state = "Airborne"
+	carryMomentum(speed)
 	bumpFlowCombo(now)
+end
+
+-- Auto-vault: launches a ballistic hop that clears the block at any run speed.
+-- Works from sprint, slide, dash and low jumps, so a hurdle never turns into a wall.
+local function tryVault(now: number, hum: Humanoid, root: BasePart, horizSpeed: number): boolean
+	if horizSpeed < 14 then
+		return false
+	end
+	local vel = root.AssemblyLinearVelocity
+	local dir = Vector3.new(vel.X, 0, vel.Z).Unit
+	local lookahead = math.max(5, horizSpeed * VAULT_LOOKAHEAD_SECONDS)
+	local hit = SurfaceScanner.ScanVault(root.Position, dir, lookahead)
+	if not hit or not hit.Instance:IsA("BasePart") then
+		return false
+	end
+	local block = hit.Instance
+	if passThroughUntil[block] ~= nil then
+		return false
+	end
+
+	local topY = block.Position.Y + block.Size.Y * 0.5
+	local footY = root.Position.Y - root.Size.Y * 0.5 - hum.HipHeight
+	local rise = topY + VAULT_FOOT_CLEARANCE - footY
+	passThrough(block, now)
+	if rise <= 0 and vel.Y > -20 then
+		return false -- the jump already clears it
+	end
+
+	restoreHipHeight()
+	local speed = math.max(horizSpeed, computeTargetRunSpeed(now) + VAULT_SPEED_BONUS)
+	local arrive = math.max(0.05, (hit.Distance - 0.5) / speed)
+	local leave = arrive + 5.5 / speed
+	local halfG = Workspace.Gravity * 0.5
+	local up = math.clamp(
+		math.max((rise + halfG * arrive * arrive) / arrive, (rise + halfG * leave * leave) / leave),
+		24,
+		58
+	)
+
+	state = "Vault"
+	vaultDir = dir
+	vaultSpeed = speed
+	vaultEndsAt = now + math.clamp(leave, VAULT_MIN_DURATION, VAULT_MAX_DURATION)
+	wallSide = 0
+	wallNormal = Vector3.zero
+	-- Freefall releases the hip spring; without it the Humanoid drags the hop back to the floor
+	hum:ChangeState(Enum.HumanoidStateType.Freefall)
+	root.AssemblyLinearVelocity = Vector3.new(dir.X * speed, up, dir.Z * speed)
+	carryMomentum(speed)
+	bumpFlowCombo(now)
+	return true
+end
+
+local function tryLedgeAssist(now: number, hum: Humanoid, root: BasePart, horizSpeed: number)
+	local vel = root.AssemblyLinearVelocity
+	if horizSpeed < 14 or vel.Y > 8 or now - lastLedgeAssistAt < LEDGE_ASSIST_COOLDOWN then
+		return
+	end
+	local dir = Vector3.new(vel.X, 0, vel.Z).Unit
+	local reach = math.max(2.4, horizSpeed * 0.06)
+	local footY = root.Position.Y - root.Size.Y * 0.5 - hum.HipHeight
+	local shin = Vector3.new(root.Position.X, footY + 0.4, root.Position.Z)
+	local face = Workspace:Raycast(shin, dir * reach, ledgeParams)
+	if not face or math.abs(face.Normal.Y) > 0.5 then
+		return
+	end
+	-- Measure the real top surface just past the edge (works on sloped decks too)
+	local above = face.Position + dir * 0.6 + Vector3.new(0, LEDGE_ASSIST_MAX_HEIGHT + 0.5, 0)
+	local top =
+		Workspace:Raycast(above, Vector3.new(0, -LEDGE_ASSIST_MAX_HEIGHT - 1, 0), ledgeParams)
+	if not top or top.Normal.Y < 0.7 then
+		return
+	end
+	local rise = top.Position.Y - footY
+	if rise <= 0.1 or rise > LEDGE_ASSIST_MAX_HEIGHT then
+		return
+	end
+	lastLedgeAssistAt = now
+	local up = math.sqrt(2 * Workspace.Gravity * (rise + 1))
+	root.AssemblyLinearVelocity = Vector3.new(vel.X, math.max(vel.Y, up), vel.Z)
 end
 
 local function startBezierArc(
@@ -468,6 +663,9 @@ local function bindCharacter(character: Model)
 	cachedHum = hum
 	cachedRoot = root
 	origHipHeight = math.max(1.5, hum.HipHeight)
+	isStandingUp = false
+	momentumSpeed = 0
+	ledgeParams.FilterDescendantsInstances = { character }
 	cacheCharacterMotors(character)
 
 	charJanitor:Add(hum.Died:Connect(function()
@@ -566,8 +764,10 @@ local function onPreSimulation(dt: number)
 	end
 
 	local now = os.clock()
+	restorePassedObstacles(now)
+	stepHipHeight(hum, dt)
 
-	-- Expire Flow Combo if idle past FlowDecayTime (2.6s)
+	-- Expire Flow Combo if idle past FlowDecayTime
 	if flowTier > 1 and now >= flowExpiresAt then
 		flowTier -= 1
 		flowExpiresAt = if flowTier > 1 then now + GameConfig.FlowDecayTime else 0
@@ -591,6 +791,7 @@ local function onPreSimulation(dt: number)
 			activeArc = nil
 			state = "AutoSprint"
 			root.AssemblyLinearVelocity = lookDir * arc.ExitSpeed
+			carryMomentum(arc.ExitSpeed)
 			boostBonusUntil = now + 0.7
 		end
 
@@ -620,6 +821,24 @@ local function onPreSimulation(dt: number)
 	end
 	wasGroundedLastFrame = grounded
 
+	-- [M12-13] Obstacle assists run before every other state, so no maneuver can crash into them
+	if inRun and state ~= "Stumbled" and state ~= "Vault" then
+		if not tryVault(now, hum, root, horizSpeed) and grounded and state ~= "Slide" then
+			local flat = Vector3.new(vel.X, 0, vel.Z)
+			if horizSpeed > 14 then
+				local gate = SurfaceScanner.ScanSlideGate(
+					root.Position,
+					flat,
+					math.max(2.5, horizSpeed * AUTO_DUCK_SECONDS)
+				)
+				if gate then
+					lastSlideAt = -10
+					enterSlide(now, true)
+				end
+			end
+		end
+	end
+
 	-- 2. Active Dash State (works seamlessly in BOTH Lobby & Escape Highway, zero HipHeight drop!)
 	if state == "Dash" then
 		if now < dashEndsAt and localPlayer:GetAttribute("IsDanceTraining") ~= true then
@@ -627,23 +846,32 @@ local function onPreSimulation(dt: number)
 			local baseSpd = if inRun then computeTargetRunSpeed(now) else LOBBY_WALK_SPEED
 			local bonus = if inRun then DASH_SPEED_BONUS else (LOBBY_DASH_SPEED - LOBBY_WALK_SPEED)
 			local dSpeed = baseSpd + bonus * (0.45 + 0.55 * remainRatio)
-			local yVel = if grounded then math.min(vel.Y, 0) else math.max(vel.Y, -2)
+			-- Grounded dashes keep the slope's vertical speed, so hills no longer fight the dash
+			local yVel = if grounded then vel.Y else math.max(vel.Y, -2)
+			dashDir = steerToward(dashDir, hum, DASH_STEER_RATE * dt)
 			root.AssemblyLinearVelocity = Vector3.new(dashDir.X * dSpeed, yVel, dashDir.Z * dSpeed)
 			currentSpeed = dSpeed
 			CameraEngine.SetTelemetry(true, "Dash", currentSpeed, flowTier, 0)
 			SpeedVFX.SetTelemetry(true, "Dash", currentSpeed, flowTier)
 			return
 		else
+			carryMomentum(horizSpeed)
 			state = if not inRun then "Lobby" elseif grounded then "AutoSprint" else "Airborne"
 		end
 	end
 
 	-- 3. Active Slide State (works seamlessly in BOTH Lobby & Escape Highway, clears 4.2-stud SlideGates!)
 	if state == "Slide" then
-		local underGate = inRun and (SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil)
+		local gateHit = if inRun then SurfaceScanner.ScanSlideGate(root.Position, slideDir) else nil
+		local underGate = gateHit ~= nil
+		if gateHit and gateHit.Instance:IsA("BasePart") then
+			passThrough(gateHit.Instance, now)
+		end
 		if underGate and not slidePassedGate then
 			slidePassedGate = true
-			bumpFlowCombo(now)
+			if not slideIsAutoDuck then
+				bumpFlowCombo(now)
+			end
 		end
 
 		if
@@ -655,15 +883,20 @@ local function onPreSimulation(dt: number)
 			local bonus = if inRun
 				then GameConfig.SlideBoost
 				else (LOBBY_SLIDE_SPEED - LOBBY_WALK_SPEED)
-			local sSpeed = baseSpd + bonus * remainRatio
+			local sSpeed = if slideIsAutoDuck
+				then baseSpd * AUTO_DUCK_SPEED_MULT
+				else baseSpd + bonus * remainRatio
+			slideDir = steerToward(slideDir, hum, SLIDE_STEER_RATE * dt)
+			local yVel = if grounded then vel.Y else math.min(vel.Y, 0)
 			root.AssemblyLinearVelocity =
-				Vector3.new(slideDir.X * sSpeed, math.min(vel.Y, 0), slideDir.Z * sSpeed)
+				Vector3.new(slideDir.X * sSpeed, yVel, slideDir.Z * sSpeed)
 			currentSpeed = sSpeed
 			CameraEngine.SetTelemetry(true, "Slide", currentSpeed, flowTier, 0)
 			SpeedVFX.SetTelemetry(true, "Slide", currentSpeed, flowTier)
 			return
 		else
 			restoreHipHeight()
+			carryMomentum(horizSpeed)
 			state = if not inRun then "Lobby" elseif grounded then "AutoSprint" else "Airborne"
 		end
 	end
@@ -674,6 +907,7 @@ local function onPreSimulation(dt: number)
 			restoreHipHeight()
 			state = "Lobby"
 			wallSide = 0
+			momentumSpeed = 0
 			resetFlowCombo()
 		end
 		local isDancing = localPlayer:GetAttribute("IsDanceTraining") == true
@@ -688,6 +922,7 @@ local function onPreSimulation(dt: number)
 	if state == "Stumbled" then
 		restoreHipHeight()
 		hum.WalkSpeed = 18
+		momentumSpeed = 0
 		if now >= stumbleEndsAt then
 			state = "AutoSprint"
 		end
@@ -707,16 +942,15 @@ local function onPreSimulation(dt: number)
 			lastBoostAt = now
 			boostBonusUntil = now + 1.1
 			bumpFlowCombo(now)
-			local boostDir = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-			if boostDir.Magnitude > 1e-3 then
-				boostDir = boostDir.Unit
-				local launchSpeed = math.min(GameConfig.ChaserMaxFlowSpeed + 6, targetRunSpeed + 16)
-				root.AssemblyLinearVelocity = Vector3.new(
-					boostDir.X * launchSpeed,
-					math.max(vel.Y, 12),
-					boostDir.Z * launchSpeed
-				)
-			end
+			-- A boost only ever adds speed, and keeps the feet on the deck
+			local boostDir = getMoveOrLookFlat(hum, root)
+			local launchSpeed = math.max(
+				horizSpeed,
+				math.min(GameConfig.MAX_SAFE_RUN_SPEED, targetRunSpeed + BOOST_SPEED_BONUS)
+			)
+			root.AssemblyLinearVelocity =
+				Vector3.new(boostDir.X * launchSpeed, vel.Y, boostDir.Z * launchSpeed)
+			carryMomentum(launchSpeed)
 		elseif SurfaceScanner.ScanFallbackFloor(root.Position) then
 			if flowTier > 1 then
 				resetFlowCombo()
@@ -724,12 +958,13 @@ local function onPreSimulation(dt: number)
 		end
 	end
 
-	-- 7. Active Vault State (2.8-stud VaultBlock fluid hop)
+	-- 7. Active Vault State (gravity shapes the hop; only the forward speed is held)
 	if state == "Vault" then
 		if now < vaultEndsAt then
-			local vSpeed = targetRunSpeed + 6
-			root.AssemblyLinearVelocity = Vector3.new(vaultDir.X * vSpeed, 18, vaultDir.Z * vSpeed)
-			currentSpeed = vSpeed
+			vaultDir = steerToward(vaultDir, hum, DASH_STEER_RATE * dt)
+			root.AssemblyLinearVelocity =
+				Vector3.new(vaultDir.X * vaultSpeed, vel.Y, vaultDir.Z * vaultSpeed)
+			currentSpeed = vaultSpeed
 		else
 			state = if grounded then "AutoSprint" else "Airborne"
 		end
@@ -738,13 +973,16 @@ local function onPreSimulation(dt: number)
 		local wallScan = SurfaceScanner.ScanWallRun(
 			root.Position,
 			root.CFrame.RightVector,
-			root.CFrame.LookVector
+			root.CFrame.LookVector,
+			WALL_RUN_REACH
 		)
 		if
 			wallScan
 			and not grounded
 			and (now - wallRunStartedAt) < WALL_RUN_MAX_DURATION
 			and wallScan.Side == wallSide
+			and wallScan.Normal:Dot(wallNormal) > WALL_RUN_MIN_NORMAL_MATCH
+			and isBesideWall(wallScan.Part, root.Position, wallScan.Normal)
 		then
 			wallNormal = wallScan.Normal
 			local tangent = wallNormal:Cross(Vector3.yAxis)
@@ -758,22 +996,56 @@ local function onPreSimulation(dt: number)
 				tangent = -tangent
 			end
 
-			local runSpeed = math.max(targetRunSpeed, 50)
-			local stickForce = -wallNormal * (GameConfig.WallStickForce * 0.28)
-			local nextY =
-				math.max(vel.Y - Workspace.Gravity * GameConfig.WallRunGravityScale * dt, -2.5)
+			local runSpeed = math.max(targetRunSpeed, momentumSpeed, 50)
+			local pull = math.clamp(
+				wallScan.Distance * WALL_RUN_PULL_RATE,
+				GameConfig.WallStickForce * 0.28,
+				WALL_RUN_MAX_PULL
+			)
+			local stickForce = -wallNormal * pull
+			-- Follow the wall's own slope and never sink below the landing deck
+			local wall = wallScan.Part
+			local along = wall.CFrame.LookVector
+			if along:Dot(tangent) < 0 then
+				along = -along
+			end
+			wallRunRise = math.clamp(
+				wallRunRise - Workspace.Gravity * GameConfig.WallRunGravityScale * dt,
+				-2.5,
+				WALL_RUN_MAX_RISE
+			)
+			local height = wall.CFrame:PointToObjectSpace(root.Position).Y + wall.Size.Y * 0.5
+			if height < WALL_RUN_MIN_HEIGHT then
+				wallRunRise =
+					math.max(wallRunRise, (WALL_RUN_MIN_HEIGHT - height) * WALL_RUN_LIFT_RATE)
+			end
+			local nextY = along.Y * runSpeed + wallRunRise
 			local desiredVel = tangent * runSpeed + stickForce + Vector3.new(0, nextY, 0)
 			root.AssemblyLinearVelocity = desiredVel
+			wallRunVelocity = tangent * runSpeed
 			refreshFlowTimer(now)
 			currentSpeed = runSpeed
 		else
+			carryMomentum(wallRunVelocity.Magnitude)
+			if not grounded then
+				-- Running off the end of a wall pops the runner up and back over the landing deck
+				root.AssemblyLinearVelocity = wallRunVelocity
+					+ wallNormal * WALL_RUN_EXIT_NUDGE
+					+ Vector3.new(0, math.max(vel.Y, WALL_RUN_EXIT_HOP), 0)
+			end
 			wallSide = 0
 			wallNormal = Vector3.zero
 			state = if grounded then "AutoSprint" else "Airborne"
 		end
 	-- 9. Standard AutoSprint / Airborne / AirBounce
 	else
-		hum.WalkSpeed = targetRunSpeed
+		local slowUntil = localPlayer:GetAttribute("StickySlowUntil")
+		if typeof(slowUntil) == "number" and now < slowUntil then
+			momentumSpeed = math.min(momentumSpeed, targetRunSpeed) -- slows bite immediately
+		end
+		local runSpeed =
+			stepMomentum(targetRunSpeed, horizSpeed, hum.MoveDirection.Magnitude > 0.06, dt)
+		hum.WalkSpeed = runSpeed
 		-- [DEV 1] Mobile Auto-Sprint assist: smoothly sprint forward along camera look if no thumbstick push
 		if
 			UserInputService.TouchEnabled
@@ -787,9 +1059,10 @@ local function onPreSimulation(dt: number)
 				hum:Move(autoDir.Unit, false)
 			end
 		end
-		currentSpeed = math.max(horizSpeed, hum.MoveDirection.Magnitude * targetRunSpeed)
+		currentSpeed = math.max(horizSpeed, hum.MoveDirection.Magnitude * runSpeed)
 
 		if not grounded then
+			tryLedgeAssist(now, hum, root, horizSpeed)
 			if vel.Y > 75 or root.Position.Y > 110 then
 				state = "AirBounce"
 			else
@@ -800,7 +1073,8 @@ local function onPreSimulation(dt: number)
 				local wallScan = SurfaceScanner.ScanWallRun(
 					root.Position,
 					root.CFrame.RightVector,
-					root.CFrame.LookVector
+					root.CFrame.LookVector,
+					WALL_RUN_REACH
 				)
 				if
 					wallScan
@@ -810,25 +1084,13 @@ local function onPreSimulation(dt: number)
 					wallNormal = wallScan.Normal
 					wallSide = wallScan.Side
 					wallRunStartedAt = now
+					wallRunRise = vel.Y
+					wallRunVelocity = Vector3.new(vel.X, 0, vel.Z)
 					bumpFlowCombo(now)
 				end
 			end
 		else
 			state = "AutoSprint"
-
-			if (now - lastVaultAt) >= VAULT_COOLDOWN and horizSpeed >= 16 then
-				local lookFlat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-				if lookFlat.Magnitude > 1e-3 then
-					local vaultHit = SurfaceScanner.ScanVault(root.Position, lookFlat)
-					if vaultHit then
-						lastVaultAt = now
-						state = "Vault"
-						vaultEndsAt = now + VAULT_DURATION
-						vaultDir = lookFlat.Unit
-						bumpFlowCombo(now)
-					end
-				end
-			end
 		end
 	end
 
@@ -882,6 +1144,8 @@ local function handleJumpInput(now: number)
 		restoreHipHeight()
 		state = "Airborne"
 		coyoteUsed = true
+		local flat = root.AssemblyLinearVelocity
+		carryMomentum(Vector3.new(flat.X, 0, flat.Z).Magnitude)
 		hum.Jump = true
 		return
 	end
@@ -1026,7 +1290,15 @@ function MovementController.Start()
 		if not isPupuWorldActive() then
 			return
 		end
-		handleJumpInput(os.clock())
+		-- JumpRequest repeats while the button is held. Only a fresh press may act, otherwise
+		-- holding jump kicks the runner off a wall on the first frame. Space uses InputBegan.
+		local now = os.clock()
+		local isRepeat = now - lastJumpRequestAt < JUMP_REQUEST_REPEAT_GAP
+		lastJumpRequestAt = now
+		if isRepeat or UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			return
+		end
+		handleJumpInput(now)
 	end))
 
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(bindCharacter))
@@ -1046,7 +1318,10 @@ function MovementController.Start()
 end
 
 function MovementController.Cleanup()
-	restoreHipHeight()
+	if cachedHum and cachedHum.Parent then
+		cachedHum.HipHeight = origHipHeight
+	end
+	restorePassedObstacles(math.huge)
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
 	table.clear(cachedMotors)

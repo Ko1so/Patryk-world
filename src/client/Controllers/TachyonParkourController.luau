@@ -108,6 +108,11 @@ local mobileSlideBtn: TextButton? = nil
 local connections: { RBXScriptConnection } = {}
 local cameraBound = false
 
+-- ParkourEngine owns movement and camera whenever the World track exists (single owner, M12-13)
+local function isParkourEngineActive(): boolean
+	return Workspace:FindFirstChild("World") ~= nil
+end
+
 local function setMoveState(newState: ParkourMoveState)
 	if moveState == newState then
 		return
@@ -347,6 +352,9 @@ local function bindCharacter(character: Model)
 end
 
 local function triggerSlideOrRoll()
+	if isParkourEngineActive() then
+		return
+	end
 	local hum = currentHum
 	local root = currentRoot
 	if not hum or not hum.Parent or not root or not root.Parent or hum.Health <= 0 then
@@ -482,6 +490,9 @@ local function tryVault(root: BasePart, hum: Humanoid): boolean
 end
 
 local function onJumpRequest()
+	if isParkourEngineActive() then
+		return
+	end
 	local hum = currentHum
 	local root = currentRoot
 	if not hum or not hum.Parent or not root or not root.Parent or hum.Health <= 0 then
@@ -622,6 +633,9 @@ local function tryStartWallRun(root: BasePart, now: number)
 end
 
 local function stepMovement(dt: number)
+	if isParkourEngineActive() then
+		return
+	end
 	local hum = currentHum
 	local root = currentRoot
 	if not hum or not hum.Parent or not root or not root.Parent or hum.Health <= 0 then
@@ -814,6 +828,9 @@ local function stepMovement(dt: number)
 end
 
 local function stepCameraTilt(dt: number)
+	if isParkourEngineActive() then
+		return
+	end
 	local cam = Workspace.CurrentCamera
 	if not cam then
 		return
@@ -845,7 +862,9 @@ function TachyonParkourController.GetMoveState(): ParkourMoveState
 end
 
 function TachyonParkourController.Init()
-	buildHud()
+	if not isParkourEngineActive() then
+		buildHud()
+	end
 	if localPlayer.Character then
 		task.spawn(bindCharacter, localPlayer.Character)
 	end

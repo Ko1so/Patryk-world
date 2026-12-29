@@ -2490,6 +2490,52 @@
       "acceptance": "check.ps1 4/4 PASS, Studio screenshots, full detached Build succeeds with unchanged tag counts, playtest without new script errors."
     },
     {
+      "id": "M12-13",
+      "title": "Track Flow 1/2: Single Movement Owner & Momentum",
+      "milestone": "M12",
+      "wave": 63,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-11"
+      ],
+      "files": [
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/ParkourEngine/SurfaceScanner.luau",
+        "src/client/Controllers/TachyonParkourController.luau",
+        "src/client/Controllers/FlowParkourController.luau",
+        "src/client/Controllers/SpeedLinesAndJuiceController.luau",
+        "src/client/Controllers/FeedbackController.luau",
+        "src/shared/Config/GameConfig.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "ParkourEngine is the only movement/camera owner while Workspace.World exists. Momentum carries through dash, slide, vault, wall-run and boost; ballistic auto-vault; steerable slide/dash; auto-duck under missed SlideGates; wall-run magnet with deck-height hold; ledge assist; boosts never reduce speed; FlowDecayTime 3.2.",
+      "acceptance": "Full-track autopilot run: no speed drops above 12 studs/s per frame, check.ps1 4/4 PASS."
+    },
+    {
+      "id": "M12-14",
+      "title": "Track Flow 2/2: Smooth Road Profile & Obstacle Rhythm",
+      "milestone": "M12",
+      "wave": 63,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 30,
+      "depends_on": [
+        "M12-13"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "buildFlowProfile samples and relaxes each biome's road and keeps it straight along every WallRun, so landings line up. Exact chasm edges, 7-stud deck segments, and road reservations that keep 40 studs between obstacles and leave run-ups/landings clear.",
+      "acceptance": "WallRun landing offset 0 studs, Full-track autopilot run without falls, check.ps1 4/4 PASS."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",

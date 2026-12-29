@@ -106,6 +106,11 @@ local function buildFlowMeter()
 	fillCorner.Parent = fill
 end
 
+-- ParkourEngine owns movement and camera whenever the World track exists (single owner, M12-13)
+local function isParkourEngineActive(): boolean
+	return workspace:FindFirstChild("World") ~= nil
+end
+
 local function performCrispJump(hum: Humanoid, root: BasePart)
 	local now = os.clock()
 	if now - lastJumpFiredAt < AUTO_JUMP_MIN_INTERVAL then
@@ -216,6 +221,9 @@ end
 
 local function onRenderStepped(_dt: number)
 	updateFlowMeterUi()
+	if isParkourEngineActive() then
+		return
+	end
 
 	local root = currentRoot
 	local hum = currentHum
@@ -249,6 +257,9 @@ local function onRenderStepped(_dt: number)
 end
 
 local function onJumpRequest()
+	if isParkourEngineActive() then
+		return
+	end
 	local root = currentRoot
 	local hum = currentHum
 	if not root or not root.Parent or not hum or not hum.Parent then
