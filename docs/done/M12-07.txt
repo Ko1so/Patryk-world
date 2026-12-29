@@ -1,0 +1,4 @@
+M12-07 DONE
+- Mythical Paradise: flat palace walls replaced by addCelestialPalaceWall in tools/Builders/EscapeTrackWorldBuilder.luau (both sides, 456 parts each).
+- Domed rotunda, 4 onion-dome towers, crowned pediment, rose window & doors, stained glass, waterfall niches, sakura terrace & garlands.
+- Decor only (no collisions/queries), stays inside the biome's 300-stud slot. Track, tags & other biomes untouched.

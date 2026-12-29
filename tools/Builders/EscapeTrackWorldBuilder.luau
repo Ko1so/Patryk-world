@@ -1610,8 +1610,7 @@ local function addBlockyTree(
 	pos: Vector3,
 	trunkCol: Color3,
 	leafCol: Color3,
-	scale: number,
-	isSakura: boolean?
+	scale: number
 )
 	local h = 11 * scale
 	makePart({
@@ -1629,8 +1628,8 @@ local function addBlockyTree(
 		Size = Vector3.new(11 * scale, 6.2 * scale, 11 * scale),
 		CFrame = CFrame.new(pos + Vector3.new(0, h + 2.2 * scale, 0)),
 		Color = leafCol,
-		Shape = if isSakura then Enum.PartType.Ball else Enum.PartType.Block,
-		StudsAll = not isSakura,
+		Shape = Enum.PartType.Block,
+		StudsAll = true,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
@@ -1640,12 +1639,464 @@ local function addBlockyTree(
 		Size = Vector3.new(7.4 * scale, 4.8 * scale, 7.4 * scale),
 		CFrame = CFrame.new(pos + Vector3.new(0, h + 6.4 * scale, 0)),
 		Color = leafCol,
-		Shape = if isSakura then Enum.PartType.Ball else Enum.PartType.Block,
-		StudsAll = not isSakura,
+		Shape = Enum.PartType.Block,
+		StudsAll = true,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
+end
+
+-- [M12-07] MYTHICAL PARADISE — Celestial Palace facade (one 300-stud side of the corridor, decor only, no collisions).
+-- Local frame: `d` = studs out from the wall face toward the track, `y` = world height, `dz` = offset from biome center.
+local PALACE = {
+	Gold = Color3.fromRGB(255, 178, 44),
+	Royal = Color3.fromRGB(40, 72, 190),
+	Deep = Color3.fromRGB(24, 34, 104),
+	Upper = Color3.fromRGB(226, 214, 244),
+	Pink = Color3.fromRGB(255, 112, 186),
+	Blush = Color3.fromRGB(255, 176, 218),
+	Azure = Color3.fromRGB(70, 150, 255),
+	Water = Color3.fromRGB(120, 214, 255),
+	White = Color3.fromRGB(252, 250, 255),
+	Trunk = Color3.fromRGB(122, 78, 72),
+	-- Deep tones for Neon parts: bloom lifts them to vivid stained-glass colors instead of washed-out white
+	GlowPink = Color3.fromRGB(205, 20, 112),
+	GlowLilac = Color3.fromRGB(98, 30, 205),
+	GlowAzure = Color3.fromRGB(12, 74, 215),
+	GlowCyan = Color3.fromRGB(0, 146, 205),
+}
+
+local function addCelestialPalaceWall(
+	parent: Instance,
+	theme: BiomeTheme,
+	sideSign: number,
+	wallX: number,
+	midZ: number,
+	len: number
+)
+	local model = Instance.new("Model")
+	model.Name = if sideSign < 0 then "CelestialPalaceLeft" else "CelestialPalaceRight"
+
+	local ivory = theme.WallMainColor
+	local gold = PALACE.Gold
+	local faceX = wallX - sideSign * 16
+	local uprightCF = CFrame.Angles(0, 0, math.pi * 0.5)
+	local floorY = WORLD_FLOOR_Y
+
+	local function at(d: number, y: number, dz: number): CFrame
+		return CFrame.new(faceX - sideSign * d, y, midZ + dz)
+	end
+	local function add(
+		name: string,
+		size: Vector3,
+		cf: CFrame,
+		color: Color3,
+		shape: Enum.PartType?,
+		neon: boolean?,
+		shadow: boolean?,
+		studs: boolean?
+	): Part
+		return makePart({
+			Name = name,
+			Size = size,
+			CFrame = cf,
+			Color = color,
+			Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			Shape = shape,
+			StudsAll = studs,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = shadow == true,
+			Parent = model,
+		})
+	end
+	-- Flat disc facing the track / upright column / sphere shorthands
+	local function disc(
+		name: string,
+		d: number,
+		y: number,
+		dz: number,
+		dia: number,
+		color: Color3,
+		neon: boolean?
+	)
+		add(name, Vector3.new(1.2, dia, dia), at(d, y, dz), color, Enum.PartType.Cylinder, neon)
+	end
+	local function column(
+		name: string,
+		d: number,
+		y: number,
+		dz: number,
+		height: number,
+		dia: number,
+		color: Color3,
+		shadow: boolean?
+	)
+		local size = Vector3.new(height, dia, dia)
+		add(name, size, at(d, y, dz) * uprightCF, color, Enum.PartType.Cylinder, false, shadow)
+	end
+	local function ball(
+		name: string,
+		d: number,
+		y: number,
+		dz: number,
+		dia: number,
+		color: Color3,
+		neon: boolean?
+	): Part
+		return add(name, Vector3.new(dia, dia, dia), at(d, y, dz), color, Enum.PartType.Ball, neon)
+	end
+	-- 8-point star = two squares rotated 45 degrees
+	local function star(
+		d: number,
+		y: number,
+		dz: number,
+		size: number,
+		color: Color3,
+		neon: boolean?
+	)
+		for k = 0, 1 do
+			local cf = at(d + k * 0.15, y, dz) * CFrame.Angles(k * math.pi * 0.25, 0, 0)
+			add("PalaceStar", Vector3.new(1, size, size), cf, color, nil, neon)
+		end
+	end
+	-- Flat arch layer: rectangle topped by a disc of the same width
+	local function arch(
+		name: string,
+		d: number,
+		y0: number,
+		spring: number,
+		dz: number,
+		width: number,
+		color: Color3
+	)
+		add(name, Vector3.new(1.2, spring - y0, width), at(d, (y0 + spring) * 0.5, dz), color)
+		disc(name, d, spring, dz, width, color)
+	end
+
+	-- 1. MAIN MASSES: ivory lower wall, sand plinth, layered cornice, lilac upper wall
+	add(
+		"PalaceWallLower",
+		Vector3.new(32, 82, len),
+		CFrame.new(wallX, floorY + 41, midZ),
+		ivory,
+		nil,
+		false,
+		true,
+		true
+	)
+	add(
+		"PalacePlinth",
+		Vector3.new(6, 12, len),
+		at(3, floorY + 6, 0),
+		theme.WallUpperColor,
+		nil,
+		false,
+		true,
+		true
+	)
+	add("PalacePlinthTrim", Vector3.new(7, 1.6, len), at(3.5, floorY + 12.8, 0), gold)
+	add(
+		"PalaceCornice",
+		Vector3.new(36, 4, len),
+		CFrame.new(wallX, 44, midZ),
+		ivory,
+		nil,
+		false,
+		true
+	)
+	add(
+		"PalaceGoldTrim",
+		Vector3.new(40, 3, len),
+		CFrame.new(wallX, 47.5, midZ),
+		gold,
+		nil,
+		false,
+		true
+	)
+	add("PalaceBalustradeRail", Vector3.new(1.8, 1.4, len), at(2.6, 54.4, 0), gold)
+	add(
+		"PalaceWallUpper",
+		Vector3.new(28, 48, len),
+		at(-54, 70, 0),
+		PALACE.Upper,
+		nil,
+		false,
+		true,
+		true
+	)
+	add("PalaceUpperTrim", Vector3.new(31, 3, len), at(-54, 95.5, 0), gold, nil, false, true)
+	for i = -11, 11 do
+		local dz = i * 12.5
+		if math.abs(dz) > 40 then
+			add(
+				"PalaceDentil",
+				Vector3.new(3, 3.4, 4),
+				at(1.6, 40.2, dz + 6.25 * math.sign(-dz)),
+				gold
+			)
+			add("PalaceBaluster", Vector3.new(1.4, 4.8, 1.8), at(2.6, 51.4, dz), ivory)
+		end
+	end
+
+	-- 2. PILASTERS with gold bases, capitals & glowing rose lamps on the balustrade
+	for _, s in { -1, 1 } do
+		for _, off in { 75, 112.5, 144 } do
+			local dz = s * off
+			add("PalacePilasterBase", Vector3.new(9, 5, 10), at(4.5, -20, dz), gold)
+			column("PalacePilaster", 3.5, 8, dz, 52, 7, ivory, true)
+			column("PalacePilasterRing", 3.5, 28, dz, 1.8, 8, gold)
+			add("PalacePilasterCapital", Vector3.new(8, 3.6, 9.5), at(4, 35.6, dz), gold)
+			add("PalacePilasterAbacus", Vector3.new(9, 2.4, 11), at(4.5, 38.6, dz), ivory)
+			add("PalaceLampBase", Vector3.new(4, 3, 4), at(2.4, 56.4, dz), gold)
+			ball("PalaceLamp", 2.4, 60, dz, 5, PALACE.GlowPink, true)
+		end
+	end
+
+	-- 3. STAINED-GLASS WINDOWS (sunset gradient) with flower balconies
+	local glass = { PALACE.GlowPink, PALACE.GlowLilac, PALACE.GlowAzure, PALACE.GlowCyan }
+	for _, dz in { -128.75, -56.5, 56.5, 128.75 } do
+		arch("PalaceWindowFrame", 0.5, -16, 14, dz, 24, gold)
+		arch("PalaceWindowInset", 1, -16, 14, dz, 20, PALACE.Deep)
+		for i, color in glass do
+			local y = -10.5 + (i - 1) * 7
+			add("PalaceGlass", Vector3.new(1.2, 6.2, 15), at(1.5, y, dz), color, nil, true)
+		end
+		disc("PalaceGlassRose", 1.4, 15, dz, 16, PALACE.GlowCyan, true)
+		add("PalaceMullion", Vector3.new(1.2, 28, 1.3), at(1.9, 0, dz), gold)
+		disc("PalaceRoseHub", 1.9, 15, dz, 11, PALACE.Royal)
+		star(2.3, 15, dz, 6, gold)
+		disc("PalaceMedallionGold", 0.6, 33, dz, 10, gold)
+		disc("PalaceMedallionBlue", 1, 33, dz, 8, PALACE.Royal)
+		star(1.5, 33, dz, 3.8, gold)
+		add("PalaceBalcony", Vector3.new(8, 2.6, 27), at(4, -17.4, dz), ivory, nil, false, true)
+		add("PalaceBalconyTrim", Vector3.new(8.8, 1.2, 28), at(4.4, -19.3, dz), gold)
+		for i = -2, 2 do
+			local color = if i % 2 == 0 then PALACE.Pink else PALACE.Blush
+			ball("PalaceFlowers", 5.6, -14.8, dz + i * 5.2, 5, color)
+		end
+	end
+
+	-- 4. WATERFALL NICHES pouring into gold-rimmed fountains
+	for _, dz in { -93.75, 93.75 } do
+		arch("PalaceNicheFrame", 0.5, -24, 18, dz, 25, gold)
+		arch("PalaceNiche", 1, -24, 18, dz, 21, PALACE.Royal)
+		add("PalaceWaterfall", Vector3.new(1.6, 42, 12), at(2, -5, dz), PALACE.Water)
+		for i, off in { -4.4, -1.2, 2.2, 5 } do
+			local h = if i % 2 == 0 then 42 else 36
+			add(
+				"PalaceWaterStreak",
+				Vector3.new(1.2, h, 0.9),
+				at(2.5, 16 - h * 0.5, dz + off),
+				PALACE.White,
+				nil,
+				true
+			)
+		end
+		disc("PalaceSpout", 2.4, 18, dz, 15, gold)
+		disc("PalaceSpoutInner", 3, 18, dz, 11.5, PALACE.Deep)
+		star(3.5, 18, dz, 6.4, gold)
+		column("PalaceBasin", 5, -30, dz, 12, 27, ivory, true)
+		column("PalaceBasinRim", 5, -24.4, dz, 2, 29, gold)
+		column("PalaceBasinWater", 5, -23.6, dz, 1.6, 25.5, PALACE.Water)
+		for i = -1, 1 do
+			ball("PalaceFoam", 4.5, -23, dz + i * 4.6, 6 - math.abs(i) * 1.4, PALACE.White)
+		end
+	end
+
+	-- 5. BLOSSOM GARLANDS draped over the gold cornice
+	for _, dz in { -128.75, -93.75, -57.5, 57.5, 93.75, 128.75 } do
+		for i = -2, 2 do
+			local y = 48 + i * i * 1.35
+			local color = if i % 2 == 0 then PALACE.Blush else PALACE.Pink
+			ball("PalaceGarland", 4.4, y, dz + i * 6, 4.6, color)
+		end
+	end
+
+	-- 6. GRAND PAVILION: pediment, rose window, royal doors & stairs
+	add("PavilionBody", Vector3.new(10, 88, 76), at(5, 8, 0), ivory, nil, false, true, true)
+	add("PavilionFrieze", Vector3.new(14, 3.4, 82), at(6, 51.4, 0), gold, nil, false, true)
+	for _, s in { -1, 1 } do
+		local turn = if s > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.new()
+		for _, layer in
+			{
+				{ D = 5, T = 12, H = 25, W = 43, Color = gold },
+				{ D = 6, T = 12.6, H = 20, W = 36, Color = ivory },
+			}
+		do
+			makeWedge({
+				Name = "PavilionPediment",
+				Size = Vector3.new(layer.T, layer.H, layer.W),
+				CFrame = at(layer.D, 53 + layer.H * 0.5, s * layer.W * 0.5) * turn,
+				Color = layer.Color,
+				Material = Enum.Material.SmoothPlastic,
+				CastShadow = true,
+				Parent = model,
+			})
+		end
+		local cz = s * 38
+		add("PavilionColumnBase", Vector3.new(11, 7, 11), at(10, -32.5, cz), gold)
+		column("PavilionColumn", 10, 7, cz, 73, 8.5, ivory, true)
+		column("PavilionColumnRing", 10, -16, cz, 2, 9.6, gold)
+		add("PavilionColumnCapital", Vector3.new(11, 6, 11), at(10, 46.6, cz), gold)
+
+		local bz = s * 28.6
+		add("PalaceBannerRod", Vector3.new(1.8, 1.4, 11), at(11.4, 41, bz), gold)
+		add("PalaceBanner", Vector3.new(0.9, 38, 8), at(11.2, 21.6, bz), PALACE.Pink)
+		add(
+			"PalaceBannerTail",
+			Vector3.new(0.9, 5.65, 5.65),
+			at(11.2, 2.6, bz) * CFrame.Angles(math.pi * 0.25, 0, 0),
+			PALACE.Pink
+		)
+		add("PalaceBannerStripe", Vector3.new(1, 38, 1), at(11.4, 21.6, bz), PALACE.Blush)
+		star(11.8, 26, bz, 5, gold)
+	end
+	disc("PavilionMedallion", 12.4, 61.5, 0, 14, PALACE.Royal)
+	-- Winged-royal crown emblem in the pediment
+	add("PavilionCrown", Vector3.new(1.2, 2, 8), at(13.2, 58.8, 0), gold)
+	for i = -1, 1 do
+		local cf = at(13.1, 60.6 + (1 - math.abs(i)) * 0.8, i * 2.8)
+			* CFrame.Angles(math.pi * 0.25, 0, 0)
+		add("PavilionCrown", Vector3.new(1.2, 2.9, 2.9), cf, gold)
+		ball(
+			"PavilionCrownGem",
+			13.2,
+			63.4 + (1 - math.abs(i)) * 0.9,
+			i * 2.8,
+			1.6,
+			PALACE.GlowPink,
+			true
+		)
+	end
+
+	arch("PavilionArchFrame", 10.2, floorY, 14, 0, 46, gold)
+	arch("PavilionArchInset", 10.8, floorY, 14, 0, 41, PALACE.Deep)
+	disc("RoseWindowRim", 11.2, 14, 0, 37, gold)
+	disc("RoseWindowField", 11.6, 14, 0, 34, PALACE.Royal)
+	for k = 0, 7 do
+		local a = k * math.pi * 0.25
+		local color = glass[k % 4 + 1]
+		disc("RoseWindowPetal", 12, 14 + math.cos(a) * 11.2, math.sin(a) * 11.2, 7.8, color, true)
+	end
+	for k = 0, 3 do
+		local cf = at(12, 14, 0) * CFrame.Angles((k + 0.5) * math.pi * 0.25, 0, 0)
+		add("RoseWindowSpoke", Vector3.new(1, 34, 1), cf, gold)
+	end
+	disc("RoseWindowHub", 12.4, 14, 0, 12, gold)
+	disc("RoseWindowCore", 12.8, 14, 0, 9.4, PALACE.GlowPink, true)
+	star(13.2, 14, 0, 5, PALACE.White, true)
+	add("PavilionDoorFrame", Vector3.new(1.4, 24, 31), at(11.4, -18, 0), gold)
+	for _, s in { -1, 1 } do
+		add("PavilionDoor", Vector3.new(1.4, 21, 13), at(12, -18.5, s * 6.9), PALACE.Azure)
+		add("PavilionDoorPanel", Vector3.new(1.4, 15, 8), at(12.5, -18.5, s * 6.9), PALACE.Royal)
+		ball("PavilionDoorKnob", 13.2, -19, s * 1.6, 1.8, gold)
+	end
+	for k = 0, 3 do
+		local depth = 24 - k * 5
+		local size = Vector3.new(depth, 2, 60 - k * 6)
+		add(
+			"PavilionStair",
+			size,
+			at(10 + depth * 0.5, floorY + 1 + k * 2, 0),
+			if k % 2 == 0 then ivory else theme.WallUpperColor
+		)
+	end
+
+	-- 7. UPPER ARCADE + FAIRY-TALE TOWERS with onion domes
+	for _, s in { -1, 1 } do
+		for _, off in { 56, 92, 114 } do
+			arch("PalaceArcadeFrame", -39.5, 58, 78, s * off, 14, gold)
+			arch("PalaceArcadeInset", -39, 58, 78, s * off, 11, PALACE.Royal)
+			arch("PalaceArcadeGlow", -38.5, 60, 77, s * off, 5, PALACE.GlowCyan)
+		end
+	end
+	local function tower(dz: number, d: number, dia: number, topY: number, domeColor: Color3)
+		column("TowerShaft", d, (46 + topY) * 0.5, dz, topY - 46, dia, ivory, true)
+		column("TowerRing", d, topY - 14, dz, 2.2, dia + 1.6, gold)
+		column("TowerCrown", d, topY, dz, 3.4, dia + 4, gold, true)
+		add(
+			"TowerWindow",
+			Vector3.new(1.4, 9, dia * 0.26),
+			at(d + dia * 0.5, topY - 24, dz),
+			PALACE.GlowCyan,
+			nil,
+			true
+		)
+		ball("TowerDome", d, topY + dia * 0.42, dz, dia * 1.16, domeColor)
+		ball("TowerDomeNeck", d, topY + dia * 0.98, dz, dia * 0.52, domeColor)
+		column("TowerSpire", d, topY + dia * 1.45, dz, dia * 0.8, 1.3, gold)
+		ball("TowerOrb", d, topY + dia * 1.28, dz, dia * 0.2, gold)
+	end
+	for _, s in { -1, 1 } do
+		tower(s * 135, -44, 25, 116, PALACE.Royal)
+		tower(s * 74, -42, 17, 106, PALACE.Pink)
+	end
+
+	-- 8. CENTRAL ROTUNDA: colonnaded drum, gold-ribbed royal dome, lantern & star
+	local rd = -46
+	column("RotundaDrum", rd, 88, 0, 56, 58, ivory, true)
+	column("RotundaBaseRing", rd, 88, 0, 3, 62, gold)
+	column("RotundaCrownRing", rd, 117, 0, 5, 64, gold, true)
+	for k = -3, 3 do
+		local a = k * math.pi / 7.2
+		column(
+			"RotundaColumn",
+			rd + math.cos(a) * 29.5,
+			102,
+			math.sin(a) * 29.5,
+			26,
+			3.4,
+			PALACE.White
+		)
+	end
+	for k = -3, 2 do
+		local a = (k + 0.5) * math.pi / 7.2
+		local cf = at(rd + math.cos(a) * 28.6, 102, math.sin(a) * 28.6)
+			* CFrame.Angles(0, sideSign * a, 0)
+		add("RotundaWindow", Vector3.new(1.4, 18, 6), cf, PALACE.GlowCyan, nil, true)
+	end
+	add(
+		"RotundaDome",
+		Vector3.new(60, 60, 60),
+		at(rd, 119, 0),
+		PALACE.Royal,
+		Enum.PartType.Ball,
+		false,
+		true
+	)
+	for k = 0, 3 do
+		local cf = at(rd, 119, 0) * CFrame.Angles(0, k * math.pi * 0.25 + math.pi / 8, 0)
+		add("RotundaDomeRib", Vector3.new(1.6, 61.4, 61.4), cf, gold, Enum.PartType.Cylinder)
+	end
+	column("RotundaLantern", rd, 152, 0, 9, 9, ivory)
+	column("RotundaLanternRing", rd, 156.5, 0, 1.8, 11.5, gold)
+	ball("RotundaLanternDome", rd, 158.5, 0, 10, PALACE.Pink)
+	column("RotundaSpire", rd, 169, 0, 14, 1.6, gold)
+	star(rd, 178, 0, 8, gold, true)
+
+	-- 9. LUSH SAKURA TREES on the palace terrace
+	for _, s in { -1, 1 } do
+		for i, off in { 43, 75, 103 } do
+			local dz, d = s * off, -17
+			local k = if i == 2 then 0.85 else 1.05
+			column("SakuraTrunk", d, 49 + 6 * k, dz, 13 * k, 3 * k, PALACE.Trunk)
+			ball("SakuraCrown", d, 49 + 17 * k, dz, 13 * k, PALACE.Blush)
+			ball("SakuraCrown", d + 3 * k, 49 + 13.5 * k, dz - 6 * k, 10 * k, PALACE.Pink)
+			ball("SakuraCrown", d + 2 * k, 49 + 14 * k, dz + 6.4 * k, 10.5 * k, PALACE.Blush)
+			ball("SakuraCrown", d + 5 * k, 49 + 15 * k, dz + 0.5, 9 * k, PALACE.Pink)
+		end
+		-- Soft clouds hugging the plinth so the palace reads as floating in the sky
+		for _, off in { 58, 116, 135 } do
+			local dz = s * off
+			ball("PalaceCloud", 13, floorY + 3, dz, 17, PALACE.White)
+			ball("PalaceCloud", 15, floorY + 2, dz - s * 9, 12, PALACE.White)
+			ball("PalaceCloud", 14, floorY + 2, dz + s * 8, 11, PALACE.White)
+		end
+	end
+
+	model.Parent = parent
 end
 
 -- Builds the Grounded World Floor (Y = -36) + Iconic Flanking Corridor Scenery for each 640-stud Biome!
@@ -1711,95 +2162,16 @@ local function buildBiomeEnvironment(
 	local overhangTeeth = { 6, 11, 5, 13, 8, 4, 10 }
 
 	if theme.Style == "PalaceCorridor" then
-		-- IMAGE 4: MYTHICAL PARADISE — Ornate White & Gold Studded Palace Walls, Royal-Blue Crown Medallions & Sakura Trees!
+		-- IMAGE 4: MYTHICAL PARADISE — Celestial Palace facades on both sides of the corridor (M12-07)!
 		for _, sideSign in { -1, 1 } do
-			local wx = midX + sideSign * innerWallDist
-			local faceX = wx - sideSign * 17
-			-- Lower Ivory & Gold Studded Palace Wall
-			makePart({
-				Name = "PalaceWallLower",
-				Size = Vector3.new(32, 82, len),
-				CFrame = CFrame.new(wx, WORLD_FLOOR_Y + 41, midZ),
-				Color = theme.WallMainColor,
-				StudsAll = true,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = parent,
-			})
-			-- Gold Cornice Ledge & Upper Tier
-			makePart({
-				Name = "PalaceGoldTrim",
-				Size = Vector3.new(36, 4.5, len),
-				CFrame = CFrame.new(wx, WORLD_FLOOR_Y + 83, midZ),
-				Color = theme.AccentColor,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = parent,
-			})
-			makePart({
-				Name = "PalaceWallUpper",
-				Size = Vector3.new(28, 48, len),
-				CFrame = CFrame.new(midX + sideSign * outerWallDist, WORLD_FLOOR_Y + 106, midZ),
-				Color = theme.WallUpperColor,
-				StudsAll = true,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = parent,
-			})
-
-			-- Repeating Royal-Blue Circular Medallions with Gold Crown Centers + Glowing Windows + Sakura Trees!
-			local bayCount = 8
-			local bayStep = len / bayCount
-			for b = 0, bayCount - 1 do
-				local bz = zStart - (b + 0.5) * bayStep
-				-- Royal-blue circular medallion disc
-				makePart({
-					Name = "PalaceMedallionBlue",
-					Size = Vector3.new(2.2, 16, 16),
-					CFrame = CFrame.new(faceX, HIGHWAY_Y + 12, bz),
-					Color = Color3.fromRGB(28, 56, 178),
-					Shape = Enum.PartType.Cylinder,
-					CanCollide = false,
-					CanQuery = false,
-					Parent = parent,
-				})
-				-- Gold crown emblem inside the medallion
-				makePart({
-					Name = "PalaceMedallionGold",
-					Size = Vector3.new(2.6, 8, 8),
-					CFrame = CFrame.new(faceX - sideSign * 0.3, HIGHWAY_Y + 12, bz),
-					Color = Color3.fromRGB(255, 214, 62),
-					Material = Enum.Material.Neon,
-					Shape = Enum.PartType.Cylinder,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = parent,
-				})
-				-- Warm glowing arched palace window below the medallion
-				makePart({
-					Name = "PalaceWindowGlow",
-					Size = Vector3.new(1.8, 16, 9),
-					CFrame = CFrame.new(faceX, HIGHWAY_Y - 12, bz),
-					Color = Color3.fromRGB(255, 242, 182),
-					Material = Enum.Material.Neon,
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-					Parent = parent,
-				})
-				-- Pastel Sakura Tree perched on the Palace Balcony!
-				if b % 2 == 0 then
-					addBlockyTree(
-						parent,
-						Vector3.new(wx, WORLD_FLOOR_Y + 85, bz),
-						theme.TreeTrunkColor,
-						theme.TreeLeafColor,
-						1.55,
-						true
-					)
-				end
-			end
+			addCelestialPalaceWall(
+				parent,
+				theme,
+				sideSign,
+				midX + sideSign * innerWallDist,
+				midZ,
+				len
+			)
 		end
 	elseif theme.Style == "NuclearCity" then
 		-- IMAGE 3: NUCLEAR WASTELAND — Towering Ruined Industrial City Buildings with Glowing Radioactive-Green Windows!
@@ -2103,8 +2475,7 @@ local function buildBiomeEnvironment(
 							Vector3.new(px, topY + 5, pz),
 							theme.TreeTrunkColor,
 							theme.TreeLeafColor,
-							if tIdx == 1 then 1.55 else 1.85,
-							false
+							if tIdx == 1 then 1.55 else 1.85
 						)
 						-- Bonus glowing Jack-o'-Lantern pumpkin for Harvest Fields!
 						if theme.Id == "HarvestFields" and tIdx == 1 and p % 2 == 0 then
