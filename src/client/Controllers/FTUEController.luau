@@ -29,6 +29,7 @@ type FTUEStep = PupupomppuTypes.FTUEStep
 -- Popups suppressed cleanly while player is in their first-60-seconds FTUE loop
 local SUPPRESSED_GUI_NAMES: { [string]: boolean } = {
 	PupuPlaytimeGifts = true,
+	PupuPlaytimeGiftsGui = true,
 	PupuLobbyConversionHud = true,
 	DailyWheelGui = true,
 }

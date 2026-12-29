@@ -960,6 +960,35 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("HasGoldenCrown", idxBonuses.PermanentDoubleHeat)
 	player:SetAttribute("EquippedTitle", profile.EquippedTitle or "")
 
+	-- [DEV 1] M14-01: Real Pupupomppu leaderstats (Cash, BestJump, Rebirths) replacing legacy 0/0/-- columns!
+	local ls = player:FindFirstChild("leaderstats")
+	if not ls or not ls:IsA("Folder") then
+		ls = Instance.new("Folder")
+		ls.Name = "leaderstats"
+		ls.Parent = player
+	end
+	for _, legacyName in { "Coins", "BestWave", "W1Best" } do
+		local oldStat = ls:FindFirstChild(legacyName)
+		if oldStat then
+			oldStat:Destroy()
+		end
+	end
+	local function setIntStat(statName: string, val: number)
+		local stat = ls:FindFirstChild(statName)
+		if not stat or not stat:IsA("IntValue") then
+			if stat then
+				stat:Destroy()
+			end
+			stat = Instance.new("IntValue")
+			stat.Name = statName
+			stat.Parent = ls
+		end
+		(stat :: IntValue).Value = math.max(0, math.floor(val))
+	end
+	setIntStat("Cash", profile.Cash)
+	setIntStat("BestJump", profile.BestAltitude)
+	setIntStat("Rebirths", rebirths)
+
 	if profileSyncRemote then
 		profileSyncRemote:FireClient(player, profile)
 	end

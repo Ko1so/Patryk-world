@@ -45,6 +45,7 @@ local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
 local eventJanitor = Janitor.new()
 local rng = Random.new()
+local pillFrame: Frame? = nil
 local pillLabel: TextLabel? = nil
 local pillStroke: UIStroke? = nil
 local boardLabels: { [Instance]: { Title: TextLabel, Countdown: TextLabel, Detail: TextLabel } } =
@@ -347,7 +348,9 @@ local function buildPill()
 	pill.Position = UDim2.new(0.5, 0, 0, 14)
 	pill.Size = UDim2.fromOffset(344, 36)
 	pill.BorderSizePixel = 0
+	pill.Visible = localPlayer:GetAttribute("IsInFTUE") ~= true
 	pill.Parent = gui
+	pillFrame = pill
 	Theme.AddCorner(pill, 12)
 	Theme.AddGradient(pill, Theme.Palette.CardBgTop, Theme.Palette.CardBgBottom, 90)
 	pillStroke = Theme.AddBorderStroke(pill, Theme.Palette.LimeTop, 2.6, 0)
@@ -362,6 +365,13 @@ local function buildPill()
 		tSize.MaxTextSize = 18
 		tSize.Parent = pillLabel
 	end
+
+	-- [DEV 1] M14-01: Never overlap FTUEObjectiveCard at top-center while player is in 60s FTUE!
+	janitor:Add(localPlayer:GetAttributeChangedSignal("IsInFTUE"):Connect(function()
+		if pillFrame then
+			pillFrame.Visible = localPlayer:GetAttribute("IsInFTUE") ~= true
+		end
+	end))
 end
 
 function GlobalEventController.Init()

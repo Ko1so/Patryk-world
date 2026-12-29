@@ -1,0 +1,4 @@
+DONE: M14-06 Left Sidebar Ergonomics & Mobile Clean-Up
+- Tightened LobbyShopAndPlotUI leftDock (Y = 0.36, 224x294, 7px padding) with responsive viewport UIScale (0.74..1.0) on leftDock and statsStack.
+- Aligned PlaytimeGiftView GiftsHudButton cleanly underneath leftDock with matching responsive UIScale so FREE GIFTS never overlaps Music.
+- Verified with scripts/check.ps1 (4/4 PASS).

@@ -1,0 +1,4 @@
+DONE: M14-02 Grand North SPACE HEIST Gateway Arch & Floor Chevron Flow
+- Added twin-pylon North Gateway Arch at Z = 5 ("SPACE HEIST & EGG RUN!") in LobbyPlazaUpgradeService (TARGET_VERSION = 5).
+- Added 6 glowing floor chevron guide arrows (Z = 42..7) leading from Central Plaza to the Space Jump Pad.
+- Verified with scripts/check.ps1 (4/4 PASS).

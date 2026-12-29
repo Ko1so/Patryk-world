@@ -7,6 +7,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local NetFolder = Shared:WaitForChild("Net")
@@ -158,11 +159,11 @@ local function buildUi()
 	gui.Parent = pg
 	janitor:Add(gui)
 
-	-- Compact Studded GIFTS Button (Left-rail below Music toggle, responsive to viewport height!)
+	-- [DEV 1] M14-06: Cleanly spaced below SimulatorLeftDock (Y=0.36) with responsive UIScale!
 	local btn = Instance.new("TextButton")
 	btn.Name = "GiftsHudButton"
-	btn.Size = UDim2.fromOffset(176, 38)
-	btn.Position = UDim2.new(0, 14, 0.41, 160)
+	btn.Size = UDim2.fromOffset(176, 40)
+	btn.Position = UDim2.new(0, 14, 0.36, 166)
 	btn.Text = ""
 	btn.ZIndex = 4
 	btn.Parent = gui
@@ -175,6 +176,24 @@ local function buildUi()
 		0.42
 	)
 	openBtn = btn
+
+	local btnScale = Instance.new("UIScale")
+	btnScale.Scale = 1
+	btnScale.Parent = btn
+	local function updateGiftBtnScale()
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local s = math.clamp(cam.ViewportSize.Y / 800, 0.74, 1.0)
+		btnScale.Scale = s
+		btn.Position = UDim2.new(0, 14, 0.36, math.floor(166 * s + 0.5))
+	end
+	updateGiftBtnScale()
+	local camRef = Workspace.CurrentCamera
+	if camRef then
+		janitor:Add(camRef:GetPropertyChangedSignal("ViewportSize"):Connect(updateGiftBtnScale))
+	end
 
 	local bLbl = Instance.new("TextLabel")
 	bLbl.Size = UDim2.new(1, -12, 1, -6)

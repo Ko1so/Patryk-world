@@ -1,0 +1,5 @@
+DONE: M14-01 Top-Center HUD De-Collision & Real Pupupomppu leaderstats
+- Guarded legacy PlayerDataService updateLeaderstats when Workspace.World exists.
+- Added live Pupupomppu leaderstats (Cash, BestJump, Rebirths) in PlotAndEconomyService.
+- Hid EventCountdown pill during IsInFTUE in GlobalEventController and suppressed PupuPlaytimeGiftsGui in FTUEController.
+- Verified with scripts/check.ps1 (4/4 PASS).

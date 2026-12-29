@@ -1,0 +1,4 @@
+DONE: M14-05 Theme-Park Polish (Bunting Flags, Directional Signposts & Courtyard Benches)
+- Added weightless festive overhead bunting pennant strings between Central Plaza lantern posts (preserving South Jumbotron sightlines).
+- Added 3 wooden directional signposts and 4 park bench + planter nooks in the outer +/-132 grass corners.
+- Verified with scripts/check.ps1 (4/4 PASS).

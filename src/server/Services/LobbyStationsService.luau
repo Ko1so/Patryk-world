@@ -78,7 +78,7 @@ local HERO_MODELS: { HeroModel } = {
 		Station = "FreeRewardsChest",
 		Asset = "gift_chest_stand",
 		Height = 7.8,
-		Position = Vector3.new(-32, 0, 122),
+		Position = Vector3.new(-46, 0, 114),
 		Facing = Vector3.new(0, 0, 108),
 	},
 	{
@@ -92,21 +92,21 @@ local HERO_MODELS: { HeroModel } = {
 		Station = "RebirthPedestal",
 		Asset = "rebirth_pedestal",
 		Height = 14.4,
-		Position = Vector3.new(64, 0, 140),
+		Position = Vector3.new(78, 0, 142),
 		Facing = PLAZA_CENTER,
 	},
 	{
 		Station = "EnchantMachine",
 		Asset = "enchant_machine",
 		Height = 13.5,
-		Position = Vector3.new(-112, 0, 72),
+		Position = Vector3.new(-116, 0, 62),
 		Facing = PLAZA_CENTER,
 	},
 	{
 		Station = "ForeverPackStand",
 		Asset = "forever_pack_stand",
 		Height = 11.9,
-		Position = Vector3.new(32, 0, 122),
+		Position = Vector3.new(46, 0, 114),
 		Facing = Vector3.new(0, 0, 108),
 	},
 }

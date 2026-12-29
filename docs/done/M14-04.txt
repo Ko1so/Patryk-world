@@ -1,0 +1,3 @@
+DONE: M14-04 Hero Standing Patrik Courtyard Stage & Canonical Slavic Sofa Alcove
+- Framed Standing Patrik with 4 golden brazier posts and added a stylized canonical vintage Slavic patterned sofa + Kapustochka cushion backdrop at (0, 0, 123.5) per docs/PATRYK_STUDY.md while keeping Patrik standing rigidly upright.
+- Verified with scripts/check.ps1 (4/4 PASS).
