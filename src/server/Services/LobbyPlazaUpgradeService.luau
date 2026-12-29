@@ -1,43 +1,53 @@
 --!strict
--- M11-02: High-Conversion Lobby Central Plaza Redesign & Visual Density Overhaul (Order = 14).
+-- M11-02 & M11-08: High-Conversion Lobby Central Plaza & High-Detail 3D Landmark Overhaul (Order = 14).
 -- Automatically upgrades Workspace/World/Lobby cleanly on server boot (100% preserving Plot_1..8,
--- Dance Pads, Standing Patrik, Shops & ValleyHills!) so every live server & Team Create Playtest
--- immediately gets:
+-- Dance Pads, Standing Patrik, Shops & ValleyHills!) with cohesive, high-detail multi-part models:
 --   1. Stone-paved Central Plaza (R=54 studs) + clean flagstone walkways (replaces noisy polka dots!)
 --   2. 10-Second Sightline Conversion Ring right around Spawn & Patrik:
---      - StarterPackPedestal (rotating 3D egg/pet showcase, 75% OFF Starter Pack!)
---      - ServerBoostTotem (2x Server Luck / 2x Server Cash social gift totem at Z=32!)
---      - VipGoldenLounge (visible golden archway, velvet ropes, 15m VIP Chest & 3x VIP Dance Pad!)
---      - PetFuseMachine (5x -> Golden 2.5x, 5x Gold -> Rainbow 5x chamber!)
---      - DailySpinStand (physical 3D Spin Wheel right beside Spawn!)
---      - FreeRewardsChest (12-Step Playtime Gifts chest!)
---      - LobbyLeaderboards (3 Giant 3D Leaderboards + 3-Step Champion Avatar Podium!)
---   3. Warm lantern posts, festive pennant banners & planter bushes (zero empty green void, 60 FPS!).
+--      - StarterPackPedestal (multi-tier marble/gold stage, 4 crystal buttresses, front console & halo)
+--      - ServerBoostTotem (cyber-temple totem with dual consoles, 4 conduits, multi-feather wings & twin crystal)
+--      - VipGoldenLounge (fluted archway + 3D 5-point crown, red carpet, transparent velvet-rope stanchions,
+--        ornate golden chest with coin piles & deluxe 3x VIP Golden DJ Dance Stage with DDR arrows + speakers!)
+--      - PetFuseMachine (twin-pod Golden/Rainbow piped sci-fi reactor, front console, 4 ribs & ringed orb!)
+--      - DailySpinStand (carnival prize wheel with 8 color wedges, 16 gold pegs, top flapper & spotlights!)
+--      - FreeRewardsChest (tiered gift dais, banded domed chest with emerald lock & 4 wrapped gift boxes!)
+--      - LobbyLeaderboards (3 spotlighted Stadium Jumbotrons + 3-Step Royal Champion Podium w/ trophy cups!)
+--   3. Sculpted wrought-iron street lanterns & multi-puff flower planters ringing Central Plaza (60 FPS!).
 
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local PLAZA_UPGRADE_TAG = "M11_PlazaVersion"
-local TARGET_VERSION = 2
+local TARGET_VERSION = 3
 
 local PALETTE = {
 	PlazaStone = Color3.fromRGB(232, 228, 218),
 	PlazaTrim = Color3.fromRGB(206, 198, 182),
-	GoldRoyal = Color3.fromRGB(255, 206, 52),
-	GoldGlow = Color3.fromRGB(255, 226, 86),
-	Obsidian = Color3.fromRGB(34, 38, 54),
+	GoldRoyal = Color3.fromRGB(255, 204, 48),
+	GoldDeep = Color3.fromRGB(208, 152, 28),
+	GoldGlow = Color3.fromRGB(255, 228, 86),
+	Obsidian = Color3.fromRGB(34, 40, 56),
+	ObsidianDark = Color3.fromRGB(22, 26, 38),
 	Marble = Color3.fromRGB(246, 244, 238),
-	Crimson = Color3.fromRGB(214, 38, 52),
+	Crimson = Color3.fromRGB(210, 34, 52),
+	CrimsonDark = Color3.fromRGB(148, 20, 34),
 	CyanGlow = Color3.fromRGB(48, 232, 255),
 	LimeGlow = Color3.fromRGB(78, 255, 118),
 	MagentaGlow = Color3.fromRGB(255, 84, 232),
+	PurpleDeep = Color3.fromRGB(122, 54, 230),
+	OrangeGlow = Color3.fromRGB(255, 148, 36),
+	RubyGlow = Color3.fromRGB(255, 52, 92),
+	SapphireGlow = Color3.fromRGB(58, 142, 255),
 	CedarWood = Color3.fromRGB(168, 102, 50),
-	CedarDark = Color3.fromRGB(118, 68, 34),
-	BushGreenA = Color3.fromRGB(64, 188, 68),
-	BushGreenB = Color3.fromRGB(92, 218, 82),
+	CedarDark = Color3.fromRGB(110, 62, 30),
+	SoilDark = Color3.fromRGB(82, 52, 34),
+	BushGreenA = Color3.fromRGB(58, 184, 66),
+	BushGreenB = Color3.fromRGB(88, 216, 80),
+	BushGreenC = Color3.fromRGB(44, 152, 54),
 	FlowerPink = Color3.fromRGB(255, 116, 182),
 	FlowerYellow = Color3.fromRGB(255, 224, 62),
-	LanternWarm = Color3.fromRGB(255, 232, 152),
+	FlowerCyan = Color3.fromRGB(74, 228, 255),
+	LanternWarm = Color3.fromRGB(255, 234, 156),
 }
 
 local function makePart(props: {
@@ -139,6 +149,14 @@ local function addPrompt(
 	return prompt
 end
 
+local function lookFlatCf(origin: Vector3, target: Vector3): CFrame
+	local flatTarget = Vector3.new(target.X, origin.Y, target.Z)
+	if (flatTarget - origin).Magnitude < 0.05 then
+		return CFrame.new(origin)
+	end
+	return CFrame.lookAt(origin, flatTarget)
+end
+
 local function buildPavedPath(
 	parent: Instance,
 	name: string,
@@ -176,30 +194,78 @@ local function buildPavedPath(
 	})
 end
 
+-- Detailed Wrought-Iron & Gold Street Lantern Post
 local function buildLanternPost(parent: Instance, pos: Vector3)
+	local cf = CFrame.new(pos)
+	-- Stepped stone & dark-iron pedestal base
+	makePart({
+		Name = "LanternFoot",
+		Size = Vector3.new(2.2, 0.65, 2.2),
+		CFrame = cf * CFrame.new(0, 0.33, 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
 	makePart({
 		Name = "LanternBase",
-		Size = Vector3.new(1.8, 1.2, 1.8),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0)),
+		Size = Vector3.new(1.55, 1.4, 1.55),
+		CFrame = cf * CFrame.new(0, 1.35, 0),
 		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "LanternCollarLow",
+		Size = Vector3.new(0.28, 1.75, 1.75),
+		CFrame = cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
 	makePart({
 		Name = "LanternPole",
-		Size = Vector3.new(0.75, 11.5, 0.75),
-		CFrame = CFrame.new(pos + Vector3.new(0, 6.2, 0)),
-		Color = PALETTE.CedarDark,
-		Material = Enum.Material.Wood,
+		Size = Vector3.new(9.2, 0.72, 0.72),
+		CFrame = cf * CFrame.new(0, 6.8, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
+	-- Decorative gold cross-bar & lantern tray
+	makePart({
+		Name = "LanternCrossBar",
+		Size = Vector3.new(2.3, 0.28, 0.28),
+		CFrame = cf * CFrame.new(0, 10.6, 0),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "LanternTray",
+		Size = Vector3.new(2.1, 0.42, 2.1),
+		CFrame = cf * CFrame.new(0, 11.45, 0),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Warm glowing bulb inside 4-post wrought-iron lantern cage
 	local bulb = makePart({
 		Name = "LanternBulb",
-		Size = Vector3.new(1.9, 2.2, 1.9),
-		CFrame = CFrame.new(pos + Vector3.new(0, 12.6, 0)),
+		Size = Vector3.new(1.55, 2.05, 1.55),
+		CFrame = cf * CFrame.new(0, 12.65, 0),
 		Color = PALETTE.LanternWarm,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -207,49 +273,45 @@ local function buildLanternPost(parent: Instance, pos: Vector3)
 		CastShadow = false,
 		Parent = parent,
 	})
+	for _, sx in { -0.88, 0.88 } do
+		for _, sz in { -0.88, 0.88 } do
+			makePart({
+				Name = "LanternCageRib",
+				Size = Vector3.new(0.18, 2.25, 0.18),
+				CFrame = cf * CFrame.new(sx, 12.68, sz),
+				Color = PALETTE.ObsidianDark,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
 	makePart({
 		Name = "LanternCap",
-		Size = Vector3.new(2.6, 0.6, 2.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, 13.9, 0)),
+		Size = Vector3.new(2.55, 0.42, 2.55),
+		CFrame = cf * CFrame.new(0, 13.9, 0),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "LanternCapTop",
+		Size = Vector3.new(1.55, 0.48, 1.55),
+		CFrame = cf * CFrame.new(0, 14.32, 0),
 		Color = PALETTE.GoldRoyal,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-	local light = Instance.new("PointLight")
-	light.Color = PALETTE.LanternWarm
-	light.Brightness = 0.85
-	light.Range = 24
-	light.Shadows = false
-	light.Parent = bulb
-end
-
-local function buildFlowerPlanter(parent: Instance, pos: Vector3, alt: boolean)
-	makePart({
-		Name = "PlanterBox",
-		Size = Vector3.new(5.6, 1.8, 5.6),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.9, 0)),
-		Color = PALETTE.CedarWood,
-		Material = Enum.Material.Wood,
+		Material = Enum.Material.Metal,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
 	makePart({
-		Name = "BushMain",
-		Size = Vector3.new(4.8, 2.6, 4.8),
-		CFrame = CFrame.new(pos + Vector3.new(0, 2.6, 0)),
-		Color = if alt then PALETTE.BushGreenB else PALETTE.BushGreenA,
-		Shape = Enum.PartType.Ball,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-	makePart({
-		Name = "FlowerAccent",
-		Size = Vector3.new(1.2, 1.2, 1.2),
-		CFrame = CFrame.new(pos + Vector3.new(1.2, 3.6, -1.0)),
-		Color = if alt then PALETTE.FlowerPink else PALETTE.FlowerYellow,
+		Name = "LanternFinial",
+		Size = Vector3.new(0.55, 0.55, 0.55),
+		CFrame = cf * CFrame.new(0, 14.8, 0),
+		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Ball,
 		CanCollide = false,
@@ -257,6 +319,372 @@ local function buildFlowerPlanter(parent: Instance, pos: Vector3, alt: boolean)
 		CastShadow = false,
 		Parent = parent,
 	})
+	local light = Instance.new("PointLight")
+	light.Color = PALETTE.LanternWarm
+	light.Brightness = 0.85
+	light.Range = 26
+	light.Shadows = false
+	light.Parent = bulb
+end
+
+-- Detailed Cedar Planter Box with Layered Shrubs & Blossom Cluster
+local function buildFlowerPlanter(parent: Instance, pos: Vector3, alt: boolean)
+	local cf = CFrame.new(pos)
+	makePart({
+		Name = "PlanterBaseRim",
+		Size = Vector3.new(6.1, 0.45, 6.1),
+		CFrame = cf * CFrame.new(0, 0.22, 0),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "PlanterBox",
+		Size = Vector3.new(5.6, 1.65, 5.6),
+		CFrame = cf * CFrame.new(0, 1.15, 0),
+		Color = PALETTE.CedarWood,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "PlanterTopLip",
+		Size = Vector3.new(6.05, 0.36, 6.05),
+		CFrame = cf * CFrame.new(0, 2.02, 0),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "PlanterSoil",
+		Size = Vector3.new(5.1, 0.22, 5.1),
+		CFrame = cf * CFrame.new(0, 2.12, 0),
+		Color = PALETTE.SoilDark,
+		Material = Enum.Material.Ground,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- Gold corner brackets
+	for _, sx in { -2.8, 2.8 } do
+		for _, sz in { -2.8, 2.8 } do
+			makePart({
+				Name = "PlanterCorner",
+				Size = Vector3.new(0.45, 1.85, 0.45),
+				CFrame = cf * CFrame.new(sx, 1.15, sz),
+				Color = PALETTE.GoldRoyal,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
+	-- Multi-puff sculpted foliage
+	makePart({
+		Name = "BushMain",
+		Size = Vector3.new(4.2, 3.0, 4.2),
+		CFrame = cf * CFrame.new(0, 3.15, 0),
+		Color = if alt then PALETTE.BushGreenB else PALETTE.BushGreenA,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "BushSideA",
+		Size = Vector3.new(2.7, 2.2, 2.7),
+		CFrame = cf * CFrame.new(1.5, 2.85, 0.8),
+		Color = PALETTE.BushGreenC,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "BushSideB",
+		Size = Vector3.new(2.5, 2.1, 2.5),
+		CFrame = cf * CFrame.new(-1.45, 2.8, -0.75),
+		Color = if alt then PALETTE.BushGreenA else PALETTE.BushGreenB,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = parent,
+	})
+	-- 3 glowing blossom buds
+	local flowerOffsets = {
+		{
+			Pos = Vector3.new(1.1, 4.35, -0.7),
+			Col = if alt then PALETTE.FlowerPink else PALETTE.FlowerYellow,
+		},
+		{
+			Pos = Vector3.new(-1.25, 3.85, 0.65),
+			Col = if alt then PALETTE.FlowerYellow else PALETTE.FlowerCyan,
+		},
+		{
+			Pos = Vector3.new(0.25, 4.55, 1.05),
+			Col = if alt then PALETTE.FlowerCyan else PALETTE.FlowerPink,
+		},
+	}
+	for idx, fl in flowerOffsets do
+		makePart({
+			Name = "FlowerAccent_" .. tostring(idx),
+			Size = Vector3.new(0.85, 0.85, 0.85),
+			CFrame = cf * CFrame.new(fl.Pos),
+			Color = fl.Col,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+end
+
+-- Helper: Reusable Deluxe Arcade / DJ Dance Stage (used for the 3x VIP Golden Lounge Dance Stage!)
+local function buildDeluxeVipDanceStage(parent: Instance, originCf: CFrame): Part
+	-- Outer glowing royal-gold aura ring
+	makePart({
+		Name = "VipDanceOuterGlow",
+		Size = Vector3.new(0.18, 15.8, 15.8),
+		CFrame = originCf * CFrame.new(0, 0.09, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	-- Stepped dark obsidian + gold bevel base plinth
+	makePart({
+		Name = "VipDanceBasePlinth",
+		Size = Vector3.new(0.62, 15.0, 15.0),
+		CFrame = originCf * CFrame.new(0, 0.31, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = parent,
+	})
+	makePart({
+		Name = "VipDanceGoldTrim",
+		Size = Vector3.new(0.28, 14.1, 14.1),
+		CFrame = originCf * CFrame.new(0, 0.64, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = parent,
+	})
+
+	-- 4 Chamfered Corner Stage Bumpers with glowing gold accent strips
+	for _, deg in { 45, 135, 225, 315 } do
+		local bumperCf = originCf * CFrame.Angles(0, math.rad(deg), 0)
+		makePart({
+			Name = "VipStageBumper_" .. tostring(deg),
+			Size = Vector3.new(4.2, 0.85, 1.35),
+			CFrame = bumperCf * CFrame.new(0, 0.44, 7.25),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "VipStageBumperTrim_" .. tostring(deg),
+			Size = Vector3.new(3.2, 0.2, 0.24),
+			CFrame = bumperCf * CFrame.new(0, 0.88, 7.45),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- Main glowing golden dance floor disc (preserved tag & name for VipLoungeService!)
+	local vipPad = makePart({
+		Name = "VipDancePadTrigger",
+		Size = Vector3.new(0.24, 12.6, 12.6),
+		CFrame = originCf * CFrame.new(0, 0.78, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "VipDanceInnerRing",
+		Size = Vector3.new(0.26, 6.4, 6.4),
+		CFrame = originCf * CFrame.new(0, 0.82, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Crimson,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "VipDanceCenterStar",
+		Size = Vector3.new(0.28, 3.6, 3.6),
+		CFrame = originCf * CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+
+	-- 4 Illuminated DDR Arrow Pads (N / S / E / W) around center ring
+	local arrowDefs = {
+		{ Name = "ArrowF", Ang = 0, Col = PALETTE.RubyGlow },
+		{ Name = "ArrowB", Ang = 180, Col = PALETTE.CyanGlow },
+		{ Name = "ArrowL", Ang = 90, Col = PALETTE.LimeGlow },
+		{ Name = "ArrowR", Ang = -90, Col = PALETTE.MagentaGlow },
+	}
+	for _, arr in arrowDefs do
+		local tileCf = originCf
+			* CFrame.Angles(0, math.rad(arr.Ang), 0)
+			* CFrame.new(0, 0.88, -4.65)
+		makePart({
+			Name = "Vip" .. arr.Name .. "_Tile",
+			Size = Vector3.new(2.25, 0.14, 2.25),
+			CFrame = tileCf,
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "Vip" .. arr.Name .. "_Left",
+			Size = Vector3.new(0.32, 0.16, 1.05),
+			CFrame = tileCf * CFrame.new(-0.34, 0.04, 0.05) * CFrame.Angles(0, math.rad(-38), 0),
+			Color = arr.Col,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "Vip" .. arr.Name .. "_Right",
+			Size = Vector3.new(0.32, 0.16, 1.05),
+			CFrame = tileCf * CFrame.new(0.34, 0.04, 0.05) * CFrame.Angles(0, math.rad(38), 0),
+			Color = arr.Col,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	-- Twin Rear-Corner Golden VIP Subwoofer Speaker Towers
+	for _, side in { -1, 1 } do
+		local spkCf = originCf
+			* CFrame.new(side * 5.6, 0, 5.2)
+			* CFrame.Angles(0, math.rad(side * -24), 0)
+		makePart({
+			Name = "VipSpeakerCabinet_" .. tostring(side),
+			Size = Vector3.new(2.5, 5.2, 2.1),
+			CFrame = spkCf * CFrame.new(0, 2.95, 0),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "VipSpeakerGoldCap_" .. tostring(side),
+			Size = Vector3.new(2.7, 0.36, 2.3),
+			CFrame = spkCf * CFrame.new(0, 5.68, 0),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "VipSpeakerEqBar_" .. tostring(side),
+			Size = Vector3.new(2.1, 0.34, 0.45),
+			CFrame = spkCf * CFrame.new(0, 6.02, -0.6),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+		-- Lower Subwoofer + Upper Tweeter facing -Z (front of stage)
+		for _, cone in
+			{
+				{ Y = 2.0, Diam = 1.75, Col = PALETTE.RubyGlow },
+				{ Y = 4.15, Diam = 1.25, Col = PALETTE.GoldGlow },
+			}
+		do
+			makePart({
+				Name = "VipSpeakerRing",
+				Size = Vector3.new(0.24, cone.Diam, cone.Diam),
+				CFrame = spkCf * CFrame.new(0, cone.Y, -1.04) * CFrame.Angles(0, math.rad(90), 0),
+				Color = cone.Col,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "VipSpeakerCone",
+				Size = Vector3.new(0.28, cone.Diam * 0.56, cone.Diam * 0.56),
+				CFrame = spkCf * CFrame.new(0, cone.Y, -1.08) * CFrame.Angles(0, math.rad(90), 0),
+				Color = PALETTE.Obsidian,
+				Material = Enum.Material.SmoothPlastic,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+		end
+	end
+
+	-- Twin Front-Corner Angled VIP Stage Spotlights
+	for _, side in { -1, 1 } do
+		local spotCf = originCf
+			* CFrame.new(side * 6.0, 0.9, -4.8)
+			* CFrame.Angles(math.rad(28), math.rad(side * 38), 0)
+		makePart({
+			Name = "VipStageSpotBody_" .. tostring(side),
+			Size = Vector3.new(1.15, 0.95, 1.45),
+			CFrame = spotCf,
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = "VipStageSpotLens_" .. tostring(side),
+			Size = Vector3.new(0.85, 0.7, 0.16),
+			CFrame = spotCf * CFrame.new(0, 0, 0.74),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+	end
+
+	return vipPad
 end
 
 -- 1. STARTER PACK & EXCLUSIVE EGG 3D PEDESTAL (X = -32, Z = 76 — directly beside Spawn!)
@@ -265,35 +693,73 @@ local function buildStarterPackPedestal(parent: Instance, center: Vector3)
 	m.Name = "StarterPackPedestal"
 	m.Parent = parent
 
+	-- Face SE toward Spawn/Patrik at (0, 0, 108)
+	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
+
+	-- Floor cyan aura ring + stepped marble/gold circular base
+	makePart({
+		Name = "FloorGlowRing",
+		Size = Vector3.new(0.22, 14.2, 14.2),
+		CFrame = cf * CFrame.new(0, 0.11, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.CyanGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
 	makePart({
 		Name = "BaseRing",
-		Size = Vector3.new(1.0, 12.6, 12.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(1.1, 13.4, 13.4),
+		CFrame = cf * CFrame.new(0, 0.55, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.Marble,
+		Material = Enum.Material.Marble,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
 	makePart({
 		Name = "GoldTrim",
-		Size = Vector3.new(0.45, 13.1, 13.1),
-		CFrame = CFrame.new(center + Vector3.new(0, 1.1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.42, 13.85, 13.85),
+		CFrame = cf * CFrame.new(0, 1.18, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = m,
+	})
+	makePart({
+		Name = "MidStep",
+		Size = Vector3.new(0.9, 10.6, 10.6),
+		CFrame = cf * CFrame.new(0, 1.72, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
 		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
 	local plinth = makePart({
 		Name = "TopPlinth",
-		Size = Vector3.new(2.2, 8.6, 8.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.Obsidian,
+		Size = Vector3.new(1.4, 8.2, 8.2),
+		CFrame = cf * CFrame.new(0, 2.75, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
+	makePart({
+		Name = "PlinthGoldRim",
+		Size = Vector3.new(0.32, 8.65, 8.65),
+		CFrame = cf * CFrame.new(0, 3.38, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+	-- ShowcaseAnchor preserved for LobbyConversionController rotating 3D egg showcase!
 	local glowDisc = makePart({
 		Name = "ShowcaseAnchor",
-		Size = Vector3.new(0.3, 6.8, 6.8),
-		CFrame = CFrame.new(center + Vector3.new(0, 3.45, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.3, 6.4, 6.4),
+		CFrame = CFrame.new(center + Vector3.new(0, 3.55, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.CyanGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
@@ -303,26 +769,116 @@ local function buildStarterPackPedestal(parent: Instance, center: Vector3)
 	})
 	m.PrimaryPart = plinth
 
-	for _, deg in { 45, 135, 225, 315 } do
-		local rad = math.rad(deg)
-		local px = center.X + math.cos(rad) * 4.8
-		local pz = center.Z + math.sin(rad) * 4.8
+	-- Angled Front Offer Kiosk Console facing Spawn
+	local consoleCf = cf * CFrame.new(0, 2.1, -5.85) * CFrame.Angles(math.rad(-24), 0, 0)
+	makePart({
+		Name = "StarterConsoleHousing",
+		Size = Vector3.new(3.8, 2.2, 1.15),
+		CFrame = consoleCf,
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "StarterConsoleBorder",
+		Size = Vector3.new(4.05, 2.42, 0.3),
+		CFrame = consoleCf * CFrame.new(0, 0, -0.45),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "StarterConsoleScreen",
+		Size = Vector3.new(3.2, 1.05, 0.14),
+		CFrame = consoleCf * CFrame.new(0, 0.34, -0.62),
+		Color = PALETTE.LimeGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	for b = 1, 3 do
 		makePart({
-			Name = "CornerObelisk",
-			Size = Vector3.new(1.1, 4.4, 1.1),
-			CFrame = CFrame.new(px, 2.8, pz) * CFrame.Angles(0, rad, 0),
+			Name = "StarterConsoleLED_" .. tostring(b),
+			Size = Vector3.new(0.7, 0.28, 0.14),
+			CFrame = consoleCf * CFrame.new((b - 2) * 0.95, -0.58, -0.62),
+			Color = if b == 2 then PALETTE.GoldGlow else PALETTE.CyanGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- 4 Sculpted Corner Buttress Pillars with Glowing Diamond Beacons & Inward Braces
+	for _, deg in { 45, 135, 225, 315 } do
+		local pCf = cf * CFrame.Angles(0, math.rad(deg), 0)
+		makePart({
+			Name = "CornerPillarFoot_" .. tostring(deg),
+			Size = Vector3.new(1.85, 1.1, 1.85),
+			CFrame = pCf * CFrame.new(0, 1.65, 5.2),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "CornerObelisk_" .. tostring(deg),
+			Size = Vector3.new(1.15, 4.8, 1.15),
+			CFrame = pCf * CFrame.new(0, 4.2, 5.2),
 			Color = PALETTE.GoldRoyal,
 			Material = Enum.Material.Metal,
 			CanCollide = false,
 			Parent = m,
 		})
 		makePart({
-			Name = "ObeliskTip",
-			Size = Vector3.new(0.95, 0.95, 0.95),
-			CFrame = CFrame.new(px, 5.4, pz) * CFrame.Angles(math.rad(45), rad, math.rad(45)),
+			Name = "CornerEnergyStrip_" .. tostring(deg),
+			Size = Vector3.new(0.28, 3.8, 0.28),
+			CFrame = pCf * CFrame.new(0, 4.2, 4.65),
+			Color = PALETTE.CyanGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "CornerInwardFin_" .. tostring(deg),
+			Size = Vector3.new(0.45, 0.65, 1.8),
+			CFrame = pCf * CFrame.new(0, 6.25, 4.4) * CFrame.Angles(math.rad(-22), 0, 0),
+			Color = PALETTE.GoldDeep,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "ObeliskTip_" .. tostring(deg),
+			Size = Vector3.new(1.1, 1.1, 1.1),
+			CFrame = pCf * CFrame.new(0, 7.2, 5.2) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
 			Color = PALETTE.LimeGlow,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- Floating Octagonal Golden Halo Crown Ring framing the 3D Showcase Egg
+	for i = 0, 7 do
+		local ang = math.rad(i * 45)
+		local segCf = cf * CFrame.Angles(0, ang, 0) * CFrame.new(0, 8.6, 4.5)
+		makePart({
+			Name = "HaloCrownSeg_" .. tostring(i),
+			Size = Vector3.new(3.55, 0.36, 0.42),
+			CFrame = segCf,
+			Color = if i % 2 == 0 then PALETTE.GoldGlow else PALETTE.GoldRoyal,
+			Material = if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
 			CastShadow = false,
 			Parent = m,
 		})
@@ -339,7 +895,7 @@ local function buildStarterPackPedestal(parent: Instance, center: Vector3)
 	CollectionService:AddTag(m, "StarterPackPedestal")
 	createFloatingTitle(
 		glowDisc,
-		Vector3.new(0, 7.2, 0),
+		Vector3.new(0, 8.0, 0),
 		"STARTER PACK — 75% OFF!",
 		"OP Brainrot + Festive Eggs + $2,500 · 99 R$",
 		PALETTE.LimeGlow,
@@ -353,72 +909,238 @@ local function buildServerBoostTotem(parent: Instance, center: Vector3)
 	m.Name = "ServerBoostTotem"
 	m.Parent = parent
 
+	-- Face South-West toward Central Plaza (0, 0, 98)
+	local cf = lookFlatCf(center, Vector3.new(0, 0, 98))
+
+	-- Floor radiant ring + tiered octagonal cyber-temple base
+	makePart({
+		Name = "TotemFloorAura",
+		Size = Vector3.new(0.24, 14.4, 14.4),
+		CFrame = cf * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
 	local base = makePart({
 		Name = "TotemBase",
-		Size = Vector3.new(9.5, 2.6, 9.5),
-		CFrame = CFrame.new(center + Vector3.new(0, 1.3, 0)),
+		Size = Vector3.new(11.4, 2.0, 11.4),
+		CFrame = cf * CFrame.new(0, 1.0, 0),
 		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
 		Parent = m,
 	})
 	makePart({
+		Name = "TotemBaseDiag",
+		Size = Vector3.new(11.4, 1.95, 11.4),
+		CFrame = cf * CFrame.new(0, 1.0, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "TotemStepTier",
+		Size = Vector3.new(8.2, 1.4, 8.2),
+		CFrame = cf * CFrame.new(0, 2.55, 0),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Parent = m,
+	})
+
+	-- Dual Angled Front Control Consoles (Left = 2x LUCK Cyan, Right = 2x CASH Gold)
+	for _, spec in
+		{
+			{ X = -3.4, Col = PALETTE.CyanGlow, Name = "LuckConsole" },
+			{ X = 3.4, Col = PALETTE.GoldGlow, Name = "CashConsole" },
+		}
+	do
+		local cCf = cf
+			* CFrame.new(spec.X, 2.8, -5.6)
+			* CFrame.Angles(math.rad(-22), math.rad(if spec.X < 0 then 14 else -14), 0)
+		makePart({
+			Name = spec.Name .. "_Body",
+			Size = Vector3.new(2.8, 2.1, 1.15),
+			CFrame = cCf,
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = spec.Name .. "_Screen",
+			Size = Vector3.new(2.25, 1.15, 0.14),
+			CFrame = cCf * CFrame.new(0, 0.25, -0.58),
+			Color = spec.Col,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = spec.Name .. "_Ped",
+			Size = Vector3.new(1.3, 2.2, 1.1),
+			CFrame = cf * CFrame.new(spec.X, 1.1, -5.3),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+
+	-- Armored Central Spire + 4 Vertical Neon Power Conduits
+	makePart({
 		Name = "TotemShaft",
-		Size = Vector3.new(4.2, 13.5, 4.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 9.2, 0)),
+		Size = Vector3.new(4.8, 13.8, 4.8),
+		CFrame = cf * CFrame.new(0, 10.0, 0),
 		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
 		Parent = m,
 	})
 	local core = makePart({
 		Name = "TotemCore",
-		Size = Vector3.new(2.2, 15.2, 2.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 10.2, 0)),
+		Size = Vector3.new(2.6, 15.6, 2.6),
+		CFrame = cf * CFrame.new(0, 10.8, 0),
 		Color = PALETTE.CyanGlow,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
 		CastShadow = false,
 		Parent = m,
 	})
-	for _, ry in { 5.4, 9.6, 13.8 } do
+	for _, deg in { 45, 135, 225, 315 } do
+		local rCf = cf * CFrame.Angles(0, math.rad(deg), 0)
 		makePart({
-			Name = "TotemRing",
-			Size = Vector3.new(6.2, 0.75, 6.2),
-			CFrame = CFrame.new(center + Vector3.new(0, ry, 0)),
-			Color = if ry == 9.6 then PALETTE.GoldGlow else PALETTE.GoldRoyal,
-			Material = if ry == 9.6 then Enum.Material.Neon else Enum.Material.Metal,
+			Name = "TotemConduit_" .. tostring(deg),
+			Size = Vector3.new(0.55, 13.4, 0.55),
+			CFrame = rCf * CFrame.new(0, 10.0, 3.25),
+			Color = PALETTE.CyanGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "TotemRib_" .. tostring(deg),
+			Size = Vector3.new(0.95, 13.9, 0.75),
+			CFrame = rCf * CFrame.new(0, 10.0, 2.85),
+			Color = PALETTE.GoldDeep,
+			Material = Enum.Material.Metal,
 			CanCollide = false,
 			Parent = m,
 		})
 	end
-	for _, sx in { -1, 1 } do
+
+	-- 3 Tiered Gilded Energy Collar Rings with Glowing Corner Rune Nodes
+	for idx, ry in { 5.8, 10.2, 14.6 } do
 		makePart({
-			Name = "TotemWing",
-			Size = Vector3.new(4.2, 6.8, 1.0),
-			CFrame = CFrame.new(center + Vector3.new(sx * 4.2, 9.6, 0))
-				* CFrame.Angles(0, 0, math.rad(sx * 14)),
+			Name = "TotemRing_" .. tostring(idx),
+			Size = Vector3.new(7.4 - idx * 0.45, 0.9, 7.4 - idx * 0.45),
+			CFrame = cf * CFrame.new(0, ry, 0),
+			Color = if idx == 2 then PALETTE.GoldGlow else PALETTE.GoldRoyal,
+			Material = if idx == 2 then Enum.Material.Neon else Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		for _, deg in { 0, 90, 180, 270 } do
+			local nCf = cf * CFrame.Angles(0, math.rad(deg), 0)
+			makePart({
+				Name = "TotemRuneNode",
+				Size = Vector3.new(0.75, 0.75, 0.75),
+				CFrame = nCf * CFrame.new(0, ry, 3.85 - idx * 0.2),
+				Color = if idx == 2 then PALETTE.LimeGlow else PALETTE.CyanGlow,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = m,
+			})
+		end
+	end
+
+	-- Articulated Multi-Feather Golden Lightning Wings (3 layered plumes per side!)
+	for _, sx in { -1, 1 } do
+		for fIdx, feather in
+			{
+				{ X = 4.6, Y = 12.6, W = 5.4, H = 1.65, Roll = 28, Col = PALETTE.LimeGlow },
+				{ X = 5.2, Y = 10.2, W = 6.2, H = 1.65, Roll = 18, Col = PALETTE.CyanGlow },
+				{ X = 4.4, Y = 7.8, W = 4.8, H = 1.5, Roll = 10, Col = PALETTE.GoldGlow },
+			}
+		do
+			local wCf = cf
+				* CFrame.new(sx * feather.X, feather.Y, 0.35)
+				* CFrame.Angles(0, 0, math.rad(sx * feather.Roll))
+			makePart({
+				Name = "TotemWingFeather_" .. tostring(sx) .. "_" .. tostring(fIdx),
+				Size = Vector3.new(feather.W, feather.H, 0.85),
+				CFrame = wCf,
+				Color = PALETTE.GoldRoyal,
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = m,
+			})
+			makePart({
+				Name = "TotemWingCore_" .. tostring(sx) .. "_" .. tostring(fIdx),
+				Size = Vector3.new(feather.W - 1.1, feather.H * 0.45, 1.05),
+				CFrame = wCf,
+				Color = feather.Col,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = m,
+			})
+		end
+	end
+
+	-- Crown Prong Cradle + Floating Twin-Diamond Apex Crystal & Orbit Ring
+	for _, deg in { 45, 135, 225, 315 } do
+		local pCf = cf * CFrame.Angles(0, math.rad(deg), 0)
+		makePart({
+			Name = "ApexProng_" .. tostring(deg),
+			Size = Vector3.new(0.7, 3.2, 0.7),
+			CFrame = pCf * CFrame.new(0, 17.6, 2.3) * CFrame.Angles(math.rad(-22), 0, 0),
 			Color = PALETTE.GoldRoyal,
 			Material = Enum.Material.Metal,
 			CanCollide = false,
 			Parent = m,
 		})
-		makePart({
-			Name = "TotemWingGlow",
-			Size = Vector3.new(2.8, 4.8, 1.25),
-			CFrame = CFrame.new(center + Vector3.new(sx * 4.2, 9.6, 0))
-				* CFrame.Angles(0, 0, math.rad(sx * 14)),
-			Color = PALETTE.LimeGlow,
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-			CastShadow = false,
-			Parent = m,
-		})
 	end
 	local crystal = makePart({
 		Name = "ApexCrystal",
-		Size = Vector3.new(3.6, 3.6, 3.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 19.2, 0))
-			* CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Size = Vector3.new(3.8, 3.8, 3.8),
+		CFrame = cf * CFrame.new(0, 20.0, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "ApexCrystalInner",
+		Size = Vector3.new(2.2, 5.4, 2.2),
+		CFrame = cf * CFrame.new(0, 20.0, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Color = PALETTE.CyanGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "ApexHalo",
+		Size = Vector3.new(0.28, 7.6, 7.6),
+		CFrame = cf * CFrame.new(0, 20.0, 0) * CFrame.Angles(math.rad(18), 0, math.rad(90)),
+		Color = PALETTE.LimeGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		Transparency = 0.25,
+		CanCollide = false,
+		CanQuery = false,
 		CastShadow = false,
 		Parent = m,
 	})
@@ -443,7 +1165,7 @@ local function buildServerBoostTotem(parent: Instance, center: Vector3)
 	CollectionService:AddTag(m, "ServerBoostTotem")
 	createFloatingTitle(
 		crystal,
-		Vector3.new(0, 4.8, 0),
+		Vector3.new(0, 5.0, 0),
 		"SERVER BOOST TOTEM",
 		"[E] 2x LUCK (99 R$) · [F] 2x CASH (149 R$)",
 		PALETTE.GoldGlow,
@@ -457,81 +1179,264 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	m.Name = "VipGoldenLounge"
 	m.Parent = parent
 
-	-- Golden marble patio floor facing West (-X) directly into Central Plaza!
+	-- Stepped Golden & White Marble Patio Floor facing West (-X) into Central Plaza!
+	makePart({
+		Name = "VipGoldBorder",
+		Size = Vector3.new(41.2, 0.36, 39.2),
+		CFrame = CFrame.new(center + Vector3.new(0, 0.18, 0)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
 	local patio = makePart({
 		Name = "VipPatioFloor",
-		Size = Vector3.new(38, 0.5, 36),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.25, 0)),
+		Size = Vector3.new(38.6, 0.56, 36.6),
+		CFrame = CFrame.new(center + Vector3.new(0, 0.28, 0)),
 		Color = PALETTE.Marble,
 		Material = Enum.Material.Marble,
 		Parent = m,
 	})
+	-- Subtle golden perimeter floor inlay + plush Red Carpet Runner from entrance!
 	makePart({
-		Name = "VipGoldBorder",
-		Size = Vector3.new(40, 0.34, 38),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.17, 0)),
+		Name = "VipFloorNeonTrim",
+		Size = Vector3.new(39.4, 0.18, 37.4),
+		CFrame = CFrame.new(center + Vector3.new(0, 0.44, 0)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "VipRedCarpetGoldEdge",
+		Size = Vector3.new(26.0, 0.12, 9.6),
+		CFrame = CFrame.new(center + Vector3.new(-10.5, 0.58, 0)),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
+		CanQuery = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "VipRedCarpet",
+		Size = Vector3.new(25.8, 0.16, 8.2),
+		CFrame = CFrame.new(center + Vector3.new(-10.5, 0.61, 0)),
+		Color = PALETTE.Crimson,
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		CanQuery = false,
 		Parent = m,
 	})
 	m.PrimaryPart = patio
 
-	-- Monumental Golden VIP Archway on West entrance (X = center.X - 19)
+	-- Monumental Royal Golden Archway on West entrance (X = center.X - 19)
 	local archX = center.X - 19
 	for _, sz in { -1, 1 } do
+		local colZ = center.Z + sz * 8.4
+		-- Stepped column pedestal
 		makePart({
-			Name = "ArchPillar",
-			Size = Vector3.new(3.2, 14.5, 3.2),
-			CFrame = CFrame.new(archX, 7.25, center.Z + sz * 8.2),
-			Color = PALETTE.Marble,
+			Name = "ArchPillarPedestal",
+			Size = Vector3.new(4.8, 1.8, 4.8),
+			CFrame = CFrame.new(archX, 1.15, colZ),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
 			Parent = m,
 		})
 		makePart({
-			Name = "ArchPillarGold",
-			Size = Vector3.new(3.6, 1.4, 3.6),
-			CFrame = CFrame.new(archX, 14.2, center.Z + sz * 8.2),
+			Name = "ArchPillarPedTrim",
+			Size = Vector3.new(5.1, 0.45, 5.1),
+			CFrame = CFrame.new(archX, 2.2, colZ),
 			Color = PALETTE.GoldRoyal,
 			Material = Enum.Material.Metal,
 			Parent = m,
 		})
+		-- Fluted cylindrical marble column + gold collars + vertical neon light strip
+		makePart({
+			Name = "ArchPillar",
+			Size = Vector3.new(12.2, 3.3, 3.3),
+			CFrame = CFrame.new(archX, 8.45, colZ) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.Marble,
+			Material = Enum.Material.Marble,
+			Shape = Enum.PartType.Cylinder,
+			Parent = m,
+		})
+		for _, ry in { 5.2, 8.6, 12.0 } do
+			makePart({
+				Name = "ArchPillarBand",
+				Size = Vector3.new(0.42, 3.65, 3.65),
+				CFrame = CFrame.new(archX, ry, colZ) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = PALETTE.GoldRoyal,
+				Material = Enum.Material.Metal,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				Parent = m,
+			})
+		end
+		makePart({
+			Name = "ArchPillarGlow",
+			Size = Vector3.new(0.32, 11.0, 0.45),
+			CFrame = CFrame.new(archX - 1.65, 8.45, colZ),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		-- Ornate column capital
+		makePart({
+			Name = "ArchPillarGold",
+			Size = Vector3.new(4.4, 1.35, 4.4),
+			CFrame = CFrame.new(archX, 14.8, colZ),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			Parent = m,
+		})
+		-- Glowing Royal Golden Brazier Flame atop outer pilaster extension
+		makePart({
+			Name = "ArchBrazierBowl",
+			Size = Vector3.new(1.1, 2.2, 2.2),
+			CFrame = CFrame.new(archX, 18.0, colZ + sz * 1.4) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldDeep,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "ArchBrazierFlame",
+			Size = Vector3.new(1.35, 1.65, 1.35),
+			CFrame = CFrame.new(archX, 19.25, colZ + sz * 1.4)
+				* CFrame.Angles(math.rad(45), math.rad(45), 0),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
 	end
+
+	-- Multi-Tiered Royal Arch Lintel with Crimson Velvet Fascia & Gold Studs
 	local archBeam = makePart({
 		Name = "ArchBeam",
-		Size = Vector3.new(3.2, 2.8, 20.4),
-		CFrame = CFrame.new(archX, 15.8, center.Z),
+		Size = Vector3.new(3.8, 3.1, 22.8),
+		CFrame = CFrame.new(archX, 16.6, center.Z),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		Parent = m,
 	})
 	makePart({
-		Name = "ArchCrimsonInlay",
-		Size = Vector3.new(3.5, 1.4, 16.2),
-		CFrame = CFrame.new(archX, 15.8, center.Z),
-		Color = PALETTE.Crimson,
+		Name = "ArchCorniceTop",
+		Size = Vector3.new(4.4, 0.72, 24.0),
+		CFrame = CFrame.new(archX, 18.4, center.Z),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
 		CanCollide = false,
 		Parent = m,
 	})
 	makePart({
-		Name = "ArchCrown",
-		Size = Vector3.new(2.8, 2.8, 4.4),
-		CFrame = CFrame.new(archX, 18.4, center.Z),
-		Color = PALETTE.GoldGlow,
-		Material = Enum.Material.Neon,
+		Name = "ArchCrimsonInlay",
+		Size = Vector3.new(4.05, 1.65, 17.6),
+		CFrame = CFrame.new(archX, 16.6, center.Z),
+		Color = PALETTE.Crimson,
+		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
-		CastShadow = false,
 		Parent = m,
 	})
+	for idx = -3, 3 do
+		makePart({
+			Name = "ArchMarqueeBulb_" .. tostring(idx),
+			Size = Vector3.new(0.45, 0.45, 0.45),
+			CFrame = CFrame.new(archX - 2.02, 17.75, center.Z + idx * 2.4),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- Sculptural 5-Point 3D Golden Royal Crown with Ruby & Emerald Jewels atop the Arch!
+	local crownBaseY = 19.35
+	makePart({
+		Name = "ArchCrown",
+		Size = Vector3.new(2.2, 1.45, 6.2),
+		CFrame = CFrame.new(archX, crownBaseY, center.Z),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "CrownVelvetCore",
+		Size = Vector3.new(1.5, 1.9, 4.8),
+		CFrame = CFrame.new(archX, crownBaseY + 1.0, center.Z),
+		Color = PALETTE.Crimson,
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		Parent = m,
+	})
+	for _, pt in
+		{
+			{ Z = -2.4, H = 2.1, Tilt = -14, GemCol = PALETTE.SapphireGlow },
+			{ Z = -1.2, H = 2.6, Tilt = -7, GemCol = PALETTE.LimeGlow },
+			{ Z = 0, H = 3.2, Tilt = 0, GemCol = PALETTE.RubyGlow },
+			{ Z = 1.2, H = 2.6, Tilt = 7, GemCol = PALETTE.LimeGlow },
+			{ Z = 2.4, H = 2.1, Tilt = 14, GemCol = PALETTE.SapphireGlow },
+		}
+	do
+		makePart({
+			Name = "CrownSpike",
+			Size = Vector3.new(1.4, pt.H, 0.95),
+			CFrame = CFrame.new(archX, crownBaseY + 0.6 + pt.H * 0.5, center.Z + pt.Z)
+				* CFrame.Angles(math.rad(pt.Tilt), 0, 0),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "CrownJewel",
+			Size = Vector3.new(0.68, 0.68, 0.68),
+			CFrame = CFrame.new(archX - 0.9, crownBaseY, center.Z + pt.Z),
+			Color = pt.GemCol,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "CrownTipOrb",
+			Size = Vector3.new(0.65, 0.65, 0.65),
+			CFrame = CFrame.new(archX, crownBaseY + 0.8 + pt.H, center.Z + pt.Z),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
 	createFloatingTitle(
 		archBeam,
-		Vector3.new(0, 5.2, 0),
+		Vector3.new(0, 9.8, 0),
 		"VIP GOLDEN LOUNGE",
 		"3x VIP Dance Pad · Free VIP Chest every 15m!",
 		PALETTE.GoldGlow,
 		18
 	)
 
-	-- Translucent Golden VIP Gate Barrier (server/client lets VIPs through, prompts non-VIPs!)
+	-- Translucent Golden VIP Gate Barrier (VipLoungeService listens to VipGateBarrier tag + VipGatePrompt!)
 	local barrier = makePart({
 		Name = "VipGateBarrier",
 		Size = Vector3.new(1.4, 14.2, 13.6),
@@ -553,49 +1458,213 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		14
 	)
 
-	-- Perimeter golden ropes around N / S / E edges of the VIP patio
-	makePart({
-		Name = "VipFenceNorth",
-		Size = Vector3.new(38, 4.2, 1.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 2.1, -18)),
-		Color = PALETTE.Crimson,
-		Parent = m,
-	})
-	makePart({
-		Name = "VipFenceSouth",
-		Size = Vector3.new(38, 4.2, 1.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 2.1, 18)),
-		Color = PALETTE.Crimson,
-		Parent = m,
-	})
-	makePart({
-		Name = "VipFenceEast",
-		Size = Vector3.new(1.2, 4.2, 36),
-		CFrame = CFrame.new(center + Vector3.new(19, 2.1, 0)),
-		Color = PALETTE.Crimson,
-		Parent = m,
-	})
+	-- Transparent Luxury Brass Stanchions + Crimson Velvet Rope Rails around N / S / E edges
+	-- (replaces solid opaque walls so everyone outside can admire the VIP Chest & 3x DJ Dance Stage!)
+	local function buildVelvetRopeSide(pStart: Vector3, pEnd: Vector3, namePrefix: string)
+		local delta = pEnd - pStart
+		local totalLen = delta.Magnitude
+		local segments = math.max(2, math.floor(totalLen / 6.2 + 0.5))
+		local mid = (pStart + pEnd) * 0.5
+		local sideCf = CFrame.lookAt(mid, pEnd)
 
-	-- Inside VIP Lounge: 1) VIP Golden Treasure Chest (claimable every 15m!)
-	local chestPos = center + Vector3.new(6, 0.5, -8)
+		-- Invisible collision fence so non-VIPs can't jump over the velvet ropes
+		makePart({
+			Name = namePrefix .. "_Guard",
+			Size = Vector3.new(1.2, 10.0, totalLen),
+			CFrame = sideCf * CFrame.new(0, 5.2, 0),
+			Color = PALETTE.Crimson,
+			Transparency = 1,
+			CanCollide = true,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		-- Twin plush crimson velvet horizontal rope rails
+		for _, ry in { 2.0, 3.15 } do
+			makePart({
+				Name = namePrefix .. "_Rope_" .. tostring(ry),
+				Size = Vector3.new(totalLen, 0.34, 0.34),
+				CFrame = sideCf * CFrame.new(0, ry, 0) * CFrame.Angles(0, math.rad(90), 0),
+				Color = PALETTE.Crimson,
+				Material = Enum.Material.Fabric,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = m,
+			})
+		end
+		-- Gleaming brass stanchion posts with circular bases & gold ball finials
+		for i = 0, segments do
+			local alpha = i / segments
+			local postPos = pStart:Lerp(pEnd, alpha)
+			makePart({
+				Name = namePrefix .. "_PostBase",
+				Size = Vector3.new(0.28, 1.35, 1.35),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 0.68, 0))
+					* CFrame.Angles(0, 0, math.rad(90)),
+				Color = PALETTE.GoldDeep,
+				Material = Enum.Material.Metal,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = m,
+			})
+			makePart({
+				Name = namePrefix .. "_Post",
+				Size = Vector3.new(3.2, 0.36, 0.36),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 2.25, 0))
+					* CFrame.Angles(0, 0, math.rad(90)),
+				Color = PALETTE.GoldRoyal,
+				Material = Enum.Material.Metal,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = m,
+			})
+			makePart({
+				Name = namePrefix .. "_Finial",
+				Size = Vector3.new(0.68, 0.68, 0.68),
+				CFrame = CFrame.new(postPos + Vector3.new(0, 4.05, 0)),
+				Color = PALETTE.GoldGlow,
+				Material = Enum.Material.Neon,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = m,
+			})
+		end
+	end
+
+	local nw = center + Vector3.new(-18.5, 0, -17.8)
+	local ne = center + Vector3.new(18.5, 0, -17.8)
+	local sw = center + Vector3.new(-18.5, 0, 17.8)
+	local se = center + Vector3.new(18.5, 0, 17.8)
+	buildVelvetRopeSide(nw, ne, "VipRopeNorth")
+	buildVelvetRopeSide(sw, se, "VipRopeSouth")
+	buildVelvetRopeSide(ne, se, "VipRopeEast")
+	-- Short velvet ropes bridging West corners to the Archway pillars
+	buildVelvetRopeSide(nw, Vector3.new(archX, 0, center.Z - 10.6), "VipRopeWestN")
+	buildVelvetRopeSide(sw, Vector3.new(archX, 0, center.Z + 10.6), "VipRopeWestS")
+
+	-- Inside VIP Lounge: 1) Ornate VIP Golden Treasure Chest (claimable every 15m, facing West!)
+	local chestPos = center + Vector3.new(7, 0.56, -8.5)
+	local chestCf = CFrame.new(chestPos) * CFrame.Angles(0, math.rad(90), 0) -- local -Z points West (-X)
+	makePart({
+		Name = "VipChestAura",
+		Size = Vector3.new(0.2, 10.2, 10.2),
+		CFrame = chestCf * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "VipChestDais",
+		Size = Vector3.new(0.75, 9.2, 9.2),
+		CFrame = chestCf * CFrame.new(0, 0.38, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = m,
+	})
 	local vipChest = makePart({
 		Name = "VipChestBody",
-		Size = Vector3.new(5.6, 3.2, 3.8),
-		CFrame = CFrame.new(chestPos + Vector3.new(0, 2.0, 0)),
+		Size = Vector3.new(6.2, 3.0, 4.0),
+		CFrame = chestCf * CFrame.new(0, 2.25, 0),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		Parent = m,
 	})
+	-- Crimson velvet side panels & heavy dark-gold strap bands
+	makePart({
+		Name = "VipChestVelvetInlay",
+		Size = Vector3.new(5.2, 2.1, 4.18),
+		CFrame = chestCf * CFrame.new(0, 2.25, 0),
+		Color = PALETTE.CrimsonDark,
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		Parent = m,
+	})
+	for _, bx in { -2.2, 0, 2.2 } do
+		makePart({
+			Name = "VipChestBand",
+			Size = Vector3.new(0.55, 3.15, 4.3),
+			CFrame = chestCf * CFrame.new(bx, 2.25, 0),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+	-- Domed barrel chest lid
 	makePart({
 		Name = "VipChestLid",
-		Size = Vector3.new(5.8, 1.4, 4.0),
-		CFrame = CFrame.new(chestPos + Vector3.new(0, 4.1, 0)),
+		Size = Vector3.new(6.4, 3.9, 3.9),
+		CFrame = chestCf * CFrame.new(0, 3.85, 0),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "VipChestLidGlow",
+		Size = Vector3.new(6.55, 0.45, 4.25),
+		CFrame = chestCf * CFrame.new(0, 3.78, 0),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
+		CanQuery = false,
 		CastShadow = false,
 		Parent = m,
 	})
+	-- Front ornate lockplate + glowing ruby clasp
+	makePart({
+		Name = "VipChestLockPlate",
+		Size = Vector3.new(1.35, 1.55, 0.35),
+		CFrame = chestCf * CFrame.new(0, 3.35, -2.18),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "VipChestRubyClasp",
+		Size = Vector3.new(0.85, 0.85, 0.85),
+		CFrame = chestCf * CFrame.new(0, 3.4, -2.35) * CFrame.Angles(0, 0, math.rad(45)),
+		Color = PALETTE.RubyGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	-- Gleaming gold coin stacks & gems scattered on the dais
+	for idx, pile in
+		{
+			{ Pos = Vector3.new(-3.4, 1.05, -1.6), H = 0.65, Col = PALETTE.GoldGlow },
+			{ Pos = Vector3.new(-2.8, 0.95, -2.4), H = 0.45, Col = PALETTE.GoldRoyal },
+			{ Pos = Vector3.new(3.3, 1.15, -1.4), H = 0.85, Col = PALETTE.GoldGlow },
+			{ Pos = Vector3.new(2.7, 0.95, -2.3), H = 0.45, Col = PALETTE.RubyGlow },
+		}
+	do
+		makePart({
+			Name = "VipCoinStack_" .. tostring(idx),
+			Size = Vector3.new(pile.H, 0.95, 0.95),
+			CFrame = chestCf * CFrame.new(pile.Pos) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = pile.Col,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
 	CollectionService:AddTag(vipChest, "VipDailyChest")
 	addPrompt(
 		vipChest,
@@ -607,34 +1676,25 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	)
 	createFloatingTitle(
 		vipChest,
-		Vector3.new(0, 5.2, 0),
+		Vector3.new(0, 5.6, 0),
 		"VIP GOLDEN CHEST",
 		"READY FOR VIPs!",
 		PALETTE.GoldGlow,
 		14
 	)
 
-	-- Inside VIP Lounge: 2) 3x VIP Golden Dance Pad!
-	local padPos = center + Vector3.new(4, 0.5, 8)
-	local vipPad = makePart({
-		Name = "VipDancePadTrigger",
-		Size = Vector3.new(0.45, 11.4, 11.4),
-		CFrame = CFrame.new(padPos + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.GoldGlow,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Cylinder,
-		CanCollide = false,
-		CastShadow = false,
-		Parent = m,
-	})
+	-- Inside VIP Lounge: 2) Deluxe 3x VIP Golden DJ Dance Stage (facing West toward entrance!)
+	local padPos = center + Vector3.new(4.5, 0.56, 7.5)
+	local padCf = CFrame.new(padPos) * CFrame.Angles(0, math.rad(90), 0)
+	local vipPad = buildDeluxeVipDanceStage(m, padCf)
 	CollectionService:AddTag(vipPad, "VipDancePad")
 	createFloatingTitle(
 		vipPad,
-		Vector3.new(0, 5.2, 0),
+		Vector3.new(0, 6.2, 0),
 		"3x VIP DANCE PAD",
 		"Step On for 3.0x Jump Power!",
 		PALETTE.GoldGlow,
-		14
+		15
 	)
 end
 
@@ -644,46 +1704,270 @@ local function buildPetFuseMachine(parent: Instance, center: Vector3)
 	m.Name = "PetFuseMachine"
 	m.Parent = parent
 
+	-- Face East (+X) directly into Central Plaza (0, 0, 98)
+	local cf = lookFlatCf(center, Vector3.new(0, 0, 98))
+
+	-- Floor magenta/cyan neon aura + stepped industrial sci-fi reactor platform
+	makePart({
+		Name = "FuseFloorAura",
+		Size = Vector3.new(19.6, 0.24, 12.6),
+		CFrame = cf * CFrame.new(0, 0.12, 0),
+		Color = PALETTE.MagentaGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
 	local base = makePart({
 		Name = "FuseBase",
-		Size = Vector3.new(12.2, 2.4, 10.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 1.2, 0)),
+		Size = Vector3.new(18.6, 1.9, 11.4),
+		CFrame = cf * CFrame.new(0, 0.95, 0),
 		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
 		Parent = m,
 	})
 	makePart({
 		Name = "FuseTrim",
-		Size = Vector3.new(11.0, 0.9, 9.0),
-		CFrame = CFrame.new(center + Vector3.new(0, 2.6, 0)),
+		Size = Vector3.new(17.8, 0.38, 10.6),
+		CFrame = cf * CFrame.new(0, 2.02, 0),
 		Color = PALETTE.CyanGlow,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
+		CanQuery = false,
 		CastShadow = false,
 		Parent = m,
 	})
-	local glass = makePart({
-		Name = "FusionChamber",
-		Size = Vector3.new(7.4, 6.4, 6.4),
-		CFrame = CFrame.new(center + Vector3.new(0, 6.6, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(168, 242, 255),
-		Material = Enum.Material.Glass,
-		Transparency = 0.42,
+	makePart({
+		Name = "FuseCenterPlinth",
+		Size = Vector3.new(1.2, 8.8, 8.8),
+		CFrame = cf * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
+	makePart({
+		Name = "FuseChamberNest",
+		Size = Vector3.new(0.32, 5.4, 5.4),
+		CFrame = cf * CFrame.new(0, 3.38, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+
+	-- Central Crystal Fusion Chamber + Swirling Plasma Core + 4 Armored Containment Ribs
+	local glass = makePart({
+		Name = "FusionChamber",
+		Size = Vector3.new(7.4, 6.6, 6.6),
+		CFrame = cf * CFrame.new(0, 7.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(168, 242, 255),
+		Material = Enum.Material.Glass,
+		Transparency = 0.62,
+		Shape = Enum.PartType.Cylinder,
+		Parent = m,
+	})
+	makePart({
+		Name = "FusionPlasmaCore",
+		Size = Vector3.new(2.6, 2.6, 2.6),
+		CFrame = cf * CFrame.new(0, 7.1, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0),
+		Color = PALETTE.MagentaGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	for _, deg in { 45, 135, 225, 315 } do
+		local rCf = cf * CFrame.Angles(0, math.rad(deg), 0)
+		makePart({
+			Name = "FuseRib_" .. tostring(deg),
+			Size = Vector3.new(0.68, 7.8, 0.85),
+			CFrame = rCf * CFrame.new(0, 7.1, 3.65),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "FuseRibGlow_" .. tostring(deg),
+			Size = Vector3.new(0.24, 6.8, 0.24),
+			CFrame = rCf * CFrame.new(0, 7.1, 3.3),
+			Color = PALETTE.CyanGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- Dual Flanking Input Capsules (Left = GOLDEN 2.5x Pod, Right = RAINBOW 5.0x Pod) + Overhead Feed Pipes!
+	for _, pod in
+		{
+			{
+				X = -6.6,
+				CoreCol = PALETTE.GoldGlow,
+				TrimCol = PALETTE.GoldRoyal,
+				Name = "GoldenPod",
+			},
+			{
+				X = 6.6,
+				CoreCol = PALETTE.MagentaGlow,
+				TrimCol = PALETTE.CyanGlow,
+				Name = "RainbowPod",
+			},
+		}
+	do
+		makePart({
+			Name = pod.Name .. "_Base",
+			Size = Vector3.new(1.1, 4.4, 4.4),
+			CFrame = cf * CFrame.new(pod.X, 2.65, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = pod.Name .. "_Glass",
+			Size = Vector3.new(4.6, 3.4, 3.4),
+			CFrame = cf * CFrame.new(pod.X, 5.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(185, 244, 255),
+			Material = Enum.Material.Glass,
+			Transparency = 0.58,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = pod.Name .. "_Core",
+			Size = Vector3.new(3.8, 1.85, 1.85),
+			CFrame = cf * CFrame.new(pod.X, 5.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = pod.CoreCol,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = pod.Name .. "_Cap",
+			Size = Vector3.new(0.85, 4.1, 4.1),
+			CFrame = cf * CFrame.new(pod.X, 8.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = pod.TrimCol,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+		-- Vertical riser + horizontal elbow conduit feeding into the central reactor crown
+		makePart({
+			Name = pod.Name .. "_PipeUp",
+			Size = Vector3.new(3.2, 0.9, 0.9),
+			CFrame = cf * CFrame.new(pod.X, 9.9, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldDeep,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = pod.Name .. "_PipeElbow",
+			Size = Vector3.new(1.35, 1.35, 1.35),
+			CFrame = cf * CFrame.new(pod.X, 11.4, 0),
+			Color = pod.CoreCol,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = pod.Name .. "_PipeCross",
+			Size = Vector3.new(math.abs(pod.X) - 2.6, 0.85, 0.85),
+			CFrame = cf * CFrame.new(pod.X * 0.5 + (if pod.X < 0 then 1.2 else -1.2), 11.4, 0),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+
+	-- Angled Front Control Terminal with Rainbow Fusion Meter LEDs
+	local termCf = cf * CFrame.new(0, 2.55, -5.25) * CFrame.Angles(math.rad(-22), 0, 0)
+	makePart({
+		Name = "FuseConsoleHousing",
+		Size = Vector3.new(4.8, 2.25, 1.15),
+		CFrame = termCf,
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "FuseConsoleScreen",
+		Size = Vector3.new(4.1, 1.0, 0.14),
+		CFrame = termCf * CFrame.new(0, 0.35, -0.58),
+		Color = PALETTE.CyanGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	local meterCols = {
+		PALETTE.RubyGlow,
+		PALETTE.OrangeGlow,
+		PALETTE.GoldGlow,
+		PALETTE.LimeGlow,
+		PALETTE.MagentaGlow,
+	}
+	for i = 1, 5 do
+		makePart({
+			Name = "FuseMeterLED_" .. tostring(i),
+			Size = Vector3.new(0.62, 0.32, 0.14),
+			CFrame = termCf * CFrame.new((i - 3) * 0.78, -0.52, -0.58),
+			Color = meterCols[i],
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- Heavy Multi-Tier Reactor Crown Cap + Floating Ringed Prismatic Fusion Orb
 	local topCap = makePart({
 		Name = "FusionCap",
-		Size = Vector3.new(2.0, 8.2, 8.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 11.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(1.85, 8.6, 8.6),
+		CFrame = cf * CFrame.new(0, 11.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
 	makePart({
+		Name = "FusionCapCrown",
+		Size = Vector3.new(0.95, 6.2, 6.2),
+		CFrame = cf * CFrame.new(0, 12.75, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
 		Name = "FusionOrb",
-		Size = Vector3.new(3.2, 3.2, 3.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 13.8, 0)),
+		Size = Vector3.new(3.1, 3.1, 3.1),
+		CFrame = cf * CFrame.new(0, 15.25, 0),
 		Color = PALETTE.MagentaGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Ball,
@@ -691,6 +1975,26 @@ local function buildPetFuseMachine(parent: Instance, center: Vector3)
 		CastShadow = false,
 		Parent = m,
 	})
+	-- Dual crossed tilted energy rings around the Fusion Orb
+	for _, tilt in
+		{ { X = 26, Z = 22, Col = PALETTE.CyanGlow }, { X = -26, Z = -22, Col = PALETTE.GoldGlow } }
+	do
+		makePart({
+			Name = "FusionOrbRing",
+			Size = Vector3.new(0.24, 5.4, 5.4),
+			CFrame = cf
+				* CFrame.new(0, 15.25, 0)
+				* CFrame.Angles(math.rad(tilt.X), 0, math.rad(90 + tilt.Z)),
+			Color = tilt.Col,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			Transparency = 0.2,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
 	m.PrimaryPart = base
 
 	addPrompt(
@@ -712,7 +2016,7 @@ local function buildPetFuseMachine(parent: Instance, center: Vector3)
 	CollectionService:AddTag(m, "PetFuseMachine")
 	createFloatingTitle(
 		topCap,
-		Vector3.new(0, 5.8, 0),
+		Vector3.new(0, 8.4, 0),
 		"PET FUSE MACHINE",
 		"[E] 5x -> GOLDEN (2.5x) · [F] 5x Gold -> RAINBOW (5x)",
 		PALETTE.MagentaGlow,
@@ -726,35 +2030,161 @@ local function buildDailySpinStand(parent: Instance, center: Vector3)
 	m.Name = "DailySpinStand"
 	m.Parent = parent
 
+	-- Face SW directly toward Spawn / Patrik (0, 0, 108)
+	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
+
+	-- Carnival stage circular base + golden rim + floor glow
+	makePart({
+		Name = "SpinFloorGlow",
+		Size = Vector3.new(0.2, 11.4, 11.4),
+		CFrame = cf * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.MagentaGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
 	local base = makePart({
 		Name = "SpinBase",
-		Size = Vector3.new(1.4, 9.6, 9.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(1.3, 10.6, 10.6),
+		CFrame = cf * CFrame.new(0, 0.65, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
 	makePart({
-		Name = "SpinPost",
-		Size = Vector3.new(1.6, 8.2, 1.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 4.8, 0.8)),
+		Name = "SpinBaseTrim",
+		Size = Vector3.new(0.38, 9.8, 9.8),
+		CFrame = cf * CFrame.new(0, 1.4, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+
+	-- Twin A-frame Golden Support Struts + Rear Cabinet Backing
+	for _, side in { -1, 1 } do
+		makePart({
+			Name = "SpinStrut_" .. tostring(side),
+			Size = Vector3.new(1.05, 8.2, 1.2),
+			CFrame = cf
+				* CFrame.new(side * 2.5, 4.6, 1.35)
+				* CFrame.Angles(0, 0, math.rad(side * 16)),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+	makePart({
+		Name = "SpinPost",
+		Size = Vector3.new(1.8, 8.4, 1.5),
+		CFrame = cf * CFrame.new(0, 5.2, 1.45),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		Parent = m,
+	})
+
+	-- Carnival Wheel Backing Rim + Main WheelDisc (LobbyConversionController binds DailySpinPrompt!)
+	local wheelCenterCf = cf * CFrame.new(0, 7.6, 0.25)
+	makePart({
+		Name = "WheelOuterRim",
+		Size = Vector3.new(1.25, 10.1, 10.1),
+		CFrame = wheelCenterCf * CFrame.new(0, 0, 0.15) * CFrame.Angles(0, math.rad(90), 0),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
 		Parent = m,
 	})
 	local wheel = makePart({
 		Name = "WheelDisc",
-		Size = Vector3.new(1.1, 8.8, 8.8),
-		CFrame = CFrame.new(center + Vector3.new(0, 7.2, 0)) * CFrame.Angles(0, math.rad(90), 0),
-		Color = PALETTE.MagentaGlow,
-		Material = Enum.Material.Neon,
+		Size = Vector3.new(0.85, 9.2, 9.2),
+		CFrame = wheelCenterCf * CFrame.Angles(0, math.rad(90), 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
+		Parent = m,
+	})
+
+	-- 8 Colorful Carnival Prize Slices radiating around the front face of the wheel!
+	local sliceColors = {
+		PALETTE.GoldGlow,
+		PALETTE.CyanGlow,
+		PALETTE.LimeGlow,
+		PALETTE.MagentaGlow,
+		PALETTE.OrangeGlow,
+		PALETTE.PurpleDeep,
+		PALETTE.RubyGlow,
+		PALETTE.SapphireGlow,
+	}
+	for i = 1, 8 do
+		local ang = math.rad((i - 1) * 45)
+		local spokeCf = wheelCenterCf * CFrame.Angles(0, 0, ang)
+		-- Colored pie panel strip
+		makePart({
+			Name = "WheelSlice_" .. tostring(i),
+			Size = Vector3.new(1.45, 3.65, 0.24),
+			CFrame = spokeCf * CFrame.new(0, 2.35, -0.46),
+			Color = sliceColors[i],
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		-- Dark divider spoke
+		makePart({
+			Name = "WheelDivider_" .. tostring(i),
+			Size = Vector3.new(0.22, 4.45, 0.28),
+			CFrame = wheelCenterCf
+				* CFrame.Angles(0, 0, ang + math.rad(22.5))
+				* CFrame.new(0, 2.25, -0.48),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = m,
+		})
+	end
+
+	-- 16 Gleaming Golden Carnival Rim Pegs around the perimeter
+	for i = 1, 16 do
+		local ang = math.rad((i - 1) * 22.5)
+		local pegCf = wheelCenterCf * CFrame.Angles(0, 0, ang) * CFrame.new(0, 4.72, -0.58)
+		makePart({
+			Name = "WheelPeg_" .. tostring(i),
+			Size = Vector3.new(0.36, 0.36, 0.36),
+			CFrame = pegCf,
+			Color = if i % 2 == 0 then PALETTE.GoldGlow else PALETTE.Marble,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+
+	-- Center Glowing Star Hub Cap
+	makePart({
+		Name = "WheelHubRim",
+		Size = Vector3.new(0.65, 2.8, 2.8),
+		CFrame = wheelCenterCf * CFrame.new(0, 0, -0.42) * CFrame.Angles(0, math.rad(90), 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
 		Parent = m,
 	})
 	makePart({
 		Name = "WheelHub",
-		Size = Vector3.new(1.5, 2.6, 2.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 7.2, 0)) * CFrame.Angles(0, math.rad(90), 0),
+		Size = Vector3.new(0.85, 2.15, 2.15),
+		CFrame = wheelCenterCf * CFrame.new(0, 0, -0.48) * CFrame.Angles(0, math.rad(90), 0),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
@@ -762,6 +2192,55 @@ local function buildDailySpinStand(parent: Instance, center: Vector3)
 		CastShadow = false,
 		Parent = m,
 	})
+
+	-- Top Red & Gold Prize Flapper Pointer Arrow pointing down at the top wedge
+	makePart({
+		Name = "WheelPointerMount",
+		Size = Vector3.new(1.75, 1.1, 1.35),
+		CFrame = wheelCenterCf * CFrame.new(0, 5.45, -0.15),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "WheelPointerArrow",
+		Size = Vector3.new(1.15, 1.15, 0.45),
+		CFrame = wheelCenterCf * CFrame.new(0, 4.75, -0.68) * CFrame.Angles(0, 0, math.rad(45)),
+		Color = PALETTE.RubyGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+
+	-- Twin Front Carnival Stage Spotlights on the circular base
+	for _, side in { -1, 1 } do
+		local spotCf = cf
+			* CFrame.new(side * 3.4, 1.75, -3.5)
+			* CFrame.Angles(math.rad(34), math.rad(side * 24), 0)
+		makePart({
+			Name = "SpinSpotBody_" .. tostring(side),
+			Size = Vector3.new(1.0, 0.85, 1.3),
+			CFrame = spotCf,
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "SpinSpotLens_" .. tostring(side),
+			Size = Vector3.new(0.76, 0.6, 0.16),
+			CFrame = spotCf * CFrame.new(0, 0, 0.66),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
 	m.PrimaryPart = base
 
 	addPrompt(
@@ -775,7 +2254,7 @@ local function buildDailySpinStand(parent: Instance, center: Vector3)
 	CollectionService:AddTag(m, "DailySpinStand")
 	createFloatingTitle(
 		wheel,
-		Vector3.new(0, 6.2, 0),
+		Vector3.new(0, 8.2, 0),
 		"DAILY PRIZE WHEEL",
 		"FREE Spin · Win Eggs, Cash & 2x Heat!",
 		PALETTE.GoldGlow,
@@ -789,41 +2268,214 @@ local function buildFreeRewardsChest(parent: Instance, center: Vector3)
 	m.Name = "FreeRewardsChest"
 	m.Parent = parent
 
+	-- Face NE directly toward Patrik/Spawn (0, 0, 108)
+	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
+
+	-- Radiant lime floor ring + stepped stone & gold pedestal dais
+	makePart({
+		Name = "ChestFloorAura",
+		Size = Vector3.new(0.22, 11.4, 11.4),
+		CFrame = cf * CFrame.new(0, 0.11, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.LimeGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
 	local plinth = makePart({
 		Name = "ChestPlinth",
-		Size = Vector3.new(1.8, 9.6, 9.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.PlazaStone,
+		Size = Vector3.new(1.2, 10.6, 10.6),
+		CFrame = cf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Marble,
+		Material = Enum.Material.Marble,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
+	makePart({
+		Name = "ChestPlinthGoldTrim",
+		Size = Vector3.new(0.36, 10.95, 10.95),
+		CFrame = cf * CFrame.new(0, 1.28, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+	makePart({
+		Name = "ChestPlinthTop",
+		Size = Vector3.new(0.65, 8.6, 8.6),
+		CFrame = cf * CFrame.new(0, 1.65, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		Parent = m,
+	})
+
+	-- Ornate Banded Wood & Gold Treasure Chest with Domed Barrel Lid
 	local body = makePart({
 		Name = "ChestBody",
-		Size = Vector3.new(6.2, 3.2, 4.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 3.4, 0)),
+		Size = Vector3.new(6.4, 3.1, 4.2),
+		CFrame = cf * CFrame.new(0, 3.5, 0),
 		Color = PALETTE.CedarWood,
 		Material = Enum.Material.Wood,
 		Parent = m,
 	})
+	-- Gold structural bands & corner trim
+	for _, bx in { -2.4, 0, 2.4 } do
+		makePart({
+			Name = "ChestStrap",
+			Size = Vector3.new(0.55, 3.25, 4.42),
+			CFrame = cf * CFrame.new(bx, 3.5, 0),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+	makePart({
+		Name = "ChestBottomTrim",
+		Size = Vector3.new(6.7, 0.45, 4.5),
+		CFrame = cf * CFrame.new(0, 2.15, 0),
+		Color = PALETTE.GoldDeep,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = m,
+	})
+	-- Curved domed barrel lid + glowing lime treasure seam
 	makePart({
 		Name = "ChestLid",
-		Size = Vector3.new(6.4, 1.8, 4.4),
-		CFrame = CFrame.new(center + Vector3.new(0, 5.6, 0)),
-		Color = PALETTE.GoldRoyal,
+		Size = Vector3.new(6.55, 4.1, 4.1),
+		CFrame = cf * CFrame.new(0, 5.15, 0),
+		Color = PALETTE.CedarDark,
+		Material = Enum.Material.Wood,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = m,
+	})
+	for _, bx in { -2.4, 0, 2.4 } do
+		makePart({
+			Name = "ChestLidBand",
+			Size = Vector3.new(0.58, 4.28, 4.28),
+			CFrame = cf * CFrame.new(bx, 5.15, 0),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+	makePart({
+		Name = "ChestTreasureGlowSeam",
+		Size = Vector3.new(6.65, 0.34, 4.42),
+		CFrame = cf * CFrame.new(0, 5.02, 0),
+		Color = PALETTE.LimeGlow,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = m,
+	})
+	-- Front Brass Lockplate & Glowing Emerald Gem
+	makePart({
+		Name = "ChestLockPlate",
+		Size = Vector3.new(1.4, 1.65, 0.36),
+		CFrame = cf * CFrame.new(0, 4.65, -2.26),
+		Color = PALETTE.ObsidianDark,
 		Material = Enum.Material.Metal,
+		CanCollide = false,
 		Parent = m,
 	})
 	makePart({
 		Name = "ChestGem",
-		Size = Vector3.new(1.2, 1.2, 1.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 4.4, -2.2)),
+		Size = Vector3.new(0.95, 0.95, 0.95),
+		CFrame = cf * CFrame.new(0, 4.68, -2.45) * CFrame.Angles(0, 0, math.rad(45)),
 		Color = PALETTE.LimeGlow,
 		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Ball,
 		CanCollide = false,
 		CastShadow = false,
 		Parent = m,
 	})
+	-- Side golden ring handles
+	for _, side in { -1, 1 } do
+		makePart({
+			Name = "ChestHandle_" .. tostring(side),
+			Size = Vector3.new(0.28, 1.25, 1.25),
+			CFrame = cf * CFrame.new(side * 3.35, 3.65, 0),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = m,
+		})
+	end
+
+	-- 4 Colorful Wrapped Gift Boxes flanking the chest on the pedestal!
+	local giftBoxes = {
+		{
+			Pos = Vector3.new(-3.6, 2.2, -1.9),
+			S = 1.45,
+			Yaw = 18,
+			Box = PALETTE.RubyGlow,
+			Rib = PALETTE.GoldGlow,
+		},
+		{
+			Pos = Vector3.new(3.5, 2.1, -2.1),
+			S = 1.25,
+			Yaw = -22,
+			Box = PALETTE.CyanGlow,
+			Rib = PALETTE.Marble,
+		},
+		{
+			Pos = Vector3.new(-3.8, 1.85, 2.2),
+			S = 1.35,
+			Yaw = -12,
+			Box = PALETTE.PurpleDeep,
+			Rib = PALETTE.LimeGlow,
+		},
+		{
+			Pos = Vector3.new(3.8, 1.95, 2.0),
+			S = 1.5,
+			Yaw = 28,
+			Box = PALETTE.OrangeGlow,
+			Rib = PALETTE.GoldGlow,
+		},
+	}
+	for idx, g in giftBoxes do
+		local gCf = cf * CFrame.new(g.Pos) * CFrame.Angles(0, math.rad(g.Yaw), 0)
+		makePart({
+			Name = "MiniGiftBox_" .. tostring(idx),
+			Size = Vector3.new(g.S, g.S, g.S),
+			CFrame = gCf,
+			Color = g.Box,
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "MiniGiftRibbonA_" .. tostring(idx),
+			Size = Vector3.new(g.S + 0.08, g.S + 0.08, g.S * 0.24),
+			CFrame = gCf,
+			Color = g.Rib,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "MiniGiftRibbonB_" .. tostring(idx),
+			Size = Vector3.new(g.S * 0.24, g.S + 0.08, g.S + 0.08),
+			CFrame = gCf,
+			Color = g.Rib,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
 	m.PrimaryPart = plinth
 
 	addPrompt(
@@ -837,7 +2489,7 @@ local function buildFreeRewardsChest(parent: Instance, center: Vector3)
 	CollectionService:AddTag(m, "PlaytimeGiftChest")
 	createFloatingTitle(
 		body,
-		Vector3.new(0, 5.4, 0),
+		Vector3.new(0, 5.8, 0),
 		"FREE PLAYTIME GIFTS!",
 		"12 Rewards · Free Brainrot & Creator Eggs!",
 		PALETTE.LimeGlow,
@@ -845,7 +2497,7 @@ local function buildFreeRewardsChest(parent: Instance, center: Vector3)
 	)
 end
 
--- 7. 3 GIANT 3D LEADERBOARDS + 3-STEP CHAMPION AVATAR PODIUM (X = 0, Z = 158!)
+-- 7. 3 STADIUM JUMBOTRON LEADERBOARDS + 3-STEP ROYAL CHAMPION PODIUM (X = 0, Z = 158!)
 local function buildLeaderboardBoard(
 	parent: Instance,
 	name: string,
@@ -855,32 +2507,108 @@ local function buildLeaderboardBoard(
 	accent: Color3
 )
 	local cf = CFrame.new(center) * CFrame.Angles(0, math.rad(yawDeg), 0)
+
+	-- Armored side columns with stepped feet & vertical accent strips
+	for _, sx in { -1, 1 } do
+		makePart({
+			Name = name .. "_Foot",
+			Size = Vector3.new(3.2, 1.0, 3.2),
+			CFrame = cf * CFrame.new(sx * 9.8, 0.5, 0),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			Parent = parent,
+		})
+		makePart({
+			Name = name .. "_Post",
+			Size = Vector3.new(1.85, 16.6, 1.85),
+			CFrame = cf * CFrame.new(sx * 9.8, 8.8, 0.2),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
+			Parent = parent,
+		})
+		makePart({
+			Name = name .. "_PostStrip",
+			Size = Vector3.new(0.32, 14.4, 0.32),
+			CFrame = cf * CFrame.new(sx * 9.8, 8.8, -0.78),
+			Color = accent,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = name .. "_PostCap",
+			Size = Vector3.new(2.2, 0.65, 2.2),
+			CFrame = cf * CFrame.new(sx * 9.8, 17.35, 0.2),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+
+	-- Main Jumbotron screen housing + glowing neon perimeter frame
 	local board = makePart({
 		Name = name,
 		Size = Vector3.new(20, 14, 1.6),
-		CFrame = cf * CFrame.new(0, 8.8, 0),
-		Color = PALETTE.Obsidian,
+		CFrame = cf * CFrame.new(0, 9.2, 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
 		Parent = parent,
 	})
 	makePart({
 		Name = name .. "_Frame",
-		Size = Vector3.new(21.4, 15.4, 1.2),
-		CFrame = cf * CFrame.new(0, 8.8, 0.35),
+		Size = Vector3.new(21.4, 15.2, 1.15),
+		CFrame = cf * CFrame.new(0, 9.2, 0.38),
 		Color = accent,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
 		CastShadow = false,
 		Parent = parent,
 	})
-	for _, sx in { -1, 1 } do
+
+	-- Overhead Stadium Spotlight Bar + 3 Angled Lamps + Top Crest Emblem
+	makePart({
+		Name = name .. "_LightBar",
+		Size = Vector3.new(18.6, 0.55, 0.7),
+		CFrame = cf * CFrame.new(0, 17.25, -1.65),
+		Color = PALETTE.Obsidian,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = parent,
+	})
+	for _, lx in { -6.5, 0, 6.5 } do
 		makePart({
-			Name = name .. "_Post",
-			Size = Vector3.new(1.8, 3.0, 1.8),
-			CFrame = cf * CFrame.new(sx * 7.5, 1.5, 0),
-			Color = PALETTE.Obsidian,
+			Name = name .. "_LightArm",
+			Size = Vector3.new(0.42, 0.42, 2.0),
+			CFrame = cf * CFrame.new(lx, 17.25, -0.8),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+		makePart({
+			Name = name .. "_Lamp",
+			Size = Vector3.new(1.5, 0.55, 0.9),
+			CFrame = cf * CFrame.new(lx, 16.95, -1.85) * CFrame.Angles(math.rad(28), 0, 0),
+			Color = accent,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
 			Parent = parent,
 		})
 	end
+	makePart({
+		Name = name .. "_Crest",
+		Size = Vector3.new(4.4, 1.4, 0.65),
+		CFrame = cf * CFrame.new(0, 17.3, 0.25),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = parent,
+	})
 
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "BoardSurface"
@@ -938,6 +2666,51 @@ local function buildLeaderboardBoard(
 	end
 end
 
+local function buildGoldenTrophyCup(parent: Instance, pos: Vector3)
+	local cf = CFrame.new(pos)
+	makePart({
+		Name = "TrophyBase",
+		Size = Vector3.new(2.2, 0.75, 2.2),
+		CFrame = cf * CFrame.new(0, 0.38, 0),
+		Color = PALETTE.ObsidianDark,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "TrophyStem",
+		Size = Vector3.new(1.2, 0.7, 0.7),
+		CFrame = cf * CFrame.new(0, 1.35, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldRoyal,
+		Material = Enum.Material.Metal,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		Parent = parent,
+	})
+	makePart({
+		Name = "TrophyBowl",
+		Size = Vector3.new(1.9, 2.05, 2.05),
+		CFrame = cf * CFrame.new(0, 2.8, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = PALETTE.GoldGlow,
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Cylinder,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	for _, sx in { -1.2, 1.2 } do
+		makePart({
+			Name = "TrophyEar",
+			Size = Vector3.new(0.35, 1.2, 0.35),
+			CFrame = cf * CFrame.new(sx, 2.9, 0),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = parent,
+		})
+	end
+end
+
 local function buildLeaderboardsAndPodium(parent: Instance)
 	local folder = Instance.new("Folder")
 	folder.Name = "LobbyLeaderboards"
@@ -968,20 +2741,57 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		PALETTE.GoldGlow
 	)
 
-	-- 3-Step Champion Avatar Podium right in front of the center board (Z = 148)!
+	-- 3-Step Royal Champion Avatar Podium right in front of the center board (Z = 148)!
 	local podium = Instance.new("Model")
 	podium.Name = "ChampionPodium"
 	podium.Parent = folder
 
+	-- Stepped marble & crimson red-carpet base runner beneath all 3 steps
+	makePart({
+		Name = "PodiumBaseSlab",
+		Size = Vector3.new(23.5, 0.45, 9.2),
+		CFrame = CFrame.new(0, 0.22, 148),
+		Color = PALETTE.Marble,
+		Material = Enum.Material.Marble,
+		CanCollide = false,
+		Parent = podium,
+	})
+	makePart({
+		Name = "PodiumCarpetLip",
+		Size = Vector3.new(21.4, 0.14, 7.6),
+		CFrame = CFrame.new(0, 0.48, 147.6),
+		Color = PALETTE.Crimson,
+		Material = Enum.Material.Fabric,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = podium,
+	})
+
 	local steps = {
-		{ Rank = 1, Pos = Vector3.new(0, 2.2, 148), H = 4.4, Col = PALETTE.GoldRoyal },
+		{
+			Rank = 1,
+			Pos = Vector3.new(0, 2.2, 148),
+			H = 4.4,
+			Col = PALETTE.GoldRoyal,
+			Glow = PALETTE.GoldGlow,
+			Label = "#1",
+		},
 		{
 			Rank = 2,
 			Pos = Vector3.new(-6.4, 1.5, 148),
 			H = 3.0,
 			Col = Color3.fromRGB(206, 218, 236),
+			Glow = PALETTE.CyanGlow,
+			Label = "#2",
 		},
-		{ Rank = 3, Pos = Vector3.new(6.4, 1.0, 148), H = 2.0, Col = Color3.fromRGB(212, 124, 56) },
+		{
+			Rank = 3,
+			Pos = Vector3.new(6.4, 1.0, 148),
+			H = 2.0,
+			Col = Color3.fromRGB(212, 124, 56),
+			Glow = PALETTE.OrangeGlow,
+			Label = "#3",
+		},
 	}
 	for _, st in steps do
 		local block = makePart({
@@ -994,10 +2804,53 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		})
 		block:SetAttribute("Rank", st.Rank)
 		block:SetAttribute("StandTopY", st.H)
+
+		-- Top neon crown rim & front obsidian rank plaque (#1 / #2 / #3 facing North -Z)
+		makePart({
+			Name = "PodiumTopTrim_" .. tostring(st.Rank),
+			Size = Vector3.new(6.05, 0.24, 6.05),
+			CFrame = CFrame.new(st.Pos.X, st.H - 0.14, st.Pos.Z),
+			Color = st.Glow,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = podium,
+		})
+		local plaque = makePart({
+			Name = "PodiumPlaque_" .. tostring(st.Rank),
+			Size = Vector3.new(3.2, math.min(2.2, st.H - 0.45), 0.24),
+			CFrame = CFrame.new(st.Pos.X, st.H * 0.5, st.Pos.Z - 2.95),
+			Color = PALETTE.ObsidianDark,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+			Parent = podium,
+		})
+		local pGui = Instance.new("SurfaceGui")
+		pGui.Face = Enum.NormalId.Front
+		pGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		pGui.PixelsPerStud = 42
+		pGui.LightInfluence = 0.1
+		pGui.Parent = plaque
+		local pLbl = Instance.new("TextLabel")
+		pLbl.Size = UDim2.fromScale(1, 1)
+		pLbl.BackgroundTransparency = 1
+		pLbl.Font = Enum.Font.FredokaOne
+		pLbl.Text = st.Label
+		pLbl.TextColor3 = st.Glow
+		pLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
+		pLbl.TextStrokeTransparency = 0
+		pLbl.TextScaled = true
+		pLbl.Parent = pGui
+
 		if st.Rank == 1 then
 			podium.PrimaryPart = block
 		end
 	end
+
+	-- Twin gleaming 3D Golden Trophy Cups flanking the Champion Podium
+	buildGoldenTrophyCup(podium, Vector3.new(-10.8, 0.45, 147.8))
+	buildGoldenTrophyCup(podium, Vector3.new(10.8, 0.45, 147.8))
 end
 
 local function upgradeLobby(lobby: Instance)
@@ -1063,7 +2916,7 @@ local function upgradeLobby(lobby: Instance)
 	buildPavedPath(plaza, "Path_GearShop", Vector3.new(32, 0, 76), Vector3.new(84, 0, 56), 10)
 	buildPavedPath(plaza, "Path_SouthPlaza", Vector3.new(0, 0, 144), Vector3.new(0, 0, 166), 16)
 
-	-- 2. All 6 High-Revenue 3D Stations right in the 10-Second Conversion Sightline!
+	-- 2. All 7 High-Detail 3D Stations right in the 10-Second Conversion Sightline!
 	buildStarterPackPedestal(plaza, Vector3.new(-32, 0, 76))
 	buildDailySpinStand(plaza, Vector3.new(32, 0, 76))
 	buildFreeRewardsChest(plaza, Vector3.new(-32, 0, 122))
@@ -1072,12 +2925,15 @@ local function upgradeLobby(lobby: Instance)
 	buildPetFuseMachine(plaza, Vector3.new(-112, 0, 98))
 	buildLeaderboardsAndPodium(plaza)
 
-	-- 3. Warm Lantern Posts & Decorative Flower Planters ringing the Central Plaza!
+	-- 3. Sculpted Wrought-Iron Street Lanterns & Layered Flower Planters ringing the Central Plaza!
+	-- Skip lanterns directly in front of the South Giant Leaderboards (i == 1, 2) for 100% clear sightlines.
 	for i = 0, 7 do
 		local ang = math.rad(i * 45 + 22.5)
 		local lx = plazaCenter.X + math.cos(ang) * 54
 		local lz = plazaCenter.Z + math.sin(ang) * 54
-		buildLanternPost(plaza, Vector3.new(lx, 0, lz))
+		if i ~= 1 and i ~= 2 then
+			buildLanternPost(plaza, Vector3.new(lx, 0, lz))
+		end
 		local bx = plazaCenter.X + math.cos(ang + 0.14) * 56
 		local bz = plazaCenter.Z + math.sin(ang + 0.14) * 56
 		buildFlowerPlanter(plaza, Vector3.new(bx, 0, bz), i % 2 == 0)

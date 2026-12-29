@@ -1,0 +1,13 @@
+task_id: M11-08
+title: High-Detail 3D Model Overhaul for All M11 Lobby Landmarks (VIP Lounge, Starter Pack, Totem, Fuse, Wheel, Chest, Podium)
+milestone: M11
+lane: A
+completed_by: Tappaja567
+completed_at_utc: 2026-12-29T20:05:59Z
+git: haara=feat/m11-08-lobby-landmarks-high-detail, muutoksia=4
+note: Upgraded all 7 M11 Lobby Plaza 3D landmarks + lanterns/planters to high-detail arcade/cartoon models (VIP Golden Lounge w/ 3D crown, velvet ropes & 3x DJ Dance Stage, Starter Pack pedestal, Server Boost Totem, Pet Fuse Reactor, 8-slice Daily Wheel, Free Rewards Chest, Stadium Jumbotron Leaderboards & Podium). Playtest + screenshots PASS (0 errors), check.ps1 PASS, Team Create saved v114.
+files:
+  - src/server/Services/LobbyPlazaUpgradeService.luau
+  - docs/ROADMAP.md
+  - docs/tasks.json
+  - docs/PUPUPOMPPU_SPEC.md
