@@ -114,6 +114,7 @@ local function buildConversionHud()
 	gui.Name = "PupuConversionHud"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = 14
 	gui.Parent = pg
 	globalJanitor:Add(gui)
@@ -144,12 +145,12 @@ local function buildConversionHud()
 	Theme.AddTextOutline(bLbl, 2.4, Theme.Palette.OutlineBlack)
 	boostLabel = bLbl
 
-	-- 2. Non-Intrusive 60s Delayed Starter Pack Offer Button (Top-Left below HUD dock, never blocks screen!)
+	-- 2. Non-Intrusive 60s Delayed Starter Pack Offer Button (Left-rail below FREE GIFTS button, never overlaps HUD!)
 	local sBtn = Instance.new("TextButton")
 	sBtn.Name = "StarterPackOfferBtn"
 	sBtn.AnchorPoint = Vector2.new(0, 0)
-	sBtn.Size = UDim2.fromOffset(178, 42)
-	sBtn.Position = UDim2.fromOffset(14, 412)
+	sBtn.Size = UDim2.fromOffset(176, 38)
+	sBtn.Position = UDim2.new(0, 14, 0.41, 206)
 	sBtn.Text = ""
 	sBtn.Visible = false
 	sBtn.ZIndex = 6

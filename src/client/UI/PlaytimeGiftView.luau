@@ -153,15 +153,16 @@ local function buildUi()
 	gui.Name = "PupuPlaytimeGiftsGui"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = 16
 	gui.Parent = pg
 	janitor:Add(gui)
 
-	-- Compact Studded GIFTS Button (Top-Left below Music button, shows green READY badge!)
+	-- Compact Studded GIFTS Button (Left-rail below Music toggle, responsive to viewport height!)
 	local btn = Instance.new("TextButton")
 	btn.Name = "GiftsHudButton"
-	btn.Size = UDim2.fromOffset(176, 40)
-	btn.Position = UDim2.fromOffset(14, 364)
+	btn.Size = UDim2.fromOffset(176, 38)
+	btn.Position = UDim2.new(0, 14, 0.41, 160)
 	btn.Text = ""
 	btn.ZIndex = 4
 	btn.Parent = gui
