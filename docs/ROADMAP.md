@@ -437,6 +437,15 @@ Jatko-ohje: `docs/M19_JATKO_GEMINI.md`. Pohjapiirros: `docs/LOBBY_LAYOUT.md`.
 | **Aalto 82** | **`M19-09`…`M19-22`** | **KESKEN** | **Loput lobbyn pisteet:** VIP, tapahtumat, onnenpyörä, Fuse, Patrik ja tehtävät, LEGS, GEAR, RESTOCK, INDEX, Overclock, Enchant, lahjat, Forever Pack ja oma tontti. |
 | **Aalto 83** | **`M19-23`** | **ODOTTAA** | Koko lobbyn testi, dokumentit ja merge mainiin. |
 
+### Juoksuosuuden uudistus (`M20`, Omistaja: `Tappaja567` / DEV 2)
+Rataa ei rakenneta uudelleen: nykyiseen tallennettuun rataan lisätään tarkoitusta ja palautetta. Ensin yksi biomi prototyyppinä, loput vasta kun prototyyppi on hyväksytty.
+
+| Aalto | Tehtävä | Tila | Kuvaus |
+|---|---|---|---|
+| **Aalto 84** | **`M20-01`** | **DONE (prototyyppi)** | **Puhtaat liikkeet & Ancient Ruinsin yläreitti:** jokainen virheettömästi ohitettu este näyttää sanan ja sarjan (`CLEAN JUMP! x3`), soittaa nousevan sävelen ja antaa flow'ta (`CleanMoveHud`). Väistetty jäniksen isku kertoo `HARE DODGED!`. Pomppulaatta heittää akveduktin yläkannelle (kaksi aukkoa, boostit, kaalirivi), ja alla kulkeva ehjä kansi ottaa kiinni ohi hypänneen. Jänis valitsee kerroksen pelaajan korkeuden mukaan. |
+| **Aalto 85** | **`M20-02`** | **ODOTTAA (hyväksyntä)** | Muut yhdeksän biomia: jokaiselle oma tunnusidea ja vahvempi loppu Gold Gaten jälkeen. |
+| **Aalto 85** | **`M20-03`** | **ODOTTAA** | Portti selväksi valinnaksi (munan arvo nyt / seuraavalla portilla) ja oma ennätys näkyviin radalle. |
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**

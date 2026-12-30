@@ -41,6 +41,7 @@ export type ActiveHazard = {
 
 -- Standing height of the character root above the road
 local ROOT_HEIGHT = 3
+local CLEARED_BEHIND_STUDS = 4
 local HIT_RED = Color3.fromRGB(255, 70, 52)
 
 local localPlayer = Players.LocalPlayer
@@ -178,6 +179,14 @@ local function step()
 		if not hazard.IsSpent and now >= immuneUntil and isHit(hazard, position, age) then
 			hazard.IsSpent = true
 			onHit()
+		elseif
+			not hazard.IsSpent and hazard.CFrame.Position.Z - position.Z > CLEARED_BEHIND_STUDS
+		then
+			hazard.IsSpent = true
+			local side = hazard.CFrame:PointToObjectSpace(position).X
+			if now >= immuneUntil and math.abs(side) <= HazardConfig.RoadHalfWidth then
+				MovementController.ReportHazardCleared()
+			end
 		end
 	end
 end

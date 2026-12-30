@@ -21,7 +21,8 @@
     "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)",
     "M16": "Space Egg Expansion: new sky areas, eggs, pets and reveal animations",
     "M17": "New UI for the whole game: one stud cartoon look, settings, every window and the run HUD",
-    "M19": "Lobby finished: new layout, station signs, and every shop, machine and activity complete"
+    "M19": "Lobby finished: new layout, station signs, and every shop, machine and activity complete",
+    "M20": "Escape run rework: feedback for clean play and one signature route per biome"
   },
   "tasks": [
     {
@@ -3890,6 +3891,58 @@
       ],
       "spec": "Play the whole lobby once more, then merge feat/m19-lobby-finish to main.",
       "acceptance": "Three quality gates pass; DONE message in Discord."
+    },
+    {
+      "id": "M20-01",
+      "title": "[DEV 2] Clean Moves and Ancient Ruins High Line (prototype)",
+      "milestone": "M20",
+      "wave": 84,
+      "lane": "C",
+      "priority": 77,
+      "estimated_minutes": 240,
+      "depends_on": [],
+      "files": [
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/client/UI/CleanMoveHud.luau",
+        "src/server/Services/ThreatDirectorService.luau",
+        "tools/Builders/HighLineBuilder.luau"
+      ],
+      "spec": "Answer clean play with a word, a streak and flow. Add one marked upper route to Ancient Ruins with an unbroken lower deck under it.",
+      "acceptance": "Three quality gates pass; both decks run through in a Studio playtest with an egg and a hare."
+    },
+    {
+      "id": "M20-02",
+      "title": "[DEV 2] Signature Route for the Other Nine Biomes",
+      "milestone": "M20",
+      "wave": 85,
+      "lane": "C",
+      "priority": 78,
+      "estimated_minutes": 600,
+      "depends_on": [
+        "M20-01"
+      ],
+      "files": [
+        "tools/Builders/HighLineBuilder.luau"
+      ],
+      "spec": "After the prototype is approved: one signature idea per biome and a stronger ending after the Gold Gate. Do not rebuild the saved track.",
+      "acceptance": "Every new route runs through in a Studio playtest."
+    },
+    {
+      "id": "M20-03",
+      "title": "[DEV 2] Gate Choice and Personal Best on the Track",
+      "milestone": "M20",
+      "wave": 85,
+      "lane": "C",
+      "priority": 79,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M20-01"
+      ],
+      "files": [
+        "src/client/UI/FlowParkourHudView.luau"
+      ],
+      "spec": "Show what the egg is worth at this gate and at the next one. Show the personal best distance on the track.",
+      "acceptance": "Three quality gates pass; checked at phone size."
     }
   ]
 }

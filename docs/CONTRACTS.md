@@ -91,6 +91,13 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 - **`ThreatDirectorService.IsTutorialRun(player, pos)`**: true while `IsInFTUE` and before the Bronze Gate. Only then does the chaser spare the egg. PvP protection still follows `IsInFTUE`. In a tutorial run the chaser follows close behind (M12-21) and pauses for `FTUEGuardGatePauseSeconds` when the run stops being one.
 - **Tag `TrackHazardPoint` (M12-20):** invisible parts on clear road, attributes `Order`, `Biome`, `Slot` (7-10). `TrackHazardController` rolls a hazard on them for each egg run (`HazardConfig`). Do not place other obstacles or traps within about 40 studs of one.
 - **`MovementController.ApplyHazardHit()`** (client): the only way a hazard slows the runner. It costs one flow tier and ignores hits during `HitImmunitySeconds`. Hazards are client-side only, so the server must not trust or reward them.
+- **`MovementController.CleanMoved`** (client event, M20-01): fires `Jump`, `Slide`, `WallKick`, `Bounce`, `Hazard` or `Dodge` when an obstacle is beaten without a mistake, and `Hit` when the runner is hit. `CleanMoveHud` shows it. Client-side only: never pay rewards from it.
+- **`MovementController.ReportHazardCleared()`** (client, M20-01): `TrackHazardController` calls it when a hazard was passed without a hit.
+- **`CombatFeedback` kind `StrikeDodged` (M20-01):** no extra fields. Sent to the carrier when a dash dodged a hare's strike.
+- **Tag `TrackBounce` (M20-01):** a pad on the track that throws the runner up along its `LookVector`; attribute `Rise` (studs).
+- **Tag `TrackLettucePoint` (M20-01):** invisible part where `KapustochkaService` places a run-zone lettuce at server start; attribute `Golden` (boolean).
+- **Folders `EscapeTrack/HighLine_<Biome>` (M20-01):** owned by `tools/Builders/HighLineBuilder.luau`. `Run(track)` replaces them on the saved track without a rebuild, so do not edit them by hand.
+- **Hares on stacked decks (M20-01):** a hare takes the deck closest to the carrier's height (`ThreatDirectorService.sampleLaneFloorY`). Leave at least 8 studs between two decks.
 - **`GameConfig.AIGuardRage[n].MissStagger`:** seconds a hare stumbles after a dodged or missed strike.
 - **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
