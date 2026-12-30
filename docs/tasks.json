@@ -2759,6 +2759,24 @@
       "acceptance": "check 4/4 PASS; every hazard can be dodged; hits slow the runner and let the hares catch up; no new script errors."
     },
     {
+      "id": "M12-21",
+      "title": "[CHASER] The Hare Follows Close Behind in the First Run",
+      "milestone": "M12",
+      "wave": 77,
+      "lane": "C",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M12-20"
+      ],
+      "files": [
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/shared/Config/GameConfig.luau"
+      ],
+      "spec": "In a tutorial run the hare keeps its slow pace for FTUEGuardCalmStuds, then catches up at FTUEGuardCatchUpSpeed and follows about FTUEGuardFollowStuds behind the runner. Closer than that it slows to a creep, so it only strikes a runner who stops. A hare that ends up ahead of the runner waits. At the Bronze Gate it pauses for FTUEGuardGatePauseSeconds before the real chase.",
+      "acceptance": "check.sh 4/4 PASS; in a tutorial run the hare is within 60 studs from about 550 studs to the Bronze Gate without striking a moving runner; standing still still triggers the harmless tutorial strike; the Bronze Gate claims the egg with the hare close behind."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",

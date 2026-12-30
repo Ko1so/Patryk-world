@@ -291,6 +291,16 @@ local GameConfig = {
 	FTUEFirstHatchSeconds = 3,
 	FTUECompletionBonusCash = 150,
 	FTUEGuardSpeedScale = 0.78,
+	-- [M12-21] First run: the hare stays slow for the calm stretch, then rushes up and follows close
+	-- behind until the Bronze Gate. Beyond FollowStuds + BlendStuds it runs at the full catch-up speed.
+	-- Right behind the runner it only creeps, so a stumble is safe and standing still is not.
+	FTUEGuardCalmStuds = 450,
+	FTUEGuardCatchUpSpeed = 105,
+	FTUEGuardFollowStuds = 30,
+	FTUEGuardBlendStuds = 40,
+	FTUEGuardCreepStuds = 14,
+	FTUEGuardCreepSpeed = 12,
+	FTUEGuardGatePauseSeconds = 2.5, -- head start past the Bronze Gate, where the hare starts to catch
 
 	-- [M15 DEV 1] Endless Space Jump Altitude (>2,600m), Progressive 5-Checkpoint Difficulty,
 	-- Hot Streak, PvP Bounty, 12s Robux Streak Restore & Active Buddy Kapustochka Magnet

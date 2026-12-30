@@ -10,6 +10,7 @@
 --   - DirectChase intercept (<= 24 studs + clear Raycast)
 --   - M12-12 strike: Windup (dodge window) -> Swing -> ApplyAIGuardHit decides the outcome:
 --       Captured -> guard holds the player (Grab), ShieldBroken / TutorialEscape -> guard is Stunned
+--   - M12-21 first run: slow at first, then follows close behind up to the Bronze Gate
 --   - 93% ChaserBaseSpeed + soft rubber-banding (max +12% if > 70 studs behind)
 --   - Replicates compact 18 Hz snapshots via UnreliableRemoteEvent to client AIGuardRenderer
 
@@ -50,6 +51,7 @@ type ActiveGuard = {
 	CurrentNodeOrder: number,
 	LateralOffset: number,
 	PackSpreadX: number,
+	IsSparing: boolean, -- Tutorial hare: scares the runner but does not take the egg yet
 	OffPath: boolean, -- Left the waypoint path in a direct chase; node must be looked up again
 	Action: AIGuardAction,
 	Scale: number,
@@ -414,6 +416,7 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 		CurrentNodeOrder = startOrder,
 		LateralOffset = initialLateral,
 		PackSpreadX = packSpread,
+		IsSparing = false,
 		OffPath = false,
 		Action = if isReinforcement then "Run" else "Emerge",
 		Scale = if guardIndex == 1
@@ -563,6 +566,13 @@ local function stepGuards(dt: number)
 		local rageLevel = updateRage(target, targetPos)
 		local rage = GameConfig.AIGuardRage[rageLevel + 1]
 
+		local isTargetFTUE = isTutorialRun(target, targetPos)
+		if g.IsSparing and not isTargetFTUE then
+			g.StunnedUntil = math.max(g.StunnedUntil, now + GameConfig.FTUEGuardGatePauseSeconds)
+			g.StrikeAt = 0
+		end
+		g.IsSparing = isTargetFTUE
+
 		if now - g.SpawnedAt < GameConfig.AIGuardEmergeSeconds then
 			g.Action = "Emerge"
 			continue
@@ -578,7 +588,6 @@ local function stepGuards(dt: number)
 			+ (1.0 - GUARD_INITIAL_SPEED_SCALE) * rampAlpha
 
 		-- [DEV 1] Hyper Speed Escalation scaling + FTUE slow dramatic guard (0.78x, no rubber-band!)
-		local isTargetFTUE = isTutorialRun(target, targetPos)
 		local distAlongTrack = getTrackDistance(targetPos)
 		local zoneIdx = math.clamp(
 			math.floor(distAlongTrack / GameConfig.GATE_INTERVAL_STUDS) + 1,
@@ -612,6 +621,20 @@ local function stepGuards(dt: number)
 			rage.SpeedCap,
 			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult * rage.Speed
 		)
+		if isTargetFTUE and distAlongTrack >= GameConfig.FTUEGuardCalmStuds then
+			local follow = GameConfig.FTUEGuardFollowStuds
+			if g.Position.Z < targetPos.Z then
+				-- A fall rescue can put the runner behind the hare: wait for them instead of running off
+				moveSpeed = GameConfig.FTUEGuardCreepSpeed
+			elseif distToCarrier > follow then
+				local lag = math.min(1, (distToCarrier - follow) / GameConfig.FTUEGuardBlendStuds)
+				moveSpeed += (GameConfig.FTUEGuardCatchUpSpeed - moveSpeed) * lag
+			else
+				local creep = GameConfig.FTUEGuardCreepStuds
+				local closeness = math.clamp((follow - distToCarrier) / (follow - creep), 0, 1)
+				moveSpeed += (GameConfig.FTUEGuardCreepSpeed - moveSpeed) * closeness
+			end
+		end
 
 		-- Track the carrier's lateral & vertical lane offset so hares follow side routes too
 		local carrierWp = if waypointCount > 0
