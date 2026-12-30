@@ -421,6 +421,7 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 | **Aalto 79** | **`M17-03`** | **`Tappaja567` (DEV 2)** | **DONE** | **Shop, Pets, Index, Home ja Quests:** vanha kymmenen välilehden paneeli on nyt viisi ikkunaa (`src/client/UI/Hub/`). Munat ja petit näkyvät 3D-kuvina. `LobbyShopAndPlotUI.OpenTab` toimii kuten ennen. |
 | **Aalto 79** | **`M17-04`** | **`Tappaja567` (DEV 2)** | **DONE** | **Muut ikkunat:** Offers, Heist Pass, Forever Pack, Exclusive, lahjat, palkintopyörä, Mastery, Breeder ja Enchant uudella ulkoasulla. Hinnat, todennäköisyydet ja ostojen tarkistukset eivät muuttuneet. |
 | **Aalto 79** | **`M17-05`** | **`Tappaja567` (DEV 2)** | **DONE** | **Laukaisun ja juoksun HUD:** porttipalkki, munan tiedot, juoksunapit, laukaisumittari, ryöstökortti ja takapeili eivät peitä toisiaan puhelimella eivätkä tabletilla. Jänis näkyy pelkkänä etäisyytenä, kunnes se on alle 60 metrin päässä. Ilmoitukset ovat lyhyempiä. |
+| **Aalto 80** | **`M17-06`** | **`Tappaja567` (DEV 2)** (`feat/m17-gamepad-buttons`) | **DONE** | **Peliohjaimen napit:** juoksussa X on DASH, B SLIDE, R2 BAT ja L2 TRAP, ja A hyppää. HUD, laukaisumittari ja Settings-ikkunan Controls-lista näyttävät kytketyn ohjaimen omat napit (Xbox tai PlayStation). Tanssipadilla X treenaa ja osuu x2-ympyrään. Ikkunassa valinta alkaa ensimmäisestä välilehdestä. |
 
 Kuoriutumisen näkymät (`EggHatchOverlayController`, `PetEggHatchView`) uudistuvat tehtävässä `M18` (`iippana`).
 

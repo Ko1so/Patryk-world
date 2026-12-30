@@ -909,6 +909,38 @@ end
 local spinning: { [GuiObject]: number } = {}
 local spinConnection: RBXScriptConnection? = nil
 
+-- M17-06: a gamepad button, drawn as on the connected pad (X on Xbox, a square on PlayStation).
+-- It hides itself while the player is not using a gamepad.
+function UiKit.PadKey(parent: Instance, keyCode: Enum.KeyCode, size: number): Frame
+	local plate = Instance.new("Frame")
+	plate.Name = "Pad" .. keyCode.Name
+	plate.Size = UDim2.fromOffset(size, size)
+	plate.BackgroundColor3 = Theme.Palette.Ink
+	plate.BorderSizePixel = 0
+	Theme.AddCorner(plate, math.floor(size * 0.34))
+	local picture = Instance.new("ImageLabel")
+	picture.Name = "Picture"
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromScale(0.82, 0.82)
+	picture.BackgroundTransparency = 1
+	picture.ScaleType = Enum.ScaleType.Fit
+	picture.Parent = plate
+
+	local function refresh()
+		plate.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		picture.Image = UserInputService:GetImageForKeyCode(keyCode)
+	end
+	local inputChanged = UserInputService:GetPropertyChangedSignal("PreferredInput")
+		:Connect(refresh)
+	plate.Destroying:Once(function()
+		inputChanged:Disconnect()
+	end)
+	refresh()
+	plate.Parent = parent
+	return plate
+end
+
 function UiKit.Spin(object: GuiObject, degreesPerSecond: number)
 	spinning[object] = degreesPerSecond
 	object.Destroying:Once(function()
