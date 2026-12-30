@@ -42,12 +42,15 @@ local PLOT_PATHS = {
 }
 local GATE_PATH = "Path_Gate"
 local PATRIK_CLEARANCE = 26
+local PATRIK_RADIUS = 21
 local INCUBATOR_STOP_SHORT = 4.5
 
 local PIECES = 10
 local PIECE_STUDS = 4
 local GROUND_LIFT = 0.3
-local STEP_UP = 4
+-- Onto a kerb or the launch pad, not onto a prop
+local STEP_UP = 1.5
+local STEP_REACH = 8
 local GROUND_REACH = 60
 -- Another path must be this much closer before the line moves over to it
 local SWITCH_STUDS = 10
@@ -126,6 +129,14 @@ local function project(route: Route, position: Vector3, fromPoint: number): (num
 		end
 	end
 	return bestAlong, bestGap
+end
+
+local function keepOffPatrik(spot: Vector3): Vector3
+	local center = LobbyLayoutConfig.PlazaCenter
+	local away = spot - center
+	return if away.Magnitude < PATRIK_RADIUS and away.Magnitude > 0.1
+		then center + away.Unit * PATRIK_RADIUS
+		else spot
 end
 
 -- North of the gate or behind the stalls: the paths are on the other side of the stalls
@@ -247,7 +258,8 @@ function LobbyGuideRibbon.new(parent: Instance): Ribbon
 			end
 			local spot = getPoint(route, progress + ahead) + offset * (1 - t * t * (3 - 2 * t))
 			if i > 0 then
-				ground = findGround(spot.X, spot.Z, ground + STEP_UP, STEP_UP * 3) or ground
+				spot = keepOffPatrik(spot)
+				ground = findGround(spot.X, spot.Z, ground + STEP_UP, STEP_REACH) or ground
 			end
 			spots[i + 1] = Vector3.new(spot.X, ground + GROUND_LIFT, spot.Z)
 		end
