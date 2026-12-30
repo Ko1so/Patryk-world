@@ -16,6 +16,7 @@ local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleSc
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
@@ -151,6 +152,7 @@ local function createDefaultProfile(): PupupomppuProfile
 		KapustochkaNormal = 0,
 		KapustochkaGolden = 0,
 		ActiveBuddyPetId = nil,
+		Masteries = {},
 		ClaimedIndexMilestones = {},
 		RedeemedCodes = {},
 		DailyQuestState = nil,
@@ -534,6 +536,23 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	if typeof(data.ActiveBuddyPetId) == "string" and ownedByUid[data.ActiveBuddyPetId] then
 		base.ActiveBuddyPetId = data.ActiveBuddyPetId
 	end
+	if typeof(data.Masteries) == "table" then
+		local validIds: { [string]: boolean } = {
+			SkyJumper = true,
+			EscapeArtist = true,
+			EggThief = true,
+			MasterBreeder = true,
+		}
+		local masteries: { [string]: PupupomppuTypes.MasteryProgress } = {}
+		for treeId, rawEntry in data.Masteries do
+			if validIds[tostring(treeId)] and typeof(rawEntry) == "table" then
+				local lv = readWholeNumber((rawEntry :: any).Level, 1, 50)
+				local xp = readWholeNumber((rawEntry :: any).XP, 0, 1000000)
+				masteries[tostring(treeId)] = { Level = lv, XP = if lv >= 50 then 0 else xp }
+			end
+		end
+		base.Masteries = masteries
+	end
 
 	-- [DEV 3] Preserve monetization / Forever Pack / Season Pass / Gifting fields across reloads!
 	local monHelper = UtilsFolder:FindFirstChild("MonetizationProfile")
@@ -690,6 +709,7 @@ end
 
 type TraitBonuses = {
 	MagnetCashCount: number,
+	MagnetCashBonus: number,
 	LuckyAuraBonus: number,
 	FastHatchReduction: number,
 	HeatExtenderBonus: number,
@@ -697,36 +717,44 @@ type TraitBonuses = {
 }
 
 local function getEquippedTraitBonuses(profile: PupupomppuProfile): TraitBonuses
-	local magnet = 0
+	local magnetCount = 0
+	local magnetBonus = 0
 	local lucky = 0
 	local fastHatch = 0
 	local heatExt = 0
 	local heavyW = 0
-	local function countTrait(t: string?)
+	local function addTrait(t: string?, tier: number?)
+		if not t then
+			return
+		end
+		local val = OverclockConfig.GetTraitValue(t, tier)
 		if t == "MagnetCash" then
-			magnet += 1
+			magnetCount += 1
+			magnetBonus += val
 		elseif t == "LuckyAura" then
-			lucky += 1
+			lucky += val
 		elseif t == "FastHatch" then
-			fastHatch += 1
+			fastHatch += val
 		elseif t == "HeatExtender" then
-			heatExt += 1
+			heatExt += val
 		elseif t == "HeavyWeight" then
-			heavyW += 1
+			heavyW += val
 		end
 	end
 	for _, pet in getEquippedPetRecords(profile) do
-		countTrait(pet.Trait)
-		if (pet.Level or 1) >= 50 then
-			countTrait(pet.Trait2)
+		addTrait(pet.Trait, pet.TraitTier)
+		if (pet.Level or 1) >= OverclockConfig.Slot2UnlockLevel then
+			addTrait(pet.Trait2, pet.Trait2Tier)
 		end
 	end
+	local caps = OverclockConfig.PlotCaps
 	return {
-		MagnetCashCount = magnet,
-		LuckyAuraBonus = math.min(0.60, lucky * 0.12),
-		FastHatchReduction = math.min(0.40, fastHatch * 0.08),
-		HeatExtenderBonus = heatExt * 0.15,
-		HeavyWeightBonus = math.min(0.80, heavyW * 0.20),
+		MagnetCashCount = magnetCount,
+		MagnetCashBonus = math.min(caps.MagnetCash, magnetBonus),
+		LuckyAuraBonus = math.min(caps.LuckyAura, lucky),
+		FastHatchReduction = math.min(caps.FastHatch, fastHatch),
+		HeatExtenderBonus = math.min(caps.HeatExtender, heatExt),
+		HeavyWeightBonus = math.min(caps.HeavyWeight, heavyW),
 	}
 end
 
@@ -801,8 +829,20 @@ end
 local function computeStorageCap(profile: PupupomppuProfile): number
 	local baseRate = computeBaseCashPerSec(profile)
 	local tBonuses = getEquippedTraitBonuses(profile)
-	local magnetMult = 1 + (tBonuses.MagnetCashCount * 0.15)
+	local magnetMult = 1 + tBonuses.MagnetCashBonus
 	return math.max(0, math.floor(baseRate * GameConfig.CashStorageCapSeconds * magnetMult))
+end
+
+local function getMasteryBonusesSafe(player: Player, getterName: string): any?
+	local mod = script.Parent:FindFirstChild("MasteryService")
+	if not mod or not mod:IsA("ModuleScript") then
+		return nil
+	end
+	local ok, res = pcall(function()
+		local svc = (require :: any)(mod)
+		return svc[getterName](player)
+	end)
+	return if ok and typeof(res) == "table" then res else nil
 end
 
 local function computeHatchSeconds(
@@ -812,7 +852,12 @@ local function computeHatchSeconds(
 ): number
 	local gpMult = GamepassService.GetHatchTimeMultiplier(player)
 	local tBonuses = getEquippedTraitBonuses(profile)
-	return math.max(3, math.floor(baseSeconds * gpMult * (1 - tBonuses.FastHatchReduction) + 0.5))
+	local breeder = getMasteryBonusesSafe(player, "GetBreederBonuses")
+	local masteryRed = if breeder and typeof(breeder.HatchTimeReduction) == "number"
+		then breeder.HatchTimeReduction
+		else 0
+	local totalRed = math.min(0.65, tBonuses.FastHatchReduction + masteryRed)
+	return math.max(3, math.floor(baseSeconds * gpMult * (1 - totalRed) + 0.5))
 end
 
 local function getPlotModel(plotIndex: number): Model?
@@ -1267,7 +1312,11 @@ function PlotAndEconomyService.ActivateHeatMultiplier(player: Player, durationSe
 	end
 	local tBonuses = getEquippedTraitBonuses(profile)
 	local baseDur = durationSeconds or GameConfig.HeatDurationSeconds
-	local dur = math.floor(baseDur * (1 + tBonuses.HeatExtenderBonus) + 0.5)
+	local escape = getMasteryBonusesSafe(player, "GetEscapeArtistBonuses")
+	local masteryMult = if escape and typeof(escape.HeatDurationMult) == "number"
+		then escape.HeatDurationMult
+		else 1.0
+	local dur = math.floor(baseDur * (1 + tBonuses.HeatExtenderBonus) * masteryMult + 0.5)
 	local target = os.time() + dur
 	if target > profile.HeatExpiresAt then
 		profile.HeatExpiresAt = target
@@ -1425,6 +1474,12 @@ function PlotAndEconomyService.InteractIncubator(
 			else 0
 		local totalLuck = 1.0 + idxBonuses.LuckBonus + tBonuses.LuckyAuraBonus + elixirBonus
 
+		local breeder = getMasteryBonusesSafe(player, "GetBreederBonuses")
+		local masteryHeavy = if breeder and typeof(breeder.HeavyWeightBonus) == "number"
+			then breeder.HeavyWeightBonus
+			else 0
+		local totalHeavyBonus = tBonuses.HeavyWeightBonus + masteryHeavy
+
 		local liveEv = Workspace:GetAttribute("ActiveGlobalEventId")
 			or Workspace:GetAttribute("ActiveGlobalEvent")
 		local rollCtx: PetMutationConfig.HeistRollContext = {
@@ -1435,11 +1490,11 @@ function PlotAndEconomyService.InteractIncubator(
 			ActiveEventId = inc.ActiveEventId
 				or (if typeof(liveEv) == "string" and #liveEv > 0 then liveEv else nil),
 			LuckMultiplier = totalLuck,
-			HeavyWeightBonus = tBonuses.HeavyWeightBonus,
+			HeavyWeightBonus = totalHeavyBonus,
 			Rarity = hatchedRarity,
 		}
 
-		local weightKg, weightTier = PetMutationConfig.RollWeight(rng, tBonuses.HeavyWeightBonus)
+		local weightKg, weightTier = PetMutationConfig.RollWeight(rng, totalHeavyBonus)
 		local mutDef = PetMutationConfig.RollMutation(rng, rollCtx)
 		local isHuge, isSecret, secretName = PetMutationConfig.RollHugeAndSecret(rng, rollCtx)
 
