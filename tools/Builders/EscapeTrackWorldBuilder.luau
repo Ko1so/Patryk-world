@@ -1280,14 +1280,43 @@ local function addSteppingChain(
 	underColor: Color3,
 	neonRailColor: Color3?
 )
-	local slotLen = math.abs(zFrom - zTo) / count
-	local padLen = math.max(16, slotLen - gapStuds)
-	for i = 1, count do
-		local zCenter = zFrom - (i - 0.5) * slotLen
+	local span = zFrom - zTo
+	if span < 20 or count < 1 then
+		return
+	end
+	-- Keep every stepping tower cleanly separated even on shortened Part 1 spans (after EntryLaunchPlaza).
+	-- addFlushSegment extends each deck by +1.8 studs, so reserve >= 11.5 center-gap (~9.7 stud clear air gap).
+	local minPadLen = 14.5
+	local effGap = if span < count * (minPadLen + gapStuds)
+		then math.max(11.5, math.min(gapStuds, 11.5))
+		else gapStuds
+	local maxFit = math.max(1, math.floor((span + effGap) / (minPadLen + effGap)))
+	local actualCount = math.min(count, maxFit)
+	local padLen = if actualCount == 1
+		then math.min(26, span)
+		else math.max(minPadLen, (span - (actualCount - 1) * effGap) / actualCount)
+	local stride = padLen + effGap
+
+	local prevY: number? = nil
+	for i = 1, actualCount do
+		local zCenter = if actualCount == 1
+			then (zFrom + zTo) * 0.5
+			else zFrom - padLen * 0.5 - (i - 1) * stride
 		local zA = zCenter + padLen * 0.5
 		local zB = zCenter - padLen * 0.5
+		local sampleIdx = if actualCount == count or actualCount <= 1
+			then i
+			else math.clamp(
+				math.round(1 + (i - 1) * (count - 1) / (actualCount - 1)),
+				1,
+				count
+			)
 		local cx = xFn(zCenter, i)
-		local cy = yFn(zCenter, i)
+		local cy = yFn(zCenter, sampleIdx)
+		if prevY ~= nil and actualCount < count then
+			cy = math.clamp(cy, prevY - 6.5, prevY + 6.0)
+		end
+		prevY = cy
 		addFlushSegment(
 			parent,
 			string.format("%s_%d", namePrefix, i),
@@ -1300,11 +1329,11 @@ local function addSteppingChain(
 			neonRailColor,
 			0
 		)
-		if i < count then
+		if i < actualCount then
 			addBoostAtCF(
 				parent,
-				CFrame.new(cx, cy, zB + math.min(10, padLen * 0.24)),
-				math.min(18, padLen * 0.42),
+				CFrame.new(cx, cy, zB + math.min(8, padLen * 0.28)),
+				math.min(14, padLen * 0.45),
 				math.min(8, width - 2)
 			)
 		end
