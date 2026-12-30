@@ -61,6 +61,7 @@ local INTERCEPT_SIZE = Vector2.new(430, 86)
 -- Phones: the free space between the side menus
 local INTERCEPT_LOW_WIDTH_SHARE = 0.38
 local INTERCEPT_TOP = 96
+local INTERCEPT_MESSAGE_GAP = 12
 local INTERCEPT_PAD_BUTTON = Enum.KeyCode.ButtonY
 local METER_SIZE = Vector2.new(330, 78)
 local METER_BOTTOM = 116
@@ -123,6 +124,7 @@ local function hideIntercept()
 	if intercept then
 		intercept.Holder.Visible = false
 	end
+	Toasts.KeepBelow(nil)
 end
 
 local function showIntercept(payload: { [string]: unknown })
@@ -173,6 +175,7 @@ local function showIntercept(payload: { [string]: unknown })
 	UiKit.Clear(view.Egg)
 	Portraits.Egg(view.Egg, rarity)
 	view.Holder.Visible = true
+	Toasts.KeepBelow((INTERCEPT_TOP + INTERCEPT_SIZE.Y + INTERCEPT_MESSAGE_GAP) * hudScale)
 end
 
 local function onInterceptClicked()
@@ -487,15 +490,20 @@ local function stepHud(dt: number)
 end
 
 local function onNews(payload: unknown)
-	if typeof(payload) ~= "table" or HudMode.Get() ~= "Lobby" then
+	if typeof(payload) ~= "table" then
 		return
 	end
 	local data = payload :: { [string]: unknown }
-	if typeof(data.Message) == "string" and data.Message ~= "" then
-		Toasts.News(
-			data.Message :: string,
-			if typeof(data.AccentColor) == "Color3" then data.AccentColor :: Color3 else nil
-		)
+	if typeof(data.Message) ~= "string" or data.Message == "" then
+		return
+	end
+	-- Server banners call it Color
+	local accent = data.AccentColor or data.Color
+	local color = if typeof(accent) == "Color3" then accent :: Color3 else nil
+	if data.Personal == true then
+		Toasts.Show(data.Message :: string, color)
+	elseif HudMode.Get() == "Lobby" then
+		Toasts.News(data.Message :: string, color)
 	end
 end
 

@@ -61,6 +61,7 @@ local fovPunchDuration = 0.35
 
 -- While set, the camera eases toward this look direction (nil = the player owns the camera)
 local followLook: Vector3? = nil
+local followLookRate = FOLLOW_LOOK_RATE
 
 local cachedHumanoid: Humanoid? = nil
 local initialized = false
@@ -91,8 +92,8 @@ local function stepFollowLook(camera: Camera, dt: number)
 	local wantedYaw = math.atan2(-look.X, -look.Z)
 	-- Yaw and pitch separately: a straight blend would flip over the top on a 180-degree turn
 	local yawDelta = (wantedYaw - yaw + math.pi) % (2 * math.pi) - math.pi
-	yaw = smoothExp(yaw, yaw + yawDelta, FOLLOW_LOOK_RATE, dt)
-	pitch = smoothExp(pitch, wantedPitch, FOLLOW_LOOK_RATE, dt)
+	yaw = smoothExp(yaw, yaw + yawDelta, followLookRate, dt)
+	pitch = smoothExp(pitch, wantedPitch, followLookRate, dt)
 
 	local focus = camera.Focus.Position
 	local distance = (camera.CFrame.Position - focus).Magnitude
@@ -197,9 +198,10 @@ function CameraEngine.SetTelemetry(
 	targetWallSide = wallSide
 end
 
--- Eases the camera toward `look` (unit vector) until called with nil
-function CameraEngine.SetFollowLook(look: Vector3?)
+-- Eases the camera toward `look` (unit vector) until called with nil. A higher rate turns faster.
+function CameraEngine.SetFollowLook(look: Vector3?, rate: number?)
 	followLook = look
+	followLookRate = rate or FOLLOW_LOOK_RATE
 end
 
 function CameraEngine.TriggerShake(intensity: number, duration: number?)
