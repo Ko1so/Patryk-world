@@ -148,6 +148,9 @@ local function createDefaultProfile(): PupupomppuProfile
 		PlayerXP = 0,
 		UnlockedIncubators = RebirthConfig.BaseIncubators,
 		LegacyRebirthMigrated = true,
+		KapustochkaNormal = 0,
+		KapustochkaGolden = 0,
+		ActiveBuddyPetId = nil,
 		ClaimedIndexMilestones = {},
 		RedeemedCodes = {},
 		DailyQuestState = nil,
@@ -289,6 +292,19 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 				local validTrait = if PetMutationConfig.GetTraitDef(petRaw.Trait)
 					then petRaw.Trait :: string
 					else nil
+				local validTrait2 = if PetMutationConfig.GetTraitDef(petRaw.Trait2)
+					then petRaw.Trait2 :: string
+					else nil
+				local validEvo: string? = nil
+				if
+					petRaw.EvolutionTier == "Normal"
+					or petRaw.EvolutionTier == "Golden"
+					or petRaw.EvolutionTier == "Rainbow"
+					or petRaw.EvolutionTier == "DarkMatter"
+					or petRaw.EvolutionTier == "CosmicPrismatic"
+				then
+					validEvo = petRaw.EvolutionTier
+				end
 				table.insert(base.Pets, {
 					Uid = petRaw.Uid,
 					Name = petRaw.Name,
@@ -298,18 +314,50 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 						then petRaw.GateMultiplier
 						else nil,
 					FuseTier = if typeof(petRaw.FuseTier) == "number"
-						then math.clamp(math.floor(petRaw.FuseTier), 0, 2)
+						then math.clamp(math.floor(petRaw.FuseTier), 0, 4)
 						else nil,
 					WeightKg = if typeof(petRaw.WeightKg) == "number"
 							and petRaw.WeightKg == petRaw.WeightKg
 							and petRaw.WeightKg > 0
-						then math.clamp(petRaw.WeightKg, 0.5, 100.0)
+						then math.clamp(petRaw.WeightKg, 0.5, 115.0)
 						else nil,
 					Mutation = validMut,
 					IsHuge = petRaw.IsHuge == true,
 					IsSecret = petRaw.IsSecret == true,
 					Trait = validTrait,
 					Locked = petRaw.Locked == true,
+					Level = if typeof(petRaw.Level) == "number"
+							and petRaw.Level == petRaw.Level
+						then math.clamp(math.floor(petRaw.Level), 1, 99)
+						else 1,
+					XP = if typeof(petRaw.XP) == "number"
+							and petRaw.XP == petRaw.XP
+							and petRaw.XP >= 0
+						then math.floor(petRaw.XP)
+						else 0,
+					AscendedWeightApplied = petRaw.AscendedWeightApplied == true,
+					EvolutionTier = validEvo,
+					OverclockPity = if typeof(petRaw.OverclockPity) == "number"
+							and petRaw.OverclockPity == petRaw.OverclockPity
+						then math.clamp(petRaw.OverclockPity, 0, 0.60)
+						else nil,
+					TraitTier = if typeof(petRaw.TraitTier) == "number"
+							and petRaw.TraitTier == petRaw.TraitTier
+						then math.clamp(math.floor(petRaw.TraitTier), 1, 5)
+						else nil,
+					Trait2 = validTrait2,
+					Trait2Tier = if typeof(petRaw.Trait2Tier) == "number"
+							and petRaw.Trait2Tier == petRaw.Trait2Tier
+						then math.clamp(math.floor(petRaw.Trait2Tier), 1, 5)
+						else nil,
+					EnchantPity1 = if typeof(petRaw.EnchantPity1) == "number"
+							and petRaw.EnchantPity1 == petRaw.EnchantPity1
+						then math.clamp(petRaw.EnchantPity1, 0, 0.60)
+						else nil,
+					EnchantPity2 = if typeof(petRaw.EnchantPity2) == "number"
+							and petRaw.EnchantPity2 == petRaw.EnchantPity2
+						then math.clamp(petRaw.EnchantPity2, 0, 0.60)
+						else nil,
 				})
 			end
 		end
@@ -468,6 +516,23 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	end
 	if data.FTUECompleted == true then
 		base.FTUECompleted = true
+	end
+	if
+		typeof(data.KapustochkaNormal) == "number"
+		and data.KapustochkaNormal == data.KapustochkaNormal
+		and data.KapustochkaNormal >= 0
+	then
+		base.KapustochkaNormal = math.floor(data.KapustochkaNormal)
+	end
+	if
+		typeof(data.KapustochkaGolden) == "number"
+		and data.KapustochkaGolden == data.KapustochkaGolden
+		and data.KapustochkaGolden >= 0
+	then
+		base.KapustochkaGolden = math.floor(data.KapustochkaGolden)
+	end
+	if typeof(data.ActiveBuddyPetId) == "string" and ownedByUid[data.ActiveBuddyPetId] then
+		base.ActiveBuddyPetId = data.ActiveBuddyPetId
 	end
 
 	-- [DEV 3] Preserve monetization / Forever Pack / Season Pass / Gifting fields across reloads!
@@ -637,8 +702,7 @@ local function getEquippedTraitBonuses(profile: PupupomppuProfile): TraitBonuses
 	local fastHatch = 0
 	local heatExt = 0
 	local heavyW = 0
-	for _, pet in getEquippedPetRecords(profile) do
-		local t = pet.Trait
+	local function countTrait(t: string?)
 		if t == "MagnetCash" then
 			magnet += 1
 		elseif t == "LuckyAura" then
@@ -649,6 +713,12 @@ local function getEquippedTraitBonuses(profile: PupupomppuProfile): TraitBonuses
 			heatExt += 1
 		elseif t == "HeavyWeight" then
 			heavyW += 1
+		end
+	end
+	for _, pet in getEquippedPetRecords(profile) do
+		countTrait(pet.Trait)
+		if (pet.Level or 1) >= 50 then
+			countTrait(pet.Trait2)
 		end
 	end
 	return {
@@ -670,14 +740,22 @@ local function getBestNormalPetRate(profile: PupupomppuProfile): number
 	return best
 end
 
+local function getPetLevelMultiplier(pet: HatchedPetRecord): number
+	local lvl = if typeof(pet.Level) == "number"
+		then math.clamp(math.floor(pet.Level), 1, 99)
+		else 1
+	return 1.0 + (lvl - 1) * 0.025
+end
+
 local function getEffectivePetRate(pet: HatchedPetRecord, bestNormalRate: number): number
+	local lvlMult = getPetLevelMultiplier(pet)
 	if pet.IsHuge == true and bestNormalRate > 0 then
 		local mutMult = PetMutationConfig.GetMutationMultiplier(pet.Mutation)
 		local dyn =
 			math.floor(bestNormalRate * PetMutationConfig.HugeDynamicMultiplier * mutMult + 0.5)
-		return math.max(pet.CashPerSec, dyn)
+		return math.max(1, math.floor(math.max(pet.CashPerSec, dyn) * lvlMult + 0.5))
 	end
-	return pet.CashPerSec
+	return math.max(1, math.floor(pet.CashPerSec * lvlMult + 0.5))
 end
 
 local function computeBaseCashPerSec(profile: PupupomppuProfile): number
@@ -2557,6 +2635,57 @@ function PlotAndEconomyService.GetEffectivePetRateForProfile(
 	pet: HatchedPetRecord
 ): number
 	return getEffectivePetRate(pet, getBestNormalPetRate(profile))
+end
+
+function PlotAndEconomyService.AddKapustochka(
+	player: Player,
+	isGolden: boolean,
+	amount: number?
+): number
+	local profile = profiles[player]
+	local add = math.max(1, math.floor(amount or 1))
+	if not profile then
+		return 0
+	end
+	if isGolden then
+		profile.KapustochkaGolden = (profile.KapustochkaGolden or 0) + add
+		player:SetAttribute("KapustochkaGolden", profile.KapustochkaGolden)
+		dirtyPlayers[player] = true
+		return profile.KapustochkaGolden :: number
+	end
+	profile.KapustochkaNormal = (profile.KapustochkaNormal or 0) + add
+	player:SetAttribute("KapustochkaNormal", profile.KapustochkaNormal)
+	dirtyPlayers[player] = true
+	return profile.KapustochkaNormal :: number
+end
+
+function PlotAndEconomyService.SpendKapustochka(
+	player: Player,
+	isGolden: boolean,
+	amount: number
+): boolean
+	local profile = profiles[player]
+	local qty = math.floor(amount)
+	if not profile or qty <= 0 then
+		return false
+	end
+	if isGolden then
+		local cur = profile.KapustochkaGolden or 0
+		if cur < qty then
+			return false
+		end
+		profile.KapustochkaGolden = cur - qty
+		player:SetAttribute("KapustochkaGolden", profile.KapustochkaGolden)
+	else
+		local cur = profile.KapustochkaNormal or 0
+		if cur < qty then
+			return false
+		end
+		profile.KapustochkaNormal = cur - qty
+		player:SetAttribute("KapustochkaNormal", profile.KapustochkaNormal)
+	end
+	dirtyPlayers[player] = true
+	return true
 end
 
 function PlotAndEconomyService.RecordBestAltitude(player: Player, altitudeY: number): number
