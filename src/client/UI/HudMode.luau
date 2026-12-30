@@ -40,7 +40,7 @@ local MIN_SCALE = 0.8
 local MAX_SCALE = 1.25
 -- Phones lying on their side
 local LOW_SCREEN = 400
-local LOW_SCREEN_CENTER = 0.63
+local LOW_SCREEN_CENTER = 0.6
 
 local localPlayer = Players.LocalPlayer
 local callbacks: { [number]: Callback } = {}

@@ -192,11 +192,14 @@ function PetsWindow.Create(): { Window: WindowKit.Window, Open: () -> (), Toggle
 
 	local empty = Instance.new("Frame")
 	empty.Name = "Empty"
-	empty.Size = UDim2.new(1, 0, 0, 220)
+	-- The panel is hidden too, so this takes the middle of the whole window
+	empty.AnchorPoint = Vector2.new(0.5, 0.5)
+	empty.Position = UDim2.new(0.5, 0, 0.5, 24)
+	empty.Size = UDim2.new(1, 0, 0, 200)
 	empty.BackgroundTransparency = 1
 	empty.ZIndex = 4
 	empty.Visible = false
-	empty.Parent = scroll
+	empty.Parent = content
 	Theme.CreateIcon(
 		empty,
 		"Egg",

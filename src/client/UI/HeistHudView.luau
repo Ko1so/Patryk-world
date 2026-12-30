@@ -56,7 +56,9 @@ local CHARGE_SWEEP_SPEED = 2.6
 -- Shares of the meter that SkyBiomeConfig.EvaluateTiming rates GREAT and PERFECT
 local GREAT_SHARE = 0.46
 local PERFECT_SHARE = 0.17
-local INTERCEPT_SIZE = Vector2.new(430, 80)
+local INTERCEPT_SIZE = Vector2.new(430, 86)
+-- Phones: the free space between the side menus
+local INTERCEPT_LOW_WIDTH_SHARE = 0.38
 local INTERCEPT_TOP = 96
 local METER_SIZE = Vector2.new(330, 78)
 local METER_BOTTOM = 116
@@ -163,7 +165,7 @@ local function showIntercept(payload: { [string]: unknown })
 	interceptExpiresAt = now + duration
 
 	view.Title.Text = string.format("STEAL THE %s EGG!", string.upper(rarity))
-	view.Detail.Text = string.format("Drop in ahead of %s, %d m away", targetName, distance)
+	view.Detail.Text = string.format("%s has it, %d m away", targetName, distance)
 	view.Gradient.Color = ColorSequence.new(accent:Lerp(WHITE, 0.3), accent)
 	view.Lip.Color = accent:Lerp(Theme.Palette.Ink, 0.55)
 	UiKit.Clear(view.Egg)
@@ -258,7 +260,7 @@ local function buildIntercept(gui: ScreenGui): Intercept
 	local track = UiKit.Well(
 		button,
 		UDim2.new(1, -108, 0, 8),
-		UDim2.new(0, 92, 1, -16),
+		UDim2.new(0, 92, 1, -17),
 		Vector2.new(0, 0.5),
 		4
 	)
@@ -351,13 +353,22 @@ local function buildUi()
 	intercept = alert
 	local newMeter, meterScale = buildMeter(gui)
 	meter = newMeter
-	HudMode.ObserveScale(gui, function(scale, screen)
+	local function place()
+		local screen = gui.AbsoluteSize
+		local scale = HudMode.GetScale(screen)
 		hudScale = scale
 		meterScale.Scale = scale
-		local center = HudMode.GetLobbyCenter(screen)
+		-- The lobby's menus are wider on the left; during a run the middle is free
+		local center = if HudMode.Get() == "Run" then 0.5 else HudMode.GetLobbyCenter(screen)
 		newMeter.Frame.Position = UDim2.new(center, 0, 1, -METER_BOTTOM * scale)
 		alert.Holder.Position = UDim2.new(center, 0, 0, INTERCEPT_TOP * scale)
-	end)
+		local width = if HudMode.IsLow(screen)
+			then math.min(INTERCEPT_SIZE.X, screen.X * INTERCEPT_LOW_WIDTH_SHARE / scale)
+			else INTERCEPT_SIZE.X
+		alert.Holder.Size = UDim2.fromOffset(width, INTERCEPT_SIZE.Y)
+	end
+	HudMode.ObserveScale(gui, place)
+	globalJanitor:Add(HudMode.Observe(place))
 
 	-- Combat tools join SLIDE and DASH in the run button cluster
 	batAction = RunActions.Add({

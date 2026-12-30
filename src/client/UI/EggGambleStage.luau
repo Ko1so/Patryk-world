@@ -217,7 +217,7 @@ function EggGambleStage.new(): EggGambleStage
 	local pointerLabel = Instance.new("TextLabel")
 	pointerLabel.Size = UDim2.fromScale(1, 1)
 	pointerLabel.BackgroundTransparency = 1
-	pointerLabel.Font = Enum.Font.FredokaOne
+	pointerLabel.Font = Theme.Fonts.Title
 	pointerLabel.Text = "V"
 	pointerLabel.TextScaled = true
 	pointerLabel.Parent = pointerGui

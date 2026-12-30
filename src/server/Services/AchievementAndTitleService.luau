@@ -196,7 +196,7 @@ local function updateOverheadTitleBillboard(player: Player, equippedId: string)
 		label.Name = "TitleLabel"
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Enum.Font.GothamBlack
 		label.TextScaled = true
 		label.TextStrokeTransparency = 0.15
 		label.TextStrokeColor3 = Color3.fromRGB(10, 10, 18)

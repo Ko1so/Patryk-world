@@ -395,7 +395,7 @@ local function updatePadPartySign(pad: BasePart, totalDancers: number, bonusFrac
 		lbl.Size = UDim2.fromScale(1, 1)
 		lbl.BackgroundColor3 = Color3.fromRGB(22, 16, 42)
 		lbl.BackgroundTransparency = 0.14
-		lbl.Font = Enum.Font.FredokaOne
+		lbl.Font = Enum.Font.GothamBlack
 		lbl.TextColor3 = Color3.fromRGB(115, 255, 162)
 		lbl.TextScaled = true
 		lbl.Parent = bb

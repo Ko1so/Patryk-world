@@ -65,7 +65,7 @@ local RarityColors: { [Types.Rarity]: Color3 } = table.freeze({
 })
 
 local Fonts = table.freeze({
-	Title = Enum.Font.FredokaOne,
+	Title = Enum.Font.GothamBlack,
 	Heading = Enum.Font.GothamBold,
 	Body = Enum.Font.GothamMedium,
 	Mono = Enum.Font.RobotoMono,

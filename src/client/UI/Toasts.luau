@@ -37,7 +37,7 @@ local LOBBY_TOP = 92
 -- Touch screens have the money row near the top (LobbyStats)
 local LOBBY_TOP_TOUCH = 122
 local LOW_TOP = 56
-local LOW_WIDTH_SHARE = 0.42
+local LOW_WIDTH_SHARE = 0.38
 local RUN_BAR_HALF_WIDTH = 210 -- the run progress bar plus a gap
 local POP_INFO = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local FADE_INFO = TweenInfo.new(FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
