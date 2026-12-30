@@ -16,6 +16,7 @@ local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleSc
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local LobbyLayoutConfig = require(ConfigFolder:WaitForChild("LobbyLayoutConfig") :: ModuleScript)
 local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
@@ -1271,7 +1272,10 @@ function PlotAndEconomyService.GetPlotSpawnCFrame(player: Player): CFrame?
 		local model = getPlotModel(plotIdx)
 		local pad = if model then model:FindFirstChild("SpawnPad") else nil
 		if pad and pad:IsA("BasePart") then
-			return pad.CFrame + Vector3.new(0, 4, 0)
+			-- The first thing a player sees at home is the launch gate
+			local feet = pad.Position + Vector3.new(0, 4, 0)
+			local gate = LobbyLayoutConfig.Gate
+			return CFrame.lookAt(feet, Vector3.new(gate.X, feet.Y, gate.Z))
 		end
 	end
 	local worldFolder = Workspace:FindFirstChild("World")

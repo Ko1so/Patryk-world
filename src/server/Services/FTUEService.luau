@@ -4,7 +4,7 @@
 --   STEP 1 (LAUNCH): Golden Space Jump Pad -> Launch into Space!
 --   STEP 2 (ESCAPE): 100% PvP-protected run + 1 slow dramatic AI guard (0.78x) + Void-Fall safety -> BRONZE GATE (1,800m)!
 --   STEP 3 (HATCH):  3-second first incubator hatch override -> First Pet roaming in Safe Meadow + $150 bonus!
--- Auto-migrates existing players (>=1 pet OR Cash > 150 OR BestAltitude > 0) to FTUECompleted = true!
+-- Auto-migrates existing players (>=1 pet OR Cash > 150 OR >=2 extractions) to FTUECompleted = true!
 -- Disconnect-safe: seamlessly resumes at LAUNCH or HATCH if a player rejoins mid-tutorial.
 
 local CollectionService = game:GetService("CollectionService")
@@ -32,6 +32,7 @@ type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
 
 local FTUE_DATASTORE_NAME = "Pupupomppu_FTUE_v1"
 local CHECK_INTERVAL_SECONDS = 0.45
+local GATE_PASSED_STUDS = 25
 
 local ftueStore: DataStore? = nil
 local useMemoryFallback = false
@@ -40,6 +41,7 @@ local memoryCompleted: { [number]: boolean } = {}
 local globalJanitor = Janitor.new()
 local activeStepByPlayer: { [Player]: FTUEStep } = {}
 local completionLocks: { [Player]: boolean } = {}
+local gateTierByPlayer: { [Player]: number } = {}
 
 local ftueSyncRemote: RemoteEvent? = nil
 local profileSyncRemote: RemoteEvent? = nil
@@ -126,28 +128,42 @@ local function getSpaceJumpPadPosition(): Vector3
 	return Vector3.new(0, 2, -45)
 end
 
-local function getBronzeGatePosition(): Vector3
+-- The gates stand beside the main lane, so a runner can miss one: then the next gate is the target
+local function getNextGateTier(player: Player): number
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not root or not root:IsA("BasePart") then
+		return 1
+	end
+	local ran = GameConfig.WorldCoordinates.DropInStart.Z - root.Position.Z
+	local tiers = GameConfig.ExtractionPortalTiers
+	for _, tier in tiers do
+		if ran < tier.DistanceStuds + GATE_PASSED_STUDS then
+			return tier.Tier
+		end
+	end
+	return #tiers
+end
+
+local function getGatePosition(gateTier: number): Vector3
 	for _, portal in CollectionService:GetTagged(Remotes.Tags.ExtractionPortal) do
 		if portal:IsA("BasePart") and portal.Parent then
-			local tier = portal:GetAttribute("PortalTier")
-			if typeof(tier) == "number" and math.floor(tier) == 1 then
+			if portal:GetAttribute("PortalTier") == gateTier then
 				return portal.Position
 			end
 		end
 	end
-	return Vector3.new(
-		24,
-		24,
-		GameConfig.WorldCoordinates.DropInStart.Z - GameConfig.GATE_INTERVAL_STUDS
-	)
+	local distance = GameConfig.ExtractionPortalTiers[gateTier].DistanceStuds
+	return Vector3.new(0, 24, GameConfig.WorldCoordinates.DropInStart.Z - distance)
 end
 
 local function getPlayerIncubator1Position(player: Player): Vector3
 	local plotIdx = PlotAndEconomyService.GetPlotIndex(player)
 	local worldFolder = Workspace:FindFirstChild("World")
 	local lobby = if worldFolder then worldFolder:FindFirstChild("Lobby") else nil
-	if plotIdx and lobby then
-		local plotModel = lobby:FindFirstChild("Plot_" .. tostring(plotIdx))
+	local plots = if lobby then lobby:FindFirstChild("Plots") else nil
+	if plotIdx and plots then
+		local plotModel = plots:FindFirstChild("Plot_" .. tostring(plotIdx))
 		local inc = if plotModel then plotModel:FindFirstChild("EggIncubator_1", true) else nil
 		if inc then
 			if inc:IsA("BasePart") then
@@ -195,12 +211,16 @@ local function getStepPresentation(player: Player, step: FTUEStep): (string, Vec
 	if step == "LAUNCH" then
 		return "STEP 1/3: Jump on the Golden Pad to Launch into Space!", getSpaceJumpPadPosition()
 	elseif step == "ESCAPE" then
-		return "STEP 2/3: Run to the BRONZE GATE with your Egg!", getBronzeGatePosition()
+		local gateTier = getNextGateTier(player)
+		gateTierByPlayer[player] = gateTier
+		local label = GameConfig.ExtractionPortalTiers[gateTier].Label
+		return string.format("STEP 2/3: Run to the %s with your Egg!", label),
+			getGatePosition(gateTier)
 	elseif step == "HATCH" then
 		return "STEP 3/3: Place & Hatch your First Pet (3s FAST HATCH)!",
 			getPlayerIncubator1Position(player)
 	elseif step == "COMPLETED" then
-		return "AWESOME! Dance on your Pad to jump higher & steal rarer eggs!", nil
+		return "Your pet earns cash! Dance on your pad to jump higher!", nil
 	end
 	return "", nil
 end
@@ -263,13 +283,16 @@ local function evaluatePlayerOnJoin(player: Player)
 
 	-- Auto-migrate veteran / returning testers cleanly: NEVER trap existing players in FTUE!
 	local alreadyDone = loadCompletedFlag(player.UserId)
+	if player.Parent ~= Players then
+		return
+	end
 	if not alreadyDone and profile then
 		if
 			profile.FTUECompleted == true
 			or #profile.Pets >= 1
 			or profile.Cash > 150
-			or profile.BestAltitude > 0
-			or profile.TotalExtractions >= 1
+			-- One jump or one egg brought home is still the tutorial: it goes on where it was left
+			or profile.TotalExtractions >= 2
 		then
 			alreadyDone = true
 		end
@@ -325,6 +348,8 @@ local function stepMonitor()
 				else
 					syncPlayerStep(player, "LAUNCH", false)
 				end
+			elseif getNextGateTier(player) ~= gateTierByPlayer[player] then
+				syncPlayerStep(player, "ESCAPE", false)
 			end
 		end
 	end
@@ -386,12 +411,14 @@ end
 function FTUEService.OnPlayerRemoving(player: Player)
 	activeStepByPlayer[player] = nil
 	completionLocks[player] = nil
+	gateTierByPlayer[player] = nil
 end
 
 function FTUEService.OnShutdown()
 	globalJanitor:Cleanup()
 	table.clear(activeStepByPlayer)
 	table.clear(completionLocks)
+	table.clear(gateTierByPlayer)
 end
 
 return table.freeze(FTUEService)

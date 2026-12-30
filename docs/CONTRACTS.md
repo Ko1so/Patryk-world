@@ -165,7 +165,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - No new remotes, tags or profile fields. New index milestones: `Index_90` and `Index_All`.
 
 ### 3.3 `PupupomppuProfile` Key Extension Fields
-- `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `BestAltitude > 0`), `CurrentStreak: number?`, `BestStreak: number?`
+- `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `>= 2` extractions), `CurrentStreak: number?`, `BestStreak: number?`
 - `[M15 DEV 1]` Player Attributes: `CurrentStreak`, `BestStreak`, `IsBounty` (`>= 3`), `StreakWeightMutationMult` (`1.0..1.75`), `StreakXpMult` (`1.0..2.0`), `ActiveRunEndlessTiers`, `ActiveRunEndlessWeightMult` (`1.0..4.0`), `ActiveRunEndlessHugeSecretMult` (`1.0..4.0`), `CurrentTrackSegment` (`1..5`), `CurrentSegmentLabel` (`BRONZE..MYTHIC`). Reads `ActiveBuddyPetId` (18-stud Kapustochka magnet).
 - `[M15 DEV 2]`: `PlayerLevel` (1-100), `PlayerXP`, `UnlockedIncubators` (3-6), `LegacyRebirthMigrated`, `KapustochkaNormal`, `KapustochkaGolden`, `Masteries`. Player attributes for UI: `PlayerLevel`, `PlayerXP`, `PlayerXPToNext` (0 at max). Small XP gains update only the attributes, not `ProfileSync`. Other services call `PlayerLevelService.GetLevel` and `GetLevelJumpBonus`; `AddXP(player, amount)` is server-only.
 - `[DEV 2]`: `Rebirths` (frozen, only old saves have more than 0), `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`

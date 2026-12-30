@@ -1,7 +1,8 @@
 --!strict
 -- [DEV 1] Guided 60-Second FTUE Client Controller (Order = 65, ModuleScript)
 -- Renders:
---   1. Animated 3D golden-cyan ground guidance Beam from player feet -> active target
+--   1. Animated golden-cyan guide line from player feet -> active target. In the lobby it lies on
+--      the paved paths (LobbyGuideRibbon); on the track it points straight at the next gate.
 --      (Step 1: Golden Space Jump Pad -> Step 2: Bronze Gate 1,800m -> Step 3: EggIncubator_1!)
 --   2. Floating high-visibility 3D Target Beacon BillboardGui above active objective
 --   3. A slim objective line at the top of the lobby with the live distance. During the run the
@@ -23,6 +24,7 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
+local LobbyGuideRibbon = require(UIFolder:WaitForChild("LobbyGuideRibbon") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 
@@ -34,6 +36,8 @@ type Look = { Icon: string, Accent: Color3, Goal: string? }
 local TIP_SECONDS = 6
 local GOAL_HEIGHT = 42
 local GOAL_TOP = 12
+local RIBBON_WIDTH = 1.9
+local RIBBON_PULSE = 0.25
 local LOOKS: { [string]: Look } = {
 	LAUNCH = {
 		Icon = "Rocket",
@@ -66,6 +70,7 @@ local beamFolder: Folder? = nil
 local startAnchorPart: Part? = nil
 local targetAnchorPart: Part? = nil
 local guideBeam: Beam? = nil
+local guideRibbon: LobbyGuideRibbon.Ribbon? = nil
 local beaconGui: BillboardGui? = nil
 local beaconLabel: TextLabel? = nil
 
@@ -207,6 +212,7 @@ local function ensure3DGuideBeam()
 	beam.Enabled = false
 	beam.Parent = folder
 	guideBeam = beam
+	guideRibbon = LobbyGuideRibbon.new(folder)
 
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "FTUETargetBeacon"
@@ -238,9 +244,22 @@ local function hide3DGuide()
 	if guideBeam then
 		guideBeam.Enabled = false
 	end
+	if guideRibbon then
+		guideRibbon.Hide()
+	end
 	if beaconGui then
 		beaconGui.Enabled = false
 	end
+end
+
+local function getGateText(gatePosition: Vector3): string
+	local distance = GameConfig.WorldCoordinates.DropInStart.Z - gatePosition.Z
+	for _, tier in GameConfig.ExtractionPortalTiers do
+		if distance <= tier.DistanceStuds + 100 then
+			return string.format("%s (%dm)!", tier.Label, tier.DistanceStuds)
+		end
+	end
+	return "GATE!"
 end
 
 local function onFTUEStateSync(payload: unknown)
@@ -268,10 +287,7 @@ local function onFTUEStateSync(payload: unknown)
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
 				then "SPACE JUMP PAD!"
-				elseif step == "ESCAPE" then string.format(
-					"BRONZE GATE (%dm)!",
-					GameConfig.GATE_INTERVAL_STUDS
-				)
+				elseif step == "ESCAPE" and targetPos then getGateText(targetPos)
 				else "HATCH FIRST PET (3s)!"
 		end
 		return
@@ -299,24 +315,47 @@ local function stepFrame(dt: number)
 
 	local targetPos = currentTargetPos
 	local root = cachedRoot
-	if not targetPos or not root or not root.Parent then
+	-- Never while flying, and the lobby's guide never on the track or the other way round
+	local wantedMode = if currentStep == "ESCAPE" then "Run" else "Lobby"
+	if not targetPos or not root or not root.Parent or HudMode.Get() ~= wantedMode then
 		hide3DGuide()
 		return
 	end
 
 	ensure3DGuideBeam()
-	if startAnchorPart and targetAnchorPart and guideBeam and beaconGui then
+	local studsLeft = (root.Position - targetPos).Magnitude
+	if startAnchorPart and targetAnchorPart and guideBeam and guideRibbon and beaconGui then
 		pulseClock += dt * 4.5
-		startAnchorPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.2, 0))
+		local pulse = math.sin(pulseClock)
 		targetAnchorPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 2.0, 0))
-		guideBeam.Width0 = 0.68 + 0.16 * math.sin(pulseClock)
-		guideBeam.Width1 = 1.08 + 0.24 * math.sin(pulseClock)
-		guideBeam.Enabled = true
 		beaconGui.Enabled = true
+		guideBeam.Enabled = currentStep == "ESCAPE"
+		local plotIndex = localPlayer:GetAttribute("PlotIndex")
+		if currentStep == "ESCAPE" then
+			guideRibbon.Hide()
+			startAnchorPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.2, 0))
+			guideBeam.Width0 = 0.68 + 0.16 * pulse
+			guideBeam.Width1 = 1.08 + 0.24 * pulse
+		elseif currentStep == "HATCH" and typeof(plotIndex) == "number" then
+			studsLeft = guideRibbon.ShowToHome(
+				root.Position,
+				plotIndex,
+				targetPos,
+				RIBBON_WIDTH + RIBBON_PULSE * pulse,
+				dt
+			)
+		else
+			studsLeft = guideRibbon.ShowToLaunch(
+				root.Position,
+				targetPos,
+				RIBBON_WIDTH + RIBBON_PULSE * pulse,
+				dt
+			)
+		end
 	end
 
 	if objective then
-		local distance = math.floor((root.Position - targetPos).Magnitude + 0.5)
+		local distance = math.floor(studsLeft + 0.5)
 		if distance ~= shownDistance then
 			shownDistance = distance
 			objective.Label.Text = string.format("%s  %dm", objectiveTitle, distance)
@@ -359,6 +398,7 @@ function FTUEController.Cleanup()
 	objective = nil
 	beamFolder = nil
 	guideBeam = nil
+	guideRibbon = nil
 	beaconGui = nil
 end
 
