@@ -14,6 +14,8 @@ local LobbyLayoutConfig =
 	require(Shared:WaitForChild("Config"):WaitForChild("LobbyLayoutConfig") :: ModuleScript)
 
 local PLAZA_UPGRADE_TAG = "M11_PlazaVersion"
+-- Middle of a 0.18 thick deck whose top is level with the central plaza (0.22)
+local DECK_Y = 0.13
 -- Between the plot paths, which the wings overlap
 local WING_LIFT = 0.005
 local SIGN_FONT = Enum.Font.GothamBlack
@@ -42,6 +44,7 @@ local PALETTE = {
 	LimeGlow = Color3.fromRGB(78, 255, 118),
 	MagentaGlow = Color3.fromRGB(255, 84, 232),
 	PurpleDeep = Color3.fromRGB(122, 54, 230),
+	PurpleNight = Color3.fromRGB(58, 30, 120),
 	OrangeGlow = Color3.fromRGB(255, 148, 36),
 	RubyGlow = Color3.fromRGB(255, 52, 92),
 	SapphireGlow = Color3.fromRGB(58, 142, 255),
@@ -167,7 +170,8 @@ local function addPrompt(
 	return prompt
 end
 
--- Every deck lies above every border, so a crossing path never shows another path's edge
+-- All decks share one height and colour, so crossing paths melt together without a seam. Only the
+-- borders use the config's lift; they stay below every deck.
 local function buildPaving(
 	parent: Instance,
 	name: string,
@@ -189,10 +193,11 @@ local function buildPaving(
 	makePart({
 		Name = name .. "_Deck",
 		Size = Vector3.new(width, 0.18, depth),
-		CFrame = floor * CFrame.new(0, 0.1 + lift, 0),
+		CFrame = floor * CFrame.new(0, DECK_Y, 0),
 		Color = PALETTE.PlazaStone,
 		CanCollide = false,
 		CanQuery = false,
+		CastShadow = false,
 		Parent = parent,
 	})
 end
@@ -1677,8 +1682,8 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 		Name = "FuseBase",
 		Size = Vector3.new(18.6, 1.9, 11.4),
 		CFrame = cf * CFrame.new(0, 0.95, 0),
-		Color = PALETTE.Obsidian,
-		Material = Enum.Material.Metal,
+		Color = PALETTE.PurpleDeep,
+		Material = Enum.Material.SmoothPlastic,
 		Parent = m,
 	})
 	makePart({
@@ -1696,8 +1701,8 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 		Name = "FuseCenterPlinth",
 		Size = Vector3.new(1.2, 8.8, 8.8),
 		CFrame = cf * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.ObsidianDark,
-		Material = Enum.Material.Metal,
+		Color = PALETTE.Marble,
+		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
@@ -1725,7 +1730,16 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 		Shape = Enum.PartType.Cylinder,
 		Parent = m,
 	})
+	-- A solid back makes the glass and neon readable against the boards and the launch terrace
 	makePart({
+		Name = "FuseBackPanel",
+		Size = Vector3.new(17.8, 9.4, 0.7),
+		CFrame = cf * CFrame.new(0, 6.6, 4.9),
+		Color = PALETTE.PurpleNight,
+		CanCollide = false,
+		Parent = m,
+	})
+	local plasma = makePart({
 		Name = "FusionPlasmaCore",
 		Size = Vector3.new(2.6, 2.6, 2.6),
 		CFrame = cf * CFrame.new(0, 7.1, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0),
@@ -1736,14 +1750,19 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 		CastShadow = false,
 		Parent = m,
 	})
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 190, 245)
+	glow.Brightness = 1
+	glow.Range = 18
+	glow.Parent = plasma
 	for _, deg in { 45, 135, 225, 315 } do
 		local rCf = cf * CFrame.Angles(0, math.rad(deg), 0)
 		makePart({
 			Name = "FuseRib_" .. tostring(deg),
 			Size = Vector3.new(0.68, 7.8, 0.85),
 			CFrame = rCf * CFrame.new(0, 7.1, 3.65),
-			Color = PALETTE.Obsidian,
-			Material = Enum.Material.Metal,
+			Color = PALETTE.Marble,
+			Material = Enum.Material.SmoothPlastic,
 			CanCollide = false,
 			Parent = m,
 		})
@@ -1781,8 +1800,8 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 			Name = pod.Name .. "_Base",
 			Size = Vector3.new(1.1, 4.4, 4.4),
 			CFrame = cf * CFrame.new(pod.X, 2.65, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			Color = PALETTE.ObsidianDark,
-			Material = Enum.Material.Metal,
+			Color = PALETTE.Marble,
+			Material = Enum.Material.SmoothPlastic,
 			Shape = Enum.PartType.Cylinder,
 			CanCollide = false,
 			Parent = m,
@@ -1921,7 +1940,7 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 	makePart({
 		Name = "FusionOrb",
 		Size = Vector3.new(3.1, 3.1, 3.1),
-		CFrame = cf * CFrame.new(0, 15.25, 0),
+		CFrame = cf * CFrame.new(0, 13.9, 0),
 		Color = PALETTE.MagentaGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Ball,
@@ -1937,7 +1956,7 @@ local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 			Name = "FusionOrbRing",
 			Size = Vector3.new(0.24, 5.4, 5.4),
 			CFrame = cf
-				* CFrame.new(0, 15.25, 0)
+				* CFrame.new(0, 13.9, 0)
 				* CFrame.Angles(math.rad(tilt.X), 0, math.rad(90 + tilt.Z)),
 			Color = tilt.Col,
 			Material = Enum.Material.Neon,
@@ -2546,8 +2565,8 @@ local function buildLeaderboardBoard(parent: Instance, name: string, title: stri
 
 	local hdr = Instance.new("TextLabel")
 	hdr.Name = "Header"
-	hdr.Size = UDim2.new(1, -16, 0.18, 0)
-	hdr.Position = UDim2.fromOffset(8, 6)
+	hdr.Size = UDim2.new(1, -72, 0.18, 0)
+	hdr.Position = UDim2.fromOffset(36, 6)
 	hdr.Text = title
 	hdr.TextColor3 = accent
 	styleSignText(hdr, 3)
@@ -2667,7 +2686,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		{
 			Rank = 1,
 			X = 0,
-			H = 4.4,
+			H = 4.8,
 			Col = PALETTE.GoldRoyal,
 			Glow = PALETTE.GoldGlow,
 			Label = "#1",
@@ -2675,7 +2694,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		{
 			Rank = 2,
 			X = -7.4,
-			H = 3.0,
+			H = 3.6,
 			Col = Color3.fromRGB(206, 218, 236),
 			Glow = PALETTE.CyanGlow,
 			Label = "#2",
@@ -2683,7 +2702,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		{
 			Rank = 3,
 			X = 7.4,
-			H = 2.0,
+			H = 2.8,
 			Col = Color3.fromRGB(212, 124, 56),
 			Glow = PALETTE.OrangeGlow,
 			Label = "#3",
@@ -3197,11 +3216,12 @@ local function buildPavedPad(
 	makePart({
 		Name = name .. "_Stone",
 		Size = Vector3.new(0.18, diameter, diameter),
-		CFrame = flat + Vector3.new(0, 0.095 + lift, 0),
+		CFrame = flat + Vector3.new(0, DECK_Y, 0),
 		Color = PALETTE.PlazaStone,
 		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
 		CanQuery = false,
+		CastShadow = false,
 		Parent = parent,
 	})
 end
