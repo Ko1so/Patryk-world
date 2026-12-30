@@ -67,12 +67,15 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 | `RequestClaimSeasonTier` | `Pupu_RequestClaimSeasonTier` | C → S | `(tier, isPremium)` |
 | `RequestEventAdminAction` | `Pupu_RequestEventAdminAction` | C → S | `MegaMeteor`, `PhonkFever`, `ServerLuck`, `EventEgg`; admins only |
 
-### 1.4.1 M15 Progression 2.0 & Hot Streak Remotes (`[M15 DEV 1]`, `M15-03`)
+### 1.4.1 M15 Progression 2.0, Hot Streak & Active Buddy Remotes (`[M15 DEV 1]` & `[M15 DEV 3]`)
 | Key (`Remotes.EventNames.*`) | Instance Name | Direction | Purpose |
 |---|---|---|---|
 | `StreakRestoreOfferEvent` | `StreakRestoreOfferEvent` | S → C | `{ LostStreak, TierKey, PriceRobux, Duration, ExpiresAt }`: 12s offer when losing a `2+` Hot Streak |
 | `RequestStreakRestorePrompt` | `RequestStreakRestorePrompt` | C → S | Zero-Trust prompt trigger: server strictly looks up its own `pending.TierKey` (`29/49/99/199/399 R$`) |
 | `DismissStreakRestore` | `DismissStreakRestore` | C → S | Dismisses active 12s Streak Restore banner cleanly |
+| `SetActiveBuddy` | `SetActiveBuddy` | C → S | Select owned pet UID (or `nil`) as 3D Active Buddy shoulder follower + 18-stud Kapustochka magnet |
+| `ActiveBuddySyncEvent` | `ActiveBuddySyncEvent` | S → C | Replicates `ActiveBuddyVisualPayload` to all clients for 60 FPS shoulder pet rendering |
+| `BountyStateSyncEvent` | `BountyStateSyncEvent` | S → C | Broadcasts live `3+` Streak PvP Bounty crown visuals |
 
 Any Robux product or pass that is random or changes odds must be listed in `PaidOddsConfig` and opened through `PolicyGateService.Check`. `DevProductService.PromptProduct` already does this.
 
@@ -111,7 +114,9 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | `"BountyClaimed"` | `(thief: Player, victim: Player, lostStreak: number, cashReward: number, xpReward: number)` | `HotStreakService` (M15 DEV 1) | `PlayerLevelService` / `MasteryService` (DEV 2), Analytics (DEV 3) |
 | `"KapustochkaCollected"` | `(player: Player, isGolden: boolean, amount: number)` | `KapustochkaService` (M15 DEV 1) | `PlayerLevelService` / Kapustochka Overclock fuel inventory (DEV 2) |
 | `"PerfectLaunch"` | `(player: Player, altitudeY: number)` | `BounceAndEggService` (M15 DEV 1) | `MasteryService` (`SkyJumper`) (DEV 2) |
+| `"EndlessAltitudeRecord"` | `(player: Player, altitudeY: number, endlessTiers: number)` | `BounceAndEggService` (M15 DEV 1) | `AnalyticsTelemetryService` (DEV 3) |
 | `"DanceOverdriveHit"` | `(player: Player, comboCount: number)` | `BounceAndEggService` (M15 DEV 1) | `PlayerLevelService` / `MasteryService` (`SkyJumper`) (DEV 2) |
+| `"ActiveBuddyChanged"` | `(player: Player, petRecord: HatchedPetRecord?)` | `ActiveBuddyService` (M15 DEV 3) | `PetLevelService` / `KapustochkaService` |
 
 ### 2.1 Replicated Attributes (`[DEV 3]`)
 | Attribute | On | Written by | Meaning |

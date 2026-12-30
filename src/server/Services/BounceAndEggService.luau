@@ -954,7 +954,21 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 		return false
 	end
 
+	local preProfile = PlotAndEconomyService.GetProfile(player)
+	local prevBestAltitude = if preProfile then preProfile.BestAltitude else 0
 	PlotAndEconomyService.RecordBestAltitude(player, launch.TargetApexY)
+	if launch.EndlessDeepSpaceTiers >= 1 and launch.TargetApexY > prevBestAltitude then
+		local eventBus = getOptionalService("GameEventBus")
+		if eventBus and typeof(eventBus.Fire) == "function" then
+			pcall(
+				eventBus.Fire,
+				"EndlessAltitudeRecord",
+				player,
+				math.floor(launch.TargetApexY + 0.5),
+				launch.EndlessDeepSpaceTiers
+			)
+		end
+	end
 
 	-- [M15 DEV 1] Store Endless Deep Space run bonuses on player for ExtractionService -> Hatching!
 	player:SetAttribute("ActiveRunEndlessTiers", launch.EndlessDeepSpaceTiers)

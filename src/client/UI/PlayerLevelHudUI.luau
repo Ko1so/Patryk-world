@@ -51,7 +51,10 @@ local function refreshDisplay()
 		else 1
 	local rawXp = localPlayer:GetAttribute("PlayerXP")
 	local xp = if typeof(rawXp) == "number" and rawXp >= 0 then math.floor(rawXp) else 0
-	local rawNeeded = localPlayer:GetAttribute("PlayerXPNeeded")
+	local rawNeeded = localPlayer:GetAttribute("PlayerXPToNext")
+	if typeof(rawNeeded) ~= "number" or rawNeeded <= 0 then
+		rawNeeded = localPlayer:GetAttribute("PlayerXPNeeded")
+	end
 	local needed = if typeof(rawNeeded) == "number" and rawNeeded > 0
 		then math.floor(rawNeeded)
 		else getXpNeededForLevel(level)
@@ -230,7 +233,16 @@ function PlayerLevelHudUI.Start()
 		)
 	end
 
-	for _, attrName in { "PlayerLevel", "PlayerXP", "PlayerXPNeeded", "CurrentStreak", "IsBounty" } do
+	for _, attrName in
+		{
+			"PlayerLevel",
+			"PlayerXP",
+			"PlayerXPToNext",
+			"PlayerXPNeeded",
+			"CurrentStreak",
+			"IsBounty",
+		}
+	do
 		globalJanitor:Add(localPlayer:GetAttributeChangedSignal(attrName):Connect(refreshDisplay))
 	end
 

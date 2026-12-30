@@ -154,6 +154,38 @@ function ActiveBuddyService.Init()
 	buddySyncRemote = Remotes.GetEvent(Remotes.EventNames.ActiveBuddySyncEvent)
 	local setRemote = Remotes.GetEvent(Remotes.EventNames.SetActiveBuddy)
 	globalJanitor:Add(setRemote.OnServerEvent:Connect(handleSetActiveBuddy))
+
+	-- Live-refresh 3D buddy visuals whenever the player's buddy levels up (Lv 99 Crown) or evolves!
+	local bus = getOptionalService("GameEventBus")
+	if bus and typeof(bus.Connect) == "function" then
+		local function refreshPlayerBuddy(player: any)
+			if typeof(player) ~= "Instance" or not player:IsA("Player") then
+				return
+			end
+			local activePet = ActiveBuddyService.GetActiveBuddy(player)
+			if activePet then
+				applyAndBroadcastBuddy(player, activePet, false)
+			end
+		end
+		local okLv, lvConn = pcall(bus.Connect, "PetLevelUp", function(player: any)
+			refreshPlayerBuddy(player)
+		end)
+		if okLv and lvConn then
+			globalJanitor:Add(lvConn)
+		end
+		local okOc, ocConn = pcall(
+			bus.Connect,
+			"OverclockResolved",
+			function(player: any, machineType: any, success: any)
+				if success == true and machineType == "Breed" then
+					refreshPlayerBuddy(player)
+				end
+			end
+		)
+		if okOc and ocConn then
+			globalJanitor:Add(ocConn)
+		end
+	end
 end
 
 function ActiveBuddyService.Start()

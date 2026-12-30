@@ -38,6 +38,10 @@ local SHOP_REQUESTS: { [string]: string } = table.freeze({
 	[Remotes.EventNames.RequestEnchantPet] = "PetEnchant",
 	[Remotes.EventNames.RequestBuyRestockItem] = "RestockShop",
 	[Remotes.EventNames.RequestBuyEgg] = "ShopEgg",
+	[Remotes.EventNames.OverclockBreed] = "OverclockBreed",
+	[Remotes.EventNames.RollPetEnchant] = "RollPetEnchant",
+	[Remotes.EventNames.OverclockEnchant] = "OverclockEnchant",
+	[Remotes.EventNames.BuyIncubatorSlot] = "IncubatorSlot",
 })
 local FUNNEL_STEPS: { [number]: string } = table.freeze({
 	"Joined",
@@ -212,6 +216,49 @@ function AnalyticsTelemetryService.Init()
 	globalJanitor:Add(GameEventBus.Connect("PetHatched", function(player: Player)
 		logFunnel(player, 4)
 	end))
+	-- [M15 DEV 3] Progression 2.0, Overclock, Streak Restore & Endless Altitude custom telemetry
+	globalJanitor:Add(
+		GameEventBus.Connect(
+			"OverclockResolved",
+			function(
+				player: Player,
+				machineType: string,
+				success: boolean,
+				targetTier: any,
+				isCrit: boolean?
+			)
+				local outcome = if isCrit == true
+					then "Crit"
+					elseif success then "Success"
+					else "Fail"
+				local detail =
+					string.format("%s:%s:%s", tostring(machineType), tostring(targetTier), outcome)
+				logCustom(player, "OverclockAttempt", if success then 1 else 0, detail)
+			end
+		)
+	)
+	globalJanitor:Add(
+		GameEventBus.Connect("StreakRestored", function(player: Player, restoredStreak: number)
+			local count = if typeof(restoredStreak) == "number" then restoredStreak else 0
+			logCustom(player, "StreakRestoreConverted", count, string.format("Streak_%d", count))
+		end)
+	)
+	globalJanitor:Add(
+		GameEventBus.Connect(
+			"EndlessAltitudeRecord",
+			function(player: Player, altitudeY: number, endlessTiers: number?)
+				local alt = if typeof(altitudeY) == "number" then math.floor(altitudeY + 0.5) else 0
+				local tiers = if typeof(endlessTiers) == "number" then endlessTiers else 1
+				logCustom(player, "EndlessAltitudeRecord", alt, string.format("Tier_%d", tiers))
+			end
+		)
+	)
+	globalJanitor:Add(
+		GameEventBus.Connect("PlayerLevelUp", function(player: Player, newLevel: number)
+			local lv = if typeof(newLevel) == "number" then math.floor(newLevel) else 1
+			logCustom(player, "PlayerLevelUp", lv, string.format("Lv_%d", lv))
+		end)
+	)
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch).OnServerEvent
 			:Connect(function(player: Player)
