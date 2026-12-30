@@ -1,0 +1,13 @@
+DONE M20-03 (Gate Choice, Personal Best and a Clearer Track)
+Branch: feat/m20-gate-choice
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Studio playtests (solo, desktop):
+  - Cards appear before the Bronze, Silver and Gold gates on the correct side, with the egg after the rarity boost
+  - Record line, mark on the gate bar and NEW PERSONAL BEST! show; the server recorded 704 of a 719 stud run
+  - A run that began with a teleport into the middle of the track set no record
+  - Slide gates fade while the camera goes through them
+- Phone size (iPhone 13): the cards stay beside the road
+- Saved place: 90 of 109 arches removed and 19 enlarged (2,916 parts fewer), solid parts unchanged (2,203)
+Not tested:
+- Real phone and gamepad, several players, saving to a real DataStore (Studio has no access)

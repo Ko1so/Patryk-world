@@ -183,6 +183,7 @@ export type PupupomppuProfile = {
 	TotalSteals: number,
 	JumpPower: number,
 	BestAltitude: number,
+	BestRunDistance: number?, -- M20-03: longest run with an egg, studs from the start
 	DancePadLevel: number,
 	-- [DEV 1] Guided 60s FTUE completion flag (auto-migrated for existing players)
 	FTUECompleted: boolean?,

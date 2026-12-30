@@ -18,6 +18,7 @@ local CollectionService = game:GetService("CollectionService")
 local HighLineBuilder = require(script.Parent.HighLineBuilder)
 local LiquidMaterialPass = require(script.Parent.LiquidMaterialPass)
 local TrackDetailKit = require(script.Parent.TrackDetailKit)
+local TrackArchPass = require(script.Parent.TrackArchPass)
 local TrackMaterialPass = require(script.Parent.TrackMaterialPass)
 
 local START_Z = -125
@@ -6651,6 +6652,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	end
 
 	-- 4. Everything above marks its accents as Neon: give them their real materials
+	TrackArchPass.Run(trackFolder)
 	TrackMaterialPass.Run(trackFolder)
 	LiquidMaterialPass.Run(trackFolder)
 	HighLineBuilder.Run(trackFolder)
