@@ -1284,10 +1284,17 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 	local biome = SkyBiomeConfig.GetBiomeForAltitude(altitudeY)
 	local alpha = 1 - math.exp(-LIGHTING_LERP_RATE * math.min(dt, 0.1))
 
-	Lighting.Brightness = smoothExp(Lighting.Brightness, biome.Brightness, LIGHTING_LERP_RATE, dt)
-	Lighting.ClockTime = smoothExp(Lighting.ClockTime, biome.ClockTime, LIGHTING_LERP_RATE, dt)
-	Lighting.Ambient = Lighting.Ambient:Lerp(biome.AmbientColor, alpha)
-	Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(biome.OutdoorAmbient, alpha)
+	local inSpace = activeLaunch ~= nil or altitudeY > 125
+
+	-- On the ground the lighting belongs to VisualAtmosphereController. Easing towards the lobby biome
+	-- here as well moved the sun by a different amount every frame, so the shadows trembled.
+	if inSpace then
+		Lighting.Brightness =
+			smoothExp(Lighting.Brightness, biome.Brightness, LIGHTING_LERP_RATE, dt)
+		Lighting.ClockTime = smoothExp(Lighting.ClockTime, biome.ClockTime, LIGHTING_LERP_RATE, dt)
+		Lighting.Ambient = Lighting.Ambient:Lerp(biome.AmbientColor, alpha)
+		Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(biome.OutdoorAmbient, alpha)
+	end
 
 	-- Dynamic Sky celestial showcase (stars, giant Moon in The Moon, blazing Sun in The Sun!)
 	if cachedSky then
@@ -1299,7 +1306,7 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 
 	-- The rarer the egg being revealed, the more the area's haze gives way to black space
 	local haze = 1 - EggGambleController.GetVoidAmount()
-	if cachedAtmosphere then
+	if inSpace and cachedAtmosphere then
 		cachedAtmosphere.Color = cachedAtmosphere.Color:Lerp(biome.SkyColor, alpha)
 		cachedAtmosphere.Decay = cachedAtmosphere.Decay:Lerp(biome.DecayColor, alpha)
 		cachedAtmosphere.Density = smoothExp(
@@ -1315,7 +1322,7 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 			dt
 		)
 	end
-	if cachedColorCorrection then
+	if inSpace and cachedColorCorrection then
 		cachedColorCorrection.TintColor = cachedColorCorrection.TintColor:Lerp(
 			Color3.new(1, 1, 1):Lerp(biome.TintColor, haze),
 			alpha
@@ -1327,7 +1334,7 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 			dt
 		)
 	end
-	if cachedBloom then
+	if inSpace and cachedBloom then
 		cachedBloom.Intensity = smoothExp(
 			cachedBloom.Intensity,
 			if biome.Order >= 6 then 0.72 elseif biome.Order >= 2 then 0.45 else 0.28,
@@ -1338,9 +1345,8 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 
 	-- Update 3D Space Biome Backdrop Dome & Rushing Biome Particles around ascending player!
 	ensureSpaceBackdrop()
-	local showBackdrop = activeLaunch ~= nil or altitudeY > 125
 	local root = cachedRoot
-	if showBackdrop and root and root.Parent then
+	if inSpace and root and root.Parent then
 		local pos = root.Position
 		-- Prismatic rainbow shifting color in The Multiverse!
 		local displayColor = if biome.Id == "TheMultiverse"
