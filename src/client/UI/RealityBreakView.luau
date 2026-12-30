@@ -6,9 +6,11 @@
 --   Shatter : the cracked screen falls apart and shows the reveal behind it (level 10)
 -- Everything is built once while the player is still climbing, then only moved.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 export type RealityBreakView = {
@@ -59,7 +61,7 @@ function RealityBreakView.new(level: number, chance: number): RealityBreakView
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local rng = Random.new()
-	local shattersScreen = level >= 10 and not GuiService.ReducedMotionEnabled
+	local shattersScreen = level >= 10 and SettingsController.AllowsFlashes()
 	local viewport = gui.AbsoluteSize
 	local center = viewport / 2
 	local reach = math.max(viewport.X, viewport.Y) * 0.62
@@ -158,7 +160,7 @@ function RealityBreakView.new(level: number, chance: number): RealityBreakView
 	counter.Position = UDim2.fromScale(0.5, 0.5)
 	counter.Size = UDim2.fromScale(0.9, 0.2)
 	counter.BackgroundTransparency = 1
-	counter.Font = Enum.Font.FredokaOne
+	counter.Font = Theme.Fonts.Title
 	counter.Text = ""
 	counter.TextScaled = true
 	counter.TextColor3 = WHITE

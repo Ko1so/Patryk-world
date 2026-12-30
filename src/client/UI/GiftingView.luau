@@ -1,6 +1,6 @@
 --!strict
--- [DEV 3] "Gift to Player" screen (Order = 71): pick someone in this server, then pick the gift.
--- GiftingView.Open(giftProductKey?) lets any shop card open it with one gift highlighted first.
+-- [DEV 3] M17-04: "Gift to Player" (Order = 71): pick someone in this server, then pick the gift.
+-- GiftingView.Open(giftProductKey?) lets any shop card open it with one gift on top.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,14 +11,28 @@ local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :
 local PaidOddsConfig = require(ConfigFolder:WaitForChild("PaidOddsConfig") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
-local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
-local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
-local SOFT = Color3.fromRGB(214, 226, 244)
+local HubCards = require(script.Parent:WaitForChild("Hub"):WaitForChild("HubCards") :: ModuleScript)
+local ProductLooks = require(script.Parent:WaitForChild("ProductLooks") :: ModuleScript)
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local Toasts = require(script.Parent:WaitForChild("Toasts") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local WindowKit = require(script.Parent:WaitForChild("WindowKit") :: ModuleScript)
+
+local GAP = 10
+local PEOPLE_WIDTH = 236
+local HEADING_HEIGHT = 34
+local PERSON_HEIGHT = 62
+
+type GiftRow = { Id: string, Row: HubCards.RowCard }
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
-local modal: MonetizationUi.Modal? = nil
+local window: WindowKit.Window? = nil
+local peopleList: ScrollingFrame? = nil
+local giftList: ScrollingFrame? = nil
+local personButtons: { [number]: UiKit.Button } = {}
+local giftRows: { GiftRow } = {}
 local selectedUserId: number? = nil
 local firstGift: string? = nil
 
@@ -26,131 +40,158 @@ local GiftingView = {
 	Order = 71,
 }
 
-local rebuild: () -> ()
-
-local function buildPlayerList(body: Frame)
-	MonetizationUi.Label(body, {
-		Text = "1. WHO?",
-		Size = UDim2.fromOffset(230, 26),
-		Color = Theme.Palette.GoldTop,
-	})
-	local list = MonetizationUi.Scroller(
-		body,
-		UDim2.new(0, 236, 1, -34),
-		UDim2.fromOffset(0, 32),
-		Enum.FillDirection.Vertical
-	)
-	local others = 0
-	for _, player in Players:GetPlayers() do
-		if player ~= localPlayer then
-			others += 1
-			MonetizationUi.Button(list, {
-				Text = player.DisplayName,
-				Tone = if player.UserId == selectedUserId then "Lime" else "Cyan",
-				Size = UDim2.new(1, 0, 0, 52),
-				LayoutOrder = others,
-				OnActivated = function()
-					selectedUserId = player.UserId
-					rebuild()
-				end,
-			})
-		end
+local function showSelection()
+	for userId, button in personButtons do
+		button.SetTone(if userId == selectedUserId then "Lime" else "Navy")
 	end
-	if others == 0 then
-		MonetizationUi.Label(list, {
-			Text = "Nobody else is here yet. Invite a friend!",
-			Size = UDim2.new(1, 0, 0, 60),
-			TextSize = 17,
-			Color = SOFT,
-		})
+	for _, entry in giftRows do
+		entry.Row.Button.SetTone(if selectedUserId then "Lime" else "Grey")
 	end
 end
 
-local function buildGiftList(body: Frame)
-	MonetizationUi.Label(body, {
-		Text = "2. WHAT?",
-		Size = UDim2.new(1, -250, 0, 26),
-		Position = UDim2.fromOffset(250, 0),
-		Color = Theme.Palette.GoldTop,
-	})
-	local list = MonetizationUi.Scroller(
-		body,
-		UDim2.new(1, -250, 1, -34),
-		UDim2.fromOffset(250, 32),
-		Enum.FillDirection.Vertical
-	)
+local function buildPeople()
+	local list = peopleList
+	if not list then
+		return
+	end
+	UiKit.Clear(list)
+	table.clear(personButtons)
+	if selectedUserId and not Players:GetPlayerByUserId(selectedUserId) then
+		selectedUserId = nil
+	end
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player == localPlayer then
+			continue
+		end
+		count += 1
+		local button = UiKit.Button(list, {
+			Name = "Person",
+			Text = player.DisplayName,
+			Tone = "Navy",
+			Size = UDim2.new(1, 0, 0, PERSON_HEIGHT),
+			Order = count,
+			Max = 19,
+			OnActivated = function()
+				selectedUserId = player.UserId
+				showSelection()
+			end,
+		})
+		local face = UiKit.Headshot(button.Instance, player.UserId, 46)
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.Position = UDim2.new(0, 8, 0.5, -2)
+		button.Label.Size = UDim2.new(1, -56, 1, 0)
+		button.Label.Position = UDim2.fromOffset(54, 0)
+		button.Label.TextXAlignment = Enum.TextXAlignment.Left
+		personButtons[player.UserId] = button
+	end
+	if count == 0 then
+		Theme.CreateIcon(list, "Friends", UDim2.fromOffset(110, 110)).LayoutOrder = 1
+		UiKit.Text(list, {
+			Text = "Nobody else is here yet. Invite a friend!",
+			Size = UDim2.new(1, 0, 0, 60),
+			Order = 2,
+			Body = true,
+			Color = Theme.Palette.TextSoft,
+			Max = 17,
+		})
+	end
+	showSelection()
+end
+
+local function buildGifts()
+	local list = giftList
+	if not list then
+		return
+	end
+	UiKit.Clear(list)
+	table.clear(giftRows)
 	local restricted = localPlayer:GetAttribute("PaidRandomItemsRestricted") ~= false
 	for index, def in DevProductConfig.SpecialList do
 		if def.Category ~= "Gift" or (restricted and PaidOddsConfig.IsRandom(def.Id)) then
 			continue
 		end
-		local row = MonetizationUi.Card(list, UDim2.new(1, 0, 0, 64), def.AccentColor)
-		row.LayoutOrder = if def.Id == firstGift then 0 else index
-		MonetizationUi.Label(row, {
-			Text = "🎁 " .. string.gsub(def.DisplayName, "^Gift: ", ""),
-			Size = UDim2.new(1, -170, 0, 28),
-			Position = UDim2.fromOffset(12, 18),
-			AlignX = Enum.TextXAlignment.Left,
-			TextSize = 20,
-		})
-		MonetizationUi.Button(row, {
-			Text = string.format("GIFT · R$ %d", def.RobuxPrice),
-			Tone = if selectedUserId then "Lime" else "Grey",
-			Size = UDim2.fromOffset(142, 52),
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8, 0.5, 0),
+		local look = ProductLooks.Get(def.GiftPassId or def.GiftProductId or "")
+		local row = HubCards.Row(list, {
+			Title = (string.gsub(def.DisplayName, "^Gift: ", "")),
+			Detail = if look then look.Detail else "",
+			Icon = if look then look.Icon or "Egg" else "Gift",
+			Accent = def.AccentColor,
+			Order = if def.Id == firstGift then 0 else index,
 			OnActivated = function()
 				if selectedUserId then
 					Remotes.GetEvent(Remotes.EventNames.RequestGiftProduct)
 						:FireServer(selectedUserId, def.Id)
+				else
+					Toasts.Error("Pick who gets the gift first!")
 				end
 			end,
 		})
+		row.Button.SetText(UiKit.Robux(def.RobuxPrice))
+		table.insert(giftRows, { Id = def.Id, Row = row })
 	end
-end
-
-rebuild = function()
-	local window = modal
-	if not window then
-		return
-	end
-	if selectedUserId and not Players:GetPlayerByUserId(selectedUserId) then
-		selectedUserId = nil
-	end
-	MonetizationUi.Clear(window.Body)
-	buildPlayerList(window.Body)
-	buildGiftList(window.Body)
+	showSelection()
 end
 
 function GiftingView.Open(giftProductKey: string?)
 	firstGift = giftProductKey
-	if modal then
-		modal.SetOpen(true)
+	if window then
+		window.SetOpen(true)
 	end
 end
 
 function GiftingView.Init()
-	local created = MonetizationUi.CreateModal(
-		"PupuGiftingGui",
-		"🎁 GIFT TO PLAYER",
-		Vector2.new(760, 500),
-		"Gold",
-		30,
-		200
-	)
-	modal = created
+	local created = WindowKit.Create({
+		Name = "PupuGiftingGui",
+		Title = "GIFT A FRIEND",
+		Icon = "Gift",
+		Tone = "Red",
+		Size = Vector2.new(840, 560),
+	})
+	window = created
 	janitor:Add(created.Gui)
+	local content = created.Content
+
+	local function heading(text: string, icon: string, x: number)
+		Theme.CreateIcon(content, icon, UDim2.fromOffset(34, 34), UDim2.fromOffset(x + 6, 6))
+		UiKit.Text(content, {
+			Text = text,
+			Size = UDim2.fromOffset(PEOPLE_WIDTH - 50, HEADING_HEIGHT),
+			Position = UDim2.fromOffset(x + 46, 6),
+			AlignX = Enum.TextXAlignment.Left,
+			Max = 22,
+		})
+	end
+	heading("1. Who?", "Friends", 0)
+	heading("2. What?", "Heart", PEOPLE_WIDTH + GAP)
+	local people = UiKit.Scroll(
+		content,
+		UDim2.new(0, PEOPLE_WIDTH, 1, -HEADING_HEIGHT - 6),
+		UDim2.fromOffset(0, HEADING_HEIGHT + 6)
+	)
+	UiKit.List(people, GAP, nil, Enum.HorizontalAlignment.Center)
+	peopleList = people
+	local gifts = UiKit.Scroll(
+		content,
+		UDim2.new(1, -PEOPLE_WIDTH - GAP, 1, -HEADING_HEIGHT - 6),
+		UDim2.fromOffset(PEOPLE_WIDTH + GAP, HEADING_HEIGHT + 6)
+	)
+	UiKit.List(gifts, GAP)
+	giftList = gifts
+
 	created.OnOpenChanged(function(open: boolean)
 		if open then
-			rebuild()
+			gifts.CanvasPosition = Vector2.zero
+			buildPeople()
+			buildGifts()
 		end
 	end)
 end
 
 function GiftingView.Start()
 	local function onRosterChanged()
-		if modal and modal.IsOpen() then
-			task.defer(rebuild)
+		if window and window.IsOpen() then
+			task.defer(buildPeople)
 		end
 	end
 	janitor:Add(Players.PlayerAdded:Connect(onRosterChanged))

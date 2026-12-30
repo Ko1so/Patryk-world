@@ -216,7 +216,7 @@ end
 
 local function playSound(name: string, speed: number)
 	local sound = sounds[name]
-	if sound and localPlayer:GetAttribute("MusicMuted") ~= true then
+	if sound and localPlayer:GetAttribute("SfxMuted") ~= true then
 		sound.PlaybackSpeed = speed
 		sound.TimePosition = 0
 		sound:Play()

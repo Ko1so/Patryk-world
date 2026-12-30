@@ -16,6 +16,7 @@ local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript)
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript)
 
 export type AudioMuteMode = "On" | "MusicOff" | "Muted"
@@ -112,6 +113,9 @@ local rng = Random.new()
 local rootSoundGroup: SoundGroup? = nil
 local musicGroup: SoundGroup? = nil
 local sfxGroup: SoundGroup? = nil
+-- Sounds made elsewhere (character, hare, eggs, dance pad) follow the volume settings through these
+local looseMusicGroup: SoundGroup? = nil
+local looseSfxGroup: SoundGroup? = nil
 local musicEq: EqualizerSoundEffect? = nil
 local musicReverb: ReverbSoundEffect? = nil
 local musicDistortion: DistortionSoundEffect? = nil
@@ -154,22 +158,30 @@ local function getConfiguredAudio(configKey: string): UIConfig.SfxDef?
 end
 
 local function isMusicMuted(): boolean
-	return muteMode == "MusicOff" or muteMode == "Muted"
+	return muteMode ~= "On" or SettingsController.Get("MusicVolume") <= 0
 end
 
 local function isSfxMuted(): boolean
-	return muteMode == "Muted"
+	return muteMode == "Muted" or SettingsController.Get("SfxVolume") <= 0
 end
 
 local function applyGroupVolumes()
 	-- Dance pads play their own track, and the rarest egg reveals go silent before the bang
 	local isDucked = localPlayer:GetAttribute("IsDanceTraining") == true
 		or localPlayer:GetAttribute("CinematicSilence") == true
+	local musicVolume = if isMusicMuted() then 0 else SettingsController.Get("MusicVolume")
+	local sfxVolume = if isSfxMuted() then 0 else SettingsController.Get("SfxVolume")
 	if musicGroup then
-		musicGroup.Volume = if isMusicMuted() or isDucked then 0 else 1
+		musicGroup.Volume = if isDucked then 0 else musicVolume
+	end
+	if looseMusicGroup then
+		looseMusicGroup.Volume = musicVolume
 	end
 	if sfxGroup then
-		sfxGroup.Volume = if isSfxMuted() then 0 else DEFAULT_SFX_VOLUME
+		sfxGroup.Volume = DEFAULT_SFX_VOLUME * sfxVolume
+	end
+	if looseSfxGroup then
+		looseSfxGroup.Volume = sfxVolume
 	end
 
 	localPlayer:SetAttribute("AudioMuteMode", muteMode)
@@ -178,6 +190,14 @@ local function applyGroupVolumes()
 
 	if typeof((HudController :: any).SetAudioMuteMode) == "function" then
 		HudController.SetAudioMuteMode(muteMode)
+	end
+end
+
+local function adoptSound(instance: Instance)
+	if instance:IsA("Sound") and instance.SoundGroup == nil then
+		instance.SoundGroup = if instance:GetAttribute("IsMusic") == true
+			then looseMusicGroup
+			else looseSfxGroup
 	end
 end
 
@@ -429,6 +449,18 @@ local function buildSoundHierarchy()
 	sGroup.Parent = root
 	sfxGroup = sGroup
 
+	local looseMusic = Instance.new("SoundGroup")
+	looseMusic.Name = "LooseMusicGroup"
+	looseMusic.Volume = 1
+	looseMusic.Parent = root
+	looseMusicGroup = looseMusic
+
+	local looseSfx = Instance.new("SoundGroup")
+	looseSfx.Name = "LooseSfxGroup"
+	looseSfx.Volume = 1
+	looseSfx.Parent = root
+	looseSfxGroup = looseSfx
+
 	table.clear(trackSounds)
 	for key, spec in TRACK_SPECS do
 		local def = getConfiguredAudio(spec.ConfigKey)
@@ -639,7 +671,21 @@ function PhonkAudioController.Init()
 end
 
 function PhonkAudioController.Start()
-	applyGroupVolumes()
+	for _, id in { "MusicVolume", "SfxVolume" } :: { any } do
+		SettingsController.Observe(id, function()
+			-- Moving a slider must be heard, also after the M key has muted the game
+			muteMode = "On"
+			applyGroupVolumes()
+		end)
+	end
+	local soundHomes: { Instance } =
+		{ SoundService, Workspace, localPlayer:WaitForChild("PlayerGui") }
+	for _, home in soundHomes do
+		table.insert(connections, home.DescendantAdded:Connect(adoptSound))
+		for _, descendant in home:GetDescendants() do
+			adoptSound(descendant)
+		end
+	end
 
 	unsubscribeMuteBtn = HudController.BindAudioMuteToggle(function()
 		cycleMuteMode()

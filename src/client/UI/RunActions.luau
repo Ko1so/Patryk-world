@@ -1,7 +1,6 @@
 --!strict
--- M16-04: the run's action buttons (TRAP, BAT, SLIDE, DASH). Pure helper (no Init/Start).
+-- M16-04, M17-01: the run's action buttons (TRAP, BAT, SLIDE, DASH). Pure helper (no Init/Start).
 -- With a keyboard they sit in one row with key caps. On touch they wrap around Roblox's jump button.
--- Layout follows the Figma frames "Run / Desktop" and "Run / Phone".
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -9,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 export type ActionId = "Trap" | "Bat" | "Slide" | "Dash"
 
@@ -16,8 +16,8 @@ export type ActionSpec = {
 	Id: ActionId,
 	Label: string,
 	Key: string,
-	TopColor: Color3,
-	BottomColor: Color3,
+	Icon: string,
+	Tone: Theme.ToneName,
 	OnActivated: () -> (),
 }
 
@@ -26,7 +26,7 @@ export type Action = {
 	SetCooldown: (remaining: number, total: number) -> (),
 }
 
-local BUTTON_SIZE = 74
+local BUTTON_SIZE = 78
 local BUTTON_GAP = 14
 local EDGE = 24
 local ROW: { ActionId } = { "Trap", "Bat", "Slide", "Dash" }
@@ -36,6 +36,10 @@ local JUMP_SMALL = table.freeze({ Size = 70, Right = 25, Bottom = 20 })
 local JUMP_BIG = table.freeze({ Size = 120, Right = 50, Bottom = 90 })
 local TOUCH_GAP = 10
 local TOUCH_SIZE_SMALL = 58
+local TOUCH_SIZE_MIN = 52
+-- Shorter cooldowns are over before a number could be read
+local COUNTDOWN_FROM_SECONDS = 2
+local READY_INFO = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local holder: Frame? = nil
 local buttons: { [string]: TextButton } = {}
@@ -43,17 +47,7 @@ local keyCaps: { [string]: TextLabel } = {}
 
 local RunActions = {}
 
-local function isTouch(): boolean
-	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
-end
-
-local function layOut()
-	local frame = holder
-	if not frame then
-		return
-	end
-	local screen = frame.AbsoluteSize
-	local touch = isTouch()
+local function layOut(scale: number, screen: Vector2)
 	local hasKeyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	for _, cap in keyCaps do
 		cap.Visible = hasKeyboard
@@ -67,16 +61,18 @@ local function layOut()
 		end
 	end
 
-	if not touch then
+	if not HudMode.IsTouch() then
+		local size = BUTTON_SIZE * scale
 		for index, id in ROW do
 			local fromRight = #ROW - index
-			place(id, EDGE + fromRight * (BUTTON_SIZE + BUTTON_GAP), EDGE, BUTTON_SIZE)
+			place(id, (EDGE + fromRight * (BUTTON_SIZE + BUTTON_GAP)) * scale, EDGE * scale, size)
 		end
 		return
 	end
 	local small = math.min(screen.X, screen.Y) <= SMALL_SCREEN
 	local jump = if small then JUMP_SMALL else JUMP_BIG
-	local size = if small then TOUCH_SIZE_SMALL else BUTTON_SIZE
+	local wanted = (if small then TOUCH_SIZE_SMALL else BUTTON_SIZE) * HudMode.GetUserScale()
+	local size = math.max(TOUCH_SIZE_MIN, wanted)
 	local besideJump = jump.Right + jump.Size + TOUCH_GAP
 	-- The two moves used all the time are closest to the thumb
 	place("Dash", besideJump, jump.Bottom, size)
@@ -85,9 +81,9 @@ local function layOut()
 	place("Trap", besideJump + size + TOUCH_GAP, jump.Bottom, size)
 end
 
-local function build()
+local function build(): Frame
 	if holder then
-		return
+		return holder
 	end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuRunActions"
@@ -105,53 +101,58 @@ local function build()
 	HudMode.CreateSlide(frame, UDim2.fromOffset(0, 260), function(mode)
 		return mode == "Run"
 	end)
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layOut)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layOut)
+	HudMode.ObserveScale(gui, layOut)
+	return frame
 end
 
+-- Everything inside a button is sized as a share of it, because the button itself changes size
 function RunActions.Add(spec: ActionSpec): Action
-	build()
+	local parent = build()
+	local gui = parent.Parent :: ScreenGui
+	local tone = Theme.Tones[spec.Tone]
 	local button = Instance.new("TextButton")
 	button.Name = spec.Id .. "Button"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.Text = ""
-	button.Parent = holder
-	Theme.StyleStudButton(button, spec.TopColor, spec.BottomColor, nil, 20, 0.82)
+	button.Parent = parent
+	Theme.StyleStudButton(button, tone.Top, tone.Bottom, nil, 20, 0.5)
 	buttons[spec.Id] = button
 	local scale = button:FindFirstChildOfClass("UIScale") :: UIScale
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Title"
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.52)
-	label.Size = UDim2.new(1, -8, 0.36, 0)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.Text = spec.Label
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.ZIndex = 6
-	label.Parent = button
-	Theme.AddTextOutline(label, 3)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 21
-	limit.Parent = label
+	Theme.CreateIcon(
+		button,
+		spec.Icon,
+		UDim2.fromScale(0.7, 0.7),
+		UDim2.fromScale(0.5, 0.4),
+		Vector2.new(0.5, 0.5),
+		4
+	)
+	UiKit.Text(button, {
+		Name = "Title",
+		Text = spec.Label,
+		Size = UDim2.new(1, -4, 0.3, 0),
+		Position = UDim2.new(0.5, 0, 1, -7),
+		Anchor = Vector2.new(0.5, 1),
+		Max = 21,
+		Wrap = false,
+		ZIndex = 5,
+	})
 
 	local cap = Instance.new("TextLabel")
 	cap.Name = "KeyCap"
 	cap.AnchorPoint = Vector2.new(0.5, 0.5)
-	cap.Position = UDim2.new(0.5, 0, 0, 1)
-	cap.Size = UDim2.fromOffset(26, 22)
+	cap.Position = UDim2.fromScale(0.5, 0)
+	cap.Size = UDim2.fromOffset(28, 25)
 	cap.BackgroundColor3 = Color3.new(1, 1, 1)
 	cap.BorderSizePixel = 0
-	cap.Font = Enum.Font.FredokaOne
+	cap.Font = Theme.Fonts.Title
 	cap.Text = spec.Key
-	cap.TextColor3 = Theme.Palette.OutlineBlack
-	cap.TextSize = 14
-	cap.ZIndex = 7
+	cap.TextColor3 = Theme.Palette.Ink
+	cap.TextSize = 15
+	cap.ZIndex = 9
 	cap.Parent = button
 	Theme.AddCorner(cap, 8)
-	Theme.AddBorderStroke(cap, nil, 2.6)
+	Theme.AddBorderStroke(cap, nil, 2.8)
 	keyCaps[spec.Id] = cap
 
 	local clip = Instance.new("CanvasGroup")
@@ -159,28 +160,40 @@ function RunActions.Add(spec: ActionSpec): Action
 	clip.Size = UDim2.fromScale(1, 1)
 	clip.BackgroundTransparency = 1
 	clip.Visible = false
-	clip.ZIndex = 5
+	clip.ZIndex = 7
 	clip.Parent = button
 	Theme.AddCorner(clip, 20)
 	local cover = Instance.new("Frame")
 	cover.AnchorPoint = Vector2.new(0, 1)
 	cover.Position = UDim2.fromScale(0, 1)
-	cover.BackgroundColor3 = Color3.new(0, 0, 0)
-	cover.BackgroundTransparency = 0.4
+	cover.BackgroundColor3 = Theme.Palette.Ink
+	cover.BackgroundTransparency = 0.3
 	cover.BorderSizePixel = 0
 	cover.Parent = clip
+	local countdown = UiKit.Text(clip, {
+		Name = "Seconds",
+		Text = "",
+		Size = UDim2.fromScale(1, 0.6),
+		Position = UDim2.fromScale(0.5, 0.46),
+		Anchor = Vector2.new(0.5, 0.5),
+		Max = 40,
+	})
 
-	button.Activated:Connect(function()
-		spec.OnActivated()
-	end)
-	layOut()
+	button.Activated:Connect(spec.OnActivated)
+	layOut(HudMode.GetScale(gui.AbsoluteSize), gui.AbsoluteSize)
 
 	local wasCooling = false
+	local shownSeconds = 0
 	return {
 		SetCooldown = function(remaining: number, total: number)
 			local cooling = remaining > 0.02
 			if cooling then
 				cover.Size = UDim2.fromScale(1, math.clamp(remaining / total, 0, 1))
+				local seconds = if total >= COUNTDOWN_FROM_SECONDS then math.ceil(remaining) else 0
+				if seconds ~= shownSeconds then
+					shownSeconds = seconds
+					countdown.Text = if seconds > 0 then tostring(seconds) else ""
+				end
 			end
 			if cooling == wasCooling then
 				return
@@ -189,11 +202,7 @@ function RunActions.Add(spec: ActionSpec): Action
 			clip.Visible = cooling
 			if not cooling then
 				scale.Scale = 1.16
-				TweenService:Create(
-					scale,
-					TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Scale = 1 }
-				):Play()
+				TweenService:Create(scale, READY_INFO, { Scale = 1 }):Play()
 			end
 		end,
 	}

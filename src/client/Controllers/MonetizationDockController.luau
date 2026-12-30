@@ -16,7 +16,6 @@ local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local ExclusiveShopView = require(UIFolder:WaitForChild("ExclusiveShopView") :: ModuleScript)
 local ForeverPackView = require(UIFolder:WaitForChild("ForeverPackView") :: ModuleScript)
 local GiftingView = require(UIFolder:WaitForChild("GiftingView") :: ModuleScript)
-local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
 local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local LobbyShopAndPlotUI = require(UIFolder:WaitForChild("LobbyShopAndPlotUI") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
@@ -24,20 +23,20 @@ local OverclockBreederUI = require(UIFolder:WaitForChild("OverclockBreederUI") :
 local OverclockEnchantUI = require(UIFolder:WaitForChild("OverclockEnchantUI") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
+local WindowKit = require(UIFolder:WaitForChild("WindowKit") :: ModuleScript)
 local StationPromptController =
 	require(script.Parent:WaitForChild("StationPromptController") :: ModuleScript)
 
 local PRIVATE_SERVER_TEXT = "4+ player public servers: +100% PvP Luck & 5x Prismatic!"
-local OFFER_COLUMNS = 2
-local OFFER_ROW_HEIGHT = 64
-local OFFER_GAP = 10
-local MAX_OFFER_COUNT = 8
+local OFFER_MIN_WIDTH = 290
+local OFFER_HEIGHT = 98
+local OFFER_GAP = 14
 local CONFIRM_SECONDS = 3
 local PUBLIC_REMINDER_SECONDS = 15
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
-local offersModal: MonetizationUi.Modal? = nil
 local adminModal: MonetizationUi.Modal? = nil
 
 local MonetizationDockController = {
@@ -46,27 +45,15 @@ local MonetizationDockController = {
 
 type Offer = {
 	Text: string,
-	Tone: MonetizationUi.ButtonTone,
+	Detail: string,
+	Icon: string,
+	Tone: Theme.ToneName,
 	OnActivated: () -> (),
-	-- The offers panel closes first; false keeps it open behind a Roblox prompt
+	-- The offers panel closes first; true keeps it open behind a Roblox prompt
 	KeepOpen: boolean?,
 }
 
-local function addBadge(button: TextButton): TextLabel
-	local badge = MonetizationUi.Label(button, {
-		Text = "",
-		Size = UDim2.fromOffset(52, 22),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 4, 0, -6),
-		TextSize = 14,
-		ZIndex = 10,
-	})
-	badge.BackgroundTransparency = 0
-	badge.BackgroundColor3 = Theme.Palette.RedTop
-	badge.Visible = false
-	Theme.AddCorner(badge, 8)
-	return badge
-end
+type OfferCard = { Instance: TextButton, Badge: UiKit.Badge }
 
 local function promptInvite()
 	task.spawn(function()
@@ -88,7 +75,8 @@ local function buildAdminModal(): MonetizationUi.Modal
 		Vector2.new(440, 370),
 		"Red",
 		32,
-		264
+		264,
+		"Bolt"
 	)
 	janitor:Add(modal.Gui)
 	local actions = {
@@ -133,109 +121,159 @@ local function openAdmin()
 	end
 end
 
-local function buildOffers()
-	local rows = math.ceil(MAX_OFFER_COUNT / OFFER_COLUMNS)
-	local modal = MonetizationUi.CreateModal(
-		"PupuOffersGui",
-		"OFFERS",
-		Vector2.new(560, 390),
-		"Gold",
-		30,
-		rows * (OFFER_ROW_HEIGHT + OFFER_GAP) - OFFER_GAP
+local function buildOfferCard(parent: Instance, offer: Offer, order: number): OfferCard
+	local button = UiKit.Button(parent, {
+		Name = "Offer",
+		Tone = offer.Tone,
+		Size = UDim2.fromScale(1, 1),
+		Order = order,
+		Radius = 16,
+		OnActivated = offer.OnActivated,
+	})
+	local card = button.Instance
+	Theme.CreateIcon(
+		card,
+		offer.Icon,
+		UDim2.fromOffset(82, 82),
+		UDim2.new(0, 6, 0.5, -4),
+		Vector2.new(0, 0.5),
+		6
 	)
-	offersModal = modal
-	janitor:Add(modal.Gui)
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(1 / OFFER_COLUMNS, -OFFER_GAP / 2, 0, OFFER_ROW_HEIGHT)
-	grid.CellPadding = UDim2.fromOffset(OFFER_GAP, OFFER_GAP)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = modal.Body
+	UiKit.Text(card, {
+		Text = offer.Text,
+		Size = UDim2.new(1, -106, 0, 34),
+		Position = UDim2.fromOffset(94, 13),
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 23,
+		ZIndex = 7,
+	})
+	UiKit.Text(card, {
+		Text = offer.Detail,
+		Size = UDim2.new(1, -106, 0, 34),
+		Position = UDim2.fromOffset(94, 47),
+		AlignX = Enum.TextXAlignment.Left,
+		AlignY = Enum.TextYAlignment.Top,
+		Max = 14,
+		Outline = 1.8,
+		ZIndex = 7,
+	})
+	return { Instance = card, Badge = UiKit.Badge(card, UDim2.new(1, -10, 0, 6)) }
+end
+
+local function buildOffers()
+	local window = WindowKit.Create({
+		Name = "PupuOffersGui",
+		Title = "OFFERS",
+		Icon = "Sale",
+		Tone = "Gold",
+		Size = Vector2.new(720, 520),
+	})
+	janitor:Add(window.Gui)
+	local scroll = UiKit.Scroll(window.Content, UDim2.fromScale(1, 1))
+	UiKit.List(scroll, OFFER_GAP)
+	local grid = UiKit.Grid(scroll, OFFER_MIN_WIDTH, OFFER_HEIGHT, OFFER_GAP)
 
 	local count = 0
-	local function addOffer(offer: Offer): (TextButton, TextLabel)
+	local function addOffer(offer: Offer): OfferCard
 		count += 1
-		local button = MonetizationUi.Button(modal.Body, {
-			Text = offer.Text,
-			Tone = offer.Tone,
-			Size = UDim2.new(),
-			LayoutOrder = count,
-			OnActivated = function()
-				if not offer.KeepOpen then
-					modal.SetOpen(false)
-				end
-				offer.OnActivated()
-			end,
-		})
-		return button, addBadge(button)
+		local open = offer.OnActivated
+		offer.OnActivated = function()
+			if not offer.KeepOpen then
+				window.SetOpen(false)
+			end
+			open()
+		end
+		return buildOfferCard(grid, offer, count)
 	end
 
-	local starterButton, starterBadge = addOffer({
+	local starter = addOffer({
 		Text = "STARTER PACK",
+		Detail = "Brainrot egg, Festive egg, $2,500 and 15 min of 2x heat",
+		Icon = "Gift",
 		Tone = "Gold",
 		KeepOpen = true,
 		OnActivated = function()
 			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer("StarterPack99")
 		end,
 	})
-	starterBadge.Text = "-75%"
-	starterBadge.Visible = true
+	starter.Badge.Set("-75%")
 	addOffer({
 		Text = "ROBUX SHOP",
+		Detail = "Passes, boosts and cash",
+		Icon = "Cart",
 		Tone = "Lime",
 		OnActivated = function()
 			LobbyShopAndPlotUI.OpenTab("Robux")
 		end,
 	})
-	local _, passBadge =
-		addOffer({ Text = "HEIST PASS", Tone = "Purple", OnActivated = SeasonPassView.Open })
-	local _, packBadge =
-		addOffer({ Text = "FOREVER PACK", Tone = "Gold", OnActivated = ForeverPackView.Open })
-	packBadge.Text = "FREE"
-	packBadge.BackgroundColor3 = Theme.Palette.LimeBottom
-	addOffer({ Text = "EXCLUSIVE PETS", Tone = "Pink", OnActivated = ExclusiveShopView.Open })
+	local pass = addOffer({
+		Text = "HEIST PASS",
+		Detail = "Free and golden rewards every level",
+		Icon = "Ticket",
+		Tone = "Purple",
+		OnActivated = SeasonPassView.Open,
+	})
+	local pack = addOffer({
+		Text = "FOREVER PACK",
+		Detail = "The deals never end, some are free",
+		Icon = "Box",
+		Tone = "Orange",
+		OnActivated = ForeverPackView.Open,
+	})
+	addOffer({
+		Text = "EXCLUSIVE PETS",
+		Detail = "Pets that no egg on the track gives",
+		Icon = "Crown",
+		Tone = "Pink",
+		OnActivated = ExclusiveShopView.Open,
+	})
 	addOffer({
 		Text = "SEND A GIFT",
-		Tone = "Cyan",
+		Detail = "Buy something for a friend",
+		Icon = "Heart",
+		Tone = "Red",
 		OnActivated = function()
 			GiftingView.Open(nil)
 		end,
 	})
-	local _, friendBadge = addOffer({
-		Text = "INVITE (+10% LUCK)",
-		Tone = "Lime",
+	local friends = addOffer({
+		Text = "INVITE FRIENDS",
+		Detail = "+10% luck for each friend in your server",
+		Icon = "Friends",
+		Tone = "Cyan",
 		KeepOpen = true,
 		OnActivated = promptInvite,
 	})
-	friendBadge.BackgroundColor3 = Theme.Palette.LimeBottom
-	local adminButton = addOffer({ Text = "EVENT ADMIN", Tone = "Red", OnActivated = openAdmin })
+	local admin = addOffer({
+		Text = "EVENT ADMIN",
+		Detail = "Start an event on this server",
+		Icon = "Bolt",
+		Tone = "Grey",
+		OnActivated = openAdmin,
+	})
 
 	local tile = LobbyDock.AddTile({
 		Side = "Right",
 		Name = "OffersBtn",
 		Label = "Offers",
-		Icon = Theme.Assets.RobuxTag,
-		TopColor = Theme.Palette.GoldTop,
-		BottomColor = Theme.Palette.GoldBottom,
-		Order = 1,
+		Icon = "Sale",
+		Tone = "Gold",
+		Order = 3,
 		HideInTutorial = true,
-		OnActivated = function()
-			modal.SetOpen(not modal.IsOpen())
-		end,
+		OnActivated = window.Toggle,
 	})
 
 	local function refresh()
 		local percent = localPlayer:GetAttribute("FriendBoostPercent")
 		local boost = if typeof(percent) == "number" then percent else 0
-		friendBadge.Visible = boost > 0
-		friendBadge.Text = string.format("+%d%%", boost)
+		friends.Badge.Set(if boost > 0 then string.format("+%d%%", boost) else nil, "Lime")
 		local readyCount = localPlayer:GetAttribute("SeasonPassReadyCount")
 		local ready = if typeof(readyCount) == "number" then readyCount else 0
-		passBadge.Visible = ready > 0
-		passBadge.Text = tostring(ready)
+		pass.Badge.Set(if ready > 0 then tostring(ready) else nil)
 		local freePack = localPlayer:GetAttribute("ForeverPackFreeReady") == true
-		packBadge.Visible = freePack
-		adminButton.Visible = localPlayer:GetAttribute("IsEventAdmin") == true
-		starterButton.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true
+		pack.Badge.Set(if freePack then "FREE" else nil, "Lime")
+		admin.Instance.Visible = localPlayer:GetAttribute("IsEventAdmin") == true
+		starter.Instance.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true
 
 		-- The tile only calls for attention when something free is waiting
 		local waiting = ready + (if freePack then 1 else 0)
@@ -279,11 +317,6 @@ end
 function MonetizationDockController.Init()
 	buildOffers()
 	buildPrivateServerPill()
-	janitor:Add(HudMode.Observe(function(mode)
-		if mode ~= "Lobby" and offersModal then
-			offersModal.SetOpen(false)
-		end
-	end))
 end
 
 function MonetizationDockController.Start()

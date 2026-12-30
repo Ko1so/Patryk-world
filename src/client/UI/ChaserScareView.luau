@@ -2,10 +2,13 @@
 -- M12-12: 2D layer of the Nightmare Hare chase (no Init/Start: built by ChaserScareController).
 -- Rear-view mirror with the live monster, danger vignette, "DASH!" cue, and the capture curtain.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 export type ChaserScareView = {
@@ -22,6 +25,11 @@ export type ChaserScareView = {
 
 local DANGER_RED = Color3.fromRGB(255, 34, 30)
 local MIRROR_MAX_SIZE = Vector2.new(200, 84)
+local MIRROR_MAX_SIZE_LOW = Vector2.new(150, 62)
+local MIRROR_SIZE = UDim2.fromScale(0.26, 0.17)
+-- Far away only the distance shows: a full mirror would hide the next obstacle
+local MIRROR_OPEN_DISTANCE = 60
+local FAR_TAG_HEIGHT = 28
 local CUE_HEIGHT = 0.43
 local BAR_HEIGHT = 0.1
 local VIGNETTE_DEPTH = 0.3
@@ -78,7 +86,7 @@ function ChaserScareView.new(): ChaserScareView
 	mirror.AnchorPoint = Vector2.new(0.5, 0)
 	-- Right under the gate bar
 	mirror.Position = UDim2.new(0.5, 0, 0, 74)
-	mirror.Size = UDim2.fromScale(0.26, 0.17)
+	mirror.Size = MIRROR_SIZE
 	mirror.BackgroundColor3 = Color3.fromRGB(38, 8, 16)
 	mirror.BorderSizePixel = 0
 	mirror.Visible = false
@@ -86,6 +94,9 @@ function ChaserScareView.new(): ChaserScareView
 	local mirrorLimit = Instance.new("UISizeConstraint")
 	mirrorLimit.MaxSize = MIRROR_MAX_SIZE
 	mirrorLimit.Parent = mirror
+	HudMode.ObserveScale(gui, function(_, screen)
+		mirrorLimit.MaxSize = if HudMode.IsLow(screen) then MIRROR_MAX_SIZE_LOW else MIRROR_MAX_SIZE
+	end)
 	Theme.AddCorner(mirror, 14)
 	local mirrorStroke = Theme.AddBorderStroke(mirror, DANGER_RED, 4)
 	local sky = Instance.new("UIGradient")
@@ -113,7 +124,7 @@ function ChaserScareView.new(): ChaserScareView
 	distanceLabel.Position = UDim2.fromScale(0.5, 0.98)
 	distanceLabel.Size = UDim2.fromScale(0.9, 0.27)
 	distanceLabel.BackgroundTransparency = 1
-	distanceLabel.Font = Enum.Font.FredokaOne
+	distanceLabel.Font = Theme.Fonts.Title
 	distanceLabel.TextColor3 = Color3.new(1, 1, 1)
 	distanceLabel.TextScaled = true
 	distanceLabel.ZIndex = 3
@@ -126,7 +137,7 @@ function ChaserScareView.new(): ChaserScareView
 	cue.Position = UDim2.fromScale(0.5, CUE_HEIGHT)
 	cue.Size = UDim2.fromScale(0.6, 0.11)
 	cue.BackgroundTransparency = 1
-	cue.Font = Enum.Font.FredokaOne
+	cue.Font = Theme.Fonts.Title
 	cue.TextScaled = true
 	cue.Visible = false
 	cue.Parent = gui
@@ -169,6 +180,7 @@ function ChaserScareView.new(): ChaserScareView
 
 	local cueToken = 0
 	local lastDistance = -1
+	local isOpen = true
 	local view = {} :: ChaserScareView
 	view.MirrorWorld = mirrorWorld
 
@@ -179,6 +191,16 @@ function ChaserScareView.new(): ChaserScareView
 		end
 		mirrorCamera.CFrame = camera
 		mirrorStroke.Color = Color3.fromRGB(70, 20, 30):Lerp(DANGER_RED, danger)
+		local open = distance <= MIRROR_OPEN_DISTANCE
+		if open ~= isOpen then
+			isOpen = open
+			viewport.Visible = open
+			mirror.Size = if open
+				then MIRROR_SIZE
+				else UDim2.new(MIRROR_SIZE.X.Scale, 0, 0, FAR_TAG_HEIGHT)
+			distanceLabel.Size = UDim2.fromScale(0.9, if open then 0.27 else 0.74)
+			distanceLabel.Position = UDim2.fromScale(0.5, if open then 0.98 else 0.87)
+		end
 		local rounded = math.floor(distance + 0.5)
 		if rounded ~= lastDistance then
 			lastDistance = rounded
@@ -214,7 +236,7 @@ function ChaserScareView.new(): ChaserScareView
 	end
 
 	function view.Flash(color: Color3, strength: number)
-		local alpha = if GuiService.ReducedMotionEnabled then strength * 0.25 else strength
+		local alpha = if SettingsController.AllowsFlashes() then strength else strength * 0.2
 		flash.BackgroundColor3 = color
 		flash.BackgroundTransparency = 1 - math.clamp(alpha, 0, 1)
 		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()

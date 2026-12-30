@@ -1,0 +1,6 @@
+M17-02 DONE (settings)
+- Ten settings: music, sounds, button size, fast mode, camera shake, speed effects, screen flashes, scary hare scenes, other players' pets and Patrik popups. A Controls tab lists the keys or the touch buttons.
+- A change works at once and is saved in the profile field Settings. Only values that differ from the default are stored.
+- Tested in Studio: sliders, switches, and the reset button, which asks first.
+- Not tested: saving to a real DataStore. Studio has no DataStore access, so test one old save before publishing.
+- The hatch screen does not follow Screen flashes yet (M18).

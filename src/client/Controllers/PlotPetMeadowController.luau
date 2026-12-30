@@ -8,6 +8,7 @@
 --   - Auto-LOD friendly: parented inside each Plot's PetEnclosure so ZoneVisibilityController
 --     automatically suppresses pet particles during InRun for locked 60 FPS!
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -21,6 +22,7 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PetVisualBuilder = require(UtilsFolder:WaitForChild("PetVisualBuilder") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
@@ -191,7 +193,7 @@ local function buildStylizedBunnyPet(
 	nLbl.Size = UDim2.fromScale(0.92, 0.54)
 	nLbl.Position = UDim2.fromScale(0.04, 0.04)
 	nLbl.BackgroundTransparency = 1
-	nLbl.Font = Enum.Font.FredokaOne
+	nLbl.Font = Enum.Font.GothamBlack
 	nLbl.Text = record.Name .. lvBadge
 	nLbl.TextColor3 = tagAccent
 	nLbl.TextStrokeColor3 = Color3.fromRGB(16, 20, 28)
@@ -237,6 +239,11 @@ local function syncMeadowPets(plots: { PlotSummary })
 	for _, summary in plots do
 		local equipped = summary.EquippedPets
 		if typeof(equipped) ~= "table" or #equipped == 0 then
+			continue
+		elseif
+			summary.OwnerUserId ~= Players.LocalPlayer.UserId
+			and not SettingsController.Get("OtherPets")
+		then
 			continue
 		end
 
@@ -454,6 +461,12 @@ function PlotPetMeadowController.Start()
 			if typeof(plots) == "table" then
 				syncMeadowPets(plots :: { PlotSummary })
 			end
+		end
+	end)
+
+	SettingsController.Observe("OtherPets", function()
+		if #latestPlots > 0 then
+			syncMeadowPets(latestPlots)
 		end
 	end)
 

@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 local SkyBiomeController = require(script.Parent:WaitForChild("SkyBiomeController") :: ModuleScript)
 
 type AtmospherePreset = {
@@ -360,7 +361,8 @@ local function applyProxiesToLighting()
 		refreshEffectRefs()
 	end
 
-	Lighting.GlobalShadows = true
+	local isFull = not SettingsController.Get("LowDetail")
+	Lighting.GlobalShadows = isFull
 	Lighting.ShadowSoftness = 0.25
 	Lighting.EnvironmentDiffuseScale = 0.65
 	Lighting.EnvironmentSpecularScale = 0.45
@@ -372,7 +374,7 @@ local function applyProxiesToLighting()
 	Lighting.ColorShift_Top = colProxies.ColorShiftTop.Value
 
 	if cachedBloom then
-		cachedBloom.Enabled = true
+		cachedBloom.Enabled = isFull
 		cachedBloom.Threshold = numProxies.BloomThreshold.Value
 		cachedBloom.Intensity = numProxies.BloomIntensity.Value
 		cachedBloom.Size = numProxies.BloomSize.Value
@@ -396,7 +398,7 @@ local function applyProxiesToLighting()
 		cachedAtmo.Decay = colProxies.AtmoDecay.Value
 	end
 	if cachedSunRays then
-		cachedSunRays.Enabled = true
+		cachedSunRays.Enabled = isFull
 		cachedSunRays.Intensity = numProxies.SunRaysIntensity.Value
 		cachedSunRays.Spread = numProxies.SunRaysSpread.Value
 	end

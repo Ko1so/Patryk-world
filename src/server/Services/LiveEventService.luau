@@ -43,7 +43,7 @@ local EVENT_DEFS: { [LiveEventId]: LiveEventDef } = {
 	KapustochkaRain = table.freeze({
 		Id = "KapustochkaRain",
 		Title = "KAPUSTOCHKA METEOR RAIN",
-		Subtitle = "Golden Kapustochka drops in Lobby + 12x KapustochkaBlessed Egg Mutation!",
+		Subtitle = "Golden cabbages in the lobby and 12x Blessed eggs!",
 		Quote = "...It is raining cabbage. Run.",
 		CashMultiplier = 1.0,
 		AccentColor = Color3.fromRGB(255, 224, 62),
@@ -51,7 +51,7 @@ local EVENT_DEFS: { [LiveEventId]: LiveEventDef } = {
 	PhonkFever2x = table.freeze({
 		Id = "PhonkFever2x",
 		Title = "2x PHONK FEVER",
-		Subtitle = "2x Server Cash + 5x Phonk Overcharged Egg Mutation!",
+		Subtitle = "2x cash and 5x Phonk eggs!",
 		Quote = "Bass up. Double Cash. Still standing.",
 		CashMultiplier = 2.0,
 		AccentColor = Color3.fromRGB(186, 78, 255),
@@ -330,12 +330,7 @@ function LiveEventService.TriggerEvent(eventId: LiveEventId, durationOverride: n
 
 	broadcastEventState()
 	PlotAndEconomyService.BroadcastServerBanner(
-		string.format(
-			"🌟 LIVE EVENT: %s! %s (%ds)",
-			def.Title,
-			def.Subtitle,
-			math.round(duration)
-		),
+		string.format("%s! %s (%ds)", def.Title, def.Subtitle, math.round(duration)),
 		def.AccentColor
 	)
 

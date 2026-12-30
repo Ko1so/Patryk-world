@@ -7,7 +7,16 @@
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local SettingsConfig = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("SettingsConfig") :: ModuleScript
+)
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 
 export type Mode = "Lobby" | "Launch" | "Run"
 
@@ -27,6 +36,11 @@ local HIDE_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection
 local DESIGN_HEIGHT = 720
 -- Below this, touch targets would get smaller than a thumb
 local MIN_SCALE = 0.8
+-- Big monitors get bigger pieces, but less than their size would allow
+local MAX_SCALE = 1.25
+-- Phones lying on their side
+local LOW_SCREEN = 400
+local LOW_SCREEN_CENTER = 0.6
 
 local localPlayer = Players.LocalPlayer
 local callbacks: { [number]: Callback } = {}
@@ -82,8 +96,43 @@ function HudMode.Observe(callback: Callback): () -> ()
 	end
 end
 
+-- The player's own "Button size" setting
+function HudMode.GetUserScale(): number
+	return SettingsConfig.HudScales[SettingsController.Get("HudSize")] or 1
+end
+
 function HudMode.GetScale(screen: Vector2): number
-	return math.clamp(screen.Y / DESIGN_HEIGHT, MIN_SCALE, 1)
+	return math.clamp(screen.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE) * HudMode.GetUserScale()
+end
+
+-- True while the player is using a touch screen: thumbs cover the bottom corners
+function HudMode.IsTouch(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
+-- Phones: too low for a tall menu, so the left one is wide (LobbyDock)
+function HudMode.IsLow(screen: Vector2): boolean
+	return screen.Y < LOW_SCREEN
+end
+
+-- The middle of the free area between the lobby's side menus, as a share of the screen's width
+function HudMode.GetLobbyCenter(screen: Vector2): number
+	return if HudMode.IsLow(screen) then LOW_SCREEN_CENTER else 0.5
+end
+
+-- Runs now and whenever the screen, the input device or the "Button size" setting changes
+function HudMode.ObserveScale(gui: ScreenGui, callback: (scale: number, screen: Vector2) -> ())
+	local function fit()
+		if gui.Parent then
+			callback(HudMode.GetScale(gui.AbsoluteSize), gui.AbsoluteSize)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local inputChanged = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fit)
+	gui.Destroying:Once(function()
+		inputChanged:Disconnect()
+	end)
+	SettingsController.Observe("HudSize", fit)
 end
 
 -- Slides an element in from `hiddenOffset` when its mode starts and back out when it ends

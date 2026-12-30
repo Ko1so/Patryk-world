@@ -16,6 +16,7 @@ local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScri
 
 type Pet = OverclockLabKit.Pet
 type HeaderView = {
+	ShowPet: (pet: Pet?) -> (),
 	Name: TextLabel,
 	Step: TextLabel,
 	Detail: TextLabel,
@@ -23,6 +24,8 @@ type HeaderView = {
 }
 
 local HEADER_HEIGHT = 104
+local PICTURE_SIZE = 90
+local TEXT_LEFT = PICTURE_SIZE + 14
 local MAX_FUEL_PETS = 60 -- same limit as OverclockBreederService
 
 local janitor = Janitor.new()
@@ -36,28 +39,37 @@ local OverclockBreederUI = {
 local function buildHeader(header: Frame)
 	local card = MonetizationUi.Card(header, UDim2.new(1, -4, 1, -4), Theme.Palette.GoldTop)
 	card.Position = UDim2.fromOffset(2, 2)
+	local showPet = OverclockLabKit.CreatePicture(
+		card,
+		UDim2.fromOffset(PICTURE_SIZE, PICTURE_SIZE),
+		UDim2.fromOffset(6, 4)
+	)
 	local nameLabel = MonetizationUi.Label(card, {
 		Text = "",
-		Size = UDim2.new(1, -140, 0, 30),
-		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -TEXT_LEFT - 128, 0, 30),
+		Position = UDim2.fromOffset(TEXT_LEFT, 6),
+		TextSize = 24,
 		AlignX = Enum.TextXAlignment.Left,
 	})
 	local pityBadge = OverclockLabKit.Badge(card, UDim2.fromOffset(112, 26), UDim2.new(1, -8, 0, 8))
 	local stepLabel = MonetizationUi.Label(card, {
 		Text = "",
-		Size = UDim2.new(1, -24, 0, 30),
-		Position = UDim2.fromOffset(12, 38),
+		Size = UDim2.new(1, -TEXT_LEFT - 12, 0, 30),
+		Position = UDim2.fromOffset(TEXT_LEFT, 38),
+		TextSize = 22,
 		AlignX = Enum.TextXAlignment.Left,
 	})
 	local detailLabel = MonetizationUi.Label(card, {
 		Text = "",
-		Size = UDim2.new(1, -24, 0, 22),
-		Position = UDim2.fromOffset(12, 71),
-		Color = Color3.fromRGB(200, 214, 236),
+		Size = UDim2.new(1, -TEXT_LEFT - 12, 0, 20),
+		Position = UDim2.fromOffset(TEXT_LEFT, 71),
+		TextSize = 15,
+		Font = Theme.Fonts.Body,
+		Color = Theme.Palette.TextSoft,
 		AlignX = Enum.TextXAlignment.Left,
-		Outline = 1.6,
 	})
 	headerView = {
+		ShowPet = showPet,
 		Name = nameLabel,
 		Step = stepLabel,
 		Detail = detailLabel,
@@ -70,6 +82,7 @@ local function refreshHeader(pet: Pet?)
 	if not view then
 		return
 	end
+	view.ShowPet(pet)
 	if not pet then
 		view.Name.Text = "Pick a pet to evolve"
 		view.Step.Text = ""
@@ -152,7 +165,8 @@ end
 function OverclockBreederUI.Init()
 	lab = OverclockLabKit.Create({
 		GuiName = "PupuOverclockBreederGui",
-		Title = "⚡ OVERCLOCK BREEDER",
+		Title = "OVERCLOCK BREEDER",
+		Icon = "Evolve",
 		Tone = "Gold",
 		DisplayOrder = 33,
 		HeaderHeight = HEADER_HEIGHT,

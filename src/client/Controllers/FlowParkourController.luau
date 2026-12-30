@@ -74,7 +74,7 @@ local function buildFlowMeter()
 	lbl.Size = UDim2.new(1, -12, 0, 20)
 	lbl.Position = UDim2.fromOffset(6, 3)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
+	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = "FLOW x1.00"
 	lbl.TextColor3 = Color3.fromRGB(95, 245, 255)
 	lbl.TextSize = 15

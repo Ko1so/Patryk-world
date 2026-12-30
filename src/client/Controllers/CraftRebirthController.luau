@@ -367,7 +367,6 @@ function CraftRebirthController.Init()
 	if workspace:FindFirstChild("World") then
 		return
 	end
-	PatrikMemeBannerView.Init()
 
 	local screenGui = HudController.GetScreenGui()
 	local parent: Instance = if screenGui

@@ -1,5 +1,5 @@
 --!strict
--- [M15 DEV 3] Mastery screen (Order = 72.5): the four free mastery trees, Lv 1-50, and their perks.
+-- [M15 DEV 3] M17-04: Mastery (Order = 72.5): the four free mastery trees, Lv 1-50, and their perks.
 -- Read-only. MasteryService pushes ProgressionSnapshotSync on every XP gain and on request.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,27 +9,34 @@ local MasteryConfig =
 	require(Shared:WaitForChild("Config"):WaitForChild("MasteryConfig") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
-local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
-local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
-type PerkRow = { Level: number, Label: TextLabel, Text: string }
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local WindowKit = require(script.Parent:WaitForChild("WindowKit") :: ModuleScript)
+
+type PerkRow = { Level: number, Icon: ImageLabel, Title: TextLabel, Detail: TextLabel }
 type TreeCard = {
-	LevelLabel: TextLabel,
-	XpLabel: TextLabel,
-	XpFill: Frame,
+	Level: TextLabel,
+	Bar: UiKit.Bar,
 	Perks: { PerkRow },
 }
 type Progress = { Level: number, XP: number }
+type Look = { Icon: string, Tone: Theme.ToneName }
 
-local MIN_BODY_HEIGHT = 476
-local PERK_TOP = 88
-local PERK_HEIGHT = 42
-
-local SOFT = Color3.fromRGB(200, 214, 236)
-local LOCKED = Color3.fromRGB(146, 158, 178)
+local LOOKS: { [string]: Look } = {
+	SkyJumper = { Icon = "Rocket", Tone = "Cyan" },
+	EscapeArtist = { Icon = "Flag", Tone = "Lime" },
+	EggThief = { Icon = "Hand", Tone = "Orange" },
+	MasterBreeder = { Icon = "Evolve", Tone = "Purple" },
+}
+local GAP = 12
+local CARD_WIDTH = 360
+local CARD_HEIGHT = 238
+local PERK_TOP = 98
+local PERK_HEIGHT = 43
 
 local janitor = Janitor.new()
-local modal: MonetizationUi.Modal? = nil
+local window: WindowKit.Window? = nil
 local cards: { [string]: TreeCard } = {}
 local progress: { [string]: Progress } = {}
 
@@ -37,77 +44,87 @@ local MasteryUI = {
 	Order = 72.5,
 }
 
-local function buildCard(parent: Frame, tree: MasteryConfig.MasteryTreeDef): TreeCard
-	local column = (tree.Order - 1) % 2
-	local row = (tree.Order - 1) // 2
-	local card = MonetizationUi.Card(parent, UDim2.new(0.5, -8, 0.5, -8), tree.AccentColor)
+local function buildPerk(
+	card: Frame,
+	index: number,
+	milestone: MasteryConfig.MasteryMilestone
+): PerkRow
+	local top = PERK_TOP + (index - 1) * PERK_HEIGHT
+	local icon = Theme.CreateIcon(
+		card,
+		"Lock",
+		UDim2.fromOffset(36, 36),
+		UDim2.fromOffset(10, top + 2),
+		Vector2.zero,
+		6
+	)
+	local title = UiKit.Text(card, {
+		Text = string.format("Lv %d  %s", milestone.Level, milestone.Title),
+		Size = UDim2.new(1, -66, 0, 20),
+		Position = UDim2.fromOffset(54, top + 1),
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 17,
+	})
+	local detail = UiKit.Text(card, {
+		Text = milestone.Description,
+		Size = UDim2.new(1, -66, 0, 18),
+		Position = UDim2.fromOffset(54, top + 21),
+		Body = true,
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 15,
+	})
+	return { Level = milestone.Level, Icon = icon, Title = title, Detail = detail }
+end
+
+local function buildCard(parent: Instance, tree: MasteryConfig.MasteryTreeDef): TreeCard
+	local look = LOOKS[tree.Id]
+	local card = UiKit.Card(parent, UDim2.fromScale(1, 1))
 	card.Name = tree.Id
-	card.Position = UDim2.new(column * 0.5, column * 6 + 2, row * 0.5, row * 6 + 2)
-
-	MonetizationUi.Label(card, {
+	card.LayoutOrder = tree.Order
+	local gradient = card:FindFirstChildOfClass("UIGradient") :: UIGradient
+	gradient.Color = ColorSequence.new(
+		tree.AccentColor:Lerp(Theme.Palette.WindowBottom, 0.42),
+		tree.AccentColor:Lerp(Theme.Palette.WindowBottom, 0.84)
+	)
+	Theme.CreateIcon(
+		card,
+		look.Icon,
+		UDim2.fromOffset(72, 72),
+		UDim2.fromOffset(2, -4),
+		Vector2.zero,
+		6
+	)
+	UiKit.Text(card, {
 		Text = tree.DisplayName,
-		Size = UDim2.new(1, -110, 0, 26),
-		Position = UDim2.fromOffset(12, 6),
-		Color = tree.AccentColor,
+		Size = UDim2.new(1, -186, 0, 30),
+		Position = UDim2.fromOffset(78, 7),
 		AlignX = Enum.TextXAlignment.Left,
+		Max = 26,
 	})
-	local levelLabel = MonetizationUi.Label(card, {
+	local level = UiKit.Text(card, {
 		Text = "",
-		Size = UDim2.fromOffset(88, 26),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 6),
+		Size = UDim2.fromOffset(96, 30),
+		Anchor = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 7),
+		Color = Theme.Palette.TextGold,
 		AlignX = Enum.TextXAlignment.Right,
+		Max = 25,
 	})
-	MonetizationUi.Label(card, {
+	UiKit.Text(card, {
 		Text = tree.Subtitle,
-		Size = UDim2.new(1, -24, 0, 18),
-		Position = UDim2.fromOffset(12, 33),
-		Color = SOFT,
+		Size = UDim2.new(1, -92, 0, 18),
+		Position = UDim2.fromOffset(78, 38),
+		Body = true,
+		Color = Theme.Palette.TextSoft,
 		AlignX = Enum.TextXAlignment.Left,
-		Outline = 1.4,
+		Max = 14,
 	})
-
-	local bar = Instance.new("Frame")
-	bar.Size = UDim2.new(1, -24, 0, 24)
-	bar.Position = UDim2.fromOffset(12, 56)
-	bar.BackgroundColor3 = Color3.fromRGB(24, 28, 36)
-	bar.BorderSizePixel = 0
-	bar.ZIndex = 5
-	bar.Parent = card
-	Theme.AddCorner(bar, 8)
-	Theme.AddBorderStroke(bar, Theme.Palette.OutlineBlack, 2.4, 0)
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = tree.AccentColor
-	fill.BorderSizePixel = 0
-	fill.ZIndex = 6
-	fill.Parent = bar
-	Theme.AddCorner(fill, 8)
-	local xpLabel = MonetizationUi.Label(bar, {
-		Text = "",
-		Size = UDim2.new(1, -12, 1, -4),
-		Position = UDim2.fromOffset(6, 2),
-		ZIndex = 8,
-		Outline = 1.8,
-	})
-
+	local bar = UiKit.Bar(card, UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 64), look.Tone, 16)
 	local perks: { PerkRow } = {}
 	for index, milestone in tree.Milestones do
-		local text =
-			string.format("Lv %d  %s\n%s", milestone.Level, milestone.Title, milestone.Description)
-		local label = MonetizationUi.Label(card, {
-			Text = text,
-			Size = UDim2.new(1, -24, 0, PERK_HEIGHT - 4),
-			Position = UDim2.fromOffset(12, PERK_TOP + (index - 1) * PERK_HEIGHT),
-			AlignX = Enum.TextXAlignment.Left,
-			Outline = 1.4,
-		})
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 16
-		limit.Parent = label
-		perks[index] = { Level = milestone.Level, Label = label, Text = text }
+		perks[index] = buildPerk(card, index, milestone)
 	end
-	return { LevelLabel = levelLabel, XpLabel = xpLabel, XpFill = fill, Perks = perks }
+	return { Level = level, Bar = bar, Perks = perks }
 end
 
 local function refresh()
@@ -117,21 +134,23 @@ local function refresh()
 			then math.clamp(math.floor(entry.Level), 1, MasteryConfig.MaxLevel)
 			else 1
 		local needed = MasteryConfig.GetXPToNext(level)
-		card.LevelLabel.Text = string.format("Lv %d/%d", level, MasteryConfig.MaxLevel)
+		card.Level.Text = "Lv " .. tostring(level)
 		if not entry then
-			card.XpLabel.Text = "Loading..."
-			card.XpFill.Size = UDim2.fromScale(0, 1)
+			card.Bar.Set(0, "Loading...")
 		elseif needed <= 0 then
-			card.XpLabel.Text = "MASTERED"
-			card.XpFill.Size = UDim2.fromScale(1, 1)
+			card.Bar.Set(1, "MASTERED!")
 		else
-			card.XpLabel.Text = string.format("%d / %d XP", math.floor(entry.XP), needed)
-			card.XpFill.Size = UDim2.fromScale(math.clamp(entry.XP / needed, 0, 1), 1)
+			card.Bar.Set(entry.XP / needed, string.format("%d / %d XP", entry.XP, needed))
 		end
 		for _, perk in card.Perks do
 			local unlocked = entry ~= nil and level >= perk.Level
-			perk.Label.Text = (if unlocked then "✓ " else "🔒 ") .. perk.Text
-			perk.Label.TextColor3 = if unlocked then Theme.Palette.LimeTop else LOCKED
+			Theme.SetIcon(perk.Icon, if unlocked then "Check" else "Lock")
+			perk.Title.TextColor3 = if unlocked
+				then Theme.Palette.TextGold
+				else Theme.Palette.TextSoft
+			perk.Detail.TextColor3 = if unlocked
+				then Color3.new(1, 1, 1)
+				else Theme.Palette.TextSoft
 		end
 	end
 end
@@ -151,33 +170,35 @@ local function onSnapshot(raw: unknown)
 			and typeof(entry.Level) == "number"
 			and typeof(entry.XP) == "number"
 		then
-			progress[treeId] = { Level = entry.Level, XP = entry.XP }
+			progress[treeId] = { Level = entry.Level, XP = math.floor(entry.XP) }
 		end
 	end
-	if modal and modal.IsOpen() then
+	if window and window.IsOpen() then
 		refresh()
 	end
 end
 
 function MasteryUI.Open()
-	if modal then
-		modal.SetOpen(true)
+	if window then
+		window.SetOpen(true)
 	end
 end
 
 function MasteryUI.Init()
-	local created = MonetizationUi.CreateModal(
-		"PupuMasteryGui",
-		"MASTERIES",
-		Vector2.new(820, 570),
-		"Purple",
-		35,
-		MIN_BODY_HEIGHT
-	)
-	modal = created
+	local created = WindowKit.Create({
+		Name = "PupuMasteryGui",
+		Title = "MASTERIES",
+		Icon = "Trophy",
+		Tone = "Gold",
+		Size = Vector2.new(880, 600),
+	})
+	window = created
 	janitor:Add(created.Gui)
+	local scroll = UiKit.Scroll(created.Content, UDim2.fromScale(1, 1))
+	UiKit.List(scroll, GAP)
+	local grid = UiKit.Grid(scroll, CARD_WIDTH, CARD_HEIGHT, GAP, 1)
 	for _, treeId in MasteryConfig.Order do
-		cards[treeId] = buildCard(created.Body, MasteryConfig.Trees[treeId])
+		cards[treeId] = buildCard(grid, MasteryConfig.Trees[treeId])
 	end
 	created.OnOpenChanged(function(open: boolean)
 		if open then
@@ -198,7 +219,7 @@ function MasteryUI.Cleanup()
 	janitor:Cleanup()
 	table.clear(cards)
 	table.clear(progress)
-	modal = nil
+	window = nil
 end
 
 return table.freeze(MasteryUI)

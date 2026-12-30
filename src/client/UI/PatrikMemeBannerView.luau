@@ -1,21 +1,34 @@
 --!strict
+-- Patrik's comments: a small card with his face that pops up in the lobby and leaves by itself.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local ConfigFolder = Shared:WaitForChild("Config")
-local UIConfig = require(ConfigFolder:WaitForChild("UIConfig") :: ModuleScript)
+local Registry = require(Shared:WaitForChild("Remotes"):WaitForChild("Registry") :: ModuleScript)
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
-local RemotesFolder = Shared:WaitForChild("Remotes")
-local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
+local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 export type MemeBannerOptions = {
 	BannerText: string,
 	Quote: string?,
 	AccentColor: Color3?,
 	FlashStrength: number?,
+}
+
+type Banner = {
+	Card: Frame,
+	Scale: UIScale,
+	Gradient: UIGradient,
+	Headline: TextLabel,
+	Quote: TextLabel,
+	Flash: Frame,
+	FullScale: number,
 }
 
 local DEFAULT_CAPTIONS = {
@@ -25,304 +38,191 @@ local DEFAULT_CAPTIONS = {
 	"KA-KA-KAPUSTOCHKA!",
 	"*EAR TWITCH* ...GOOD.",
 }
+local DEFAULT_QUOTE = "Patrik remains completely unbothered."
 
-local POP_IN_INFO = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local FADE_OUT_INFO = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local CARD_SIZE = Vector2.new(410, 78)
+-- Below the toasts
+local TOP = 176
+local LOW_SCREEN_TOP = 118
+local LOW_SCREEN_SHARE = 0.42
+local POP_IN_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local POP_OUT_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 local FLASH_OUT_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local HOLD_SECONDS = 2.15
+local HOLD_SECONDS = 2.4
 local MIN_TRIGGER_INTERVAL = 0.65
+local MAX_FLASH = 0.3
+local DEFAULT_FLASH = 0.14
+local STRONG_FLASH = 0.24
 
-local localPlayer = Players.LocalPlayer
+local GOLD, CYAN, PURPLE, LIME =
+	Theme.Tones.Gold.Top, Theme.Tones.Cyan.Top, Theme.Tones.Purple.Top, Theme.Tones.Lime.Top
+local KIND_COLORS: { [string]: Color3 } = {
+	GoldenKapustochka = GOLD,
+	BossDefeat = GOLD,
+	WorldUnlock = GOLD,
+	Turbo = CYAN,
+	Speed = CYAN,
+	Rebirth = CYAN,
+	PetFusion = PURPLE,
+}
+local STRONG_KINDS: { [string]: boolean } = {
+	BossDefeat = true,
+	GoldenKapustochka = true,
+	Rebirth = true,
+}
 
-local screenGui: ScreenGui? = nil
-local flashFrame: Frame? = nil
-local bannerFrame: Frame? = nil
-local bannerScale: UIScale? = nil
-local bannerStroke: UIStroke? = nil
-local headlineLabel: TextLabel? = nil
-local quoteLabel: TextLabel? = nil
-
-local hideThread: thread? = nil
-local activeTweens: { Tween } = {}
-local connections: { RBXScriptConnection } = {}
-local lastShownAt = 0
-local fallbackIdx = 0
+local banner: Banner? = nil
+local connection: RBXScriptConnection? = nil
 local started = false
-
-local function cancelTweens()
-	for _, tween in activeTweens do
-		tween:Cancel()
-	end
-	table.clear(activeTweens)
-end
-
-local function cancelHideThread()
-	if hideThread then
-		local t = hideThread
-		hideThread = nil
-		if coroutine.running() ~= t then
-			task.cancel(t)
-		end
-	end
-end
-
-local function resolveAccentForKind(kind: string): Color3
-	if kind == "GoldenKapustochka" or kind == "BossDefeat" or kind == "WorldUnlock" then
-		return UIConfig.Colors.AccentGold
-	elseif kind == "Turbo" or kind == "Speed" or kind == "Rebirth" then
-		return UIConfig.Colors.AccentCyan
-	elseif kind == "PetFusion" then
-		return UIConfig.Colors.AccentPurple
-	end
-	return UIConfig.Colors.AccentGreen
-end
-
-local function ensureGui()
-	if screenGui and screenGui.Parent ~= nil then
-		return
-	end
-
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	local existing = playerGui:FindFirstChild("PatrikMemeBannerGui")
-	if existing then
-		existing:Destroy()
-	end
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "PatrikMemeBannerGui"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 26
-	gui.Parent = playerGui
-	screenGui = gui
-
-	-- Brief subtle sigma contrast flash overlay (non-blocking)
-	local flash = Instance.new("Frame")
-	flash.Name = "SigmaFlash"
-	flash.Size = UDim2.fromScale(1, 1)
-	flash.BackgroundColor3 = Color3.fromRGB(245, 255, 235)
-	flash.BackgroundTransparency = 1
-	flash.BorderSizePixel = 0
-	flash.Active = false
-	flash.ZIndex = 1
-	flash.Parent = gui
-	flashFrame = flash
-
-	-- Mobile-safe banner centered below top HUD bar
-	local banner = Instance.new("Frame")
-	banner.Name = "MemeBannerCard"
-	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.new(0.5, 0, 0, 128)
-	banner.Size = UDim2.fromOffset(390, 68)
-	banner.BackgroundColor3 = UIConfig.Colors.PanelBgDark
-	banner.BackgroundTransparency = 1
-	banner.BorderSizePixel = 0
-	banner.Visible = false
-	banner.ZIndex = 5
-	banner.Parent = gui
-	bannerFrame = banner
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UIConfig.CornerRadius.Large
-	corner.Parent = banner
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = UIConfig.Colors.AccentGreen
-	stroke.Thickness = 3
-	stroke.Transparency = 1
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = banner
-	bannerStroke = stroke
-
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.75
-	scale.Parent = banner
-	bannerScale = scale
-
-	local badge = Instance.new("TextLabel")
-	badge.Name = "PatrikBadge"
-	badge.AnchorPoint = Vector2.new(0, 0.5)
-	badge.Position = UDim2.new(0, 12, 0.5, 0)
-	badge.Size = UDim2.fromOffset(42, 42)
-	badge.BackgroundColor3 = Color3.fromRGB(48, 175, 92)
-	badge.Font = UIConfig.Fonts.Title
-	badge.Text = "P"
-	badge.TextColor3 = UIConfig.Colors.TextDark
-	badge.TextSize = 24
-	badge.ZIndex = 6
-	badge.Parent = banner
-
-	local badgeCorner = Instance.new("UICorner")
-	badgeCorner.CornerRadius = UIConfig.CornerRadius.Pill
-	badgeCorner.Parent = badge
-
-	local headline = Instance.new("TextLabel")
-	headline.Name = "Headline"
-	headline.Position = UDim2.fromOffset(64, 8)
-	headline.Size = UDim2.new(1, -76, 0, 28)
-	headline.BackgroundTransparency = 1
-	headline.Font = UIConfig.Fonts.Title
-	headline.Text = "ACCEPTABLE KAPUSTOCHKA."
-	headline.TextColor3 = UIConfig.Colors.AccentGold
-	headline.TextSize = 20
-	headline.TextScaled = true
-	headline.TextXAlignment = Enum.TextXAlignment.Left
-	headline.ZIndex = 6
-	headline.Parent = banner
-	headlineLabel = headline
-
-	local quote = Instance.new("TextLabel")
-	quote.Name = "Quote"
-	quote.Position = UDim2.fromOffset(64, 38)
-	quote.Size = UDim2.new(1, -76, 0, 20)
-	quote.BackgroundTransparency = 1
-	quote.Font = UIConfig.Fonts.Body
-	quote.Text = "*slow blink* ...Good enough."
-	quote.TextColor3 = UIConfig.Colors.TextSecondary
-	quote.TextSize = 13
-	quote.TextTruncate = Enum.TextTruncate.AtEnd
-	quote.TextXAlignment = Enum.TextXAlignment.Left
-	quote.ZIndex = 6
-	quote.Parent = banner
-	quoteLabel = quote
-end
+-- Counts the comments, so an old timer cannot hide a newer one
+local shownId = 0
+local lastShownAt = 0
+local captionIndex = 0
 
 local PatrikMemeBannerView = {}
 
+local function build(): Banner
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "PatrikMemeBannerGui"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 26
+
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	-- Oversized so it also covers the safe-area margins
+	flash.AnchorPoint = Vector2.new(0.5, 0.5)
+	flash.Position = UDim2.fromScale(0.5, 0.5)
+	flash.Size = UDim2.fromScale(1.6, 1.6)
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.Parent = gui
+
+	local card = UiKit.Card(gui, UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y), nil, nil, nil, 18)
+	card.Name = "MemeBannerCard"
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Visible = false
+	local scale = Instance.new("UIScale")
+	scale.Parent = card
+	local face = Theme.CreateIcon(
+		card,
+		"Hare",
+		UDim2.fromOffset(98, 98),
+		UDim2.new(0, -16, 0.5, -8),
+		Vector2.new(0, 0.5),
+		7
+	)
+	face.Rotation = -7
+	local headline = UiKit.Text(card, {
+		Name = "Headline",
+		Text = "",
+		Size = UDim2.new(1, -100, 0, 34),
+		Position = UDim2.fromOffset(86, 8),
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 24,
+	})
+	local quote = UiKit.Text(card, {
+		Name = "Quote",
+		Text = "",
+		Size = UDim2.new(1, -100, 0, 24),
+		Position = UDim2.fromOffset(86, 43),
+		Body = true,
+		Color = Theme.Palette.TextSoft,
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 16,
+	})
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local view: Banner = {
+		Card = card,
+		Scale = scale,
+		Gradient = card:FindFirstChildOfClass("UIGradient") :: UIGradient,
+		Headline = headline,
+		Quote = quote,
+		Flash = flash,
+		FullScale = 1,
+	}
+	HudMode.ObserveScale(gui, function(newScale, screen)
+		local isLow = HudMode.IsLow(screen)
+		local fits = screen.X * (if isLow then LOW_SCREEN_SHARE else 0.9) / CARD_SIZE.X
+		view.FullScale = math.min(newScale, fits)
+		scale.Scale = view.FullScale
+		card.Position =
+			UDim2.new(HudMode.GetLobbyCenter(screen), 0, 0, if isLow then LOW_SCREEN_TOP else TOP)
+	end)
+	return view
+end
+
 function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
 	-- A joke must not cover the track in the middle of a run (the pickup toast tells the reward)
-	if HudMode.Get() ~= "Lobby" then
-		return
-	end
-	ensureGui()
-	local banner = bannerFrame
-	local scale = bannerScale
-	local stroke = bannerStroke
-	local headline = headlineLabel
-	local quote = quoteLabel
-	if not banner or not scale or not stroke or not headline or not quote then
-		return
-	end
-
 	local now = os.clock()
-	if now - lastShownAt < MIN_TRIGGER_INTERVAL then
+	if
+		HudMode.Get() ~= "Lobby"
+		or not SettingsController.Get("MemePopups")
+		or now - lastShownAt < MIN_TRIGGER_INTERVAL
+	then
 		return
 	end
 	lastShownAt = now
+	shownId += 1
+	local id = shownId
+	local view = banner or build()
+	banner = view
 
-	cancelHideThread()
-	cancelTweens()
+	local accent = opts.AccentColor or LIME
+	view.Headline.Text = string.upper(opts.BannerText)
+	view.Headline.TextColor3 = accent:Lerp(Color3.new(1, 1, 1), 0.35)
+	view.Quote.Text = if opts.Quote and opts.Quote ~= "" then opts.Quote else DEFAULT_QUOTE
+	view.Gradient.Color = ColorSequence.new(
+		accent:Lerp(Theme.Palette.WindowBottom, 0.6),
+		accent:Lerp(Theme.Palette.WindowBottom, 0.88)
+	)
+	view.Card.Visible = true
+	view.Scale.Scale = view.FullScale * 0.4
+	TweenService:Create(view.Scale, POP_IN_INFO, { Scale = view.FullScale }):Play()
 
-	local accent = opts.AccentColor or UIConfig.Colors.AccentGreen
-	headline.Text = string.upper(opts.BannerText)
-	headline.TextColor3 = accent
-	if opts.Quote and #opts.Quote > 0 then
-		quote.Text = opts.Quote
-		quote.Visible = true
-	else
-		quote.Text = "Patrik remains completely unbothered."
-		quote.Visible = true
+	if SettingsController.AllowsFlashes() then
+		view.Flash.BackgroundColor3 = accent
+		view.Flash.BackgroundTransparency = 1
+			- math.clamp(opts.FlashStrength or DEFAULT_FLASH, 0, MAX_FLASH)
+		TweenService:Create(view.Flash, FLASH_OUT_INFO, { BackgroundTransparency = 1 }):Play()
 	end
 
-	stroke.Color = accent
-	banner.Visible = true
-	banner.BackgroundTransparency = 0.9
-	stroke.Transparency = 1
-	scale.Scale = 0.72
-
-	local inScale = TweenService:Create(scale, POP_IN_INFO, { Scale = 1.0 })
-	local inBg = TweenService:Create(banner, POP_IN_INFO, { BackgroundTransparency = 0.08 })
-	local inStroke = TweenService:Create(stroke, POP_IN_INFO, { Transparency = 0.05 })
-	table.insert(activeTweens, inScale)
-	table.insert(activeTweens, inBg)
-	table.insert(activeTweens, inStroke)
-	inScale:Play()
-	inBg:Play()
-	inStroke:Play()
-
-	-- Brief sigma contrast flash
-	local flash = flashFrame
-	if flash then
-		local strength = math.clamp(opts.FlashStrength or 0.16, 0, 0.3)
-		if strength > 0.01 then
-			flash.BackgroundColor3 = accent
-			flash.BackgroundTransparency = 1 - strength
-			local flashTween =
-				TweenService:Create(flash, FLASH_OUT_INFO, { BackgroundTransparency = 1 })
-			table.insert(activeTweens, flashTween)
-			flashTween:Play()
-		end
-	end
-
-	hideThread = task.delay(HOLD_SECONDS, function()
-		hideThread = nil
-		if not banner.Parent then
+	task.delay(HOLD_SECONDS, function()
+		if id ~= shownId then
 			return
 		end
-		local outScale = TweenService:Create(scale, FADE_OUT_INFO, { Scale = 0.88 })
-		local outBg = TweenService:Create(banner, FADE_OUT_INFO, { BackgroundTransparency = 1 })
-		local outStroke = TweenService:Create(stroke, FADE_OUT_INFO, { Transparency = 1 })
-		table.insert(activeTweens, outScale)
-		table.insert(activeTweens, outBg)
-		table.insert(activeTweens, outStroke)
-		outBg.Completed:Once(function()
-			if banner.BackgroundTransparency >= 0.98 then
-				banner.Visible = false
+		local leaving = TweenService:Create(view.Scale, POP_OUT_INFO, { Scale = 0 })
+		leaving.Completed:Once(function()
+			if id == shownId then
+				view.Card.Visible = false
 			end
 		end)
-		outScale:Play()
-		outBg:Play()
-		outStroke:Play()
+		leaving:Play()
 	end)
 end
 
 function PatrikMemeBannerView.HandleRemotePayload(raw: unknown)
-	if typeof(raw) ~= "table" then
-		fallbackIdx = (fallbackIdx % #DEFAULT_CAPTIONS) + 1
-		PatrikMemeBannerView.Show({
-			BannerText = DEFAULT_CAPTIONS[fallbackIdx],
-		})
-		return
+	local data: { [string]: unknown } = if typeof(raw) == "table" then raw :: any else {}
+	local text: string? = nil
+	for _, key in { "BannerText", "Caption", "Text" } do
+		local value = data[key]
+		if not text and typeof(value) == "string" and value ~= "" then
+			text = value
+		end
 	end
-
-	local data = raw :: { [string]: unknown }
-	local kind = if typeof(data.Kind) == "string" then data.Kind else "Kapustochka"
-	local bannerText = if typeof(data.BannerText) == "string"
-			and #(data.BannerText :: string) > 0
-		then data.BannerText :: string
-		elseif
-			typeof(data.Caption) == "string" and #(data.Caption :: string) > 0
-		then data.Caption :: string
-		elseif typeof(data.Text) == "string" and #(data.Text :: string) > 0 then data.Text :: string
-		else nil
-
-	if not bannerText then
-		fallbackIdx = (fallbackIdx % #DEFAULT_CAPTIONS) + 1
-		bannerText = DEFAULT_CAPTIONS[fallbackIdx]
+	if not text then
+		captionIndex = captionIndex % #DEFAULT_CAPTIONS + 1
+		text = DEFAULT_CAPTIONS[captionIndex]
 	end
-
-	local quote = if typeof(data.Quote) == "string" and #(data.Quote :: string) > 0
-		then data.Quote :: string
-		else nil
-
-	local flashStrength = if kind == "BossDefeat"
-			or kind == "GoldenKapustochka"
-			or kind == "Rebirth"
-		then 0.24
-		else 0.14
-
+	local kind = if typeof(data.Kind) == "string" then data.Kind else ""
 	PatrikMemeBannerView.Show({
-		BannerText = bannerText :: string,
-		Quote = quote,
-		AccentColor = resolveAccentForKind(kind),
-		FlashStrength = flashStrength,
+		BannerText = text :: string,
+		Quote = if typeof(data.Quote) == "string" then data.Quote else nil,
+		AccentColor = KIND_COLORS[kind] or LIME,
+		FlashStrength = if STRONG_KINDS[kind] then STRONG_FLASH else DEFAULT_FLASH,
 	})
-end
-
-function PatrikMemeBannerView.Init()
-	ensureGui()
 end
 
 function PatrikMemeBannerView.Start()
@@ -330,37 +230,28 @@ function PatrikMemeBannerView.Start()
 		return
 	end
 	started = true
-	ensureGui()
-
 	task.spawn(function()
-		local memeRemote = Registry.WaitForEvent("PatrikMemeEvent", 12)
-		if memeRemote then
-			table.insert(
-				connections,
-				memeRemote.OnClientEvent:Connect(PatrikMemeBannerView.HandleRemotePayload)
-			)
+		local remote = Registry.WaitForEvent("PatrikMemeEvent", 12)
+		if remote and started then
+			connection = remote.OnClientEvent:Connect(PatrikMemeBannerView.HandleRemotePayload)
 		end
 	end)
 end
 
 function PatrikMemeBannerView.Destroy()
 	started = false
-	cancelHideThread()
-	cancelTweens()
-	for _, conn in connections do
-		conn:Disconnect()
+	shownId += 1
+	if connection then
+		connection:Disconnect()
+		connection = nil
 	end
-	table.clear(connections)
-	if screenGui then
-		screenGui:Destroy()
-		screenGui = nil
+	if banner then
+		local gui = banner.Card.Parent
+		if gui then
+			gui:Destroy()
+		end
+		banner = nil
 	end
-	flashFrame = nil
-	bannerFrame = nil
-	bannerScale = nil
-	bannerStroke = nil
-	headlineLabel = nil
-	quoteLabel = nil
 end
 
 return table.freeze(PatrikMemeBannerView)

@@ -202,7 +202,7 @@ local function spawnFloatingPopup(originPos: Vector3, text: string, color: Color
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.Text = text
 	label.TextColor3 = color
 	label.TextStrokeColor3 = Color3.fromRGB(16, 18, 28)
@@ -563,7 +563,7 @@ local function spawnStandingPatrik(spot: PatrikSpotConfig)
 	nameLabel.Size = UDim2.new(1, -12, 0.52, 0)
 	nameLabel.Position = UDim2.fromOffset(6, 3)
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.Font = Enum.Font.FredokaOne
+	nameLabel.Font = Enum.Font.GothamBlack
 	nameLabel.Text = "PATRIK"
 	nameLabel.TextColor3 = Color3.fromRGB(255, 215, 65)
 	nameLabel.TextScaled = true

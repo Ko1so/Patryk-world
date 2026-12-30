@@ -1,10 +1,9 @@
 --!strict
 -- Lane C (JUOKSU Client): FlowParkourHudView (Order = 58)
--- M16-04 clean run HUD. During a run the screen shows only:
---   - Top centre: the next gate, how far it is, and a slim line with all five gates
+-- M16-04, M17-01: clean run HUD. During a run the screen shows only:
+--   - Top centre: the next gate, how far it is, and a bar with all five gates and the player's face
 --   - Bottom centre: the carried egg, its shields and the flow bar
 --   - Bottom right: SLIDE and DASH (HeistHudView adds BAT and TRAP to the same cluster)
--- Layout follows the Figma frames "Run / Desktop" and "Run / Phone".
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,6 +17,7 @@ local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
@@ -25,24 +25,35 @@ local MovementController = require(
 	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("MovementController") :: ModuleScript
 )
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
+local Portraits = require(script.Parent:WaitForChild("Portraits") :: ModuleScript)
 local RunActions = require(script.Parent:WaitForChild("RunActions") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
+local WHITE = Color3.new(1, 1, 1)
 local FLOW_COLORS = {
-	[1] = Color3.fromRGB(165, 225, 255),
-	[2] = Color3.fromRGB(80, 255, 130),
-	[3] = Color3.fromRGB(255, 215, 75),
+	[1] = Theme.Tones.Cyan.Top,
+	[2] = Theme.Tones.Lime.Top,
+	[3] = Theme.Tones.Gold.Top,
 }
-local TRACK_COLOR = Color3.fromRGB(22, 26, 34)
-local GATE_BAR_SIZE = Vector2.new(440, 48)
+local GATE_BAR_SIZE = Vector2.new(460, 62)
 -- Never wider than this share of the screen
 local GATE_BAR_MAX_SHARE = 0.86
-local GATE_DOT_SIZE = 18
-local GATE_TOP = 10
+local GATE_TRACK_HEIGHT = 16
+local GATE_DOT_SIZE = 22
+local GATE_TOP = 8
+local FACE_SIZE = 38
 local CHIP_BOTTOM = 14
+local CHIP_HEIGHT = 58
+-- Phones: between the thumbstick and the action buttons
+local CHIP_CENTER_PHONE = 0.41
+local EGG_SIZE = 72
 local MAX_SHIELD_PIPS = 8
-local FLOW_BAR_WIDTH = 190
+local SHIELD_SIZE = 27
+local LOST_SHIELD_COLOR = Color3.fromRGB(70, 74, 104)
+local FLOW_BAR_SIZE = Vector2.new(120, 13)
 local UPDATE_SECONDS = 0.05
+local POP_INFO = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 type GateDot = { Frame: Frame, Distance: number, Color: Color3 }
 
@@ -54,14 +65,18 @@ local gatePop: UIScale? = nil
 local gateLabel: TextLabel? = nil
 local gateDistance: TextLabel? = nil
 local gateFill: Frame? = nil
+local gateFace: Frame? = nil
 local gateDots: { GateDot } = {}
 local lastGate = ""
 
 local eggSlide: HudMode.Slide? = nil
+local eggHolder: Frame? = nil
 local eggLabel: TextLabel? = nil
 local eggStroke: UIStroke? = nil
+local shownEgg: PupupomppuTypes.EggRarity? = nil
 local shieldRow: Frame? = nil
-local shieldPips: { Frame } = {}
+local shieldPips: { ImageLabel } = {}
+local flowGroup: Frame? = nil
 local flowLabel: TextLabel? = nil
 local flowFill: Frame? = nil
 
@@ -124,39 +139,18 @@ local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Co
 		nextTier.Color
 end
 
-local function makeText(
-	parent: Instance,
-	size: number,
-	alignment: Enum.TextXAlignment,
-	outline: number
-): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.Text = ""
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextSize = size
-	label.TextXAlignment = alignment
-	label.Parent = parent
-	Theme.AddTextOutline(label, outline)
-	return label
-end
-
+-- A dark groove with a fill whose colour can change while it is running
 local function makeBar(parent: Instance, height: number): (Frame, Frame)
-	local track = Instance.new("Frame")
+	local track = UiKit.Well(parent, UDim2.new(1, 0, 0, height), nil, nil, height / 2)
 	track.Name = "Track"
-	track.Size = UDim2.new(1, 0, 0, height)
-	track.BackgroundColor3 = TRACK_COLOR
-	track.BorderSizePixel = 0
-	track.Parent = parent
-	Theme.AddCorner(track, height / 2)
-	Theme.AddBorderStroke(track, nil, 2.6)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BorderSizePixel = 0
+	fill.ZIndex = 2
 	fill.Parent = track
 	Theme.AddCorner(fill, height / 2)
+	Theme.AddBevel(fill, Theme.Palette.Ink, 3, 0.35).Transparency = 0.6
 	return track, fill
 end
 
@@ -174,26 +168,38 @@ local function buildGateBar(gui: ScreenGui): UIScale
 	local texts = Instance.new("Frame")
 	texts.Name = "Texts"
 	texts.AnchorPoint = Vector2.new(0.5, 0.5)
-	texts.Position = UDim2.new(0.5, 0, 0, 14)
-	texts.Size = UDim2.new(1, 0, 0, 28)
+	texts.Position = UDim2.new(0.5, 0, 0, 16)
+	texts.Size = UDim2.new(1, 0, 0, 32)
 	texts.BackgroundTransparency = 1
 	texts.Parent = bar
 	local pop = Instance.new("UIScale")
 	pop.Parent = texts
 	gatePop = pop
-	local name = makeText(texts, 22, Enum.TextXAlignment.Left, 3)
-	name.Name = "GateName"
-	name.Size = UDim2.fromScale(0.78, 1)
-	gateLabel = name
-	local distance = makeText(texts, 22, Enum.TextXAlignment.Right, 3)
-	distance.Name = "GateDistance"
-	distance.AnchorPoint = Vector2.new(1, 0)
-	distance.Position = UDim2.fromScale(1, 0)
-	distance.Size = UDim2.fromScale(0.3, 1)
+	gateLabel = UiKit.Text(texts, {
+		Name = "GateName",
+		Text = "",
+		Size = UDim2.fromScale(0.74, 1),
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 23,
+		Outline = 3.2,
+		Wrap = false,
+	})
+	local distance = UiKit.Text(texts, {
+		Name = "GateDistance",
+		Text = "",
+		Size = UDim2.fromScale(0.26, 1),
+		Position = UDim2.fromScale(1, 0),
+		Anchor = Vector2.new(1, 0),
+		AlignX = Enum.TextXAlignment.Right,
+		Max = 26,
+		Outline = 3.4,
+		Wrap = false,
+	})
+	distance.FontFace = Theme.Fonts.Number
 	gateDistance = distance
 
-	local track, fill = makeBar(bar, 10)
-	track.Position = UDim2.fromOffset(0, 34)
+	local track, fill = makeBar(bar, GATE_TRACK_HEIGHT)
+	track.Position = UDim2.fromOffset(0, 41)
 	gateFill = fill
 	local total = GameConfig.WorldCoordinates.TrackTotalLengthStuds
 	for _, tier in GameConfig.ExtractionPortalTiers do
@@ -204,13 +210,15 @@ local function buildGateBar(gui: ScreenGui): UIScale
 		dot.Size = UDim2.fromOffset(GATE_DOT_SIZE, GATE_DOT_SIZE)
 		dot.BackgroundColor3 = tier.Color
 		dot.BorderSizePixel = 0
-		dot.ZIndex = 3
+		dot.ZIndex = 6
+		Theme.AddCorner(dot, GATE_DOT_SIZE)
+		Theme.AddBorderStroke(dot, nil, 3)
+		Theme.AddBevel(dot, Theme.Palette.Ink, 3, 0.25).Transparency = 0.6
 		dot.Parent = track
-		Theme.AddCorner(dot, GATE_DOT_SIZE / 2)
-		Theme.AddBorderStroke(dot, nil, 2.6)
 		table.insert(gateDots, { Frame = dot, Distance = tier.DistanceStuds, Color = tier.Color })
 	end
-	HudMode.CreateSlide(bar, UDim2.fromOffset(0, -120), function(mode)
+	gateFace = UiKit.Headshot(track, localPlayer.UserId, FACE_SIZE)
+	HudMode.CreateSlide(bar, UDim2.fromOffset(0, -140), function(mode)
 		return mode == "Run"
 	end)
 	return fitScale
@@ -221,85 +229,104 @@ local function buildEggChip(gui: ScreenGui): UIScale
 	chip.Name = "EggChip"
 	chip.AnchorPoint = Vector2.new(0.5, 1)
 	chip.Position = UDim2.new(0.5, 0, 1, -CHIP_BOTTOM)
-	chip.AutomaticSize = Enum.AutomaticSize.XY
-	chip.BackgroundColor3 = Theme.Palette.ModalBg
-	chip.BackgroundTransparency = 0.25
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, CHIP_HEIGHT)
+	chip.BackgroundColor3 = Theme.Palette.Well
+	chip.BackgroundTransparency = 0.15
 	chip.BorderSizePixel = 0
 	chip.Parent = gui
-	Theme.AddCorner(chip, 18)
-	eggStroke = Theme.AddBorderStroke(chip, nil, 2.6)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 16)
-	padding.PaddingRight = UDim.new(0, 16)
-	padding.PaddingTop = UDim.new(0, 7)
-	padding.PaddingBottom = UDim.new(0, 9)
-	padding.Parent = chip
-	local column = Instance.new("UIListLayout")
-	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	column.Padding = UDim.new(0, 6)
-	column.SortOrder = Enum.SortOrder.LayoutOrder
-	column.Parent = chip
+	Theme.AddCorner(chip, 19)
+	eggStroke = Theme.AddBorderStroke(chip, nil, 3.2)
 	local fitScale = Instance.new("UIScale")
 	fitScale.Parent = chip
 
 	local row = Instance.new("Frame")
-	row.Name = "EggRow"
-	row.LayoutOrder = 1
-	row.AutomaticSize = Enum.AutomaticSize.XY
+	row.Name = "Row"
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromScale(0, 1)
 	row.BackgroundTransparency = 1
 	row.Parent = chip
-	local rowLayout = Instance.new("UIListLayout")
-	rowLayout.FillDirection = Enum.FillDirection.Horizontal
-	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	rowLayout.Padding = UDim.new(0, 10)
-	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.Parent = row
-	local name = makeText(row, 20, Enum.TextXAlignment.Center, 2.8)
+	UiKit.List(row, 12, Enum.FillDirection.Horizontal).VerticalAlignment =
+		Enum.VerticalAlignment.Center
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 12)
+	padding.PaddingRight = UDim.new(0, 18)
+	padding.Parent = row
+
+	-- The egg itself, taller than the plate
+	local holder = Instance.new("Frame")
+	holder.Name = "Egg"
+	holder.LayoutOrder = 1
+	holder.Size = UDim2.fromOffset(EGG_SIZE - 20, 1)
+	holder.BackgroundTransparency = 1
+	holder.Parent = row
+	eggHolder = holder
+
+	local column = Instance.new("Frame")
+	column.Name = "EggInfo"
+	column.LayoutOrder = 2
+	column.AutomaticSize = Enum.AutomaticSize.X
+	column.Size = UDim2.fromScale(0, 1)
+	column.BackgroundTransparency = 1
+	column.Parent = row
+	local columnLayout = UiKit.List(column, 1)
+	columnLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	local function makeLabel(parent: Instance, size: number): TextLabel
+		local label = Instance.new("TextLabel")
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, size + 4)
+		label.BackgroundTransparency = 1
+		label.Font = Theme.Fonts.Title
+		label.Text = ""
+		label.TextColor3 = WHITE
+		label.TextSize = size
+		label.Parent = parent
+		Theme.AddTextOutline(label, 2.8)
+		return label
+	end
+	local name = makeLabel(column, 19)
 	name.Name = "EggName"
 	name.LayoutOrder = 1
-	name.AutomaticSize = Enum.AutomaticSize.X
-	name.Size = UDim2.fromOffset(0, 24)
 	eggLabel = name
 
 	local pips = Instance.new("Frame")
 	pips.Name = "Shields"
 	pips.LayoutOrder = 2
 	pips.AutomaticSize = Enum.AutomaticSize.X
-	pips.Size = UDim2.fromOffset(0, 18)
+	pips.Size = UDim2.fromOffset(0, SHIELD_SIZE)
 	pips.BackgroundTransparency = 1
-	pips.Parent = row
+	pips.Parent = column
 	shieldRow = pips
-	local pipLayout = Instance.new("UIListLayout")
-	pipLayout.FillDirection = Enum.FillDirection.Horizontal
-	pipLayout.Padding = UDim.new(0, 5)
-	pipLayout.Parent = pips
+	UiKit.List(pips, 1, Enum.FillDirection.Horizontal)
 	for i = 1, MAX_SHIELD_PIPS do
-		local pip = Instance.new("Frame")
-		pip.Size = UDim2.fromOffset(14, 18)
-		pip.BorderSizePixel = 0
+		local pip = Theme.CreateIcon(pips, "Shield", UDim2.fromOffset(SHIELD_SIZE, SHIELD_SIZE))
+		pip.Name = "Shield"
+		pip.LayoutOrder = i
 		pip.Visible = false
-		pip.Parent = pips
-		Theme.AddCorner(pip, 5)
-		Theme.AddBorderStroke(pip, nil, 2)
 		shieldPips[i] = pip
 	end
-	local flow = makeText(row, 17, Enum.TextXAlignment.Center, 2.4)
-	flow.Name = "FlowTier"
-	flow.LayoutOrder = 3
-	flow.AutomaticSize = Enum.AutomaticSize.X
-	flow.Size = UDim2.fromOffset(0, 24)
-	flowLabel = flow
 
-	local flowHolder = Instance.new("Frame")
-	flowHolder.Name = "Flow"
-	flowHolder.LayoutOrder = 2
-	flowHolder.Size = UDim2.fromOffset(FLOW_BAR_WIDTH, 7)
-	flowHolder.BackgroundTransparency = 1
-	flowHolder.Parent = chip
-	local _, fill = makeBar(flowHolder, 7)
+	local flow = Instance.new("Frame")
+	flow.Name = "Flow"
+	flow.LayoutOrder = 3
+	flow.Size = UDim2.new(0, FLOW_BAR_SIZE.X, 1, 0)
+	flow.BackgroundTransparency = 1
+	flow.Parent = row
+	flowGroup = flow
+	local flowText = UiKit.Text(flow, {
+		Name = "FlowTier",
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 24),
+		Position = UDim2.fromOffset(0, 8),
+		Max = 19,
+		Wrap = false,
+	})
+	flowLabel = flowText
+	local track, fill = makeBar(flow, FLOW_BAR_SIZE.Y)
+	track.Position = UDim2.fromOffset(0, 34)
 	flowFill = fill
 
-	eggSlide = HudMode.CreateSlide(chip, UDim2.fromOffset(0, 140), function(mode)
+	eggSlide = HudMode.CreateSlide(chip, UDim2.fromOffset(0, 160), function(mode)
 		return mode == "Run"
 	end, false)
 	return fitScale
@@ -321,21 +348,23 @@ local function buildHud()
 
 	local barScale = buildGateBar(gui)
 	local chipScale = buildEggChip(gui)
-	local function fit()
-		local screen = gui.AbsoluteSize
-		local scale = HudMode.GetScale(screen)
+	HudMode.ObserveScale(gui, function(scale, screen)
 		barScale.Scale = math.min(scale, screen.X * GATE_BAR_MAX_SHARE / GATE_BAR_SIZE.X)
 		chipScale.Scale = scale
-	end
-	globalJanitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
-	fit()
+		local onPhone = HudMode.IsTouch() and HudMode.IsLow(screen)
+		if eggSlide then
+			eggSlide.SetHome(
+				UDim2.new(if onPhone then CHIP_CENTER_PHONE else 0.5, 0, 1, -CHIP_BOTTOM)
+			)
+		end
+	end)
 
 	dashAction = RunActions.Add({
 		Id = "Dash",
 		Label = "DASH",
 		Key = "Q",
-		TopColor = Theme.Palette.CyanTop,
-		BottomColor = Theme.Palette.CyanBottom,
+		Icon = "Dash",
+		Tone = "Cyan",
 		OnActivated = function()
 			MovementController.RequestDash()
 		end,
@@ -344,8 +373,8 @@ local function buildHud()
 		Id = "Slide",
 		Label = "SLIDE",
 		Key = "C",
-		TopColor = Theme.Palette.GoldTop,
-		BottomColor = Theme.Palette.GoldBottom,
+		Icon = "Slide",
+		Tone = "Gold",
 		OnActivated = function()
 			MovementController.RequestSlide()
 		end,
@@ -360,36 +389,51 @@ local function updateGateBar(position: Vector3)
 		local shortName = string.gsub(label, " %b()", "")
 		gateLabel.Text = if HudMode.IsInTutorial()
 			then "RUN TO THE " .. shortName .. "!"
-			else string.format("%s · %.4gx", shortName, multiplier)
-		gateLabel.TextColor3 = color
+			else string.format("%s  %.4gx", shortName, multiplier)
+		gateLabel.TextColor3 = color:Lerp(WHITE, 0.2)
 	end
 	if gateDistance then
 		gateDistance.Text = string.format("%dm", math.floor(distance + 0.5))
 	end
-	if gateFill then
-		gateFill.Size = UDim2.fromScale(ran / math.max(1, total), 1)
+	local progress = ran / math.max(1, total)
+	if gateFill and gateFace then
+		gateFill.Size = UDim2.fromScale(progress, 1)
 		gateFill.BackgroundColor3 = color
+		gateFace.Position = UDim2.fromScale(progress, 0.5)
 	end
 	if label ~= lastGate then
 		lastGate = label
 		if gatePop then
 			gatePop.Scale = 1.18
-			TweenService:Create(
-				gatePop,
-				TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Scale = 1 }
-			):Play()
+			TweenService:Create(gatePop, POP_INFO, { Scale = 1 }):Play()
 		end
 		-- Gates already passed fade back, the next one is the biggest dot
 		for _, dot in gateDots do
 			local passed = dot.Distance < ran - 12
 			local isNext = not passed and math.abs(dot.Distance - ran - distance) < 30
-			local size = if isNext then GATE_DOT_SIZE + 6 else GATE_DOT_SIZE
+			local size = if isNext then GATE_DOT_SIZE + 7 else GATE_DOT_SIZE
 			dot.Frame.Size = UDim2.fromOffset(size, size)
 			dot.Frame.BackgroundColor3 = if passed
-				then dot.Color:Lerp(TRACK_COLOR, 0.65)
+				then dot.Color:Lerp(Theme.Palette.Well, 0.6)
 				else dot.Color
 		end
+	end
+end
+
+local function showEggPicture(rarity: PupupomppuTypes.EggRarity?)
+	if rarity == shownEgg or not eggHolder then
+		return
+	end
+	shownEgg = rarity
+	UiKit.Clear(eggHolder)
+	eggHolder.Visible = rarity ~= nil
+	if rarity then
+		Portraits.Egg(
+			eggHolder,
+			rarity,
+			UDim2.fromOffset(EGG_SIZE, EGG_SIZE),
+			UDim2.new(0.5, 0, 0.5, -8)
+		)
 	end
 end
 
@@ -409,29 +453,30 @@ local function updateEggChip(flowTier: number, flowDecay: number)
 		-- Nothing to protect and no speed bonus running: nothing to show
 		eggSlide.SetWanted(def ~= nil or flowTier > 1)
 	end
+	showEggPicture(if def then def.Rarity else nil)
 	if eggLabel then
 		eggLabel.Text = if def then string.upper(def.DisplayName) else "NO EGG"
 		eggLabel.TextColor3 = if exposed
-			then GameConfig.Colors.BorderDanger
-			elseif def then def.BeaconColor
-			else Color3.fromRGB(190, 200, 220)
+			then Theme.Tones.Red.Top
+			elseif def then def.BeaconColor:Lerp(WHITE, 0.2)
+			else Theme.Palette.TextMuted
 	end
 	if eggStroke then
-		eggStroke.Color = if exposed
-			then GameConfig.Colors.BorderDanger
-			else Theme.Palette.OutlineBlack
+		eggStroke.Color = if exposed then Theme.Tones.Red.Bottom else Theme.Palette.Ink
 	end
 	if shieldRow then
 		shieldRow.Visible = maxShields > 0
 	end
 	for i, pip in shieldPips do
 		pip.Visible = i <= maxShields
-		pip.BackgroundColor3 = if i <= shields then Theme.Palette.CyanTop else TRACK_COLOR
+		pip.ImageColor3 = if i <= shields then WHITE else LOST_SHIELD_COLOR
+	end
+	if flowGroup then
+		flowGroup.Visible = flowTier > 1
 	end
 	if flowLabel then
 		flowLabel.Text = string.format("FLOW %dx", flowTier)
 		flowLabel.TextColor3 = flowColor
-		flowLabel.Visible = flowTier > 1
 	end
 	if flowFill then
 		flowFill.Size = UDim2.fromScale(if flowTier > 1 then flowDecay else 0, 1)

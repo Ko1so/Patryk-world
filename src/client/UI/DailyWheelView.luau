@@ -26,10 +26,10 @@ local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: Mo
 local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
 local PrizeWheel = require(script.Parent:WaitForChild("PrizeWheel") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 type Sector = DailyRewards.WheelSectorDef
 type SpinState = "Idle" | "Waiting" | "Landing"
-type Tone = { Fill: ColorSequence, Outline: Color3 }
 type Piece = { Frame: Frame, Position: Vector2, Velocity: Vector2, Spin: number }
 
 type Window = {
@@ -74,18 +74,6 @@ local WHEEL_ASPECT = 1.03 -- the pointer and the ribbon stick out a little
 local WHITE = Color3.fromRGB(255, 255, 255)
 local INK = Theme.Palette.OutlineBlack
 local GOLD = Theme.Palette.GoldTop
-local LIME_TONE: Tone = {
-	Fill = ColorSequence.new(Theme.Palette.LimeTop, Theme.Palette.LimeBottom),
-	Outline = Theme.Palette.OutlineGreen,
-}
-local GOLD_TONE: Tone = {
-	Fill = ColorSequence.new(Theme.Palette.GoldTop, Theme.Palette.GoldBottom),
-	Outline = Theme.Palette.OutlineGold,
-}
-local GREY_TONE: Tone = {
-	Fill = ColorSequence.new(Color3.fromRGB(102, 112, 128), Color3.fromRGB(68, 76, 90)),
-	Outline = INK,
-}
 
 local PATRIK_IDLE = "Spin. Or don't."
 local PATRIK_WAITING = "..."
@@ -248,12 +236,15 @@ local function stepConfetti(view: Window, deltaTime: number)
 	end
 end
 
-local function paint(button: TextButton, tone: Tone)
+local function paint(button: TextButton, toneName: Theme.ToneName)
+	local tone = Theme.Tones[toneName]
 	local gradient = button:FindFirstChildOfClass("UIGradient")
-	local stroke = button:FindFirstChildOfClass("UIStroke")
-	if gradient and stroke then
-		gradient.Color = tone.Fill
-		stroke.Color = tone.Outline
+	if gradient then
+		gradient.Color = ColorSequence.new(tone.Top, tone.Bottom)
+	end
+	local lip = button:FindFirstChild("Lip")
+	if lip and lip:IsA("UIShadow") then
+		lip.Color = tone.Lip
 	end
 end
 
@@ -272,12 +263,12 @@ local function refresh()
 		elseif wait <= 0 then "FREE SPIN!"
 		elseif bonusSpins > 0 then string.format("BONUS SPIN (%d LEFT)", bonusSpins)
 		else "NEXT FREE SPIN " .. formatCountdown(wait)
-	paint(view.SpinButton, if ready then LIME_TONE else GREY_TONE)
+	paint(view.SpinButton, if ready then "Lime" else "Grey")
 	view.Wheel.SetHubGlow(ready)
 	view.Wheel.HubLabel.Text = if spinState == "Landing" then "SKIP" else "SPIN"
 
 	local canBuy = idle and not hasSpinLeft() and getBalance() >= DailyRewards.PaidSpinCost
-	paint(view.PaidOffer, if canBuy then GOLD_TONE else GREY_TONE)
+	paint(view.PaidOffer, if canBuy then "Gold" else "Grey")
 	-- The server refuses these for players whose region restricts paid random items
 	local robuxAllowed = isPupuMode
 		and localPlayer:GetAttribute("PaidRandomItemsRestricted") == false
@@ -443,11 +434,8 @@ local function newLabel(
 	maxTextSize: number,
 	props: MonetizationUi.LabelProps
 ): TextLabel
-	local label = MonetizationUi.Label(parent, props)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = maxTextSize
-	limit.Parent = label
-	return label
+	props.TextSize = maxTextSize
+	return MonetizationUi.Label(parent, props)
 end
 
 local function buildEggIcon(holder: Frame, rarity: string)
@@ -478,7 +466,7 @@ local function buildIcon(holder: Frame, sector: Sector)
 		buildEggIcon(holder, sector.EggRarity)
 		return
 	elseif sector.Kind == "Heat" then
-		MonetizationUi.Label(holder, { Text = "🔥", Size = UDim2.fromScale(1, 1), Outline = 0 })
+		Theme.CreateIcon(holder, "Flame", UDim2.fromScale(1, 1))
 		return
 	end
 	local image = if sector.Category
@@ -651,7 +639,7 @@ local function buildOffers(panel: Frame): (Frame, TextButton, { Frame })
 		if not def then
 			continue
 		end
-		local text = string.format("%s\nR$ %d", pack.Text, def.RobuxPrice)
+		local text = pack.Text .. "\n" .. UiKit.Robux(def.RobuxPrice)
 		local cell, button = newOffer(offers, 1 + index, text, pack.Tone, function()
 			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(pack.Id)
 		end)
@@ -712,6 +700,7 @@ local function buildWindow(): Window
 	gui.Name = "PatrykDailyWheelGui"
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ClipToDeviceSafeArea = false -- the rays run to the edge beside a phone's notch
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 28 -- above the HUD, below purchase windows
 	gui.Enabled = false

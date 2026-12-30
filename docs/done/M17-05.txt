@@ -1,0 +1,6 @@
+M17-05 DONE (run and launch HUD, phone layouts, shorter messages)
+- The gate bar, egg chip, run buttons, launch meter, steal card, hare mirror and tutorial goal do not cover each other on phones or tablets.
+- The hare is a small distance tag until it is within 60 m. Then the mirror opens.
+- Messages are shorter and have no code names. The same message does not pile up.
+- Tested in Studio: launch, egg reveal and run on desktop, iPhone 13 and iPad Air 5. No errors from the game's scripts.
+- Not tested: a real phone, gamepad (it has no Dash, Slide or Bat buttons), a steal between two real players.

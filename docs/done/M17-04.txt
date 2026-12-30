@@ -1,0 +1,5 @@
+M17-04 DONE (Offers, Heist Pass, Forever Pack, Exclusive, gifts, Prize Wheel, Mastery, Breeder and Enchant)
+- All of these windows use WindowKit and UiKit. Prices, odds and purchase checks did not change.
+- Heist Pass has a compact size for phones.
+- Tested in Studio: every window on desktop and iPhone 13, the gift list with two players.
+- Not tested: real Robux purchases.

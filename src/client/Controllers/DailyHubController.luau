@@ -84,7 +84,7 @@ local function makeDockButton(
 	btn.LayoutOrder = layoutOrder
 	btn.Size = UDim2.fromOffset(112, 38)
 	btn.BackgroundColor3 = bgColor
-	btn.Font = Enum.Font.FredokaOne
+	btn.Font = Enum.Font.GothamBlack
 	btn.Text = text
 	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	btn.TextSize = 15

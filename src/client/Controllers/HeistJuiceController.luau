@@ -305,7 +305,7 @@ local function buildTensionVignette()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuHeistVignette"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
 	gui.DisplayOrder = 4
 	gui.Parent = pg
 	vignetteGui = gui
@@ -374,7 +374,7 @@ local function buildTensionVignette()
 	cQuote.Position = UDim2.fromOffset(12, 20)
 	cQuote.Size = UDim2.new(1, -24, 0, 28)
 	cQuote.BackgroundTransparency = 1
-	cQuote.Font = Enum.Font.FredokaOne
+	cQuote.Font = Theme.Fonts.Title
 	cQuote.Text = "...Brutal."
 	cQuote.TextColor3 = Color3.fromRGB(255, 255, 255)
 	cQuote.TextScaled = true
@@ -446,7 +446,6 @@ local function onClutchStealVfx(payload: unknown)
 
 	-- 2. Phonk bassdrop hit (strictly respects [M] audio mute!)
 	local sfxMuted = localPlayer:GetAttribute("SfxMuted") == true
-		or localPlayer:GetAttribute("MusicMuted") == true
 	if not sfxMuted and clutchSound then
 		clutchSound.TimePosition = 0
 		clutchSound:Play()
@@ -564,7 +563,7 @@ local function attachCarrierBillboard(userId: number, state: CarriedEggState)
 	rarityLbl.Size = UDim2.new(1, -10, 0.38, 0)
 	rarityLbl.Position = UDim2.fromOffset(5, 2)
 	rarityLbl.BackgroundTransparency = 1
-	rarityLbl.Font = Enum.Font.FredokaOne
+	rarityLbl.Font = Theme.Fonts.Title
 	rarityLbl.Text = string.format("%s ($%d/s)", string.upper(eggDef.DisplayName), state.CashPerSec)
 	rarityLbl.TextColor3 = eggDef.BeaconColor
 	rarityLbl.TextScaled = true
