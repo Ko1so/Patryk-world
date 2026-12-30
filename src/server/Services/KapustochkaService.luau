@@ -450,6 +450,22 @@ local function populateRunZoneLettuces()
 			})
 		end
 	end
+
+	-- [M20-01] Hand-placed lines on the fast routes: invisible parts, "Golden" attribute optional
+	for index, point in CollectionService:GetTagged(PupuRemotes.Tags.TrackLettucePoint) do
+		if point:IsA("BasePart") and point:IsDescendantOf(world) then
+			local nodeId = string.format("RunLettuceLine_%03d", index)
+			local isGolden = point:GetAttribute("Golden") == true
+			local model = buildLettuceModel(folder, nodeId, point.Position, isGolden)
+			if model.PrimaryPart then
+				table.insert(runLettuceCache, {
+					Model = model,
+					Core = model.PrimaryPart,
+					Position = point.Position,
+				})
+			end
+		end
+	end
 end
 
 local function bindKapustochka(inst: Instance)

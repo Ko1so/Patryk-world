@@ -35,6 +35,7 @@ local SLIDE_GATE_SPHERE_RADIUS = 1.15
 local SLIDE_GATE_SCAN_DISTANCE = 5.5
 local FLOOR_SPHERE_RADIUS = 1.2
 local FLOOR_SCAN_DISTANCE = 5.2
+local VAULT_BELOW_DISTANCE = 14 -- a jump peaks well under this
 
 local globalJanitor = Janitor.new()
 
@@ -50,12 +51,14 @@ local wallRunParams = makeIncludeParams()
 local slideGateParams = makeIncludeParams()
 local vaultBlockParams = makeIncludeParams()
 local boostRampParams = makeIncludeParams()
+local trackBounceParams = makeIncludeParams()
 local fallbackFloorParams = makeIncludeParams()
 
 local wallRunList: { Instance } = {}
 local slideGateList: { Instance } = {}
 local vaultBlockList: { Instance } = {}
 local boostRampList: { Instance } = {}
+local trackBounceList: { Instance } = {}
 local fallbackFloorList: { Instance } = {}
 
 local initialized = false
@@ -102,6 +105,7 @@ function SurfaceScanner.Init()
 	bindTagCache(Remotes.Tags.SlideGate, slideGateList, slideGateParams)
 	bindTagCache(Remotes.Tags.VaultBlock, vaultBlockList, vaultBlockParams)
 	bindTagCache(Remotes.Tags.BoostRamp, boostRampList, boostRampParams)
+	bindTagCache(Remotes.Tags.TrackBounce, trackBounceList, trackBounceParams)
 	bindTagCache(FALLBACK_FLOOR_TAG, fallbackFloorList, fallbackFloorParams)
 end
 
@@ -211,6 +215,21 @@ function SurfaceScanner.ScanVault(
 	)
 end
 
+-- The VaultBlock right under an airborne runner. The forward probe above never sees a block that is
+-- jumped cleanly, because the runner's shins are already higher than its top.
+function SurfaceScanner.ScanVaultBelow(rootPos: Vector3): BasePart?
+	if #vaultBlockList == 0 then
+		return nil
+	end
+	local hit = Workspace:Spherecast(
+		rootPos,
+		VAULT_SPHERE_RADIUS,
+		Vector3.new(0, -VAULT_BELOW_DISTANCE, 0),
+		vaultBlockParams
+	)
+	return if hit and hit.Instance:IsA("BasePart") then hit.Instance else nil
+end
+
 function SurfaceScanner.ScanSlideGate(
 	rootPos: Vector3,
 	forwardDir: Vector3,
@@ -245,6 +264,19 @@ function SurfaceScanner.ScanBoostRamp(rootPos: Vector3): RaycastResult?
 	)
 end
 
+function SurfaceScanner.ScanTrackBounce(rootPos: Vector3): BasePart?
+	if #trackBounceList == 0 then
+		return nil
+	end
+	local hit = Workspace:Spherecast(
+		rootPos,
+		FLOOR_SPHERE_RADIUS,
+		Vector3.new(0, -FLOOR_SCAN_DISTANCE, 0),
+		trackBounceParams
+	)
+	return if hit and hit.Instance:IsA("BasePart") then hit.Instance else nil
+end
+
 function SurfaceScanner.ScanFallbackFloor(rootPos: Vector3): RaycastResult?
 	if #fallbackFloorList == 0 then
 		return nil
@@ -263,6 +295,7 @@ function SurfaceScanner.Cleanup()
 	table.clear(slideGateList)
 	table.clear(vaultBlockList)
 	table.clear(boostRampList)
+	table.clear(trackBounceList)
 	table.clear(fallbackFloorList)
 end
 

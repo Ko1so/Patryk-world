@@ -101,6 +101,9 @@ local lastSnapshotWasEmpty = true
 
 local snapshotsRemote: UnreliableRemoteEvent? = nil
 local combatFeedbackRemote: RemoteEvent? = nil
+local HARE_ROOT_HEIGHT = 3 -- hare position above its floor
+local STACKED_DECK_MIN_STUDS = 8 -- a lower floor counts only with room for a hare in between
+local STACKED_DECK_SEARCH_STUDS = 30
 local losParams = RaycastParams.new()
 losParams.FilterType = Enum.RaycastFilterType.Exclude
 local groundParams = RaycastParams.new()
@@ -222,7 +225,9 @@ local function findWaypointIndexAtZ(z: number): number
 	return bestIdx
 end
 
-local function sampleLaneFloorY(x: number, refY: number, z: number): number?
+-- Where decks run on top of each other, the hare takes the one closest to the carrier's height, so
+-- running under a deck is no hiding place
+local function sampleLaneFloorY(x: number, refY: number, z: number, carrierY: number): number?
 	local worldFolder = Workspace:FindFirstChild("World")
 	local trackFolder = if worldFolder then worldFolder:FindFirstChild("EscapeTrack") else nil
 	if not trackFolder then
@@ -234,10 +239,25 @@ local function sampleLaneFloorY(x: number, refY: number, z: number): number?
 	end
 	local hit =
 		Workspace:Raycast(Vector3.new(x, refY + 20, z), Vector3.new(0, -56, 0), groundParams)
-	if hit then
-		return hit.Position.Y + 3.0
+	if not hit then
+		return nil
 	end
-	return nil
+	local topY = hit.Position.Y + HARE_ROOT_HEIGHT
+	if topY - carrierY > HARE_ROOT_HEIGHT then
+		-- The ray starts inside the upper deck, which it therefore ignores
+		local under = Workspace:Raycast(
+			hit.Position - Vector3.new(0, 0.1, 0),
+			Vector3.new(0, -STACKED_DECK_SEARCH_STUDS, 0),
+			groundParams
+		)
+		if under and hit.Position.Y - under.Position.Y >= STACKED_DECK_MIN_STUDS then
+			local underY = under.Position.Y + HARE_ROOT_HEIGHT
+			if math.abs(underY - carrierY) < topY - carrierY then
+				return underY
+			end
+		end
+	end
+	return topY
 end
 
 -- Last waypoint on solid road at least this far behind the carrier, nil near the track start
@@ -399,7 +419,12 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 				)
 			end
 			local spawnX = wp.Pos.X + initialLateral
-			local laneY = sampleLaneFloorY(spawnX, math.max(wp.Pos.Y, root.Position.Y), wp.Pos.Z)
+			local laneY = sampleLaneFloorY(
+				spawnX,
+				math.max(wp.Pos.Y, root.Position.Y),
+				wp.Pos.Z,
+				root.Position.Y
+			)
 			if laneY then
 				startPos = Vector3.new(spawnX, laneY, wp.Pos.Z)
 			else
@@ -494,6 +519,9 @@ local function resolveStrike(
 		and dashedAt >= g.WindupAt - GameConfig.AIGuardDodgeEarlySeconds
 	then
 		g.StunnedUntil = now + rage.MissStagger
+		if combatFeedbackRemote then
+			combatFeedbackRemote:FireClient(g.TargetPlayer, { Kind = "StrikeDodged" })
+		end
 		return
 	end
 	local combatSvc = getOptionalService("CombatAndStealService")
@@ -714,7 +742,8 @@ local function stepGuards(dt: number)
 			-- Snap vertically to whichever lane (center, catacomb, sky slide or stepping pillar) the hare runs over
 			local onSideLane = math.abs(g.LateralOffset) > 10
 			local fallbackY = wp.Pos.Y + (if onSideLane then carrierVertOffset else 0)
-			local laneFloorY = sampleLaneFloorY(nextX, math.max(g.Position.Y, fallbackY), nextZ)
+			local laneFloorY =
+				sampleLaneFloorY(nextX, math.max(g.Position.Y, fallbackY), nextZ, targetPos.Y)
 			local nextY = g.Position.Y
 			if laneFloorY then
 				nextY += (laneFloorY - nextY) * math.min(1, dt * 16)

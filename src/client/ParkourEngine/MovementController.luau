@@ -59,6 +59,9 @@ type BezierArc = {
 	Slide: DropInSlide.SlidePath?, -- Sky-Drop only: the ramp slide it flows into
 }
 
+-- What the runner did well; "Hit" ends the streak
+export type CleanMove = "Jump" | "Slide" | "WallKick" | "Bounce" | "Hazard" | "Dodge" | "Hit"
+
 local LOBBY_WALK_SPEED = 26
 local LOBBY_DASH_SPEED = 56
 local LOBBY_SLIDE_SPEED = 42
@@ -89,6 +92,14 @@ local OBSTACLE_SLOW_SECONDS = 1.35
 local OBSTACLE_CLEAR_MARGIN = 0.55
 local BOOST_COOLDOWN = 0.55
 local BOOST_SPEED_BONUS = 16
+-- [M20-01] TrackBounce pads throw the runner along the pad. The speed range keeps the landing on the
+-- upper deck for every flow tier; the pad's "Rise" attribute sets the height in studs.
+local BOUNCE_COOLDOWN = 0.6
+local BOUNCE_DEFAULT_RISE = 26
+local BOUNCE_MIN_SPEED = 60
+local BOUNCE_MAX_SPEED = 82
+-- [M20-01] A clean move at full flow pays in speed instead of a tier
+local CLEAN_MOVE_BOOST_SECONDS = 0.8
 local WALL_RUN_MAX_DURATION = 2.8
 -- [M12-13] Soft magnet: a wall is reachable from mid-lane, and pulls the runner in smoothly
 local WALL_RUN_REACH = 10
@@ -232,6 +243,7 @@ ledgeParams.RespectCanCollide = true
 
 local lastBoostAt = -10
 local boostBonusUntil = 0
+local lastBounceAt = -10
 local stumbleEndsAt = 0
 local hazardSlowUntil = 0
 
@@ -340,6 +352,17 @@ end
 local function bumpFlowCombo(now: number)
 	flowTier = math.min(3, flowTier + 1)
 	flowExpiresAt = now + getFlowSeconds()
+end
+
+local cleanMoveSignal = Instance.new("BindableEvent")
+
+-- An obstacle beaten without a mistake: more flow, or a short burst of speed when the flow is full
+local function cleanMove(kind: CleanMove, now: number)
+	if flowTier >= 3 then
+		boostBonusUntil = math.max(boostBonusUntil, now + CLEAN_MOVE_BOOST_SECONDS)
+	end
+	bumpFlowCombo(now)
+	cleanMoveSignal:Fire(kind)
 end
 
 local function refreshFlowTimer(now: number)
@@ -539,7 +562,7 @@ local function enterSlide(now: number)
 		-- Award Flow boost immediately if sliding beneath a SlideGate!
 		if SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil then
 			slidePassedGate = true
-			bumpFlowCombo(now)
+			cleanMove("Slide", now)
 		else
 			refreshFlowTimer(now)
 		end
@@ -575,7 +598,7 @@ local function performWallKick(now: number)
 	wallNormal = Vector3.zero
 	state = "Airborne"
 	carryMomentum(speed)
-	bumpFlowCombo(now)
+	cleanMove("WallKick", now)
 end
 
 local function triggerObstacleHit(obstacle: BasePart, now: number, root: BasePart)
@@ -592,6 +615,7 @@ local function triggerObstacleHit(obstacle: BasePart, now: number, root: BasePar
 	local vel = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity = Vector3.new(vel.X * 0.35, math.max(vel.Y, 10), vel.Z * 0.35)
 	CameraEngine.TriggerShake(0.75, 0.24)
+	cleanMoveSignal:Fire("Hit")
 end
 
 -- Real obstacle checks: spike walls (VaultBlock) require jumping over, laser gates (SlideGate)
@@ -617,10 +641,21 @@ local function checkObstacles(now: number, hum: Humanoid, root: BasePart, horizS
 			local topY = block.Position.Y + block.Size.Y * 0.5
 			if footY >= topY - OBSTACLE_CLEAR_MARGIN then
 				passThrough(block, now)
-				bumpFlowCombo(now)
+				cleanMove("Jump", now)
 			else
 				triggerObstacleHit(block, now, root)
 				return
+			end
+		end
+	end
+
+	if hum.FloorMaterial == Enum.Material.Air then
+		local below = SurfaceScanner.ScanVaultBelow(root.Position)
+		if below and passThroughUntil[below] == nil then
+			local topY = below.Position.Y + below.Size.Y * 0.5
+			if footY >= topY - OBSTACLE_CLEAR_MARGIN then
+				passThrough(below, now)
+				cleanMove("Jump", now)
 			end
 		end
 	end
@@ -640,6 +675,25 @@ local function checkObstacles(now: number, hum: Humanoid, root: BasePart, horizS
 			end
 		end
 	end
+end
+
+local function launchFromBounce(pad: BasePart, now: number, hum: Humanoid, root: BasePart)
+	lastBounceAt = now
+	local rise = pad:GetAttribute("Rise")
+	local height = if typeof(rise) == "number" then rise else BOUNCE_DEFAULT_RISE
+	local look = pad.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z).Unit
+	local speed = math.clamp(currentSpeed, BOUNCE_MIN_SPEED, BOUNCE_MAX_SPEED)
+	restoreHipHeight()
+	state = "Airborne"
+	coyoteUsed = true -- the bounce is the jump
+	groundJumpUntil = -10
+	root.AssemblyLinearVelocity = forward * speed
+		+ Vector3.new(0, math.sqrt(2 * Workspace.Gravity * height), 0)
+	hum:ChangeState(Enum.HumanoidStateType.Freefall)
+	momentumSpeed = speed
+	CameraEngine.TriggerFovPunch(8, 0.45)
+	cleanMove("Bounce", now)
 end
 
 local function tryLedgeAssist(now: number, hum: Humanoid, root: BasePart, horizSpeed: number)
@@ -1075,6 +1129,14 @@ local function onPreSimulation(dt: number)
 		checkObstacles(now, hum, root, horizSpeed)
 	end
 
+	if inRun and grounded and state ~= "Stumbled" and now - lastBounceAt >= BOUNCE_COOLDOWN then
+		local pad = SurfaceScanner.ScanTrackBounce(root.Position)
+		if pad then
+			launchFromBounce(pad, now, hum, root)
+			return
+		end
+	end
+
 	-- 2. Active Dash State (works seamlessly in BOTH Lobby & Escape Highway, zero HipHeight drop!)
 	if state == "Dash" then
 		if now < dashEndsAt and localPlayer:GetAttribute("IsDanceTraining") ~= true then
@@ -1105,7 +1167,7 @@ local function onPreSimulation(dt: number)
 		end
 		if underGate and not slidePassedGate then
 			slidePassedGate = true
-			bumpFlowCombo(now)
+			cleanMove("Slide", now)
 		end
 
 		if
@@ -1410,6 +1472,15 @@ function MovementController.ApplyHazardHit()
 	momentumSpeed *= HazardConfig.HitSlowMultiplier
 	flowTier = math.max(1, flowTier - 1)
 	refreshFlowTimer(now)
+	cleanMoveSignal:Fire("Hit")
+end
+
+-- Fires with a CleanMove each time the runner beats an obstacle, and with "Hit" on a mistake
+MovementController.CleanMoved = cleanMoveSignal.Event
+
+-- A biome hazard on the runner's own road went by without a hit
+function MovementController.ReportHazardCleared()
+	cleanMove("Hazard", os.clock())
 end
 
 function MovementController.GetTelemetry(): FlowTelemetry
@@ -1506,6 +1577,8 @@ function MovementController.Start()
 				if typeof(payload.Impulse) == "Vector3" and not activeArc and not dropInSlide then
 					pendingThrow = payload.Impulse
 				end
+			elseif payload.Kind == "StrikeDodged" then
+				cleanMove("Dodge", os.clock())
 			elseif payload.Kind == "CheckpointHazardHit" then
 				MovementController.ApplyHazardHit()
 			elseif
@@ -1521,6 +1594,7 @@ function MovementController.Start()
 				state = "Stumbled"
 				stumbleEndsAt = os.clock() + GameConfig.StumbleDuration
 				resetFlowCombo()
+				cleanMoveSignal:Fire("Hit")
 			end
 		end))
 	end

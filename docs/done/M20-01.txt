@@ -1,0 +1,13 @@
+DONE M20-01 (Clean Moves and Ancient Ruins High Line, prototype)
+Branch: feat/m20-run-rework
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Studio playtests with an autopilot (solo, desktop):
+  - Main road z -552..-890: 4 jumps and 2 slides, all six reported as clean
+  - Upper deck from the pad to the main road past hub 2: both gaps cleared, no hits
+  - First gap missed on purpose: caught by the lower deck, reached hub 2
+  - With an egg in a tutorial run: the hare follows on both decks, a dash dodges its strike and shows HARE DODGED!
+  - 8 lettuces of the line spawn; HUD text checked at iPhone 11 size
+- Saved place: 162 parts added in EscapeTrack/HighLine_AncientRuins, nothing else changed
+Not tested:
+- Real phone and gamepad, several players, a run after the tutorial with angry hares
