@@ -3187,6 +3187,59 @@
       ],
       "spec": "Upload the 10 files in assets/models/space/packs, insert them in a local copy, check scale, colours and front direction, then export one .rbxm per pack to src/shared/Assets/SpacePacks/<pack>.rbxm. SpaceModels.luau picks them up without code changes.",
       "acceptance": "SpaceModels.IsReady is true for all 50 models; an egg, a pet and a landmark from every pack checked with screenshots."
+    },
+    {
+      "id": "M16-03",
+      "title": "[DEV 3] Egg Reveal Scales With the Real Odds of the Roll (10 Levels, 1 IN 2 to 1 IN Trillions)",
+      "milestone": "M16",
+      "wave": 74,
+      "lane": "B",
+      "priority": 97,
+      "estimated_minutes": 180,
+      "depends_on": [
+        "M16-01"
+      ],
+      "files": [
+        "src/shared/Config/EggGambleConfig.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/Controllers/SkyBiomeController.luau",
+        "src/client/UI/EggSpectacleStage.luau",
+        "src/client/UI/RealityBreakView.luau",
+        "src/client/UI/EggHatchOverlayController.luau",
+        "src/server/Services/BounceAndEggService.luau"
+      ],
+      "spec": "The reveal level comes from the chance of the roll (SkyBiomeConfig.GetRollResult), not from the egg's tier. Level 1 is a short pop, level 10 (1 IN 10 trillion) cracks the sky, goes silent and counts the odds up in the dark. The hatch scales with the pet's own odds. An egg the jump gives for certain (Endless Deep Space) shows no odds. The character never flies above SkyBiomeConfig.MaxVisualApexY; the HUD counts to the real height.",
+      "acceptance": "check.ps1 4/4 PASS; common, rare and 1 IN trillions rolls checked in Studio with screenshots; SKIP works in every phase; 0 script errors."
+    },
+    {
+      "id": "M16-04",
+      "title": "[DEV 3] Clean Lobby and Run HUD: One HUD Mode, One Lobby Dock, One Offers Panel",
+      "milestone": "M16",
+      "wave": 75,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M16-01"
+      ],
+      "files": [
+        "src/client/UI/HudMode.luau",
+        "src/client/UI/LobbyDock.luau",
+        "src/client/UI/RunActions.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/UI/PlaytimeGiftView.luau",
+        "src/client/UI/ToastView.luau",
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/Controllers/GlobalEventController.luau",
+        "src/client/Controllers/FTUEController.luau",
+        "src/client/Controllers/ChaserScareView.luau"
+      ],
+      "spec": "HudMode decides what is on screen: Lobby, Launch or Run. During a run only the gate bar, the chaser mirror, the carried egg and the run buttons are visible. Lobby buttons are tiles in LobbyDock and all offers are behind one Offers tile. New HUD pieces must use HudMode instead of reading InRunZone, LobbyDock.AddTile for lobby buttons and RunActions for run buttons. Notices move to the top-left corner during a run.",
+      "acceptance": "check.ps1 4/4 PASS; lobby, run, launch, Offers, Gifts and Prize Wheel checked on desktop and iPhone 14 landscape with nothing cut off or overlapping; two clients keep separate HUD modes."
     }
   ]
 }

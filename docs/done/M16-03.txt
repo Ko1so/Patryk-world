@@ -1,0 +1,8 @@
+M16-03 DONE (the egg reveal scales with the real odds)
+- Ten reveal levels, picked from the chance of the roll. 1 IN 3.7 is a short pop. From 1 IN 10 trillion the sky cracks, everything goes silent, the odds count up in the dark and reality shatters.
+- The climb, camera, sound, egg size and backdrop follow the same level. Hatching follows the odds of the pet.
+- Eggs that are certain in Endless Deep Space show no odds. Before this they would have shown a false "1 IN X".
+- Endless jumps: the character flies to 100,000 studs at most, and the counter still shows the real height. In one test at 537,000 studs the 3D view went black and stayed black; with the limit it did not.
+- Tested in a local Studio copy: rolls of 1 IN 3.7, 32,268, 15 trillion and 635 trillion, SKIP during the spin, climb and break, common and 1 IN 500 hatches, a real launch through the server, an endless jump, desktop and iPhone 14 landscape.
+- Not tested: a real phone, gamepad, the timing of the music drop by ear.
+- Known: the SkyJumper +1 tier bonus is not part of the displayed odds.

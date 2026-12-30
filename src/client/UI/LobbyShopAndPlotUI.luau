@@ -109,7 +109,7 @@ local vipBadge: TextLabel? = nil
 local heatBadge: TextLabel? = nil
 local petsTile: LobbyDock.Tile? = nil
 local wheelTile: LobbyDock.Tile? = nil
-local RUN_BAR_HALF_WIDTH = 200 -- the run progress bar plus a gap
+local RUN_BAR_HALF_WIDTH = 210 -- the run progress bar plus a gap
 local bannerFrame: Frame? = nil
 local bannerText: TextLabel? = nil
 local sideTabs: { [TabId]: SideTabEntry } = {}
@@ -214,7 +214,7 @@ local function layoutBanner(banner: Frame): UDim2
 	end
 	local screenWidth = if modalBackdrop then modalBackdrop.AbsoluteSize.X else 1280
 	banner.AnchorPoint = Vector2.zero
-	banner.Size = UDim2.fromOffset(math.clamp(screenWidth / 2 - RUN_BAR_HALF_WIDTH, 180, 300), 50)
+	banner.Size = UDim2.fromOffset(math.clamp(screenWidth / 2 - RUN_BAR_HALF_WIDTH, 160, 300), 50)
 	return UDim2.fromOffset(14, 16)
 end
 

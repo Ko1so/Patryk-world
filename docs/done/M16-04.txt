@@ -1,0 +1,8 @@
+M16-04 DONE (clean lobby and run HUD)
+- HudMode has three modes: Lobby, Launch and Run. In a run only the gate bar, the chaser mirror, the egg chip and the TRAP, BAT, SLIDE and DASH buttons are on screen.
+- The lobby has six tiles on the left and Offers and Music on the right. Starter Pack, Robux Shop, Heist Pass, Forever Pack, Exclusive Pets, gifting and invites are in one Offers panel.
+- Notices move to the top-left corner during a run, and the Patrik banner is shown in the lobby only.
+- Dance pad prices are shortened ($25.00B).
+- Design: https://www.figma.com/design/miMUVA4ElXCwINgZJ4Qean
+- Tested in a local Studio copy after merging M15-03 to M15-07: lobby, Offers, Gifts, Prize Wheel, launch and run on desktop, run on iPhone 14 landscape, two players launching at the same time. No errors from the game's scripts.
+- Not tested: a real phone, gamepad, portrait phones, a real DataStore. A steal between two players was tried, but the result was unclear.

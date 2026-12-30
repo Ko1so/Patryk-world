@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
@@ -1098,9 +1099,9 @@ local function stepHud(dt: number)
 				else Color3.fromRGB(190, 200, 220)
 			if passiveUpgradeLabel and passiveUpgradeStroke then
 				passiveUpgradeLabel.Text = string.format(
-					"UPGRADE PAD LV.%d ($%d · %.2fx)",
+					"UPGRADE PAD LV.%d (%s · %.2fx)",
 					nextPadDef.Level,
-					nextPadDef.Cost,
+					PetMutationConfig.FormatCash(nextPadDef.Cost),
 					nextPadDef.Multiplier
 				)
 				passiveUpgradeLabel.TextColor3 = col
@@ -1108,9 +1109,9 @@ local function stepHud(dt: number)
 			end
 			if danceUpgradeLabel and danceUpgradeStroke then
 				danceUpgradeLabel.Text = string.format(
-					"UPGRADE PAD\nLV.%d ($%d)\n%.2fx POWER",
+					"UPGRADE PAD\nLV.%d (%s)\n%.2fx POWER",
 					nextPadDef.Level,
-					nextPadDef.Cost,
+					PetMutationConfig.FormatCash(nextPadDef.Cost),
 					nextPadDef.Multiplier
 				)
 				danceUpgradeLabel.TextColor3 = col
