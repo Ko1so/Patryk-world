@@ -3602,11 +3602,12 @@ local function upgradeLobby(lobby: Instance)
 		Parent = plaza,
 	})
 	outerCurb.Reflectance = 0
+	-- Turned, because the seam in a cylinder's cap would otherwise draw a line from the spawn to the gate
 	local mainStone = makePart({
 		Name = "CentralPlazaStone",
 		Size = Vector3.new(0.22, 108, 108),
 		CFrame = CFrame.new(plazaCenter + Vector3.new(0, 0.11, 0))
-			* CFrame.Angles(0, 0, math.rad(90)),
+			* CFrame.Angles(0, math.rad(100), math.rad(90)),
 		Color = PALETTE.PlazaStone,
 		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
