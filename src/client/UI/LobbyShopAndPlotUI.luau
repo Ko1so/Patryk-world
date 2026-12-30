@@ -3,7 +3,6 @@
 -- This module only listens to the server and feeds HubState. The windows live in UI/Hub and draw
 -- themselves from it.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +19,8 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 local ControllersFolder = script.Parent.Parent:WaitForChild("Controllers")
 local DailyHubController =
 	require(ControllersFolder:WaitForChild("DailyHubController") :: ModuleScript)
+local StationPromptController =
+	require(ControllersFolder:WaitForChild("StationPromptController") :: ModuleScript)
 local HubFolder = script.Parent:WaitForChild("Hub")
 local HomeWindow = require(HubFolder:WaitForChild("HomeWindow") :: ModuleScript)
 local HubState = require(HubFolder:WaitForChild("HubState") :: ModuleScript)
@@ -90,7 +91,6 @@ local TABS: { [TabId]: { Window: WindowId, Page: string? } } = {
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
-local kioskConnections: { [Instance]: RBXScriptConnection } = {}
 
 -- Built on first use: most sessions never open most of them
 local windows: { [WindowId]: AnyWindow } = {}
@@ -240,28 +240,6 @@ local function refreshHud()
 	countBadge(tiles.Quests, QuestsWindow.CountReady())
 end
 
-local function bindKioskTag(tagName: string, tab: TabId)
-	local function attach(inst: Instance)
-		local prompt = inst:FindFirstChildOfClass("ProximityPrompt")
-		if prompt and not kioskConnections[inst] then
-			kioskConnections[inst] = prompt.Triggered:Connect(function()
-				openTab(tab)
-			end)
-		end
-	end
-	for _, inst in CollectionService:GetTagged(tagName) do
-		attach(inst)
-	end
-	janitor:Add(CollectionService:GetInstanceAddedSignal(tagName):Connect(attach))
-	janitor:Add(CollectionService:GetInstanceRemovedSignal(tagName):Connect(function(inst: Instance)
-		local connection = kioskConnections[inst]
-		if connection then
-			connection:Disconnect()
-			kioskConnections[inst] = nil
-		end
-	end))
-end
-
 local function listen(remote: RemoteEvent?, handler: (data: { [string]: any }) -> ())
 	if remote then
 		janitor:Add(remote.OnClientEvent:Connect(function(raw: unknown)
@@ -329,9 +307,15 @@ function LobbyShopAndPlotUI.Init()
 end
 
 function LobbyShopAndPlotUI.Start()
-	bindKioskTag(Remotes.Tags.ShopLegs, "Legs")
-	bindKioskTag(Remotes.Tags.ShopGear, "Gear")
-	bindKioskTag(Remotes.Tags.BoardEggIndex, "Index")
+	StationPromptController.Bind(Remotes.Tags.ShopLegs, function()
+		openTab("Legs")
+	end)
+	StationPromptController.Bind(Remotes.Tags.ShopGear, function()
+		openTab("Gear")
+	end)
+	StationPromptController.Bind(Remotes.Tags.BoardEggIndex, function()
+		openTab("Index")
+	end)
 
 	local events = Remotes.EventNames
 	listenTo(events.ProfileSync, function(data)
@@ -420,10 +404,6 @@ end
 
 function LobbyShopAndPlotUI.Cleanup()
 	janitor:Cleanup()
-	for inst, connection in kioskConnections do
-		connection:Disconnect()
-		kioskConnections[inst] = nil
-	end
 	table.clear(windows)
 	if stats then
 		stats.Destroy()

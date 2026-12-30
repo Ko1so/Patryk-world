@@ -2,8 +2,8 @@
 -- Lane A (LOBBY): Steal-an-Egg Valley Lobby Overhaul (M9: L1-02, L1-03, L1-04).
 -- Spacious 520x240 sunny checkered-grass meadow valley (X=-260..+260, Z=0..+240),
 -- terraced green canyon hills, 8 airy 56x56 X-braced ranch plots
--- with glowing circular Safe Pet Meadows, striped-awning simulator booths, Hero Golden Bunny
--- courtyard monument and Global Mythic Timer. Paths and signs are built by the server at start.
+-- with glowing circular Safe Pet Meadows, Hero Golden Bunny courtyard monument and Global Mythic
+-- Timer. Paths, signs and the four shops are built by the server at start.
 -- Places come from LobbyLayoutConfig (M19), so sync src/shared with Rojo before running this in Studio.
 -- Preserves exact Z=0 alignment with Lane B (BorderAndJumpZone) & ExtractionZone.
 
@@ -24,10 +24,7 @@ local PALETTE = {
 	PlinthStone = Color3.fromRGB(232, 236, 240),
 	CedarWood = Color3.fromRGB(186, 114, 58),
 	CedarDark = Color3.fromRGB(146, 86, 42),
-	BoothWood = Color3.fromRGB(198, 134, 78),
-	AwningYellow = Color3.fromRGB(255, 220, 62),
 	AwningMint = Color3.fromRGB(92, 232, 178),
-	AwningPurple = Color3.fromRGB(178, 126, 255),
 	AwningWhite = Color3.fromRGB(252, 252, 255),
 	PetMeadowGreen = Color3.fromRGB(76, 228, 112),
 	PetMeadowRim = Color3.fromRGB(246, 252, 248),
@@ -1073,136 +1070,6 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	)
 end
 
--- Charming Steal-an-Egg wooden market booth with striped pitched awning roof (L1-04). LobbySignService hangs the sign on it.
-local function buildStripedMarketBooth(
-	parent: Instance,
-	name: string,
-	stripeColor: Color3,
-	title: string,
-	promptAction: string
-)
-	local booth = Instance.new("Model")
-	booth.Name = name
-	booth:SetAttribute("LayoutVersion", LobbyLayoutConfig.Version)
-	booth.Parent = parent
-
-	local cf = LobbyLayoutConfig.GetCFrame(name)
-
-	-- Glowing golden circular interact stand ring on the grass in front of the counter!
-	makePart({
-		Name = "StandRingOuter",
-		Size = Vector3.new(0.24, 14.5, 14.5),
-		CFrame = cf * CFrame.new(0, 0.14, -7.2) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.GoldGlow,
-		Material = Enum.Material.Neon,
-		Shape = Enum.PartType.Cylinder,
-		CanCollide = false,
-		CanQuery = false,
-		CastShadow = false,
-		Parent = booth,
-	})
-	makePart({
-		Name = "StandRingInner",
-		Size = Vector3.new(0.28, 12.2, 12.2),
-		CFrame = cf * CFrame.new(0, 0.16, -7.2) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.GrassLight,
-		Shape = Enum.PartType.Cylinder,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = booth,
-	})
-
-	-- Wooden booth base & rustic counter
-	makePart({
-		Name = "BoothDeck",
-		Size = Vector3.new(16, 0.7, 10),
-		CFrame = cf * CFrame.new(0, 0.35, 0),
-		Color = PALETTE.CedarDark,
-		Material = Enum.Material.Wood,
-		Parent = booth,
-	})
-	local counter = makePart({
-		Name = "Counter",
-		Size = Vector3.new(14.6, 3.8, 3.4),
-		CFrame = cf * CFrame.new(0, 2.6, -2.4),
-		Color = PALETTE.BoothWood,
-		Material = Enum.Material.WoodPlanks,
-		Parent = booth,
-	})
-	makePart({
-		Name = "CounterTop",
-		Size = Vector3.new(15.4, 0.55, 4.2),
-		CFrame = cf * CFrame.new(0, 4.7, -2.4),
-		Color = PALETTE.CedarDark,
-		Material = Enum.Material.Wood,
-		Parent = booth,
-	})
-
-	-- Corner wooden posts supporting the striped pitched awning
-	for _, ox in { -6.8, 6.8 } do
-		for _, oz in { -3.8, 3.8 } do
-			makePart({
-				Name = "Post",
-				Size = Vector3.new(0.95, 10.6, 0.95),
-				CFrame = cf * CFrame.new(ox, 5.7, oz),
-				Color = PALETTE.CedarDark,
-				Material = Enum.Material.Wood,
-				Parent = booth,
-			})
-		end
-	end
-
-	-- Iconic 9-stripe pitched market awning (alternating bright color & crisp white!)
-	local stripeCount = 9
-	local totalW = 17.6
-	local stripeW = totalW / stripeCount
-	for i = 0, stripeCount - 1 do
-		local xOff = -totalW * 0.5 + stripeW * (i + 0.5)
-		local col = if i % 2 == 0 then stripeColor else PALETTE.AwningWhite
-		-- Front pitched roof slope
-		makePart({
-			Name = "AwningFront_" .. tostring(i + 1),
-			Size = Vector3.new(stripeW + 0.04, 0.65, 7.2),
-			CFrame = cf * CFrame.new(xOff, 11.4, -2.6) * CFrame.Angles(math.rad(-20), 0, 0),
-			Color = col,
-			Parent = booth,
-		})
-		-- Back pitched roof slope
-		makePart({
-			Name = "AwningBack_" .. tostring(i + 1),
-			Size = Vector3.new(stripeW + 0.04, 0.65, 7.2),
-			CFrame = cf * CFrame.new(xOff, 11.4, 2.6) * CFrame.Angles(math.rad(20), 0, 0),
-			Color = col,
-			Parent = booth,
-		})
-	end
-
-	booth.PrimaryPart = counter
-	CollectionService:AddTag(counter, name)
-
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = name .. "_Prompt"
-	prompt.ActionText = promptAction
-	prompt.ObjectText = title
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 16
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = counter
-
-	-- Soft light under the awning, so the wooden stall stays visible at night
-	local lampSpec = LobbyLayoutConfig.StallLamp
-	local lamp = Instance.new("Attachment")
-	lamp.Name = "StallLamp"
-	lamp.CFrame =
-		counter.CFrame:ToObjectSpace(cf * CFrame.new(0, lampSpec.Height, -lampSpec.Forward))
-	local light = Instance.new("PointLight")
-	light.Range = lampSpec.Range
-	light.Brightness = lampSpec.Brightness
-	light.Color = Color3.fromRGB(255, 226, 178)
-	light.Parent = lamp
-	lamp.Parent = counter
-end
-
 -- Iconic Standing Patrik Hare Courtyard Monument (replaces old black bunny in the heart of the valley! M10-12)
 local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
 	local mon = Instance.new("Model")
@@ -1623,10 +1490,6 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 	plotsFolder.Name = "Plots"
 	plotsFolder.Parent = lobbyFolder
 
-	local shopsFolder = Instance.new("Folder")
-	shopsFolder.Name = "Shops"
-	shopsFolder.Parent = lobbyFolder
-
 	-- 1. Spacious 520x240 Sunny Valley Base + Deep Grounded Earth Foundation
 	makePart({
 		Name = "LobbyBaseDeck",
@@ -1699,29 +1562,7 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 		buildRanchPlot(plotsFolder, placement)
 	end
 
-	-- 4. Striped-Awning Simulator Market Booths & Hero Courtyard Landmarks
-	buildStripedMarketBooth(
-		shopsFolder,
-		"Shop_Legs",
-		PALETTE.AwningMint,
-		"LEGS SHOP",
-		"Open Legs Shop"
-	)
-	buildStripedMarketBooth(
-		shopsFolder,
-		"Shop_Gear",
-		PALETTE.AwningYellow,
-		"TRAILS & GEAR SHOP",
-		"Open Gear Shop"
-	)
-	buildStripedMarketBooth(
-		shopsFolder,
-		"Board_EggIndex",
-		PALETTE.AwningPurple,
-		"EGG INDEX",
-		"Open Egg Index"
-	)
-
+	-- 4. Courtyard landmark. ShopBoothService builds the shops when the server starts.
 	buildHeroBunnyMonument(lobbyFolder, Vector3.new(0, 0, 108))
 	buildGlobalMythicBoard(lobbyFolder)
 end

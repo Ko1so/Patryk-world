@@ -1,6 +1,7 @@
 --!strict
 -- M19-04: one big word above every lobby station (Order = 14.6, after the stations are standing).
--- Words, colours, sizes and places come from LobbyLayoutConfig.Signs.
+-- Machines get a floating word (LobbyLayoutConfig.Signs), shop booths a word on their SignMount
+-- (LobbyLayoutConfig.Boards).
 --
 -- Every sign part has the tag "StationSign" and the attribute "Station". Its guis hold a "Word" and a
 -- hidden "Status" pill; StationStatusController fills the pill for each player on the client. A list
@@ -15,22 +16,20 @@ local LobbyLayoutConfig = require(
 		:WaitForChild("Config")
 		:WaitForChild("LobbyLayoutConfig") :: ModuleScript
 )
+local ShopBoothService = require(script.Parent:WaitForChild("ShopBoothService") :: ModuleScript)
 
 local FOLDER_NAME = "StationSigns"
 local SIGN_TAG = "StationSign"
 local FONT = Enum.Font.GothamBlack
 local WHITE = Color3.fromRGB(255, 255, 255)
 local INK = Color3.fromRGB(20, 18, 28)
-local TIMBER = Color3.fromRGB(96, 60, 34)
 -- Share of the letter height, so the outline looks the same from every distance
 local OUTLINE = 0.1
 local STATUS_OUTLINE = 0.07
 
 -- Studs
-local BOARD_HEIGHT = 4.1
-local BOARD_FRAME = 0.2
-local BOARD_POST = Vector3.new(0.5, 3, 0.5)
 local BOARD_PIXELS_PER_STUD = 50
+local BOARD_WORD_HEIGHT = 1.8
 local WORD_HEIGHT = 2.4
 local STATUS_HEIGHT = 1.75
 local LINE_GAP = 0.14
@@ -76,29 +75,15 @@ local function addText(parent: Instance, name: string, text: string, color: Colo
 	return label
 end
 
--- `height` is the height of the gui in studs
-local function addLines(
-	gui: LayerCollector,
-	sign: LobbyLayoutConfig.Sign,
-	height: number
-): TextLabel
-	local layout = Instance.new("UIListLayout")
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(LINE_GAP / height, 0)
-	layout.Parent = gui
-
-	local word = addText(gui, "Word", sign.Text, if sign.Kind == "Plank" then WHITE else sign.Color)
-	word.LayoutOrder = 1
-
+local function addStatus(parent: Instance, height: number): Frame
 	local status = Instance.new("Frame")
 	status.Name = "Status"
 	status.LayoutOrder = 2
-	status.Size = UDim2.fromScale(1, STATUS_HEIGHT / height)
+	status.Size = UDim2.fromScale(1, height)
 	status.BackgroundColor3 = INK
 	status.BorderSizePixel = 0
 	status.Visible = false
-	status.Parent = gui
+	status.Parent = parent
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = status
@@ -119,48 +104,42 @@ local function addLines(
 	if textStroke then
 		textStroke.Thickness = STATUS_OUTLINE
 	end
-	return word
+	return status
 end
 
-local function buildPlank(parent: Instance, station: string, sign: LobbyLayoutConfig.Sign): BasePart
-	local center = LobbyLayoutConfig.GetCFrame(station) * CFrame.new(0, sign.Height, -sign.Forward)
-	local size = Vector3.new(sign.Width, BOARD_HEIGHT, 0.5)
-	local back = addPart(parent, station .. "Frame", size, center)
-	back.Color = TIMBER
-	back.Material = Enum.Material.Wood
-	for _, side in { -1, 1 } do
-		local post = addPart(
-			parent,
-			station .. "Post",
-			BOARD_POST,
-			center * CFrame.new(side * sign.Width * 0.32, -BOARD_HEIGHT / 2, 0.5)
-		)
-		post.Color = TIMBER
-		post.Material = Enum.Material.Wood
-	end
+local function addBoardGui(parent: Instance, adornee: BasePart): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = adornee.Name .. "Gui"
+	gui.Adornee = adornee
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = BOARD_PIXELS_PER_STUD
+	gui.LightInfluence = 0
+	gui.Parent = parent
+	return gui
+end
 
-	local faceSize = size - Vector3.new(BOARD_FRAME * 2, BOARD_FRAME * 2, -0.1)
-	local face = addPart(parent, station, faceSize, center)
-	face.Color = sign.Color
-	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Name = side.Name
-		gui.Face = side
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = BOARD_PIXELS_PER_STUD
-		gui.LightInfluence = 0
-		gui.Parent = face
-		local word = addLines(gui, sign, faceSize.Y)
-		word.Size = UDim2.fromScale(0.95, 0)
-		local fill = Instance.new("UIFlexItem")
-		fill.FlexMode = Enum.UIFlexMode.Fill
-		fill.Parent = word
-		-- Four boards in a row: short words must not get bigger letters than long ones
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = WORD_HEIGHT * BOARD_PIXELS_PER_STUD
-		limit.Parent = word
+-- The word fills the board in the roof; the status pill hangs under it, in the shop's opening
+local function buildBoard(booth: Instance, board: LobbyLayoutConfig.Board): BasePart?
+	local mount = booth:FindFirstChild("SignMount")
+	local statusMount = booth:FindFirstChild("StatusMount")
+	if not (mount and mount:IsA("BasePart") and statusMount and statusMount:IsA("BasePart")) then
+		return nil
 	end
-	return face
+	mount.Color = board.Color
+	local word = addText(addBoardGui(mount, mount), "Word", board.Text, WHITE)
+	word.AnchorPoint = Vector2.new(0.5, 0.5)
+	word.Position = UDim2.fromScale(0.5, 0.5)
+	word.Size = UDim2.fromScale(0.94, 0.94)
+	-- Four boards in a row: short words must not get much bigger letters than long ones
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = BOARD_WORD_HEIGHT * BOARD_PIXELS_PER_STUD
+	limit.Parent = word
+	-- Everything the client looks for sits under the sign part
+	local status = addStatus(addBoardGui(mount, statusMount), 0.94)
+	status.AnchorPoint = Vector2.new(0.5, 0.5)
+	status.Position = UDim2.fromScale(0.5, 0.5)
+	return mount
 end
 
 local function buildWord(parent: Instance, station: string, sign: LobbyLayoutConfig.Sign): BasePart
@@ -182,11 +161,22 @@ local function buildWord(parent: Instance, station: string, sign: LobbyLayoutCon
 	gui.LightInfluence = 0
 	gui.MaxDistance = sign.MaxDistance or math.huge
 	gui.Parent = anchor
-	local word = addLines(gui, sign, height)
-	word.Size = UDim2.fromScale(sign.Width / width, WORD_HEIGHT / height)
-	local layout = gui:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(LINE_GAP / height, 0)
+	layout.Parent = gui
+	local word = addText(gui, "Word", sign.Text, sign.Color)
+	word.LayoutOrder = 1
+	word.Size = UDim2.fromScale(sign.Width / width, WORD_HEIGHT / height)
+	addStatus(gui, STATUS_HEIGHT / height)
 	return anchor
+end
+
+local function markSign(part: BasePart, station: string)
+	part:SetAttribute("Station", station)
+	CollectionService:AddTag(part, SIGN_TAG)
 end
 
 function LobbySignService.Init()
@@ -198,10 +188,14 @@ function LobbySignService.Init()
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 	for station, sign in LobbyLayoutConfig.Signs do
-		local build = if sign.Kind == "Plank" then buildPlank else buildWord
-		local part = build(folder, station, sign)
-		part:SetAttribute("Station", station)
-		CollectionService:AddTag(part, SIGN_TAG)
+		markSign(buildWord(folder, station, sign), station)
+	end
+	for station, board in LobbyLayoutConfig.Boards do
+		local booth = ShopBoothService.FindBooth(lobby, station)
+		local mount = if booth then buildBoard(booth, board) else nil
+		if mount then
+			markSign(mount, station)
+		end
 	end
 	folder.Parent = lobby
 end

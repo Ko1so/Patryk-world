@@ -24,12 +24,16 @@ export type LegacySpot = {
 export type Sign = {
 	Text: string,
 	Color: Color3,
-	-- Plank: wooden board on a stall's roof. Word: floating word above a machine.
-	Kind: "Plank" | "Word",
 	Height: number, -- middle of the sign above the station's floor
 	Forward: number, -- studs from the station's origin towards its front
 	Width: number,
 	MaxDistance: number?,
+}
+
+-- The name board on a shop booth. The booth decides its place and size.
+export type Board = {
+	Text: string,
+	Color: Color3,
 }
 
 export type Path = {
@@ -56,7 +60,8 @@ export type Wing = {
 }
 
 local BOARD_LIFT = 15
-local TIMER_LIFT = 12
+-- High enough for the icons over the shops to stay under the event board
+local TIMER_LIFT = 16
 
 local LobbyLayoutConfig = {
 	-- Models carry this number in the attribute "LayoutVersion" once they stand in the new place
@@ -70,7 +75,6 @@ local LobbyLayoutConfig = {
 	PlotOwnerSignLift = 7,
 	PlotGatePillarSize = Vector3.new(1.5, 17.2, 1.5),
 	PlotGatePillarLift = 3.5,
-	StallLamp = table.freeze({ Height = 7.6, Forward = 3.5, Range = 13, Brightness = 0.55 }),
 }
 
 local SPOTS: { [string]: Spot } = {
@@ -100,50 +104,22 @@ local SPOTS: { [string]: Spot } = {
 }
 
 local LEGACY_SPOTS: { [string]: LegacySpot } = {
-	Shop_Legs = { X = -84, Z = 56, Yaw = 24 },
-	Shop_Gear = { X = 84, Z = 56, Yaw = -24 },
-	Board_EggIndex = { X = -86, Z = 134, Yaw = 58 },
 	GlobalMythicTimer = { X = -78, Z = 18, Yaw = math.deg(math.atan2(-78, -80)) },
 }
 
--- One word per station (three where two are needed to be understood)
+-- One word on every shop booth
+LobbyLayoutConfig.Boards = table.freeze({
+	Shop_Legs = { Text = "LEGS", Color = Color3.fromRGB(46, 190, 150) },
+	Shop_Gear = { Text = "GEAR", Color = Color3.fromRGB(236, 170, 30) },
+	RestockShopStation = { Text = "RESTOCK", Color = Color3.fromRGB(56, 140, 235) },
+	Board_EggIndex = { Text = "INDEX", Color = Color3.fromRGB(150, 90, 225) },
+} :: { [string]: Board })
+
+-- One floating word per machine (three where two are needed to be understood)
 LobbyLayoutConfig.Signs = table.freeze({
-	Shop_Legs = {
-		Text = "LEGS",
-		Color = Color3.fromRGB(46, 190, 150),
-		Kind = "Plank",
-		Height = 13.9,
-		Forward = 2.2,
-		Width = 12.5,
-	},
-	Shop_Gear = {
-		Text = "GEAR",
-		Color = Color3.fromRGB(236, 170, 30),
-		Kind = "Plank",
-		Height = 13.9,
-		Forward = 2.2,
-		Width = 12.5,
-	},
-	RestockShopStation = {
-		Text = "RESTOCK",
-		Color = Color3.fromRGB(56, 140, 235),
-		Kind = "Plank",
-		Height = 14.6,
-		Forward = 2.2,
-		Width = 12.5,
-	},
-	Board_EggIndex = {
-		Text = "INDEX",
-		Color = Color3.fromRGB(150, 90, 225),
-		Kind = "Plank",
-		Height = 13.9,
-		Forward = 2.2,
-		Width = 12.5,
-	},
 	PetFuseMachine = {
 		Text = "FUSE",
 		Color = Color3.fromRGB(255, 120, 235),
-		Kind = "Word",
 		Height = 12.4,
 		Forward = 7.5,
 		Width = 8,
@@ -152,7 +128,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	RebirthPedestal = {
 		Text = "OVERCLOCK",
 		Color = Color3.fromRGB(255, 214, 70),
-		Kind = "Word",
 		Height = 16.2,
 		Forward = 0,
 		Width = 13,
@@ -161,7 +136,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	EnchantMachine = {
 		Text = "ENCHANT",
 		Color = Color3.fromRGB(110, 235, 255),
-		Kind = "Word",
 		Height = 13.6,
 		Forward = 0,
 		Width = 11,
@@ -170,7 +144,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	DailySpinStand = {
 		Text = "FREE SPIN",
 		Color = Color3.fromRGB(255, 226, 80),
-		Kind = "Word",
 		Height = 15.4,
 		Forward = 0,
 		Width = 11,
@@ -179,7 +152,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	FreeRewardsChest = {
 		Text = "FREE GIFTS",
 		Color = Color3.fromRGB(110, 255, 140),
-		Kind = "Word",
 		Height = 10.4,
 		Forward = 0,
 		Width = 12,
@@ -188,7 +160,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	StarterPackPedestal = {
 		Text = "STARTER PACK",
 		Color = Color3.fromRGB(90, 240, 255),
-		Kind = "Word",
 		Height = 11.6,
 		Forward = 0,
 		Width = 14,
@@ -197,7 +168,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	ForeverPackStand = {
 		Text = "FOREVER PACK",
 		Color = Color3.fromRGB(255, 140, 210),
-		Kind = "Word",
 		Height = 13.6,
 		Forward = 0,
 		Width = 14,
@@ -206,7 +176,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	ServerBoostTotem = {
 		Text = "BOOST",
 		Color = Color3.fromRGB(120, 255, 230),
-		Kind = "Word",
 		Height = 25.4,
 		Forward = 0,
 		Width = 9,
@@ -215,7 +184,6 @@ LobbyLayoutConfig.Signs = table.freeze({
 	VipGoldenLounge = {
 		Text = "VIP",
 		Color = Color3.fromRGB(255, 214, 70),
-		Kind = "Word",
 		Height = 25.6,
 		Forward = 0,
 		Width = 8,

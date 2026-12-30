@@ -11,9 +11,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local LobbyLayoutConfig = require(ConfigFolder:WaitForChild("LobbyLayoutConfig") :: ModuleScript)
 
 local VERSION_ATTRIBUTE = "LayoutVersion"
-local BOOTHS = table.freeze({ "Shop_Legs", "Shop_Gear", "Board_EggIndex" })
 local TIMER = "GlobalMythicTimer"
-local LAMP_COLOR = Color3.fromRGB(255, 226, 178)
 local SIGN_INK = Color3.fromRGB(23, 19, 31)
 
 local LobbyLayoutService = {
@@ -34,37 +32,6 @@ local function moveToNewSpot(model: Model)
 	if legacy then
 		local move = LobbyLayoutConfig.GetCFrame(model.Name) * legacy:Inverse()
 		model:PivotTo(move * model:GetPivot())
-	end
-end
-
-local function addStallLamp(booth: Model)
-	local counter = booth.PrimaryPart
-	if not counter then
-		return
-	end
-	local spec = LobbyLayoutConfig.StallLamp
-	local holder = Instance.new("Attachment")
-	holder.Name = "StallLamp"
-	holder.CFrame = counter.CFrame:ToObjectSpace(
-		LobbyLayoutConfig.GetCFrame(booth.Name) * CFrame.new(0, spec.Height, -spec.Forward)
-	)
-	local light = Instance.new("PointLight")
-	light.Range = spec.Range
-	light.Brightness = spec.Brightness
-	light.Color = LAMP_COLOR
-	light.Parent = holder
-	holder.Parent = counter
-end
-
-local function upgradeBooth(booth: Model)
-	if not claim(booth) then
-		return
-	end
-	moveToNewSpot(booth)
-	addStallLamp(booth)
-	local title = booth:FindFirstChild("FloatingShopTitle", true)
-	if title and title:IsA("BillboardGui") then
-		title.Enabled = false
 	end
 end
 
@@ -156,13 +123,6 @@ function LobbyLayoutService.Init()
 		return
 	end
 
-	local shops = lobby:FindFirstChild("Shops")
-	for _, name in BOOTHS do
-		local booth = if shops then shops:FindFirstChild(name) else nil
-		if booth and booth:IsA("Model") then
-			upgradeBooth(booth)
-		end
-	end
 	local timer = lobby:FindFirstChild(TIMER)
 	if timer and timer:IsA("Model") then
 		upgradeTimer(timer)

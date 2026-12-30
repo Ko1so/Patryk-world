@@ -1,0 +1,21 @@
+DONE M19-24 (Voxel shop booths: INDEX, RESTOCK, GEAR and LEGS)
+Branch: feat/m19-voxel-shops
+Checks:
+- scripts/check.ps1: 4/4 PASS
+- Own test place, one player: 0 script errors on the server and the client
+- Parts per booth: INDEX 220, RESTOCK 214, GEAR 220, LEGS 213. Materials: SmoothPlastic, Neon and Glass only
+- Every prompt opens its own window (Index; Shop on Restock, Gear and Legs)
+- Walked into all four counters and past them: the character stops at the counter and never gets stuck
+- The clock's hands match the restock time; icons float and turn, stand still beyond 110 studs and
+  come back to the right place after the booth has streamed out and in
+- Looked at by day, at night and at iPhone 11 and Galaxy A06 size
+Not tested: a real phone, a gamepad, several players, frame rate on weak devices, the LowDetail and
+reduced motion settings, the Winners place.
+Key changes:
+- New src/server/Booths (VoxelKit, BoothShell, BoothIcons, BoothProps) and ShopBoothService (Order 14.3)
+  build the booths when the server starts and remove wooden stalls saved in the world.
+- New BoothVisualsController: one RenderStepped loop for all motion, nothing animated on the server.
+- LobbySignService writes the word on the booth's SignMount; the status pill hangs under it.
+- LobbyShopAndPlotUI binds the shop prompts through StationPromptController.
+- LobbyLayoutConfig: Boards for the four shops; the event boards are 4 studs higher (TIMER_LIFT 16).
+- Removed the wooden stall code from LobbyWorldBuilder, LobbyLayoutService and LobbyStationsService.
