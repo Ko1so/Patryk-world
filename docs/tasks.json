@@ -3939,7 +3939,12 @@
         "M20-01"
       ],
       "files": [
-        "src/client/UI/FlowParkourHudView.luau"
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/client/UI/GateChoiceHud.luau",
+        "src/client/Controllers/RunRecordController.luau",
+        "src/client/ParkourEngine/CameraClearance.luau",
+        "src/server/Services/RunRecordService.luau",
+        "tools/Builders/TrackArchPass.luau"
       ],
       "spec": "Show what the egg is worth at this gate and at the next one. Show the personal best distance on the track.",
       "acceptance": "Three quality gates pass; checked at phone size."

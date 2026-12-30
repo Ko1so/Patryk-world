@@ -145,6 +145,7 @@ local function createDefaultProfile(): PupupomppuProfile
 		TotalSteals = 0,
 		JumpPower = SkyBiomeConfig.StartingJumpPower,
 		BestAltitude = 0,
+		BestRunDistance = 0,
 		DancePadLevel = 1,
 		Rebirths = 0,
 		PlayerLevel = 1,
@@ -438,6 +439,8 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	then
 		base.BestAltitude = math.floor(data.BestAltitude)
 	end
+	base.BestRunDistance =
+		readWholeNumber(data.BestRunDistance, 0, GameConfig.WorldCoordinates.TrackTotalLengthStuds)
 	if
 		typeof(data.DancePadLevel) == "number"
 		and data.DancePadLevel == data.DancePadLevel
@@ -2187,6 +2190,7 @@ function PlotAndEconomyService.OnPlayerAdded(player: Player)
 	end
 	player:SetAttribute("JumpPower", profile.JumpPower)
 	player:SetAttribute("BestAltitude", profile.BestAltitude)
+	player:SetAttribute("BestRunDistance", profile.BestRunDistance)
 	syncPlayerProfile(player)
 	broadcastPlots()
 end
@@ -2756,6 +2760,22 @@ function PlotAndEconomyService.RecordBestAltitude(player: Player, altitudeY: num
 		syncPlayerProfile(player)
 	end
 	return profile.BestAltitude
+end
+
+-- M20-03: the longest run with an egg, in studs from the start. Called while the run goes on, so it
+-- does not send the whole profile; the client reads the attribute.
+function PlotAndEconomyService.RecordBestRunDistance(player: Player, distance: number)
+	local profile = profiles[player]
+	if not profile or distance ~= distance then
+		return
+	end
+	local rounded =
+		math.clamp(math.floor(distance), 0, GameConfig.WorldCoordinates.TrackTotalLengthStuds)
+	if rounded > (profile.BestRunDistance or 0) then
+		profile.BestRunDistance = rounded
+		dirtyPlayers[player] = true
+		player:SetAttribute("BestRunDistance", rounded)
+	end
 end
 
 function PlotAndEconomyService.OnPlayerRemoving(player: Player)

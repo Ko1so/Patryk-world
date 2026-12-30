@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -23,6 +24,9 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
 local MovementController = require(
 	script.Parent.Parent:WaitForChild("ParkourEngine"):WaitForChild("MovementController") :: ModuleScript
+)
+local RunRecordController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("RunRecordController") :: ModuleScript
 )
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Portraits = require(script.Parent:WaitForChild("Portraits") :: ModuleScript)
@@ -43,6 +47,7 @@ local GATE_TRACK_HEIGHT = 16
 local GATE_DOT_SIZE = 22
 local GATE_TOP = 8
 local FACE_SIZE = 38
+local RECORD_MARK_SIZE = Vector2.new(6, 28)
 local CHIP_BOTTOM = 14
 local CHIP_HEIGHT = 58
 -- Phones: between the thumbstick and the action buttons
@@ -68,6 +73,7 @@ local gateDistance: TextLabel? = nil
 local gateFill: Frame? = nil
 local gateFace: Frame? = nil
 local gateDots: { GateDot } = {}
+local recordMark: Frame? = nil
 local lastGate = ""
 
 local eggSlide: HudMode.Slide? = nil
@@ -134,10 +140,15 @@ local function getNextAheadPortalInfo(pos: Vector3): (number, string, number, Co
 			break
 		end
 	end
-	return math.max(0, nextTier.DistanceStuds - ran),
-		nextTier.Label,
-		nextTier.QualityMultiplier,
-		nextTier.Color
+	local multiplier = nextTier.QualityMultiplier
+	-- The end gate pays its own multiplier only on a busy public server (FriendBoostService)
+	if
+		nextTier.Tier == #tiers
+		and Workspace:GetAttribute("PublicServerBonusesUnlocked") == false
+	then
+		multiplier = tiers[#tiers - 1].QualityMultiplier
+	end
+	return math.max(0, nextTier.DistanceStuds - ran), nextTier.Label, multiplier, nextTier.Color
 end
 
 -- A dark groove with a fill whose colour can change while it is running
@@ -218,6 +229,19 @@ local function buildGateBar(gui: ScreenGui): UIScale
 		dot.Parent = track
 		table.insert(gateDots, { Frame = dot, Distance = tier.DistanceStuds, Color = tier.Color })
 	end
+	-- The player's own record: a gold line across the bar
+	local mark = Instance.new("Frame")
+	mark.Name = "PersonalBest"
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Size = UDim2.fromOffset(RECORD_MARK_SIZE.X, RECORD_MARK_SIZE.Y)
+	mark.BackgroundColor3 = Theme.Tones.Gold.Top
+	mark.BorderSizePixel = 0
+	mark.ZIndex = 7
+	mark.Visible = false
+	Theme.AddCorner(mark, 3)
+	Theme.AddBorderStroke(mark, nil, 2.4)
+	mark.Parent = track
+	recordMark = mark
 	gateFace = UiKit.Headshot(track, localPlayer.UserId, FACE_SIZE)
 	gateSlide = HudMode.CreateSlide(bar, UDim2.fromOffset(0, -140), function(mode)
 		return mode == "Run"
@@ -407,6 +431,13 @@ local function updateGateBar(position: Vector3)
 		gateFill.Size = UDim2.fromScale(progress, 1)
 		gateFill.BackgroundColor3 = color
 		gateFace.Position = UDim2.fromScale(progress, 0.5)
+	end
+	if recordMark then
+		local record = RunRecordController.GetTarget()
+		recordMark.Visible = record ~= nil
+		if record then
+			recordMark.Position = UDim2.fromScale(math.clamp(record / total, 0, 1), 0.5)
+		end
 	end
 	if label ~= lastGate then
 		lastGate = label

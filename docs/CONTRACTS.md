@@ -98,6 +98,10 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 - **Tag `TrackLettucePoint` (M20-01):** invisible part where `KapustochkaService` places a run-zone lettuce at server start; attribute `Golden` (boolean).
 - **Folders `EscapeTrack/HighLine_<Biome>`, `HighLine_HarvestFinale` and `HighLine_MainRoad` (extra obstacles on the main road) (M20-01, M20-02):** owned by `tools/Builders/HighLineBuilder.luau`. `Run(track)` replaces them on the saved track without a rebuild, so do not edit them by hand.
 - **Hares on stacked decks (M20-01):** a hare takes the deck closest to the carrier's height (`ThreatDirectorService.sampleLaneFloorY`). Leave at least 8 studs between two decks.
+- **Player attribute `BestRunDistance` (M20-03):** longest run with an egg, studs from the start; saved in the profile. Written only by `PlotAndEconomyService.RecordBestRunDistance`, which `RunRecordService` calls.
+- **`RunRecordController.GetTarget()`** (client, M20-03): the record this run tries to beat, or nil.
+- **Folder attribute `ArchPass` (M20-03):** `tools/Builders/TrackArchPass.luau` has thinned the arches of this biome folder. New set pieces over the main road need at least 22 studs of clearance: the camera is 8 studs above the road and up to 17 in a jump.
+- **`CameraClearance`** (client, M20-03): fades parts named `SlideGate*`, `SlideBar*` and `SlideDown*` next to a `SlideGate` tag while the camera goes through the gate.
 - **`GameConfig.AIGuardRage[n].MissStagger`:** seconds a hare stumbles after a dodged or missed strike.
 - **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
