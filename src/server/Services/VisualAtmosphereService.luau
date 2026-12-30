@@ -1,7 +1,7 @@
 --!strict
 -- [DEV 1] M13-01: Top-100 "Vibrant Stylized" Server Lighting & Idempotent Post-Processing (Order = 13).
--- Eliminates blown-out white/pink plaza glare by establishing clean angled daylight (ClockTime = 13.8,
--- Brightness = 2.0, ExposureCompensation = -0.12) and idempotent named Lighting effects with
+-- Eliminates blown-out white/pink plaza glare by establishing low afternoon sun (ClockTime = 15.7,
+-- Brightness = 2.0, ExposureCompensation = -0.10) and idempotent named Lighting effects with
 -- StylizedBloom.Threshold = 1.25 (so ONLY true Neon blooms, never stone floors or light clothing!).
 -- Note: Lighting.Technology is read-only at runtime in Roblox; ShadowMap is configured in Edit/Studio.
 
@@ -50,11 +50,11 @@ local function applyVibrantStylizedBaseline()
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.25
 	Lighting.Brightness = 2.0
-	Lighting.ExposureCompensation = -0.12
-	Lighting.ClockTime = 13.8
-	Lighting.Ambient = Color3.fromRGB(95, 115, 145)
-	Lighting.OutdoorAmbient = Color3.fromRGB(115, 130, 155)
-	Lighting.ColorShift_Top = Color3.fromRGB(255, 242, 215)
+	Lighting.ExposureCompensation = -0.10
+	Lighting.ClockTime = 15.7
+	Lighting.Ambient = Color3.fromRGB(145, 172, 210)
+	Lighting.OutdoorAmbient = Color3.fromRGB(155, 182, 220)
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 238, 205)
 	Lighting.EnvironmentDiffuseScale = 0.65
 	Lighting.EnvironmentSpecularScale = 0.45
 
@@ -68,13 +68,13 @@ local function applyVibrantStylizedBaseline()
 	local colorCorr =
 		ensureSingleNamedEffect("ColorCorrectionEffect", COLOR_NAME) :: ColorCorrectionEffect
 	colorCorr.Enabled = true
-	colorCorr.Brightness = 0.0
-	colorCorr.Contrast = 0.10
-	colorCorr.Saturation = 0.18
+	colorCorr.Brightness = 0.03
+	colorCorr.Contrast = 0.08
+	colorCorr.Saturation = 0.23
 	colorCorr.TintColor = Color3.fromRGB(255, 250, 244)
 
 	local atmo = ensureSingleNamedEffect("Atmosphere", ATMOSPHERE_NAME) :: Atmosphere
-	atmo.Density = 0.24
+	atmo.Density = 0.20
 	atmo.Offset = 0.25
 	atmo.Color = Color3.fromRGB(190, 226, 255)
 	atmo.Decay = Color3.fromRGB(255, 238, 215)
