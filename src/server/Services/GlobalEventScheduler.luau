@@ -22,6 +22,7 @@ local GlobalEventConfig = require(ConfigFolder:WaitForChild("GlobalEventConfig")
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local AvatarStatue = require(script.Parent:WaitForChild("AvatarStatue") :: ModuleScript)
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
 local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
@@ -44,7 +45,8 @@ local ADMIN_ACTION_COOLDOWN_SECONDS = 3
 local ADMIN_GROUP_RANK = 255
 local ADMIN_BOOST_SECONDS = 15 * 60
 local AVATAR_SCALE = 12
-local AVATAR_POSITION = Vector3.new(0, 95, 108) -- above the Patrik monument on the central plaza
+-- Soles of the avatar, above the Patrik monument. Players run north, so it looks south at them.
+local AVATAR_STAND = CFrame.lookAt(Vector3.new(0, 60, 108), Vector3.new(0, 60, 200))
 local GOLD = Color3.fromRGB(255, 212, 54)
 
 local globalJanitor = Janitor.new()
@@ -83,29 +85,11 @@ local function clearAvatar()
 	end
 end
 
-local function loadAvatarModel(userId: number): Model?
-	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromUserIdAsync(userId)
-	end)
-	if ok and model then
-		return model
-	end
-	local player = Players:GetPlayerByUserId(userId)
-	local character = if player then player.Character else nil
-	if not character then
-		return nil
-	end
-	character.Archivable = true
-	local copy = character:Clone()
-	character.Archivable = false
-	return copy
-end
-
 local function showAvatar(userId: number)
 	clearAvatar()
 	local token = avatarToken
 	task.spawn(function()
-		local model = loadAvatarModel(userId)
+		local model = AvatarStatue.Create(userId)
 		if not model then
 			return
 		end
@@ -114,23 +98,17 @@ local function showAvatar(userId: number)
 			return
 		end
 		model.Name = "EventSponsorAvatar"
-		model:ScaleTo(AVATAR_SCALE)
+		AvatarStatue.StandOn(model, AVATAR_STAND, AVATAR_SCALE)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
-				item.Anchored = true
-				item.CanCollide = false
-				item.CanTouch = false
-				item.CanQuery = false
 				item.CastShadow = false
-			elseif item:IsA("LuaSourceContainer") or item:IsA("ForceField") then
-				item:Destroy()
-			elseif item:IsA("Humanoid") then
-				item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			end
 		end
-		-- Unrotated models face -Z, the same way as the Patrik monument below
-		model:PivotTo(CFrame.new(AVATAR_POSITION))
-		model:SetAttribute("BaseY", AVATAR_POSITION.Y)
+		-- GlobalEventController hovers the pivot with its own rotation, so the pivot carries the turn
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+		model.PrimaryPart = root
+		root.PivotOffset = AVATAR_STAND.Rotation:Inverse()
+		model:SetAttribute("BaseY", root.Position.Y)
 		model.Parent = Workspace
 		activeAvatar = model
 	end)

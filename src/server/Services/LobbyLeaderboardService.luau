@@ -6,9 +6,17 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local LobbyLayoutConfig = require(
+	ReplicatedStorage:WaitForChild("Shared")
+		:WaitForChild("Config")
+		:WaitForChild("LobbyLayoutConfig") :: ModuleScript
+)
+
+local AvatarStatue = require(script.Parent:WaitForChild("AvatarStatue") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
@@ -128,36 +136,23 @@ local function updatePodiumStatue(podium: Instance, rank: number, entry: LeaderE
 	end
 
 	task.spawn(function()
-		local ok, rig = pcall(function()
-			return Players:CreateHumanoidModelFromUserIdAsync(targetUid)
-		end)
-		if not ok or not rig or not rig:IsA("Model") or not step.Parent then
+		local rig = AvatarStatue.Create(targetUid)
+		if not rig then
+			if statueUserIds[rank] == targetUid then
+				statueUserIds[rank] = 0
+			end
 			return
 		end
-		if statueUserIds[rank] ~= targetUid then
+		if statueUserIds[rank] ~= targetUid or not step.Parent then
 			rig:Destroy()
 			return
 		end
-
 		rig.Name = "ChampionStatue_" .. tostring(rank)
-		for _, desc in rig:GetDescendants() do
-			if desc:IsA("BasePart") then
-				desc.Anchored = true
-				desc.CanCollide = false
-				desc.CanTouch = false
-				desc.CanQuery = false
-			elseif desc:IsA("Script") or desc:IsA("LocalScript") then
-				desc:Destroy()
-			end
-		end
-		local hum = rig:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		end
-
-		local topY = step.Position.Y + step.Size.Y * 0.5
-		-- Face North (-Z) straight toward Spawn & Standing Patrik!
-		rig:PivotTo(CFrame.new(step.Position.X, topY + 2.8, step.Position.Z))
+		AvatarStatue.StandOn(
+			rig,
+			step.CFrame * CFrame.new(0, step.Size.Y / 2, 0),
+			LobbyLayoutConfig.StatueScale
+		)
 		rig.Parent = podium
 		spawnedStatues[rank] = rig
 	end)
