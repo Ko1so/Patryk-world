@@ -1,0 +1,9 @@
+M12-20 DONE
+- Hazards after the Gold Gate: rolling log (jump), avalanche and cannonballs (change side), hay bale (jump), low bar (slide). Warning sign 1.9 s before. New roll every run. Values: HazardConfig.
+- A hit never kills. It costs one flow tier and some speed, and then the hares catch up.
+- Only Prehistoric, Winter, Phantom Harbor and Harvest have hazards. They are the four biomes after Gold on the live seed. Another seed could put biomes without hazards there.
+- Hazards run on the client only, so an exploiter could switch them off.
+- Fix: after a close chase a dodged hare used to run back to the waypoint where the chase had begun and fell 300 studs behind. It now stumbles briefly (MissStagger) and rejoins the path ahead of it.
+- Tested in Studio, one player on PC, with an autopilot that never misses a jump. The dodging runs start at 3,300 studs, dodge 0.25 s after each windup, one run each: 1-shield egg caught about 7,860 studs in; Mythic egg (2 shields, 3 hares) finished without losing a shield. Mythic egg without avoiding hazards, started at about 5,000 studs: caught about 7,730 studs in after four hazard hits.
+- 1-shield egg, no dodging: caught about 3,775 studs in, just after Silver (run before the path fix).
+- Not tested: real human players, several players, phone, gamepad, real network lag.
