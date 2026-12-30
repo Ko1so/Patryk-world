@@ -96,7 +96,7 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 - **`CombatFeedback` kind `StrikeDodged` (M20-01):** no extra fields. Sent to the carrier when a dash dodged a hare's strike.
 - **Tag `TrackBounce` (M20-01):** a pad on the track that throws the runner up along its `LookVector`; attribute `Rise` (studs).
 - **Tag `TrackLettucePoint` (M20-01):** invisible part where `KapustochkaService` places a run-zone lettuce at server start; attribute `Golden` (boolean).
-- **Folders `EscapeTrack/HighLine_<Biome>` (M20-01):** owned by `tools/Builders/HighLineBuilder.luau`. `Run(track)` replaces them on the saved track without a rebuild, so do not edit them by hand.
+- **Folders `EscapeTrack/HighLine_<Biome>`, `HighLine_HarvestFinale` and `HighLine_MainRoad` (extra obstacles on the main road) (M20-01, M20-02):** owned by `tools/Builders/HighLineBuilder.luau`. `Run(track)` replaces them on the saved track without a rebuild, so do not edit them by hand.
 - **Hares on stacked decks (M20-01):** a hare takes the deck closest to the carrier's height (`ThreatDirectorService.sampleLaneFloorY`). Leave at least 8 studs between two decks.
 - **`GameConfig.AIGuardRage[n].MissStagger`:** seconds a hare stumbles after a dodged or missed strike.
 - **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.

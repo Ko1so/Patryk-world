@@ -1,0 +1,13 @@
+DONE M20-02 (Signature Route for the Other Nine Biomes)
+Branch: feat/m20-biome-routes
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Studio playtests with an autopilot (solo, desktop):
+  - All 10 new upper routes (nine biomes and the finale) run through to the next hub without a hit
+  - All 10 lower decks run through without snags
+  - New main road obstacles in Forest, Winter, Harbor and Harvest cleared clean
+  - With an egg in a tutorial run: no catch on any of the 10 routes, the hares follow on the decks
+- Saved place: 2,327 parts added in EscapeTrack/HighLine_*, the rest of the track has the same part count as before
+- After the save: 63 line lettuces spawn; Ruins, Hell, Forest and Finale run through again
+Not tested:
+- Real phone and gamepad, several players, a run after the tutorial with angry hares, frame rate on weak devices
