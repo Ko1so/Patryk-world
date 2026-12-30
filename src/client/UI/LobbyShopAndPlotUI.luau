@@ -1,10 +1,8 @@
 --!strict
 -- Lane A (LOBBY Client): Studded Cartoon Simulator HUD & Shop/Hub Modal (M10-23).
 -- Visual design language:
---   - Left dock: Wide studded lime-green Shop & cyan Index buttons with bold black-outlined
---     2D cartoon icons + compact 2x2 studded grid (Pets, Wheel w/ FREE badge, Robux, Home)
---   - Bottom-left floating stat counters: Glossy blue Sneaker + yellow studded '+' button
---     beside bold outlined Jump Power & glossy Cash Stack beside huge neon-green outlined $Cash
+--   - Menu tiles (Shop, Pets, Index, Home, Wheel, Music) live in the shared LobbyDock (M16-04)
+--   - Bottom-left stat counters: jump power and cash, lobby only
 --   - Hub Modal: Thick black-bordered dark charcoal frame, studded diagonal-striped lime-green
 --     header with chunky red square 'X' close button, floating right-side cartoon icon tabs,
 --     Featured 3D Egg Showcase Banner (live EggModelFactory ViewportFrames!) & studded CTA buttons.
@@ -44,6 +42,8 @@ local DailyHubController =
 	require(ControllersFolder:WaitForChild("DailyHubController") :: ModuleScript)
 local PhonkAudioController =
 	require(ControllersFolder:WaitForChild("PhonkAudioController") :: ModuleScript)
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
+local LobbyDock = require(script.Parent:WaitForChild("LobbyDock") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
@@ -106,9 +106,8 @@ local cashMultBadge: TextLabel? = nil
 local bounceLabel: TextLabel? = nil
 local vipBadge: TextLabel? = nil
 local heatBadge: TextLabel? = nil
-local indexBadge: TextLabel? = nil
-local petsBadge: TextLabel? = nil
-local wheelFreeBadge: TextLabel? = nil
+local petsTile: LobbyDock.Tile? = nil
+local wheelTile: LobbyDock.Tile? = nil
 local bannerFrame: Frame? = nil
 local bannerText: TextLabel? = nil
 local sideTabs: { [TabId]: SideTabEntry } = {}
@@ -499,8 +498,11 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 end
 
 local function refreshStatusBar()
-	if wheelFreeBadge then
-		wheelFreeBadge.Visible = DailyHubController.IsFreeSpinReady()
+	if wheelTile then
+		wheelTile.SetBadge(
+			if DailyHubController.IsFreeSpinReady() then "FREE" else nil,
+			Theme.Palette.LimeBottom
+		)
 	end
 	if vipBadge then
 		vipBadge.Visible = ownsPass("VIP")
@@ -553,21 +555,11 @@ local function refreshStatusBar()
 		local sec = RestockShopConfig.GetSecondsUntilNextRestock(if ok then now else os.time())
 		restockCountdownLabel.Text = "GLOBAL 5-MIN RESTOCK  ·  NEXT IN " .. formatMMSS(sec)
 	end
-	if indexBadge then
-		local count = 0
-		for _, r in EggConfig.Order do
-			if profile.DiscoveredRarities[r] then
-				count += 1
-			end
-		end
-		indexBadge.Text = tostring(count)
-		indexBadge.Visible = count > 0
-	end
-	if petsBadge then
-		local eqCount = if profile.EquippedPetUids then #profile.EquippedPetUids else 0
-		local maxEq = getEffectiveMaxPetSlots(profile)
-		petsBadge.Text = string.format("%d/%d", eqCount, maxEq)
-		petsBadge.Visible = #profile.Pets > 0 or eqCount > 0
+	if petsTile then
+		-- Only when there is something to do: an empty slot and a pet that could fill it
+		local equipped = if profile.EquippedPetUids then #profile.EquippedPetUids else 0
+		local canEquip = equipped < getEffectiveMaxPetSlots(profile) and #profile.Pets > equipped
+		petsTile.SetBadge(if canEquip then "!" else nil)
 	end
 end
 
@@ -2034,128 +2026,221 @@ local function setModalOpen(open: boolean, tab: TabId?)
 	end
 end
 
--- Reference Image 1 Hero Wide Studded Button (Shop Cart / Index Book)
-local function makeHeroWideButton(
-	parent: Instance,
-	name: string,
-	iconId: string,
-	labelText: string,
-	topColor: Color3,
-	bottomColor: Color3,
-	borderColor: Color3,
-	layoutOrder: number,
-	onClick: () -> ()
-): TextButton
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.LayoutOrder = layoutOrder
-	btn.Size = UDim2.fromOffset(176, 52)
-	btn.Text = ""
-	btn.ZIndex = 2
-	btn.Parent = parent
-	Theme.StyleStudButton(btn, topColor, bottomColor, borderColor, 10, 0.40)
-
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.Size = UDim2.fromOffset(38, 38)
-	icon.Position = UDim2.fromOffset(12, 7)
-	icon.BackgroundTransparency = 1
-	icon.Image = iconId
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.ZIndex = 5
-	icon.Parent = btn
-
-	local lbl = Instance.new("TextLabel")
-	lbl.Name = "Title"
-	lbl.Size = UDim2.new(1, -60, 1, -6)
-	lbl.Position = UDim2.fromOffset(56, 3)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
-	lbl.Text = labelText
-	lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	lbl.TextSize = 26
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.ZIndex = 5
-	lbl.Parent = btn
-	Theme.AddTextOutline(lbl, 3.4, Theme.Palette.OutlineBlack)
-
-	janitor:Add(btn.Activated:Connect(onClick))
-	return btn
+-- A menu tile opens its tab, and closes the window when that tab is already open
+local function toggleTab(tab: TabId): () -> ()
+	return function()
+		setModalOpen(not (isModalOpen and activeTab == tab), tab)
+	end
 end
 
--- Compact Studded Cartoon Grid Tile (Pets / Wheel / Robux / Home)
-local function makeStudGridTile(
-	parent: Instance,
-	name: string,
-	iconId: string,
-	labelText: string,
-	topColor: Color3,
-	bottomColor: Color3,
-	borderColor: Color3,
-	layoutOrder: number,
-	onClick: () -> ()
-): TextButton
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.LayoutOrder = layoutOrder
-	btn.Text = ""
-	btn.ZIndex = 2
-	btn.Parent = parent
-	Theme.StyleStudButton(btn, topColor, bottomColor, borderColor, 10, 0.42)
-
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
-	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.Size = UDim2.fromOffset(34, 34)
-	icon.Position = UDim2.new(0.5, 0, 0, 4)
-	icon.BackgroundTransparency = 1
-	icon.Image = iconId
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.ZIndex = 5
-	icon.Parent = btn
-
-	local lbl = Instance.new("TextLabel")
-	lbl.Name = "Title"
-	lbl.Size = UDim2.new(1, -6, 0, 18)
-	lbl.Position = UDim2.new(0, 3, 1, -20)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
-	lbl.Text = labelText
-	lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	lbl.TextSize = 15
-	lbl.ZIndex = 5
-	lbl.Parent = btn
-	Theme.AddTextOutline(lbl, 2.6, Theme.Palette.OutlineBlack)
-
-	janitor:Add(btn.Activated:Connect(onClick))
-	return btn
+local function buildDockTiles()
+	local palette = Theme.Palette
+	LobbyDock.AddTile({
+		Side = "Left",
+		Name = "ShopBtn",
+		Label = "Shop",
+		Icon = Theme.Assets.ShopCart,
+		TopColor = palette.LimeTop,
+		BottomColor = palette.LimeBottom,
+		Order = 1,
+		OnActivated = toggleTab("Legs"),
+	})
+	petsTile = LobbyDock.AddTile({
+		Side = "Left",
+		Name = "PetsBtn",
+		Label = "Pets",
+		Icon = Theme.Assets.PetBunny,
+		TopColor = palette.PurpleTop,
+		BottomColor = palette.PurpleBottom,
+		Order = 2,
+		OnActivated = toggleTab("Pets"),
+	})
+	LobbyDock.AddTile({
+		Side = "Left",
+		Name = "IndexBtn",
+		Label = "Index",
+		Icon = Theme.Assets.IndexBook,
+		TopColor = palette.CyanTop,
+		BottomColor = palette.CyanBottom,
+		Order = 3,
+		OnActivated = toggleTab("Index"),
+	})
+	LobbyDock.AddTile({
+		Side = "Left",
+		Name = "HomeBtn",
+		Label = "Home",
+		Icon = Theme.Assets.HomeHouse,
+		TopColor = palette.OrangeTop,
+		BottomColor = palette.OrangeBottom,
+		Order = 4,
+		OnActivated = toggleTab("Home"),
+	})
+	wheelTile = LobbyDock.AddTile({
+		Side = "Left",
+		Name = "WheelBtn",
+		Label = "Wheel",
+		Icon = Theme.Assets.StarWheel,
+		TopColor = palette.GoldTop,
+		BottomColor = palette.GoldBottom,
+		Order = 5,
+		HideInTutorial = true,
+		OnActivated = function()
+			setModalOpen(false, nil)
+			DailyHubController.ToggleWheel()
+		end,
+	})
+	-- Same switch as the [M] key
+	local musicTile = LobbyDock.AddTile({
+		Side = "Right",
+		Name = "MusicBtn",
+		Label = "Music",
+		Icon = Theme.Assets.MusicDance,
+		TopColor = palette.CyanTop,
+		BottomColor = palette.CyanBottom,
+		Order = 2,
+		OnActivated = function()
+			PhonkAudioController.SetMuteMode(
+				if PhonkAudioController.IsMusicMuted() then "On" else "MusicOff"
+			)
+		end,
+	})
+	local function refreshMusic()
+		local muted = PhonkAudioController.IsMusicMuted()
+		musicTile.SetDimmed(muted)
+		musicTile.SetBadge(if muted then "OFF" else nil)
+	end
+	janitor:Add(localPlayer:GetAttributeChangedSignal("MusicMuted"):Connect(refreshMusic))
+	refreshMusic()
 end
 
-local function makeTileBadge(
-	parent: GuiObject,
+local function makeStatusBadge(
+	parent: Instance,
 	name: string,
-	text: string,
-	bgColor: Color3,
-	width: number
+	top: Color3,
+	bottom: Color3
 ): TextLabel
 	local badge = Instance.new("TextLabel")
 	badge.Name = name
-	badge.Size = UDim2.fromOffset(width, 22)
-	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.new(1, -4, 0, 4)
-	badge.BackgroundColor3 = bgColor
-	badge.BorderSizePixel = 0
+	badge.AutomaticSize = Enum.AutomaticSize.X
+	badge.Size = UDim2.fromOffset(0, 22)
+	badge.BackgroundColor3 = Color3.new(1, 1, 1)
 	badge.Font = Enum.Font.FredokaOne
-	badge.Text = text
-	badge.TextColor3 = Color3.fromRGB(255, 255, 255)
+	badge.Text = ""
+	badge.TextColor3 = Color3.new(1, 1, 1)
 	badge.TextSize = 13
 	badge.Visible = false
-	badge.ZIndex = 8
 	badge.Parent = parent
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = badge
 	Theme.AddCorner(badge, 8)
-	Theme.AddBorderStroke(badge, Theme.Palette.OutlineBlack, 2.4, 0)
-	Theme.AddTextOutline(badge, 2.0, Theme.Palette.OutlineBlack)
+	Theme.AddGradient(badge, top, bottom, 90)
+	Theme.AddBorderStroke(badge, Theme.Palette.OutlineBlack, 2.2, 0)
+	Theme.AddTextOutline(badge, 1.8, Theme.Palette.OutlineBlack)
 	return badge
+end
+
+-- One line of the money corner: icon and number
+local function makeStatRow(
+	parent: Instance,
+	name: string,
+	icon: string,
+	color: Color3,
+	order: number
+): (Frame, TextLabel)
+	local row = Instance.new("Frame")
+	row.Name = name
+	row.LayoutOrder = order
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, 34)
+	row.BackgroundTransparency = 1
+	row.Parent = parent
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = row
+
+	local image = Instance.new("ImageLabel")
+	image.Name = "Icon"
+	image.LayoutOrder = 1
+	image.Size = UDim2.fromOffset(34, 34)
+	image.BackgroundTransparency = 1
+	image.Image = icon
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = row
+
+	local value = Instance.new("TextLabel")
+	value.Name = "Value"
+	value.LayoutOrder = 2
+	value.AutomaticSize = Enum.AutomaticSize.X
+	value.Size = UDim2.fromOffset(0, 34)
+	value.BackgroundTransparency = 1
+	value.Font = Enum.Font.FredokaOne
+	value.Text = ""
+	value.TextColor3 = color
+	value.TextSize = 26
+	value.Parent = row
+	Theme.AddTextOutline(value, 3.2, Theme.Palette.OutlineBlack)
+	return row, value
+end
+
+local function buildStats(gui: ScreenGui)
+	local stack = Instance.new("Frame")
+	stack.Name = "LobbyStats"
+	stack.AnchorPoint = Vector2.new(0, 1)
+	stack.Position = UDim2.new(0, 16, 1, -14)
+	stack.Size = UDim2.fromOffset(300, 110)
+	stack.BackgroundTransparency = 1
+	stack.Parent = gui
+	local layout = Instance.new("UIListLayout")
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 5)
+	layout.Parent = stack
+	local scale = Instance.new("UIScale")
+	scale.Parent = stack
+	local function fit()
+		scale.Scale = HudMode.GetScale(gui.AbsoluteSize)
+	end
+	janitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+	fit()
+
+	local badges = Instance.new("Frame")
+	badges.Name = "Badges"
+	badges.LayoutOrder = 1
+	badges.AutomaticSize = Enum.AutomaticSize.Y
+	badges.Size = UDim2.fromScale(1, 0)
+	badges.BackgroundTransparency = 1
+	badges.Parent = stack
+	local badgeLayout = Instance.new("UIListLayout")
+	badgeLayout.FillDirection = Enum.FillDirection.Horizontal
+	badgeLayout.Padding = UDim.new(0, 8)
+	badgeLayout.Parent = badges
+	local palette = Theme.Palette
+	local vip = makeStatusBadge(badges, "VipBadge", palette.GoldTop, palette.GoldBottom)
+	vip.Text = "VIP 1.5x"
+	vipBadge = vip
+	heatBadge = makeStatusBadge(badges, "HeatBadge", palette.OrangeTop, palette.OrangeBottom)
+
+	local _, power = makeStatRow(stack, "PowerRow", Theme.Assets.Sneaker, Color3.new(1, 1, 1), 2)
+	power.Text = "10"
+	bounceLabel = power
+	local cashRow, cash =
+		makeStatRow(stack, "CashRow", Theme.Assets.CashStack, palette.CashNeonGreen, 3)
+	cash.Text = "$100"
+	cashLabel = cash
+	local multiplier =
+		makeStatusBadge(cashRow, "CashMultBadge", palette.GoldTop, palette.GoldBottom)
+	multiplier.LayoutOrder = 3
+	cashMultBadge = multiplier
+
+	local slide = HudMode.CreateSlide(stack, UDim2.fromOffset(-320, 0), function(mode)
+		return mode == "Lobby"
+	end)
+	janitor:Add(slide.Destroy)
 end
 
 local function buildGui()
@@ -2170,324 +2255,16 @@ local function buildGui()
 	gui.Parent = playerGui
 	janitor:Add(gui)
 
-	-- 1. Left Simulator Dock (Reference Image 1: Hero Shop & Index + 2x2 Pets/Wheel/Robux/Home + Music Toggle)
-	-- [DEV 1] M14-06: Clean vertical ergonomics + responsive UIScale so Music, FREE GIFTS & Stats never collide!
-	local leftDock = Instance.new("Frame")
-	leftDock.Name = "SimulatorLeftDock"
-	leftDock.Size = UDim2.fromOffset(224, 294)
-	leftDock.AnchorPoint = Vector2.new(0, 0.5)
-	leftDock.Position = UDim2.new(0, 14, 0.36, 0)
-	leftDock.BackgroundTransparency = 1
-	leftDock.ZIndex = 10
-	leftDock.Parent = gui
-
-	local leftDockScale = Instance.new("UIScale")
-	leftDockScale.Scale = 1
-	leftDockScale.Parent = leftDock
-
-	local dockStack = Instance.new("UIListLayout")
-	dockStack.SortOrder = Enum.SortOrder.LayoutOrder
-	dockStack.Padding = UDim.new(0, 7)
-	dockStack.Parent = leftDock
-
-	makeHeroWideButton(
-		leftDock,
-		"ShopBtn",
-		Theme.Assets.ShopCart,
-		"Shop",
-		Theme.Palette.LimeTop,
-		Theme.Palette.LimeBottom,
-		Theme.Palette.OutlineGreen,
-		1,
-		function()
-			setModalOpen(not (isModalOpen and activeTab == "Legs"), "Legs")
-		end
-	)
-
-	local idxBtn = makeHeroWideButton(
-		leftDock,
-		"IndexBtn",
-		Theme.Assets.IndexBook,
-		"Index",
-		Theme.Palette.CyanTop,
-		Theme.Palette.CyanBottom,
-		Theme.Palette.OutlineCyan,
-		2,
-		function()
-			setModalOpen(not (isModalOpen and activeTab == "Index"), "Index")
-		end
-	)
-	indexBadge = makeTileBadge(idxBtn, "IndexBadge", "0", Theme.Palette.RedTop, 26)
-
-	local subGridWrap = Instance.new("Frame")
-	subGridWrap.Name = "SubActionGrid"
-	subGridWrap.LayoutOrder = 3
-	subGridWrap.Size = UDim2.fromOffset(176, 126)
-	subGridWrap.BackgroundTransparency = 1
-	subGridWrap.Parent = leftDock
-
-	local subGrid = Instance.new("UIGridLayout")
-	subGrid.CellSize = UDim2.fromOffset(84, 58)
-	subGrid.CellPadding = UDim2.fromOffset(8, 8)
-	subGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	subGrid.Parent = subGridWrap
-
-	local pBtn = makeStudGridTile(
-		subGridWrap,
-		"PetsBtn",
-		Theme.Assets.PetBunny,
-		"Pets",
-		Theme.Palette.PurpleTop,
-		Theme.Palette.PurpleBottom,
-		Theme.Palette.OutlinePurple,
-		1,
-		function()
-			setModalOpen(not (isModalOpen and activeTab == "Pets"), "Pets")
-		end
-	)
-	petsBadge = makeTileBadge(pBtn, "PetsBadge", "0/4", Theme.Palette.LimeBottom, 40)
-
-	local wBtn = makeStudGridTile(
-		subGridWrap,
-		"WheelBtn",
-		Theme.Assets.StarWheel,
-		"Wheel",
-		Theme.Palette.GoldTop,
-		Theme.Palette.GoldBottom,
-		Theme.Palette.OutlineGold,
-		2,
-		function()
+	-- 1. Menu tiles, 2. money corner
+	buildDockTiles()
+	buildStats(gui)
+	HudMode.KeepGuiInLobby("PupuPlayerLevelHudGui")
+	-- A run or a launch never starts behind an open shop
+	janitor:Add(HudMode.Observe(function(mode)
+		if mode ~= "Lobby" and isModalOpen then
 			setModalOpen(false, nil)
-			DailyHubController.ToggleWheel()
 		end
-	)
-	wheelFreeBadge = makeTileBadge(wBtn, "FreeBadge", "FREE", Theme.Palette.LimeBottom, 44)
-
-	makeStudGridTile(
-		subGridWrap,
-		"RobuxBtn",
-		Theme.Assets.RobuxTag,
-		"Robux",
-		Theme.Palette.RedTop,
-		Theme.Palette.RedBottom,
-		Theme.Palette.OutlineRed,
-		3,
-		function()
-			setModalOpen(not (isModalOpen and activeTab == "Robux"), "Robux")
-		end
-	)
-
-	makeStudGridTile(
-		subGridWrap,
-		"HomeBtn",
-		Theme.Assets.HomeHouse,
-		"Home",
-		Theme.Palette.OrangeTop,
-		Theme.Palette.OrangeBottom,
-		Theme.Palette.OutlineOrange,
-		4,
-		function()
-			setModalOpen(not (isModalOpen and activeTab == "Home"), "Home")
-		end
-	)
-
-	-- Reference Image 1 Studded Music Toggle (synced with [M] hotkey & PhonkAudioController!)
-	local musicToggleWrap, setMusicToggleVisual = Theme.CreateStudToggle(
-		leftDock,
-		"MusicToggle",
-		"Music",
-		not PhonkAudioController.IsMusicMuted(),
-		function(isOn: boolean)
-			PhonkAudioController.SetMuteMode(if isOn then "On" else "MusicOff")
-		end
-	)
-	musicToggleWrap.LayoutOrder = 4
-	janitor:Add(localPlayer:GetAttributeChangedSignal("MusicMuted"):Connect(function()
-		setMusicToggleVisual(localPlayer:GetAttribute("MusicMuted") ~= true)
 	end))
-
-	-- 2. Bottom-Left Floating Cartoon Stat Counters (EXACT Reference Image 2 Style!)
-	local statsStack = Instance.new("Frame")
-	statsStack.Name = "SimulatorStatsStack"
-	statsStack.Size = UDim2.fromOffset(290, 148)
-	statsStack.AnchorPoint = Vector2.new(0, 1)
-	statsStack.Position = UDim2.new(0, 14, 1, -14)
-	statsStack.BackgroundTransparency = 1
-	statsStack.Parent = gui
-
-	local statsScale = Instance.new("UIScale")
-	statsScale.Scale = 1
-	statsScale.Parent = statsStack
-
-	local function updateResponsiveSidebarScale()
-		local cam = Workspace.CurrentCamera
-		if not cam then
-			return
-		end
-		local vh = cam.ViewportSize.Y
-		local s = math.clamp(vh / 800, 0.74, 1.0)
-		leftDockScale.Scale = s
-		statsScale.Scale = s
-	end
-	updateResponsiveSidebarScale()
-	local camRef = Workspace.CurrentCamera
-	if camRef then
-		janitor:Add(
-			camRef:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveSidebarScale)
-		)
-	end
-
-	local badgesRow = Instance.new("Frame")
-	badgesRow.Name = "StatusBadgesRow"
-	badgesRow.Size = UDim2.fromOffset(270, 28)
-	badgesRow.Position = UDim2.fromOffset(0, 0)
-	badgesRow.BackgroundTransparency = 1
-	badgesRow.Parent = statsStack
-
-	local brLayout = Instance.new("UIListLayout")
-	brLayout.FillDirection = Enum.FillDirection.Horizontal
-	brLayout.Padding = UDim.new(0, 8)
-	brLayout.Parent = badgesRow
-
-	local vBadge = Instance.new("TextLabel")
-	vBadge.Name = "VipBadge"
-	vBadge.Size = UDim2.fromOffset(82, 26)
-	vBadge.Font = Enum.Font.FredokaOne
-	vBadge.Text = "VIP 1.5x"
-	vBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
-	vBadge.TextSize = 15
-	vBadge.Visible = false
-	vBadge.Parent = badgesRow
-	Theme.AddCorner(vBadge, 8)
-	Theme.AddGradient(vBadge, Theme.Palette.GoldTop, Theme.Palette.GoldBottom, 90)
-	Theme.AddBorderStroke(vBadge, Theme.Palette.OutlineBlack, 2.6, 0)
-	Theme.AddTextOutline(vBadge, 2.2, Theme.Palette.OutlineBlack)
-	vipBadge = vBadge
-
-	local hBadge = Instance.new("TextLabel")
-	hBadge.Name = "HeatBadge"
-	hBadge.Size = UDim2.fromOffset(152, 26)
-	hBadge.Font = Enum.Font.FredokaOne
-	hBadge.Text = "2x HEAT 05:00"
-	hBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
-	hBadge.TextSize = 15
-	hBadge.Visible = false
-	hBadge.Parent = badgesRow
-	Theme.AddCorner(hBadge, 8)
-	Theme.AddGradient(hBadge, Theme.Palette.OrangeTop, Theme.Palette.OrangeBottom, 90)
-	Theme.AddBorderStroke(hBadge, Theme.Palette.OutlineBlack, 2.6, 0)
-	Theme.AddTextOutline(hBadge, 2.2, Theme.Palette.OutlineBlack)
-	heatBadge = hBadge
-
-	-- Power Row: Glossy Blue Sneaker + Yellow Studded '+' Button + HUGE Outlined Power Value
-	local powerRow = Instance.new("Frame")
-	powerRow.Name = "PowerRow"
-	powerRow.Size = UDim2.fromOffset(290, 56)
-	powerRow.Position = UDim2.fromOffset(0, 32)
-	powerRow.BackgroundTransparency = 1
-	powerRow.Parent = statsStack
-
-	local sneakerIcon = Instance.new("ImageLabel")
-	sneakerIcon.Name = "SneakerIcon"
-	sneakerIcon.Size = UDim2.fromOffset(52, 52)
-	sneakerIcon.Position = UDim2.fromOffset(0, 0)
-	sneakerIcon.BackgroundTransparency = 1
-	sneakerIcon.Image = Theme.Assets.Sneaker
-	sneakerIcon.ScaleType = Enum.ScaleType.Fit
-	sneakerIcon.ZIndex = 2
-	sneakerIcon.Parent = powerRow
-
-	local plusBtn = Instance.new("TextButton")
-	plusBtn.Name = "UpgradePowerPlusBtn"
-	plusBtn.Size = UDim2.fromOffset(30, 30)
-	plusBtn.Position = UDim2.fromOffset(34, 24)
-	plusBtn.Text = ""
-	plusBtn.ZIndex = 4
-	plusBtn.Parent = powerRow
-	Theme.StyleStudButton(
-		plusBtn,
-		Theme.Palette.GoldTop,
-		Theme.Palette.GoldBottom,
-		Theme.Palette.OutlineGold,
-		6,
-		0.42
-	)
-	local plusLbl = Instance.new("TextLabel")
-	plusLbl.Size = UDim2.fromScale(1, 1)
-	plusLbl.BackgroundTransparency = 1
-	plusLbl.Font = Enum.Font.FredokaOne
-	plusLbl.Text = "+"
-	plusLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	plusLbl.TextSize = 24
-	plusLbl.ZIndex = 7
-	plusLbl.Parent = plusBtn
-	Theme.AddTextOutline(plusLbl, 2.8, Theme.Palette.OutlineBlack)
-	janitor:Add(plusBtn.Activated:Connect(function()
-		setModalOpen(true, "Legs")
-	end))
-
-	local bLbl = Instance.new("TextLabel")
-	bLbl.Name = "BounceValue"
-	bLbl.Size = UDim2.new(1, -76, 1, 0)
-	bLbl.Position = UDim2.fromOffset(72, 2)
-	bLbl.BackgroundTransparency = 1
-	bLbl.Font = Enum.Font.FredokaOne
-	bLbl.Text = "10"
-	bLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	bLbl.TextXAlignment = Enum.TextXAlignment.Left
-	bLbl.TextSize = 38
-	bLbl.Parent = powerRow
-	Theme.AddTextOutline(bLbl, 4.2, Theme.Palette.OutlineBlack)
-	bounceLabel = bLbl
-
-	-- Cash Row: Glossy Green Cash Bills Stack + HUGE Neon-Green Outlined $Cash Value
-	local cashRow = Instance.new("Frame")
-	cashRow.Name = "CashRow"
-	cashRow.Size = UDim2.fromOffset(290, 56)
-	cashRow.Position = UDim2.fromOffset(0, 92)
-	cashRow.BackgroundTransparency = 1
-	cashRow.Parent = statsStack
-
-	local cashIcon = Instance.new("ImageLabel")
-	cashIcon.Name = "CashStackIcon"
-	cashIcon.Size = UDim2.fromOffset(54, 54)
-	cashIcon.Position = UDim2.fromOffset(0, 1)
-	cashIcon.BackgroundTransparency = 1
-	cashIcon.Image = Theme.Assets.CashStack
-	cashIcon.ScaleType = Enum.ScaleType.Fit
-	cashIcon.ZIndex = 2
-	cashIcon.Parent = cashRow
-
-	local cLbl = Instance.new("TextLabel")
-	cLbl.Name = "CashValue"
-	cLbl.Size = UDim2.new(1, -118, 1, 0)
-	cLbl.Position = UDim2.fromOffset(64, 2)
-	cLbl.BackgroundTransparency = 1
-	cLbl.Font = Enum.Font.FredokaOne
-	cLbl.Text = "$100"
-	cLbl.TextColor3 = Theme.Palette.CashNeonGreen
-	cLbl.TextXAlignment = Enum.TextXAlignment.Left
-	cLbl.TextSize = 40
-	cLbl.Parent = cashRow
-	Theme.AddTextOutline(cLbl, 4.4, Theme.Palette.OutlineBlack)
-	cashLabel = cLbl
-
-	local cmBadge = Instance.new("TextLabel")
-	cmBadge.Name = "CashMultBadge"
-	cmBadge.AnchorPoint = Vector2.new(1, 0.5)
-	cmBadge.Position = UDim2.new(1, -4, 0.5, 0)
-	cmBadge.Size = UDim2.fromOffset(50, 26)
-	cmBadge.Font = Enum.Font.FredokaOne
-	cmBadge.Text = "2.0x"
-	cmBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
-	cmBadge.TextSize = 15
-	cmBadge.Visible = false
-	cmBadge.Parent = cashRow
-	Theme.AddCorner(cmBadge, 8)
-	Theme.AddGradient(cmBadge, Theme.Palette.GoldTop, Theme.Palette.GoldBottom, 90)
-	Theme.AddBorderStroke(cmBadge, Theme.Palette.OutlineBlack, 2.6, 0)
-	Theme.AddTextOutline(cmBadge, 2.2, Theme.Palette.OutlineBlack)
-	cashMultBadge = cmBadge
 
 	-- 3. Top Center Studded Celebration / Alert Banner
 	local bFrame = Instance.new("Frame")

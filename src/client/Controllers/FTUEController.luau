@@ -4,14 +4,13 @@
 --   1. Animated 3D golden-cyan ground guidance Beam from player feet -> active target
 --      (Step 1: Golden Space Jump Pad -> Step 2: Bronze Gate 1,800m -> Step 3: EggIncubator_1!)
 --   2. Floating high-visibility 3D Target Beacon BillboardGui above active objective
---   3. Studded Cartoon Top Objective Pill showing STEP 1/3..3/3 + live distance in meters
---   4. Non-intrusive popup shield while IsInFTUE == true (suppresses Starter/Gifts/Wheel spam
---      until first pet is hatched, then restores them cleanly & shows 6s completion tip!)
+--   3. A slim objective line at the top of the lobby with the live distance. During the run the
+--      gate bar (FlowParkourHudView) says where to go, so this one steps aside.
+-- Offers and gifts hide themselves during the tutorial (LobbyDock HideInTutorial).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,26 +21,22 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
-local Theme =
-	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
+local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type FTUEStep = PupupomppuTypes.FTUEStep
 
--- Popups suppressed cleanly while player is in their first-60-seconds FTUE loop
-local SUPPRESSED_GUI_NAMES: { [string]: boolean } = {
-	PupuPlaytimeGifts = true,
-	PupuPlaytimeGiftsGui = true,
-	PupuLobbyConversionHud = true,
-	DailyWheelGui = true,
-}
+local TIP_SECONDS = 6
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 
 local screenGui: ScreenGui? = nil
-local objectiveCard: Frame? = nil
-local objectiveTitle: TextLabel? = nil
-local objectiveDist: TextLabel? = nil
+local objectiveSlide: HudMode.Slide? = nil
+local objectiveLabel: TextLabel? = nil
+local objectiveTitle = ""
+local shownDistance = -1
 local objectiveStroke: UIStroke? = nil
 
 local beamFolder: Folder? = nil
@@ -55,8 +50,6 @@ local currentStep: FTUEStep = "NONE"
 local currentTargetPos: Vector3? = nil
 local tipHideGen = 0
 local pulseClock = 0
-local suppressedGuis: { [ScreenGui]: boolean } = {}
-local guiWatchConns: { RBXScriptConnection } = {}
 local cachedRoot: BasePart? = nil
 local initialized = false
 
@@ -82,47 +75,6 @@ local function isFTUEActiveNow(): boolean
 	return currentStep == "LAUNCH" or currentStep == "ESCAPE" or currentStep == "HATCH"
 end
 
-local function watchSingleGuiForSuppression(gui: ScreenGui)
-	if not SUPPRESSED_GUI_NAMES[gui.Name] then
-		return
-	end
-	if isFTUEActiveNow() and gui.Enabled then
-		gui.Enabled = false
-		suppressedGuis[gui] = true
-	end
-	table.insert(
-		guiWatchConns,
-		gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-			if isFTUEActiveNow() and gui.Enabled then
-				gui.Enabled = false
-				suppressedGuis[gui] = true
-			end
-		end)
-	)
-end
-
-local function setPopupsSuppressed(suppress: boolean)
-	local pg = localPlayer:FindFirstChildOfClass("PlayerGui")
-	if not pg then
-		return
-	end
-	if suppress then
-		for _, child in pg:GetChildren() do
-			if child:IsA("ScreenGui") and SUPPRESSED_GUI_NAMES[child.Name] and child.Enabled then
-				child.Enabled = false
-				suppressedGuis[child] = true
-			end
-		end
-	else
-		for gui in suppressedGuis do
-			if gui.Parent then
-				gui.Enabled = true
-			end
-		end
-		table.clear(suppressedGuis)
-	end
-end
-
 local function buildUi()
 	if screenGui then
 		return
@@ -140,44 +92,54 @@ local function buildUi()
 	local card = Instance.new("Frame")
 	card.Name = "FTUEObjectiveCard"
 	card.AnchorPoint = Vector2.new(0.5, 0)
-	card.Position = UDim2.new(0.5, 0, 0, 8)
-	card.Size = UDim2.fromOffset(486, 56)
+	card.Position = UDim2.new(0.5, 0, 0, 10)
+	card.AutomaticSize = Enum.AutomaticSize.X
+	card.Size = UDim2.fromOffset(0, 38)
 	card.BackgroundColor3 = Theme.Palette.ModalBg
-	card.BackgroundTransparency = 0.05
+	card.BackgroundTransparency = 0.15
 	card.BorderSizePixel = 0
-	card.Visible = false
 	card.Parent = gui
-	objectiveCard = card
-	Theme.AddCorner(card, 14)
-	objectiveStroke = Theme.AddBorderStroke(card, Theme.Palette.GoldTop, 3.8, 0)
-	Theme.AddStudSurface(card, 14, 0.70, 22, false)
+	Theme.AddCorner(card, 19)
+	objectiveStroke = Theme.AddBorderStroke(card, Theme.Palette.GoldTop, 2.8, 0)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 18)
+	padding.PaddingRight = UDim.new(0, 18)
+	padding.Parent = card
+	local scale = Instance.new("UIScale")
+	scale.Parent = card
+	local function fit()
+		scale.Scale = HudMode.GetScale(gui.AbsoluteSize)
+	end
+	globalJanitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+	fit()
 
-	local title = Instance.new("TextLabel")
-	title.Name = "TitleLabel"
-	title.Position = UDim2.fromOffset(14, 5)
-	title.Size = UDim2.new(1, -28, 0, 28)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.FredokaOne
-	title.Text = ""
-	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.TextScaled = true
-	title.ZIndex = 4
-	title.Parent = card
-	Theme.AddTextOutline(title, 2.8, Theme.Palette.OutlineBlack)
-	objectiveTitle = title
+	local label = Instance.new("TextLabel")
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromScale(0, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.Text = ""
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextSize = 20
+	label.Parent = card
+	Theme.AddTextOutline(label, 2.4, Theme.Palette.OutlineBlack)
+	objectiveLabel = label
 
-	local dist = Instance.new("TextLabel")
-	dist.Name = "DistanceSub"
-	dist.Position = UDim2.fromOffset(14, 34)
-	dist.Size = UDim2.new(1, -28, 0, 18)
-	dist.BackgroundTransparency = 1
-	dist.Font = Enum.Font.GothamBlack
-	dist.Text = "FOLLOW THE GOLDEN BEAM!"
-	dist.TextColor3 = Theme.Palette.GoldTop
-	dist.TextSize = 13
-	dist.ZIndex = 4
-	dist.Parent = card
-	objectiveDist = dist
+	local slide = HudMode.CreateSlide(card, UDim2.fromOffset(0, -80), function(mode)
+		return mode == "Lobby"
+	end, false)
+	globalJanitor:Add(slide.Destroy)
+	objectiveSlide = slide
+end
+
+local function showObjective(text: string, accent: Color3)
+	objectiveTitle = text
+	shownDistance = -1
+	if objectiveLabel and objectiveStroke and objectiveSlide then
+		objectiveLabel.Text = text
+		objectiveStroke.Color = accent
+		objectiveSlide.SetWanted(true)
+	end
 end
 
 local function ensure3DGuideBeam()
@@ -296,18 +258,17 @@ local function onFTUEStateSync(payload: unknown)
 	currentTargetPos = targetPos
 
 	local isActive = step == "LAUNCH" or step == "ESCAPE" or step == "HATCH"
-	setPopupsSuppressed(isActive)
+	tipHideGen += 1
 
 	if isActive then
 		ensure3DGuideBeam()
-		if objectiveCard and objectiveTitle and objectiveStroke then
-			objectiveTitle.Text = title
-			objectiveStroke.Color = if step == "ESCAPE"
-				then Color3.fromRGB(255, 168, 52)
+		showObjective(
+			title,
+			if step == "ESCAPE"
+				then Theme.Palette.OrangeTop
 				elseif step == "HATCH" then Theme.Palette.LimeTop
 				else Theme.Palette.GoldTop
-			objectiveCard.Visible = true
-		end
+		)
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
 				then "SPACE JUMP PAD!"
@@ -322,40 +283,16 @@ local function onFTUEStateSync(payload: unknown)
 
 	-- Completed or skipped
 	hide3DGuide()
-	if
-		step == "COMPLETED"
-		and showTip
-		and objectiveCard
-		and objectiveTitle
-		and objectiveDist
-		and objectiveStroke
-	then
-		tipHideGen += 1
+	if step == "COMPLETED" and showTip then
 		local myGen = tipHideGen
-		objectiveTitle.Text = title
-		objectiveDist.Text = "FIRST PET HATCHED! +$150 BONUS CASH!"
-		objectiveStroke.Color = Theme.Palette.LimeTop
-		objectiveCard.Visible = true
-
-		task.delay(6.0, function()
-			if tipHideGen ~= myGen or not objectiveCard then
-				return
+		showObjective(title, Theme.Palette.LimeTop)
+		task.delay(TIP_SECONDS, function()
+			if tipHideGen == myGen and objectiveSlide then
+				objectiveSlide.SetWanted(false)
 			end
-			local tw = TweenService:Create(
-				objectiveCard,
-				TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Position = UDim2.new(0.5, 0, 0, -76) }
-			)
-			tw:Play()
-			tw.Completed:Once(function()
-				if tipHideGen == myGen and objectiveCard then
-					objectiveCard.Visible = false
-					objectiveCard.Position = UDim2.new(0.5, 0, 0, 8)
-				end
-			end)
 		end)
-	elseif objectiveCard then
-		objectiveCard.Visible = false
+	elseif objectiveSlide then
+		objectiveSlide.SetWanted(false)
 	end
 end
 
@@ -382,9 +319,12 @@ local function stepFrame(dt: number)
 		beaconGui.Enabled = true
 	end
 
-	if objectiveDist then
-		local dist = math.floor((root.Position - targetPos).Magnitude + 0.5)
-		objectiveDist.Text = string.format("FOLLOW THE GOLDEN BEAM · %dm AWAY", dist)
+	if objectiveLabel then
+		local distance = math.floor((root.Position - targetPos).Magnitude + 0.5)
+		if distance ~= shownDistance then
+			shownDistance = distance
+			objectiveLabel.Text = string.format("%s · %dm", objectiveTitle, distance)
+		end
 	end
 end
 
@@ -401,19 +341,6 @@ function FTUEController.Init()
 end
 
 function FTUEController.Start()
-	-- Event-driven popup suppression (zero GetChildren polling in RenderStepped!)
-	local pg = localPlayer:WaitForChild("PlayerGui")
-	for _, child in pg:GetChildren() do
-		if child:IsA("ScreenGui") then
-			watchSingleGuiForSuppression(child)
-		end
-	end
-	globalJanitor:Add(pg.ChildAdded:Connect(function(child: Instance)
-		if child:IsA("ScreenGui") then
-			watchSingleGuiForSuppression(child)
-		end
-	end))
-
 	local syncRemote = Remotes.WaitForEvent(Remotes.EventNames.FTUEStateSync, 10)
 	if syncRemote then
 		globalJanitor:Add(syncRemote.OnClientEvent:Connect(onFTUEStateSync))
@@ -429,15 +356,12 @@ function FTUEController.Start()
 end
 
 function FTUEController.Cleanup()
-	setPopupsSuppressed(false)
 	cachedRoot = nil
-	for _, conn in guiWatchConns do
-		conn:Disconnect()
-	end
-	table.clear(guiWatchConns)
 	globalJanitor:Cleanup()
 	screenGui = nil
-	objectiveCard = nil
+	objectiveSlide = nil
+	objectiveLabel = nil
+	objectiveStroke = nil
 	beamFolder = nil
 	guideBeam = nil
 	beaconGui = nil

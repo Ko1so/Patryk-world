@@ -43,6 +43,8 @@ export type FlowTelemetry = {
 	SpeedStudsPerSec: number,
 	IsCarrier: boolean,
 	WallSide: number,
+	-- 1 right after a dash, 0 = ready
+	DashCooldown: number,
 }
 
 type BezierArc = {
@@ -1429,6 +1431,7 @@ function MovementController.GetTelemetry(): FlowTelemetry
 		SpeedStudsPerSec = currentSpeed,
 		IsCarrier = isPlayerCarrier(),
 		WallSide = wallSide,
+		DashCooldown = math.clamp(1 - (now - lastDashAt) / DASH_COOLDOWN, 0, 1),
 	}
 end
 

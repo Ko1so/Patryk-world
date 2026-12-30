@@ -1150,8 +1150,11 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	local rewardRarity, luckyUpgrade, biome, stage =
 		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
 	local upgradeChance = SkyBiomeConfig.GetUpgradeChance(biome, stage, effectiveLuck)
-	-- The client may skip the egg gamble cinematic; the server only needs its longest length
-	local apexHoldSeconds = EggGambleConfig.GetApexHoldSeconds(rewardRarity, upgradeChance)
+	-- The client may skip the egg gamble cinematic; the server only needs its full length
+	local climbSteps, rollChance =
+		SkyBiomeConfig.GetRollResult(biome.RewardRarity, rewardRarity, upgradeChance)
+	local apexHoldSeconds =
+		EggGambleConfig.GetApexHoldSeconds(upgradeChance, climbSteps, rollChance)
 
 	nextLaunchId += 1
 	local myLaunchId = nextLaunchId

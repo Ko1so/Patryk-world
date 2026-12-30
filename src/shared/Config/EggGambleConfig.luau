@@ -1,67 +1,68 @@
 --!strict
--- M12-08: Space-Launch Egg Gamble timing & per-rarity spectacle tuning.
+-- M12-08 / M16-03: Space-Launch Egg Gamble timing & spectacle tuning.
+-- The show follows the REAL odds of the roll, not the egg's name: a sure egg or a 1 IN 3.7 is a quick
+-- pop, a 1 IN 10,000,000,000,000 breaks the universe.
 -- Shared because the server needs the same cinematic length for its claim fallback and
 -- AntiCheat window. Purely presentation: the server has already rolled the egg at launch.
 
-local PupupomppuTypes =
-	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)
-
-local EggConfig = require(script.Parent:WaitForChild("EggConfig") :: ModuleScript)
-
-type EggRarity = PupupomppuTypes.EggRarity
-
-export type RevealTier = {
+export type RevealLevel = {
+	-- The level starts at a "1 in OneIn" roll
+	OneIn: number,
 	RevealSeconds: number,
+	-- Trembles on the last rarity: will it jump once more?
+	HoldSeconds: number,
+	-- Between the last jump and the reveal: the sky collapses into a black hole (0 = straight to the reveal)
+	BreakSeconds: number,
+	-- Longest climb. Rarer rolls take their time on the way up.
+	ClimbMaxSeconds: number,
 	Shake: number,
 	RingCount: number,
 	BurstCount: number,
 	FlashAlpha: number,
 	RayStuds: number,
-	-- 1..8, every step adds a layer: 3 light pillar, 4 rainbow + meteors, 5 orbiting shards,
-	-- 6 lightning + camera whip, 7 galaxy + giant landmark, 8 supernova
-	Spectacle: number,
 }
 
-local function tier(
-	spectacle: number,
-	revealSeconds: number,
+local function level(
+	oneIn: number,
+	seconds: { Reveal: number, Hold: number, Break: number, Climb: number },
 	shake: number,
 	ringCount: number,
 	burstCount: number,
 	flashAlpha: number,
 	rayStuds: number
-): RevealTier
-	return {
-		RevealSeconds = revealSeconds,
+): RevealLevel
+	local entry: RevealLevel = {
+		OneIn = oneIn,
+		RevealSeconds = seconds.Reveal,
+		HoldSeconds = seconds.Hold,
+		BreakSeconds = seconds.Break,
+		ClimbMaxSeconds = seconds.Climb,
 		Shake = shake,
 		RingCount = ringCount,
 		BurstCount = burstCount,
 		FlashAlpha = flashAlpha,
 		RayStuds = rayStuds,
-		Spectacle = spectacle,
 	}
+	table.freeze(entry)
+	return entry
 end
 
-local REVEAL_TIERS: { [EggRarity]: RevealTier } = {
-	Common = tier(1, 0.85, 0.45, 1, 14, 0.18, 13),
-	Rare = tier(1, 0.95, 0.65, 2, 22, 0.26, 15),
-	Festive = tier(1, 1.0, 0.75, 2, 28, 0.30, 16),
-	Epic = tier(2, 1.1, 0.95, 3, 36, 0.38, 18),
-	Brainrot = tier(2, 1.15, 1.05, 3, 40, 0.42, 19),
-	Legendary = tier(3, 1.25, 1.35, 4, 52, 0.52, 22),
-	Creator = tier(3, 1.3, 1.5, 4, 58, 0.55, 23),
-	Mythic = tier(4, 1.5, 1.9, 5, 72, 0.62, 26),
-	Cosmic = tier(4, 1.6, 2.1, 5, 84, 0.65, 28),
-	Stellar = tier(5, 1.8, 2.2, 6, 90, 0.66, 29),
-	Glacial = tier(5, 1.9, 2.2, 6, 96, 0.67, 30),
-	Toxic = tier(5, 2.0, 2.3, 6, 102, 0.68, 31),
-	Neon = tier(5, 2.1, 2.4, 6, 108, 0.69, 32),
-	Infernal = tier(6, 2.3, 2.6, 7, 116, 0.70, 34),
-	Abyssal = tier(6, 2.4, 2.6, 7, 122, 0.71, 35),
-	Chrono = tier(6, 2.5, 2.7, 7, 128, 0.72, 36),
-	Void = tier(7, 2.9, 3.0, 8, 140, 0.76, 39),
-	Divine = tier(7, 3.1, 3.1, 8, 150, 0.78, 41),
-	Patrik = tier(8, 3.6, 3.4, 10, 170, 0.9, 46),
+-- Every level keeps what the one before it had and adds something:
+--   1 pop   2 sparks, rays, small flash   3 light pillar   4 meteors + camera punch
+--   5 rainbow + shard rings   6 lightning + camera whip   7 galaxy + giant landmark
+--   8 collapse + supernova   9 black hole, warp tunnel, planet-sized egg
+--   10 reality shatters, everything goes silent, the chance counts up in the dark
+local REVEAL_LEVELS: { RevealLevel } = {
+	level(1, { Reveal = 0.75, Hold = 0.35, Break = 0, Climb = 1 }, 0, 0, 8, 0, 0),
+	level(10, { Reveal = 0.95, Hold = 0.45, Break = 0, Climb = 1.5 }, 0.35, 1, 18, 0.12, 11),
+	level(100, { Reveal = 1.25, Hold = 0.6, Break = 0, Climb = 2 }, 0.8, 2, 36, 0.24, 16),
+	level(1e3, { Reveal = 1.6, Hold = 0.7, Break = 0, Climb = 2.5 }, 1.3, 3, 56, 0.38, 21),
+	level(2.5e4, { Reveal = 2.1, Hold = 0.8, Break = 0, Climb = 3 }, 1.8, 5, 80, 0.5, 27),
+	level(1e6, { Reveal = 2.7, Hold = 0.9, Break = 0, Climb = 3.5 }, 2.3, 6, 100, 0.6, 31),
+	level(1e8, { Reveal = 3.4, Hold = 1, Break = 0, Climb = 4 }, 2.8, 8, 130, 0.7, 37),
+	level(1e10, { Reveal = 4.2, Hold = 1.1, Break = 1.1, Climb = 4.5 }, 3.1, 9, 150, 0.8, 42),
+	level(1e12, { Reveal = 5.4, Hold = 1.2, Break = 2.4, Climb = 5.5 }, 3.4, 11, 170, 0.9, 48),
+	level(1e13, { Reveal = 8, Hold = 1.4, Break = 5, Climb = 6.5 }, 3.8, 12, 200, 1, 56),
 }
 
 local EggGambleConfig = {
@@ -75,17 +76,26 @@ local EggGambleConfig = {
 	-- one rarity at a time until it stops at the egg the server rolled
 	ClimbStartSeconds = 0.5,
 	ClimbStepSeconds = 0.42,
-	ClimbMaxSeconds = 3,
-	-- Trembles on the last rarity: will it jump once more?
-	ClimbHoldSeconds = 0.8,
 	GrabSeconds = 0.3,
 	-- Extra seconds the server waits past the full cinematic before it claims on its own
 	ServerClaimGraceSeconds = 0.65,
-	MaxSpectacle = 8,
+	MaxLevel = #REVEAL_LEVELS,
 }
 
-function EggGambleConfig.GetTier(rarity: EggRarity): RevealTier
-	return REVEAL_TIERS[rarity] or REVEAL_TIERS.Common
+-- 1..MaxLevel from the real chance of the roll. A sure egg (chance 1) is always level 1.
+function EggGambleConfig.GetLevelForChance(chance: number): number
+	-- The tiny margin keeps an exact 1 in 1,000 from landing just under its own level
+	local oneIn = 1.000001 / math.clamp(chance, 1e-300, 1)
+	for index = #REVEAL_LEVELS, 2, -1 do
+		if oneIn >= REVEAL_LEVELS[index].OneIn then
+			return index
+		end
+	end
+	return 1
+end
+
+function EggGambleConfig.GetReveal(revealLevel: number): RevealLevel
+	return REVEAL_LEVELS[math.clamp(revealLevel, 1, #REVEAL_LEVELS)]
 end
 
 -- How many carousel eggs show the upgrade. Rounded from the real chance so the wheel is honest.
@@ -97,8 +107,11 @@ function EggGambleConfig.GetUpgradeSlotCount(upgradeChance: number): number
 	return math.clamp(math.floor(upgradeChance * slots + 0.5), 1, slots - 1)
 end
 
-function EggGambleConfig.GetClimbSeconds(steps: number): number
-	return math.min(EggGambleConfig.ClimbMaxSeconds, EggGambleConfig.ClimbStepSeconds * steps)
+function EggGambleConfig.GetClimbSeconds(steps: number, revealLevel: number): number
+	return math.min(
+		EggGambleConfig.GetReveal(revealLevel).ClimbMaxSeconds,
+		EggGambleConfig.ClimbStepSeconds * steps
+	)
 end
 
 -- When step number `index` begins (1 = first upgrade), as a share 0..1 of the climb.
@@ -108,17 +121,25 @@ function EggGambleConfig.GetClimbStepStart(index: number, steps: number): number
 	return done * (0.6 + 0.4 * done)
 end
 
--- Longest possible unskipped apex cinematic for this egg (spin -> implosion -> climb -> reveal -> grab).
--- Counts the climb from the very first egg, so callers that only know the result never cut it short.
-function EggGambleConfig.GetApexHoldSeconds(rarity: EggRarity, upgradeChance: number): number
-	local hasOdds = upgradeChance > 0
-	return (if hasOdds then EggGambleConfig.SpinSeconds + EggGambleConfig.ImplosionSeconds else 0)
+-- Full unskipped apex cinematic (spin -> implosion -> climb -> break -> reveal -> grab).
+-- steps = how many rarities the egg jumped, chance = its real chance (1 = guaranteed)
+function EggGambleConfig.GetApexHoldSeconds(
+	upgradeChance: number,
+	steps: number,
+	chance: number
+): number
+	local revealLevel = EggGambleConfig.GetLevelForChance(chance)
+	local reveal = EggGambleConfig.GetReveal(revealLevel)
+	return (
+		if upgradeChance > 0
+			then EggGambleConfig.SpinSeconds + EggGambleConfig.ImplosionSeconds
+			else 0
+	)
 		+ EggGambleConfig.ClimbStartSeconds
-		+ (if hasOdds
-			then EggGambleConfig.GetClimbSeconds(math.max(0, EggConfig.GetRank(rarity) - 1))
-			else 0)
-		+ EggGambleConfig.ClimbHoldSeconds
-		+ EggGambleConfig.GetTier(rarity).RevealSeconds
+		+ EggGambleConfig.GetClimbSeconds(math.max(0, steps), revealLevel)
+		+ reveal.HoldSeconds
+		+ reveal.BreakSeconds
+		+ reveal.RevealSeconds
 		+ EggGambleConfig.GrabSeconds
 end
 

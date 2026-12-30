@@ -1,7 +1,9 @@
 --!strict
 -- M16-01: the extra layers of a really good egg reveal (client-only, no Init/Start: pure helper).
 -- Each spectacle level keeps everything below it and adds one more thing:
---   4 meteors   5 orbiting shard rings   6 lightning   7 galaxy + giant area landmark   8 supernova
+--   4 meteors   5 orbiting shard rings   6 lightning   7 galaxy + giant area landmark
+--   8 black hole that swallows the sky + supernova   9 warp tunnel + planet-sized egg
+--   10 a second supernova in every colour
 -- All parts are created once while the player is still climbing, then only moved.
 
 local GuiService = game:GetService("GuiService")
@@ -9,12 +11,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local SpaceEggConfig =
 	require(Shared:WaitForChild("Config"):WaitForChild("SpaceEggConfig") :: ModuleScript)
+local EggModelFactory =
+	require(Shared:WaitForChild("Utils"):WaitForChild("EggModelFactory") :: ModuleScript)
 local SpaceModels =
 	require(Shared:WaitForChild("Utils"):WaitForChild("SpaceModels") :: ModuleScript)
 
+type EggRarity = PupupomppuTypes.EggRarity
+
 export type EggSpectacleStage = {
+	-- The collapse before the reveal: light spirals into the black hole. progress 0..1
+	StepCollapse: (center: Vector3, toCamera: Vector3, progress: number) -> (),
 	-- Egg position and the horizontal direction from it toward the camera, every frame of the reveal
 	Step: (eggPos: Vector3, toCamera: Vector3, elapsed: number, fade: number) -> (),
 	Hide: () -> (),
@@ -24,6 +33,7 @@ export type EggSpectacleStage = {
 type Meteor =
 	{ Part: Part, Trail: Trail, Delay: number, Side: number, Height: number, Depth: number }
 type Shard = { Part: Part, Ring: number, Angle: number, Bob: number }
+type Streak = { Part: Part, Angle: number, Radius: number, Offset: number, Speed: number }
 type Star = { Part: Part, Angle: number, Radius: number, Lift: number }
 
 local TAU = math.pi * 2
@@ -42,10 +52,23 @@ local GALAXY_BEHIND = 26
 local LANDMARK_BEHIND = 74
 local LANDMARK_SCALE = 1.9
 local SUPERNOVA_SECONDS = 0.9
+local SECOND_SUPERNOVA_AT = 3.4
+local STREAK_COUNT = 54
+local STREAK_SIZE = Vector3.new(0.35, 0.35, 11)
+local COLLAPSE_RADIUS = 62
+local TUNNEL_BACK = 110
+local TUNNEL_LENGTH = 165
+local TUNNEL_SPEED = 120
+local PLANET_BEHIND = 108
+local PLANET_SCALE = 15
+-- Rises beside the egg, not behind it
+local PLANET_SIDE = 78
+local PLANET_HEIGHT = 6
+local PLANET_RISE_SECONDS = 2.2
 
 local EggSpectacleStage = {}
 
-function EggSpectacleStage.new(rarity: string, level: number, accent: Color3): EggSpectacleStage
+function EggSpectacleStage.new(rarity: EggRarity, level: number, accent: Color3): EggSpectacleStage
 	local folder = Instance.new("Folder")
 	folder.Name = "ClientEggSpectacle"
 	folder.Parent = Workspace
@@ -196,6 +219,39 @@ function EggSpectacleStage.new(rarity: string, level: number, accent: Color3): E
 		supernova = ball
 	end
 
+	-- One set of light streaks: first they spiral into the black hole, then they become the warp tunnel
+	local streaks: { Streak } = {}
+	if level >= 8 and not calm then
+		for i = 1, STREAK_COUNT do
+			table.insert(streaks, {
+				Part = makePart(STREAK_SIZE, palette[i % #palette + 1]:Lerp(WHITE, 0.35), 0.15),
+				Angle = i / STREAK_COUNT * TAU * 5,
+				Radius = rng:NextNumber(17, 34),
+				Offset = rng:NextNumber(0, 1),
+				Speed = rng:NextNumber(0.8, 1.5),
+			})
+		end
+	end
+
+	local planet: EggModelFactory.BuiltEgg? = nil
+	if level >= 9 then
+		local built = EggModelFactory.BuildEggModel(rarity, {
+			Name = "PlanetEgg",
+			Scale = PLANET_SCALE,
+			CFrame = HIDDEN,
+		})
+		for _, sub in built.SubParts do
+			table.insert(allParts, sub.Part)
+			table.insert(shownTransparency, sub.Part.Transparency)
+		end
+		built.Model.Parent = folder
+		planet = built
+	end
+
+	-- Rarer eggs are shown bigger, so what circles them starts further out
+	local reach = 1 + 0.09 * level
+	local boltStart = 2.6 * reach
+
 	local stage = {} :: EggSpectacleStage
 
 	local function stepBolts(eggPos: Vector3, toCamera: Vector3, elapsed: number)
@@ -208,14 +264,36 @@ function EggSpectacleStage.new(rarity: string, level: number, accent: Color3): E
 			local yaw = rng:NextNumber(0, TAU)
 			local direction = (side * math.cos(yaw) + UP * math.sin(yaw))
 			local across = (side * -math.sin(yaw) + UP * math.cos(yaw))
-			local from = eggPos - toCamera * 2 + direction * 2.4
-			local reach = rng:NextNumber(2.2, 4.4)
+			local from = eggPos - toCamera * 5 + direction * boltStart
+			local stride = rng:NextNumber(2.2, 4.4)
 			for _, segment in segments do
-				local to = from + direction * reach + across * rng:NextNumber(-1.8, 1.8)
+				local to = from + direction * stride + across * rng:NextNumber(-1.8, 1.8)
 				segment.Size = Vector3.new(0.3, 0.3, (to - from).Magnitude)
 				queue(segment, CFrame.lookAt(from:Lerp(to, 0.5), to))
 				from = to
 			end
+		end
+	end
+
+	function stage.StepCollapse(center: Vector3, toCamera: Vector3, progress: number)
+		table.clear(moveParts)
+		table.clear(moveCFrames)
+		local side = UP:Cross(toCamera)
+		local disc = CFrame.fromMatrix(center, side, UP, toCamera) * CFrame.Angles(-0.9, 0, 0.2)
+		for _, streak in streaks do
+			-- Each streak falls in again and again, faster and faster
+			local fall = (streak.Offset + progress * progress * 3.2 * streak.Speed) % 1
+			local radius = COLLAPSE_RADIUS * (1 - fall) ^ 1.6 + 1
+			local angle = streak.Angle + fall * fall * 7 + progress * 5
+			local position = Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, 0)
+			local tangent = Vector3.new(-math.sin(angle), math.cos(angle), 0)
+			queue(
+				streak.Part,
+				disc * CFrame.lookAt(position, position + tangent - position.Unit * (0.4 + fall))
+			)
+		end
+		if #moveParts > 0 then
+			Workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end
 
@@ -248,7 +326,7 @@ function EggSpectacleStage.new(rarity: string, level: number, accent: Color3): E
 			local ring = shard.Ring
 			local direction = if ring % 2 == 0 then -1 else 1
 			local angle = shard.Angle + elapsed * (3.4 - ring * 0.6) * direction
-			local radius = (3.4 + ring * 1.9) * open
+			local radius = (3.4 + ring * 1.9) * reach * open
 			local tilt = CFrame.fromMatrix(eggPos, side, UP, toCamera)
 				* CFrame.Angles(0.5 * direction, 0, 0.45 * (ring - 2))
 			queue(
@@ -295,8 +373,41 @@ function EggSpectacleStage.new(rarity: string, level: number, accent: Color3): E
 			end
 		end
 
+		for i, streak in streaks do
+			if level < 9 then
+				queue(streak.Part, HIDDEN)
+				continue
+			end
+			local travel = (streak.Offset + elapsed * streak.Speed * TUNNEL_SPEED / TUNNEL_LENGTH)
+				% 1
+			local angle = streak.Angle + elapsed * 0.35
+			local around = side * math.cos(angle) + UP * math.sin(angle)
+			local position = eggPos
+				+ toCamera * (travel * TUNNEL_LENGTH - TUNNEL_BACK)
+				+ around * streak.Radius
+			streak.Part.Color = Color3.fromHSV((elapsed * 0.25 + i / STREAK_COUNT) % 1, 0.7, 1)
+			queue(streak.Part, CFrame.lookAlong(position, toCamera))
+		end
+
+		if planet then
+			local rise = 1 - (1 - math.clamp(elapsed / PLANET_RISE_SECONDS, 0, 1)) ^ 3
+			local base = CFrame.lookAlong(
+				eggPos
+					- toCamera * PLANET_BEHIND
+					- side * PLANET_SIDE
+					+ Vector3.new(0, PLANET_HEIGHT - 95 * (1 - rise), 0),
+				toCamera
+			) * CFrame.Angles(0, elapsed * 0.35, 0.18)
+			for _, sub in planet.SubParts do
+				queue(sub.Part, base * sub.Offset)
+			end
+		end
+
 		if supernova then
-			local t = math.clamp(elapsed / SUPERNOVA_SECONDS, 0, 1)
+			local since = if level >= 10 and elapsed >= SECOND_SUPERNOVA_AT
+				then elapsed - SECOND_SUPERNOVA_AT
+				else elapsed
+			local t = math.clamp(since / SUPERNOVA_SECONDS, 0, 1)
 			supernova.Size = Vector3.one * (2 + 58 * (1 - (1 - t) ^ 3))
 			supernova.Transparency = 0.35 + 0.65 * t
 			queue(supernova, CFrame.new(eggPos - toCamera * 36))

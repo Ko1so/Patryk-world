@@ -61,6 +61,8 @@ export type EggGambleStage = {
 	SetPillar: (position: Vector3?, color: Color3, width: number) -> (),
 	SetVoidCore: (position: Vector3?, diameter: number) -> (),
 	SetBackdrop: (position: Vector3, lookAt: Vector3, strength: number) -> (),
+	-- 0 = the normal dark sheet, 1 = a white void
+	SetBackdropGlow: (amount: number) -> (),
 	-- Rings and burst particles stay on `follow` while the camera swings around the egg
 	StepRings: (now: number, follow: Vector3?) -> (),
 	Destroy: () -> (),
@@ -473,6 +475,10 @@ function EggGambleStage.new(): EggGambleStage
 	function stage.SetBackdrop(position: Vector3, lookAt: Vector3, strength: number)
 		backdrop.CFrame = CFrame.lookAt(position, lookAt)
 		backdrop.Transparency = 1 - math.clamp(strength, 0, 1)
+	end
+
+	function stage.SetBackdropGlow(amount: number)
+		backdrop.Color = BACKDROP_COLOR:Lerp(Color3.new(1, 1, 1), math.clamp(amount, 0, 1))
 	end
 
 	function stage.Destroy()

@@ -162,9 +162,11 @@ local function isSfxMuted(): boolean
 end
 
 local function applyGroupVolumes()
-	local danceDuck = localPlayer:GetAttribute("IsDanceTraining") == true
+	-- Dance pads play their own track, and the rarest egg reveals go silent before the bang
+	local isDucked = localPlayer:GetAttribute("IsDanceTraining") == true
+		or localPlayer:GetAttribute("CinematicSilence") == true
 	if musicGroup then
-		musicGroup.Volume = if isMusicMuted() or danceDuck then 0 else 1
+		musicGroup.Volume = if isMusicMuted() or isDucked then 0 else 1
 	end
 	if sfxGroup then
 		sfxGroup.Volume = if isSfxMuted() then 0 else DEFAULT_SFX_VOLUME
@@ -699,6 +701,10 @@ function PhonkAudioController.Start()
 	table.insert(
 		connections,
 		localPlayer:GetAttributeChangedSignal("IsDanceTraining"):Connect(applyGroupVolumes)
+	)
+	table.insert(
+		connections,
+		localPlayer:GetAttributeChangedSignal("CinematicSilence"):Connect(applyGroupVolumes)
 	)
 
 	-- PC shortcut: M cycles audio mute mode cleanly

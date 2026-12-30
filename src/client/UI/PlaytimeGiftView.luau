@@ -1,5 +1,5 @@
 --!strict
--- M11-07a Client UI: 12-Step Free Playtime Gifts Modal & Pulsing GIFTS! HUD Button (Order = 64).
+-- M11-07a Client UI: 12-Step Free Playtime Gifts Modal & its lobby tile (Order = 64).
 -- Connects to PlaytimeGiftsSync, wires Lobby FreeRewardsChest ProximityPrompt, and lets players
 -- claim 12 escalating free session rewards (Cash, Jump Power, 2x Heat & Festive/Brainrot/Creator Eggs!).
 
@@ -7,7 +7,6 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local NetFolder = Shared:WaitForChild("Net")
@@ -16,6 +15,8 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
 local UIFolder = script.Parent
+local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
+local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type GiftItemState = {
@@ -34,8 +35,7 @@ local modalBackdrop: TextButton? = nil
 local modalFrame: Frame? = nil
 local modalScale: UIScale? = nil
 local gridContainer: Frame? = nil
-local openBtn: TextButton? = nil
-local readyBadge: TextLabel? = nil
+local giftTile: LobbyDock.Tile? = nil
 local latestItems: { GiftItemState } = {}
 local isOpen = false
 local initialized = false
@@ -159,74 +159,23 @@ local function buildUi()
 	gui.Parent = pg
 	janitor:Add(gui)
 
-	-- [DEV 1] M14-06: Cleanly spaced below SimulatorLeftDock (Y=0.36) with responsive UIScale!
-	local btn = Instance.new("TextButton")
-	btn.Name = "GiftsHudButton"
-	btn.Size = UDim2.fromOffset(176, 40)
-	btn.Position = UDim2.new(0, 14, 0.36, 166)
-	btn.Text = ""
-	btn.ZIndex = 4
-	btn.Parent = gui
-	Theme.StyleStudButton(
-		btn,
-		Theme.Palette.PinkTop,
-		Theme.Palette.PinkBottom,
-		Theme.Palette.OutlinePurple,
-		10,
-		0.42
-	)
-	openBtn = btn
-
-	local btnScale = Instance.new("UIScale")
-	btnScale.Scale = 1
-	btnScale.Parent = btn
-	local function updateGiftBtnScale()
-		local cam = Workspace.CurrentCamera
-		if not cam then
-			return
+	giftTile = LobbyDock.AddTile({
+		Side = "Left",
+		Name = "GiftsBtn",
+		Label = "Gifts",
+		Icon = Theme.Assets.CashStack,
+		TopColor = Theme.Palette.PinkTop,
+		BottomColor = Theme.Palette.PinkBottom,
+		Order = 6,
+		HideInTutorial = true,
+		OnActivated = function()
+			setOpen(not isOpen)
+		end,
+	})
+	janitor:Add(HudMode.Observe(function(mode)
+		if mode ~= "Lobby" and isOpen then
+			setOpen(false)
 		end
-		local s = math.clamp(cam.ViewportSize.Y / 800, 0.74, 1.0)
-		btnScale.Scale = s
-		btn.Position = UDim2.new(0, 14, 0.36, math.floor(166 * s + 0.5))
-	end
-	updateGiftBtnScale()
-	local camRef = Workspace.CurrentCamera
-	if camRef then
-		janitor:Add(camRef:GetPropertyChangedSignal("ViewportSize"):Connect(updateGiftBtnScale))
-	end
-
-	local bLbl = Instance.new("TextLabel")
-	bLbl.Size = UDim2.new(1, -12, 1, -6)
-	bLbl.Position = UDim2.fromOffset(6, 3)
-	bLbl.BackgroundTransparency = 1
-	bLbl.Font = Enum.Font.FredokaOne
-	bLbl.Text = "FREE GIFTS (12)"
-	bLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	bLbl.TextScaled = true
-	bLbl.ZIndex = 6
-	bLbl.Parent = btn
-	Theme.AddTextOutline(bLbl, 2.4, Theme.Palette.OutlineBlack)
-
-	local badge = Instance.new("TextLabel")
-	badge.Name = "ReadyBadge"
-	badge.AnchorPoint = Vector2.new(1, 0)
-	badge.Size = UDim2.fromOffset(30, 22)
-	badge.Position = UDim2.new(1, 6, 0, -6)
-	badge.BackgroundColor3 = Theme.Palette.LimeTop
-	badge.Font = Enum.Font.FredokaOne
-	badge.Text = "1"
-	badge.TextColor3 = Color3.fromRGB(255, 255, 255)
-	badge.TextSize = 14
-	badge.Visible = false
-	badge.ZIndex = 8
-	badge.Parent = btn
-	Theme.AddCorner(badge, 8)
-	Theme.AddBorderStroke(badge, Theme.Palette.OutlineBlack, 2.2, 0)
-	Theme.AddTextOutline(badge, 2.0, Theme.Palette.OutlineBlack)
-	readyBadge = badge
-
-	janitor:Add(btn.Activated:Connect(function()
-		setOpen(not isOpen)
 	end))
 
 	-- Modal Backdrop + Studded Cartoon Gifts Window
@@ -350,12 +299,6 @@ function PlaytimeGiftView.Start()
 	end
 	janitor:Add(CollectionService:GetInstanceAddedSignal("PlaytimeGiftChest"):Connect(bindChest))
 
-	janitor:Add(localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(function()
-		if openBtn then
-			openBtn.Visible = localPlayer:GetAttribute("InRunZone") ~= true
-		end
-	end))
-
 	local syncRemote = Remotes.WaitForEvent(Remotes.EventNames.PlaytimeGiftsSync, 10)
 	if syncRemote then
 		janitor:Add(syncRemote.OnClientEvent:Connect(function(payload: unknown)
@@ -367,9 +310,11 @@ function PlaytimeGiftView.Start()
 				latestItems = d.Items :: { GiftItemState }
 			end
 			local readyCount = if typeof(d.ReadyCount) == "number" then d.ReadyCount else 0
-			if readyBadge then
-				readyBadge.Visible = readyCount > 0
-				readyBadge.Text = tostring(readyCount)
+			if giftTile then
+				giftTile.SetBadge(
+					if readyCount > 0 then tostring(readyCount) else nil,
+					Theme.Palette.LimeBottom
+				)
 			end
 			if isOpen then
 				rebuildGrid()

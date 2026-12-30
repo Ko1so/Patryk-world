@@ -2,10 +2,10 @@
 -- Lane B (HYPPY Client): HeistHudView (Order = 61)
 -- Mobile-safe (CoreUISafeInsets) Steal an Egg HUD:
 --   - BouncePad timing/charge sweet-spot meter (Space or tap -> RequestBounceLaunch)
---   - Active Carried Egg & Shield indicator strip
---   - Live Top Server Heist Alert Banner (Epic+ pickups, mid-escape steals, Mythic spawns, Extractions)
---   - Ergonomic PC + Mobile Combat Tool buttons (CARROT BAT [F] & CABBAGE TRAP [G]) with cooldown bars
---     positioned cleanly clear of mobile Jump & Slide buttons.
+--   - Live server news banner, shown in the lobby only so it never covers a run
+--   - Live INTERCEPT button
+--   - BAT [F] and TRAP [G] in the shared run button cluster (RunActions)
+--   - Dance pad panels: upgrade button next to a pad, STOP and x2 pop-ups while dancing
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -28,9 +28,15 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local SkyBiomeController = require(
 	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SkyBiomeController") :: ModuleScript
 )
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
+local RunActions = require(script.Parent:WaitForChild("RunActions") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 local BOUNCE_PAD_DETECT_RADIUS = 18.5
+local DANCE_PAD_DETECT_RADIUS = 26
+local PAD_CHECK_SECONDS = 0.1
+local BANNER_SHOWN = UDim2.new(0.5, 0, 0, 12)
+local BANNER_HIDDEN = UDim2.new(0.5, 0, 0, -64)
 local CHARGE_SWEEP_SPEED = 2.6
 
 local localPlayer = Players.LocalPlayer
@@ -58,19 +64,15 @@ local chargeNeedle: Frame? = nil
 local chargeTitle: TextLabel? = nil
 local chargeClock = 0
 local nearBouncePad = false
+local isAtBouncePad = false
+local isAtDancePad = false
+local nextPadCheckAt = 0
 
-local shieldFrame: Frame? = nil
-local shieldLabel: TextLabel? = nil
-local shieldStroke: UIStroke? = nil
+local batAction: RunActions.Action? = nil
+local trapAction: RunActions.Action? = nil
 
-local combatContainer: Frame? = nil
-local batSubLabel: TextLabel? = nil
-local cabbageSubLabel: TextLabel? = nil
-
--- Jump Power Passive Pill, Upgradeable Dance Pad & Big Red STOP Sign (M10-04 + M10-05)
-local trainDock: Frame? = nil
-local trainPowerLabel: TextLabel? = nil
-local trainBestLabel: TextLabel? = nil
+-- Upgradeable Dance Pad & Big Red STOP Sign (M10-04 + M10-05)
+local upgradeSlide: HudMode.Slide? = nil
 local passiveUpgradeLabel: TextLabel? = nil
 local passiveUpgradeStroke: UIStroke? = nil
 
@@ -100,18 +102,8 @@ local overdriveBarFrame: Frame? = nil
 local overdriveBarFill: Frame? = nil
 local overdriveBarLabel: TextLabel? = nil
 
--- Live Space-Jump Altitude, Full-Screen Biome Wash & Changing Biome HUD
-local biomeVignette: Frame? = nil
-local biomeVignetteStroke: UIStroke? = nil
-local ascentPanel: Frame? = nil
-local ascentStroke: UIStroke? = nil
-local ascentAltLabel: TextLabel? = nil
-local ascentBiomeLabel: TextLabel? = nil
-local ascentNextLabel: TextLabel? = nil
-local ascentProgFill: Frame? = nil
-local ascentTimingLabel: TextLabel? = nil
-local lastFlashedBiomeName: string? = nil
-
+local trapDef = ToolConfig.GetTool("StickyCabbage")
+local TRAP_COOLDOWN_SECONDS = if trapDef then trapDef.CooldownSeconds else 4
 local batReadyAt = 0
 local cabbageReadyAt = 0
 
@@ -413,16 +405,14 @@ local function triggerStickyCabbage()
 	if localPlayer:GetAttribute("InRunZone") ~= true then
 		return
 	end
-	local toolDef = ToolConfig.GetTool("StickyCabbage")
-	local cd = if toolDef then toolDef.CooldownSeconds else 4.0
-	cabbageReadyAt = now + cd
+	cabbageReadyAt = now + TRAP_COOLDOWN_SECONDS
 	requestUseToolRemote:FireServer({
 		ToolId = "StickyCabbage",
 	})
 end
 
 local function showTopBanner(message: string, accent: Color3)
-	if not topBanner or not topBannerLabel or not topBannerStroke then
+	if not topBanner or not topBannerLabel or not topBannerStroke or HudMode.Get() ~= "Lobby" then
 		return
 	end
 	bannerGen += 1
@@ -432,12 +422,12 @@ local function showTopBanner(message: string, accent: Color3)
 	topBannerLabel.TextColor3 = Color3.fromRGB(255, 252, 244)
 	topBannerStroke.Color = accent
 	topBanner.Visible = true
-	topBanner.Position = UDim2.new(0.5, 0, 0, -48)
+	topBanner.Position = BANNER_HIDDEN
 
 	TweenService:Create(
 		topBanner,
 		TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Position = UDim2.new(0.5, 0, 0, 56) }
+		{ Position = BANNER_SHOWN }
 	):Play()
 
 	task.delay(4.2, function()
@@ -447,7 +437,7 @@ local function showTopBanner(message: string, accent: Color3)
 		local outTween = TweenService:Create(
 			topBanner,
 			TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Position = UDim2.new(0.5, 0, 0, -56) }
+			{ Position = BANNER_HIDDEN }
 		)
 		outTween:Play()
 		outTween.Completed:Once(function()
@@ -477,14 +467,20 @@ local function buildUi()
 	local banner = Instance.new("Frame")
 	banner.Name = "HeistTopBanner"
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.new(0.5, 0, 0, 56)
-	banner.Size = UDim2.fromOffset(472, 48)
+	banner.Position = BANNER_HIDDEN
+	banner.Size = UDim2.fromOffset(460, 40)
 	banner.BackgroundColor3 = Theme.Palette.ModalBg
 	banner.BackgroundTransparency = 0.06
 	banner.BorderSizePixel = 0
 	banner.Visible = false
 	banner.Parent = gui
 	topBanner = banner
+	globalJanitor:Add(HudMode.Observe(function(mode)
+		if mode ~= "Lobby" then
+			bannerGen += 1
+			banner.Visible = false
+		end
+	end))
 	Theme.AddCorner(banner, 12)
 	topBannerStroke = Theme.AddBorderStroke(banner, GameConfig.Colors.ExtractionPortal, 3.6, 0)
 	Theme.AddStudSurface(banner, 12, 0.72, 24, false)
@@ -634,187 +630,45 @@ local function buildUi()
 	tapBtn.Parent = cFrame
 	globalJanitor:Add(tapBtn.Activated:Connect(triggerBounceLaunch))
 
-	-- 3. Active Carrier Shield & Egg Bar (Studded Cartoon Pill)
-	local sFrame = Instance.new("Frame")
-	sFrame.Name = "CarrierShieldBar"
-	sFrame.AnchorPoint = Vector2.new(0.5, 1)
-	sFrame.Position = UDim2.new(0.5, 0, 1, -72)
-	sFrame.Size = UDim2.fromOffset(312, 42)
-	sFrame.BackgroundColor3 = Theme.Palette.ModalBg
-	sFrame.BackgroundTransparency = 0.06
-	sFrame.BorderSizePixel = 0
-	sFrame.Visible = false
-	sFrame.Parent = gui
-	shieldFrame = sFrame
-	Theme.AddCorner(sFrame, 12)
-	shieldStroke = Theme.AddBorderStroke(sFrame, GameConfig.Colors.ExtractionPortal, 3.4, 0)
-	Theme.AddStudSurface(sFrame, 12, 0.70, 22, false)
+	-- 3. Combat tools join SLIDE and DASH in the run button cluster
+	batAction = RunActions.Add({
+		Id = "Bat",
+		Label = "BAT",
+		Key = "F",
+		TopColor = Theme.Palette.OrangeTop,
+		BottomColor = Theme.Palette.OrangeBottom,
+		OnActivated = triggerCarrotBat,
+	})
+	trapAction = RunActions.Add({
+		Id = "Trap",
+		Label = "TRAP",
+		Key = "G",
+		TopColor = Theme.Palette.LimeTop,
+		BottomColor = Theme.Palette.LimeBottom,
+		OnActivated = triggerStickyCabbage,
+	})
 
-	local shLabel = Instance.new("TextLabel")
-	shLabel.Size = UDim2.new(1, -18, 1, 0)
-	shLabel.Position = UDim2.fromOffset(9, 0)
-	shLabel.BackgroundTransparency = 1
-	shLabel.Font = Enum.Font.FredokaOne
-	shLabel.Text = ""
-	shLabel.TextColor3 = Color3.fromRGB(255, 240, 115)
-	shLabel.TextSize = 17
-	shLabel.ZIndex = 4
-	shLabel.Parent = sFrame
-	Theme.AddTextOutline(shLabel, 2.6, Theme.Palette.OutlineBlack)
-	shieldLabel = shLabel
-
-	-- 4. Studded Cartoon Combat Tool Buttons (CARROT BAT [F] & CABBAGE TRAP [G])
-	local cWrap = Instance.new("Frame")
-	cWrap.Name = "HeistCombatButtons"
-	cWrap.AnchorPoint = Vector2.new(1, 1)
-	cWrap.Position = UDim2.new(1, -130, 1, -24)
-	cWrap.Size = UDim2.fromOffset(224, 64)
-	cWrap.BackgroundTransparency = 1
-	cWrap.Visible = false
-	cWrap.Parent = gui
-	combatContainer = cWrap
-
-	local function makeToolBtn(
-		name: string,
-		xOffset: number,
-		title: string,
-		sub: string,
-		topCol: Color3,
-		botCol: Color3,
-		borderCol: Color3
-	): (TextButton, TextLabel)
-		local btn = Instance.new("TextButton")
-		btn.Name = name
-		btn.Position = UDim2.fromOffset(xOffset, 0)
-		btn.Size = UDim2.fromOffset(106, 60)
-		btn.Text = ""
-		btn.ZIndex = 2
-		btn.Parent = cWrap
-		Theme.StyleStudButton(btn, topCol, botCol, borderCol, 11, 0.44)
-
-		local tLbl = Instance.new("TextLabel")
-		tLbl.Size = UDim2.new(1, -8, 0, 26)
-		tLbl.Position = UDim2.fromOffset(4, 5)
-		tLbl.BackgroundTransparency = 1
-		tLbl.Font = Enum.Font.FredokaOne
-		tLbl.Text = title
-		tLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-		tLbl.TextScaled = true
-		tLbl.ZIndex = 5
-		tLbl.Parent = btn
-		Theme.AddTextOutline(tLbl, 2.6, Theme.Palette.OutlineBlack)
-
-		local sLbl = Instance.new("TextLabel")
-		sLbl.Size = UDim2.new(1, -8, 0, 20)
-		sLbl.Position = UDim2.fromOffset(4, 34)
-		sLbl.BackgroundTransparency = 1
-		sLbl.Font = Enum.Font.FredokaOne
-		sLbl.Text = sub
-		sLbl.TextColor3 = Color3.fromRGB(255, 248, 185)
-		sLbl.TextSize = 13
-		sLbl.ZIndex = 5
-		sLbl.Parent = btn
-		Theme.AddTextOutline(sLbl, 2.2, Theme.Palette.OutlineBlack)
-
-		return btn, sLbl
-	end
-
-	local bBtn, bSub = makeToolBtn(
-		"CarrotBatBtn",
-		116,
-		"CARROT BAT",
-		"[F] READY",
-		Theme.Palette.OrangeTop,
-		Theme.Palette.OrangeBottom,
-		Theme.Palette.OutlineOrange
-	)
-	batSubLabel = bSub
-	globalJanitor:Add(bBtn.Activated:Connect(triggerCarrotBat))
-
-	local cbBtn, cbSub = makeToolBtn(
-		"StickyCabbageBtn",
-		0,
-		"CABBAGE TRAP",
-		"[G] READY",
-		Theme.Palette.LimeTop,
-		Theme.Palette.LimeBottom,
-		Theme.Palette.OutlineGreen
-	)
-	cabbageSubLabel = cbSub
-	globalJanitor:Add(cbBtn.Activated:Connect(triggerStickyCabbage))
-
-	-- 5a. Studded Cartoon Passive Jump Power Dock + Upgrade Dance Pad CTA
-	local tDock = Instance.new("Frame")
-	tDock.Name = "LegTrainingDock"
-	tDock.AnchorPoint = Vector2.new(0.5, 1)
-	tDock.Position = UDim2.new(0.5, 0, 1, -18)
-	tDock.Size = UDim2.fromOffset(350, 96)
-	tDock.BackgroundColor3 = Theme.Palette.ModalBg
-	tDock.BackgroundTransparency = 0.08
-	tDock.BorderSizePixel = 0
-	tDock.Visible = false
-	tDock.Parent = gui
-	trainDock = tDock
-	Theme.AddCorner(tDock, 14)
-	Theme.AddBorderStroke(tDock, Theme.Palette.OutlineBlack, 3.8, 0)
-	Theme.AddStudSurface(tDock, 14, 0.72, 24, false)
-
-	local tpLbl = Instance.new("TextLabel")
-	tpLbl.Position = UDim2.fromOffset(14, 6)
-	tpLbl.Size = UDim2.new(0.60, 0, 0, 24)
-	tpLbl.BackgroundTransparency = 1
-	tpLbl.Font = Enum.Font.FredokaOne
-	tpLbl.Text = "JUMP POWER: 10"
-	tpLbl.TextColor3 = Theme.Palette.GoldTop
-	tpLbl.TextSize = 18
-	tpLbl.TextXAlignment = Enum.TextXAlignment.Left
-	tpLbl.ZIndex = 4
-	tpLbl.Parent = tDock
-	Theme.AddTextOutline(tpLbl, 2.4, Theme.Palette.OutlineBlack)
-	trainPowerLabel = tpLbl
-
-	local tbLbl = Instance.new("TextLabel")
-	tbLbl.Position = UDim2.new(0.60, 0, 0, 7)
-	tbLbl.Size = UDim2.new(0.40, -14, 0, 22)
-	tbLbl.BackgroundTransparency = 1
-	tbLbl.Font = Enum.Font.FredokaOne
-	tbLbl.Text = "BEST: 0"
-	tbLbl.TextColor3 = Theme.Palette.CyanTop
-	tbLbl.TextSize = 14
-	tbLbl.TextXAlignment = Enum.TextXAlignment.Right
-	tbLbl.ZIndex = 4
-	tbLbl.Parent = tDock
-	Theme.AddTextOutline(tbLbl, 2.2, Theme.Palette.OutlineBlack)
-	trainBestLabel = tbLbl
-
-	local tHint = Instance.new("TextLabel")
-	tHint.Position = UDim2.fromOffset(12, 30)
-	tHint.Size = UDim2.new(1, -24, 0, 16)
-	tHint.BackgroundTransparency = 1
-	tHint.Font = Enum.Font.GothamBold
-	tHint.Text = "Step on your Plot's LEG DANCE PAD to Train!"
-	tHint.TextColor3 = Color3.fromRGB(220, 240, 255)
-	tHint.TextSize = 11
-	tHint.TextXAlignment = Enum.TextXAlignment.Center
-	tHint.ZIndex = 4
-	tHint.Parent = tDock
-
+	-- 4. Upgrade button, only while standing next to a dance pad
 	local pUpBtn = Instance.new("TextButton")
 	pUpBtn.Name = "UpgradePadPassiveBtn"
-	pUpBtn.Position = UDim2.fromOffset(12, 50)
-	pUpBtn.Size = UDim2.new(1, -24, 0, 36)
+	pUpBtn.AnchorPoint = Vector2.new(0.5, 1)
+	pUpBtn.Position = UDim2.new(0.5, 0, 1, -18)
+	pUpBtn.Size = UDim2.fromOffset(330, 52)
 	pUpBtn.Text = ""
 	pUpBtn.ZIndex = 4
-	pUpBtn.Parent = tDock
+	pUpBtn.Parent = gui
 	Theme.StyleStudButton(
 		pUpBtn,
 		Theme.Palette.GoldTop,
 		Theme.Palette.GoldBottom,
 		Theme.Palette.OutlineGold,
-		9,
-		0.45
+		16,
+		0.8
 	)
 	passiveUpgradeStroke = pUpBtn:FindFirstChildOfClass("UIStroke")
+	upgradeSlide = HudMode.CreateSlide(pUpBtn, UDim2.fromOffset(0, 120), function(mode)
+		return mode == "Lobby"
+	end, false)
 
 	local puLbl = Instance.new("TextLabel")
 	puLbl.Size = UDim2.fromScale(1, 1)
@@ -822,14 +676,14 @@ local function buildUi()
 	puLbl.Font = Enum.Font.FredokaOne
 	puLbl.Text = "UPGRADE DANCE PAD LV.2 ($250 · 1.75x)"
 	puLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	puLbl.TextSize = 15
+	puLbl.TextSize = 18
 	puLbl.ZIndex = 7
 	puLbl.Parent = pUpBtn
 	Theme.AddTextOutline(puLbl, 2.4, Theme.Palette.OutlineBlack)
 	passiveUpgradeLabel = puLbl
 	globalJanitor:Add(pUpBtn.Activated:Connect(triggerUpgradeDancePad))
 
-	-- 5b. BIG STUDDED RED STOP SIGN + STUDDED GOLD UPGRADE PANEL (While Dance-Training!)
+	-- 5a. BIG STUDDED RED STOP SIGN + STUDDED GOLD UPGRADE PANEL (While Dance-Training!)
 	local sPanel = Instance.new("Frame")
 	sPanel.Name = "StopTrainingPanel"
 	sPanel.AnchorPoint = Vector2.new(0.5, 1)
@@ -941,7 +795,7 @@ local function buildUi()
 	danceUpgradeLabel = duLbl
 	globalJanitor:Add(dUpBtn.Activated:Connect(triggerUpgradeDancePad))
 
-	-- 5c. M11-10 Super Saiyan Blue 2x Overdrive Live Energy Bar (right above STOP panel!)
+	-- 5b. M11-10 Super Saiyan Blue 2x Overdrive Live Energy Bar (right above STOP panel!)
 	local odFrame = Instance.new("Frame")
 	odFrame.Name = "DanceOverdriveBar"
 	odFrame.AnchorPoint = Vector2.new(0.5, 1)
@@ -980,7 +834,7 @@ local function buildUi()
 	Theme.AddTextOutline(odLbl, 2.8, Color3.fromRGB(8, 20, 56))
 	overdriveBarLabel = odLbl
 
-	-- 5d. M11-10 Reference-Image Glossy Purple/Gold Circular "×2" Click Pop-Up Button!
+	-- 5c. M11-10 Reference-Image Glossy Purple/Gold Circular "×2" Click Pop-Up Button!
 	local popBtn = Instance.new("TextButton")
 	popBtn.Name = "DanceBoostPopupBtn"
 	popBtn.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1080,138 +934,23 @@ local function buildUi()
 	boostPopupTimerFill = tFill
 
 	globalJanitor:Add(popBtn.Activated:Connect(handleDanceBoostPopupClick))
-
-	-- 6a. Full-Screen Biome Background Vignette Wash (showcases active Space Biome around screen edge!)
-	local bVig = Instance.new("Frame")
-	bVig.Name = "SpaceBiomeVignette"
-	bVig.Size = UDim2.fromScale(1, 1)
-	bVig.BackgroundColor3 = Color3.fromRGB(75, 225, 255)
-	bVig.BackgroundTransparency = 0.90
-	bVig.BorderSizePixel = 0
-	bVig.Visible = false
-	bVig.ZIndex = 0
-	bVig.Parent = gui
-	biomeVignette = bVig
-
-	local bvStroke = Instance.new("UIStroke")
-	bvStroke.Color = Color3.fromRGB(75, 225, 255)
-	bvStroke.Thickness = 14
-	bvStroke.Transparency = 0.35
-	bvStroke.Parent = bVig
-	biomeVignetteStroke = bvStroke
-
-	-- 6. Live Space-Jump Altitude & Changing Biome Glass Card (Top-Center during rocket climb!)
-	local aPanel = Instance.new("Frame")
-	aPanel.Name = "SpaceAscentPanel"
-	aPanel.AnchorPoint = Vector2.new(0.5, 0)
-	aPanel.Position = UDim2.new(0.5, 0, 0, 106)
-	aPanel.Size = UDim2.fromOffset(344, 100)
-	aPanel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	aPanel.BackgroundTransparency = 0.08
-	aPanel.BorderSizePixel = 0
-	aPanel.Visible = false
-	aPanel.Parent = gui
-	ascentPanel = aPanel
-
-	local apCorner = Instance.new("UICorner")
-	apCorner.CornerRadius = UDim.new(0, 16)
-	apCorner.Parent = aPanel
-
-	local apGrad = Instance.new("UIGradient")
-	apGrad.Color = ColorSequence.new(Color3.fromRGB(24, 34, 60), Color3.fromRGB(12, 17, 30))
-	apGrad.Rotation = 90
-	apGrad.Parent = aPanel
-
-	local apStroke = Instance.new("UIStroke")
-	apStroke.Color = Color3.fromRGB(75, 225, 255)
-	apStroke.Thickness = 2.2
-	apStroke.Parent = aPanel
-	ascentStroke = apStroke
-
-	local aAlt = Instance.new("TextLabel")
-	aAlt.Position = UDim2.fromOffset(14, 6)
-	aAlt.Size = UDim2.new(0.62, 0, 0, 32)
-	aAlt.BackgroundTransparency = 1
-	aAlt.Font = Enum.Font.FredokaOne
-	aAlt.Text = "0 STUDS"
-	aAlt.TextColor3 = Color3.fromRGB(255, 255, 255)
-	aAlt.TextSize = 26
-	aAlt.TextXAlignment = Enum.TextXAlignment.Left
-	aAlt.Parent = aPanel
-	ascentAltLabel = aAlt
-
-	local aTiming = Instance.new("TextLabel")
-	aTiming.Position = UDim2.new(0.62, 0, 0, 8)
-	aTiming.Size = UDim2.new(0.38, -12, 0, 26)
-	aTiming.BackgroundTransparency = 1
-	aTiming.Font = Enum.Font.FredokaOne
-	aTiming.Text = "PERFECT! 1.35x"
-	aTiming.TextColor3 = Color3.fromRGB(80, 255, 130)
-	aTiming.TextSize = 15
-	aTiming.TextXAlignment = Enum.TextXAlignment.Right
-	aTiming.Parent = aPanel
-	ascentTimingLabel = aTiming
-
-	local aBiome = Instance.new("TextLabel")
-	aBiome.Position = UDim2.fromOffset(14, 40)
-	aBiome.Size = UDim2.new(1, -28, 0, 22)
-	aBiome.BackgroundTransparency = 1
-	aBiome.Font = Enum.Font.FredokaOne
-	aBiome.Text = "CLOUD KINGDOM · STAGE I"
-	aBiome.TextColor3 = Color3.fromRGB(75, 225, 255)
-	aBiome.TextSize = 17
-	aBiome.TextXAlignment = Enum.TextXAlignment.Left
-	aBiome.Parent = aPanel
-	ascentBiomeLabel = aBiome
-
-	local aTrack = Instance.new("Frame")
-	aTrack.Position = UDim2.fromOffset(14, 66)
-	aTrack.Size = UDim2.new(1, -28, 0, 9)
-	aTrack.BackgroundColor3 = Color3.fromRGB(34, 42, 64)
-	aTrack.BorderSizePixel = 0
-	aTrack.Parent = aPanel
-	local atCorner = Instance.new("UICorner")
-	atCorner.CornerRadius = UDim.new(0, 5)
-	atCorner.Parent = aTrack
-
-	local aFill = Instance.new("Frame")
-	aFill.Size = UDim2.fromScale(0.1, 1)
-	aFill.BackgroundColor3 = Color3.fromRGB(75, 225, 255)
-	aFill.BorderSizePixel = 0
-	aFill.Parent = aTrack
-	ascentProgFill = aFill
-	local afCorner = Instance.new("UICorner")
-	afCorner.CornerRadius = UDim.new(0, 5)
-	afCorner.Parent = aFill
-
-	local aNext = Instance.new("TextLabel")
-	aNext.Position = UDim2.fromOffset(14, 77)
-	aNext.Size = UDim2.new(1, -28, 0, 16)
-	aNext.BackgroundTransparency = 1
-	aNext.Font = Enum.Font.GothamBold
-	aNext.Text = "NEXT BIOME: EMERALD SKYLINE (340)"
-	aNext.TextColor3 = Color3.fromRGB(205, 222, 248)
-	aNext.TextSize = 11
-	aNext.TextXAlignment = Enum.TextXAlignment.Left
-	aNext.Parent = aPanel
-	ascentNextLabel = aNext
 end
 
-local function isNearAnyBouncePad(): boolean
+local function isNearTagged(tag: string, radius: number): boolean
 	local char = localPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
 	if not root or not root:IsA("BasePart") then
 		return false
 	end
 	local pos = root.Position
-	for _, inst in CollectionService:GetTagged(Remotes.Tags.BouncePad) do
+	for _, inst in CollectionService:GetTagged(tag) do
 		local part = if inst:IsA("BasePart")
 			then inst
 			elseif inst:IsA("Model") then (inst.PrimaryPart or inst:FindFirstChildWhichIsA(
 				"BasePart"
 			))
 			else nil
-		if part and part.Parent and (part.Position - pos).Magnitude <= BOUNCE_PAD_DETECT_RADIUS then
+		if part and part.Parent and (part.Position - pos).Magnitude <= radius then
 			return true
 		end
 	end
@@ -1222,55 +961,26 @@ local function stepHud(dt: number)
 	local now = os.clock()
 	local inRun = localPlayer:GetAttribute("InRunZone") == true
 
-	-- 1. Combat buttons visibility & cooldown labels
-	if combatContainer then
-		combatContainer.Visible = inRun
+	if now >= nextPadCheckAt then
+		nextPadCheckAt = now + PAD_CHECK_SECONDS
+		isAtBouncePad = isNearTagged(Remotes.Tags.BouncePad, BOUNCE_PAD_DETECT_RADIUS)
+		isAtDancePad = isNearTagged(Remotes.Tags.PlotTrainingPad, DANCE_PAD_DETECT_RADIUS)
 	end
+
+	-- 1. Combat tool cooldowns
 	if inRun then
-		if batSubLabel then
-			local rem = batReadyAt - now
-			batSubLabel.Text = if rem > 0.05
-				then string.format("%.1fs", rem)
-				else (if UserInputService.TouchEnabled then "TAP" else "[F] READY")
+		if batAction then
+			batAction.SetCooldown(batReadyAt - now, ToolConfig.CarrotBat.CooldownSeconds)
 		end
-		if cabbageSubLabel then
-			local rem = cabbageReadyAt - now
-			cabbageSubLabel.Text = if rem > 0.05
-				then string.format("%.1fs", rem)
-				else (if UserInputService.TouchEnabled then "TAP" else "[G] READY")
+		if trapAction then
+			trapAction.SetCooldown(cabbageReadyAt - now, TRAP_COOLDOWN_SECONDS)
 		end
 	end
+	local hasEgg = EggConfig.IsValidRarity(localPlayer:GetAttribute("CarriedEggRarity"))
 
-	-- 2. Active Carrier Shield bar
-	local rawRarity = localPlayer:GetAttribute("CarriedEggRarity")
-	local hasEgg = EggConfig.IsValidRarity(rawRarity)
-	if shieldFrame then
-		shieldFrame.Visible = hasEgg
-	end
-	if hasEgg and shieldLabel and shieldStroke then
-		local eggDef = EggConfig.GetByRarity(rawRarity :: string)
-		local shields = localPlayer:GetAttribute("CarriedEggShields")
-		local maxShields = localPlayer:GetAttribute("CarriedEggMaxShields")
-		local sh = if typeof(shields) == "number" then shields else 0
-		local msh = if typeof(maxShields) == "number" then maxShields else 1
-		local name = if eggDef then eggDef.DisplayName else tostring(rawRarity)
-
-		if sh > 0 then
-			shieldLabel.Text = string.format("%s · SHIELDS %d/%d", string.upper(name), sh, msh)
-			shieldLabel.TextColor3 = if eggDef
-				then eggDef.BeaconColor
-				else Color3.fromRGB(255, 224, 72)
-			shieldStroke.Color = shieldLabel.TextColor3
-		else
-			shieldLabel.Text = string.format("%s · EXPOSED! (0 SHIELDS)", string.upper(name))
-			shieldLabel.TextColor3 = GameConfig.Colors.BorderDanger
-			shieldStroke.Color = GameConfig.Colors.BorderDanger
-		end
-	end
-
-	-- 3. BouncePad timing charge bar (hidden while launching or carrying egg)
+	-- 2. BouncePad timing charge bar (hidden while launching or carrying egg)
 	local launchTel = SkyBiomeController.GetLaunchTelemetry()
-	nearBouncePad = (not hasEgg) and not launchTel.IsLaunching and isNearAnyBouncePad()
+	nearBouncePad = not hasEgg and not launchTel.IsLaunching and isAtBouncePad
 	if chargeFrame then
 		chargeFrame.Visible = nearBouncePad
 	end
@@ -1280,7 +990,7 @@ local function stepHud(dt: number)
 		chargeNeedle.Position = UDim2.fromScale(posX, 0.5)
 	end
 
-	-- 4. Plot-Front Dance-Training STOP Sign + Upgradeable Dance Pad + Passive Power Pill + M11-10 ×2 Pop-Up!
+	-- 3. Plot-Front Dance-Training STOP Sign + Upgradeable Dance Pad + Passive Power Pill + M11-10 ×2 Pop-Up!
 	local isDancing = SkyBiomeController.IsDanceTraining()
 		or localPlayer:GetAttribute("IsDanceTraining") == true
 	local onVipPad = localPlayer:GetAttribute("OnVipDancePad") == true
@@ -1337,11 +1047,9 @@ local function stepHud(dt: number)
 		end
 	end
 	local jp = localPlayer:GetAttribute("JumpPower")
-	local bestAlt = localPlayer:GetAttribute("BestAltitude")
 	local rawPadLvl = localPlayer:GetAttribute("DancePadLevel")
 	local rawCash = localPlayer:GetAttribute("PupuCash")
 	local jpNum = if typeof(jp) == "number" then jp else SkyBiomeConfig.StartingJumpPower
-	local bestNum = if typeof(bestAlt) == "number" then bestAlt else 0
 	local padLvl = if typeof(rawPadLvl) == "number" then rawPadLvl else 1
 	local cashNum = if typeof(rawCash) == "number" then rawCash else 0
 	local curPadDef = SkyBiomeConfig.GetDancePadUpgrade(padLvl)
@@ -1372,24 +1080,17 @@ local function stepHud(dt: number)
 		end
 	end
 
-	local showPassivePill = inPupuWorld
+	local showUpgrade = inPupuWorld
 		and not isDancing
 		and not hasEgg
-		and not launchTel.IsLaunching
-	if trainDock then
-		trainDock.Visible = showPassivePill
-	end
-	if showPassivePill then
-		if trainPowerLabel then
-			trainPowerLabel.Text = string.format("JUMP POWER: %d", jpNum)
-		end
-		if trainBestLabel then
-			trainBestLabel.Text = string.format("BEST: %d", bestNum)
-		end
+		and nextPadDef ~= nil
+		and isAtDancePad
+	if upgradeSlide then
+		upgradeSlide.SetWanted(showUpgrade)
 	end
 
 	-- Update both Dance Pad Upgrade buttons with live affordability highlight
-	if showPassivePill or isDancing then
+	if showUpgrade or isDancing then
 		if nextPadDef then
 			local canAfford = cashNum >= nextPadDef.Cost
 			local col = if canAfford
@@ -1417,100 +1118,13 @@ local function stepHud(dt: number)
 			end
 		else
 			local maxCol = Color3.fromRGB(255, 95, 245)
-			if passiveUpgradeLabel and passiveUpgradeStroke then
-				passiveUpgradeLabel.Text = "DANCE PAD MAXED! (LV.6 · 20.0x)"
-				passiveUpgradeLabel.TextColor3 = maxCol
-				passiveUpgradeStroke.Color = maxCol
-			end
 			if danceUpgradeLabel and danceUpgradeStroke then
-				danceUpgradeLabel.Text = "DANCE PAD\nMAX LEVEL!\n20.0x POWER"
+				danceUpgradeLabel.Text =
+					string.format("DANCE PAD\nMAX LEVEL!\n%.1fx POWER", curPadDef.Multiplier)
 				danceUpgradeLabel.TextColor3 = maxCol
 				danceUpgradeStroke.Color = maxCol
 			end
 		end
-	end
-
-	-- 5. Live Space-Jump Altitude, Screen Biome Vignette & Changing Biome HUD
-	if ascentPanel then
-		-- The egg gamble owns the screen at the apex
-		ascentPanel.Visible = launchTel.IsLaunching and not launchTel.IsAtApex
-	end
-	if biomeVignette then
-		biomeVignette.Visible = launchTel.IsLaunching
-		if launchTel.IsLaunching then
-			local bCol = launchTel.Biome.AccentColor
-			biomeVignette.BackgroundColor3 = launchTel.Biome.SkyColor
-			biomeVignette.BackgroundTransparency = if launchTel.Biome.Order >= 4 then 0.84 else 0.90
-			if biomeVignetteStroke then
-				biomeVignetteStroke.Color = bCol
-			end
-		end
-	end
-	if launchTel.IsLaunching then
-		local biome = launchTel.Biome
-		local stageRoman = SkyBiomeConfig.StageToRoman(launchTel.Stage)
-		if ascentStroke then
-			ascentStroke.Color = biome.AccentColor
-		end
-		if ascentAltLabel then
-			ascentAltLabel.Text =
-				string.format("%d STUDS", math.floor(launchTel.CurrentAltitude + 0.5))
-		end
-		if ascentTimingLabel then
-			ascentTimingLabel.Text =
-				string.format("%s %.2fx", launchTel.TimingLabel, launchTel.TimingMultiplier)
-			ascentTimingLabel.TextColor3 = if launchTel.TimingLabel == "PERFECT!"
-				then Color3.fromRGB(80, 255, 130)
-				else Color3.fromRGB(255, 220, 85)
-		end
-		if ascentBiomeLabel then
-			if launchTel.IsAtApex and launchTel.RewardRarity then
-				local eggDef = EggConfig.GetByRarity(launchTel.RewardRarity)
-				local eggName = if eggDef then eggDef.DisplayName else launchTel.RewardRarity
-				local bonusTxt = if launchTel.LuckyUpgrade then " (LUCKY UPGRADE!)" else ""
-				ascentBiomeLabel.Text = string.format("APEX! %s%s", string.upper(eggName), bonusTxt)
-				ascentBiomeLabel.TextColor3 = if eggDef
-					then eggDef.BeaconColor
-					else biome.AccentColor
-			else
-				ascentBiomeLabel.Text =
-					string.format("%s · STAGE %s", string.upper(biome.DisplayName), stageRoman)
-				ascentBiomeLabel.TextColor3 = biome.AccentColor
-			end
-		end
-		if ascentProgFill then
-			local span = math.max(1, biome.MaxY - biome.MinY)
-			local pct = math.clamp((launchTel.CurrentAltitude - biome.MinY) / span, 0.04, 1)
-			ascentProgFill.Size = UDim2.fromScale(pct, 1)
-			ascentProgFill.BackgroundColor3 = biome.AccentColor
-		end
-		if ascentNextLabel then
-			if launchTel.NextBiome then
-				ascentNextLabel.Text = string.format(
-					"NEXT BIOME: %s (%d STUDS)",
-					string.upper(launchTel.NextBiome.DisplayName),
-					launchTel.NextBiome.MinY
-				)
-			else
-				ascentNextLabel.Text = string.format(
-					"MAX SPACE AREA REACHED! GUARANTEED %s OR BETTER!",
-					string.upper(launchTel.Biome.RewardRarity)
-				)
-			end
-		end
-		if
-			launchTel.NewBiomeFlashName
-			and launchTel.NewBiomeFlashColor
-			and launchTel.NewBiomeFlashName ~= lastFlashedBiomeName
-		then
-			lastFlashedBiomeName = launchTel.NewBiomeFlashName
-			showTopBanner(
-				"ENTERED BIOME: " .. string.upper(launchTel.NewBiomeFlashName) .. "!",
-				launchTel.NewBiomeFlashColor
-			)
-		end
-	else
-		lastFlashedBiomeName = nil
 	end
 end
 
@@ -1586,12 +1200,9 @@ function HeistHudView.Cleanup()
 	chargeFrame = nil
 	chargeNeedle = nil
 	chargeTitle = nil
-	shieldFrame = nil
-	shieldLabel = nil
-	shieldStroke = nil
-	combatContainer = nil
-	batSubLabel = nil
-	cabbageSubLabel = nil
+	batAction = nil
+	trapAction = nil
+	upgradeSlide = nil
 end
 
 return table.freeze(HeistHudView)

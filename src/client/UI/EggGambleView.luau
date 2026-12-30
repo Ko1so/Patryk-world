@@ -26,17 +26,21 @@ export type EggGambleView = {
 		eggName: string,
 		tag: string,
 		color: Color3,
-		isLucky: boolean
+		isLucky: boolean,
+		power: number
 	) -> (),
+	HideTitles: () -> (),
 	SetTitleColor: (color: Color3) -> (),
 	Flash: (color: Color3, strength: number) -> (),
-	SetCinematicBars: (shown: boolean) -> (),
+	-- power 0..1 closes the bars further
+	SetCinematicBars: (shown: boolean, power: number?) -> (),
 	SetSkipVisible: (visible: boolean) -> (),
 	Reset: () -> (),
 	Destroy: () -> (),
 }
 
-local BAR_HEIGHT = 0.075
+local BAR_HEIGHT = 0.06
+local MAX_EXTRA_BAR_HEIGHT = 0.05
 local CHIP_COUNT = 3
 -- Full-screen flashes are kept under three per second for photosensitive players
 local MIN_FLASH_INTERVAL = 0.36
@@ -300,14 +304,16 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		eggName: string,
 		tag: string,
 		color: Color3,
-		isLucky: boolean
+		isLucky: boolean,
+		power: number
 	)
 		oddsRow.Visible = false
 		climbLabel.Visible = false
-		titleLabel.Text = string.upper(rarity) .. "!"
+		titleLabel.Text = string.upper(rarity) .. (if power >= 0.6 then "!!!" else "!")
 		titleLabel.TextColor3 = color
 		titleLabel.Visible = true
-		popScale(titleScale, 2.6, 0.3)
+		-- A common egg gets a small pop, a one-in-trillions egg slams into the screen
+		popScale(titleScale, 1.2 + 2.6 * power, 0.26 + 0.2 * power)
 
 		nameLabel.Text = string.upper(eggName)
 		nameLabel.Visible = true
@@ -316,7 +322,15 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		tagLabel.Text = tag
 		tagLabel.TextColor3 = if isLucky then Theme.Palette.GoldTop else Color3.new(1, 1, 1)
 		tagLabel.Visible = true
-		popScale(tagScale, if isLucky then 2.2 else 0.1, 0.42)
+		popScale(tagScale, if isLucky then 1.15 + 1.6 * power else 0.6, 0.3 + 0.15 * power)
+	end
+
+	function view.HideTitles()
+		oddsRow.Visible = false
+		titleLabel.Visible = false
+		nameLabel.Visible = false
+		climbLabel.Visible = false
+		tagLabel.Visible = false
 	end
 
 	function view.SetTitleColor(color: Color3)
@@ -341,8 +355,9 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		):Play()
 	end
 
-	function view.SetCinematicBars(shown: boolean)
-		local size = UDim2.fromScale(1, if shown then BAR_HEIGHT else 0)
+	function view.SetCinematicBars(shown: boolean, power: number?)
+		local height = BAR_HEIGHT + MAX_EXTRA_BAR_HEIGHT * (power or 0)
+		local size = UDim2.fromScale(1, if shown then height else 0)
 		local info = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		TweenService:Create(topBar, info, { Size = size }):Play()
 		TweenService:Create(bottomBar, info, { Size = size }):Play()
@@ -355,11 +370,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 	function view.Reset()
 		evolveToken += 1
 		evolveLabel.Visible = false
-		titleLabel.Visible = false
-		nameLabel.Visible = false
-		climbLabel.Visible = false
-		tagLabel.Visible = false
-		oddsRow.Visible = false
+		view.HideTitles()
 		skipButton.Visible = false
 		view.SetCinematicBars(false)
 	end

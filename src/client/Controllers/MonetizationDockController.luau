@@ -1,7 +1,7 @@
 --!strict
--- [DEV 3] Right-side lobby dock (Order = 72): Heist Pass, Forever Pack, Exclusive, Gift, the green
--- friend-boost badge with invite, the private-server notice, and the event admin panel.
--- Hidden during runs and the tutorial.
+-- [DEV 3] The lobby's single OFFERS tile and its panel (Order = 72): Robux shop, Heist Pass, Forever
+-- Pack, Exclusive, Starter Pack, Gift, Invite and the event admin panel. Also the private-server
+-- notice and the plaza stations. Hidden during runs and the tutorial (LobbyDock).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -17,45 +17,45 @@ local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local ExclusiveShopView = require(UIFolder:WaitForChild("ExclusiveShopView") :: ModuleScript)
 local ForeverPackView = require(UIFolder:WaitForChild("ForeverPackView") :: ModuleScript)
 local GiftingView = require(UIFolder:WaitForChild("GiftingView") :: ModuleScript)
+local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
+local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local LobbyShopAndPlotUI = require(UIFolder:WaitForChild("LobbyShopAndPlotUI") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
-local PRIVATE_SERVER_TEXT = "Join a Public Server (4+ players) for +100% PvP Luck & 5x Prismatic!"
-local DOCK_CELL_WIDTH = 150
-local COMPACT_CELL_WIDTH = 62
-local DOCK_CELL_HEIGHT = 52 -- smallest comfortable touch target
-local DOCK_GAP = 8
-local DOCK_BUTTON_COUNT = 6
-local DOCK_EDGE = 12
-local COLUMN_TOP_SCALE = 0.2
-local COMPACT_TOP = 76
--- FlowParkourHudView keeps DASH and SLIDE in the bottom-right corner: 102 px wide, 18 px from the
--- edge. DASH is the upper one: its bottom edge is 176 px above the screen bottom and it is 58 px tall.
-local ACTION_BUTTONS_TOP = 176 + 58 + DOCK_GAP
-local ACTION_BUTTONS_WIDTH = 18 + 102 + DOCK_GAP
+local PRIVATE_SERVER_TEXT = "4+ player public servers: +100% PvP Luck & 5x Prismatic!"
+local OFFER_COLUMNS = 2
+local OFFER_ROW_HEIGHT = 64
+local OFFER_GAP = 10
+local MAX_OFFER_COUNT = 8
 local CONFIRM_SECONDS = 3
 local PUBLIC_REMINDER_SECONDS = 15
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
-local gui: ScreenGui? = nil
-local dockTexts: { { Label: TextLabel, Text: string, CompactText: string } } = {}
-local fitDock: () -> () = function() end
+local offersModal: MonetizationUi.Modal? = nil
 local adminModal: MonetizationUi.Modal? = nil
 
 local MonetizationDockController = {
 	Order = 72,
 }
 
-local function addBadge(button: TextButton, text: string): TextLabel
+type Offer = {
+	Text: string,
+	Tone: MonetizationUi.ButtonTone,
+	OnActivated: () -> (),
+	-- The offers panel closes first; false keeps it open behind a Roblox prompt
+	KeepOpen: boolean?,
+}
+
+local function addBadge(button: TextButton): TextLabel
 	local badge = MonetizationUi.Label(button, {
-		Text = text,
-		Size = UDim2.fromOffset(28, 22),
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(-10, -8),
-		TextSize = 15,
+		Text = "",
+		Size = UDim2.fromOffset(52, 22),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 4, 0, -6),
+		TextSize = 14,
 		ZIndex = 10,
 	})
 	badge.BackgroundTransparency = 0
@@ -76,13 +76,6 @@ local function promptInvite()
 			end)
 		end
 	end)
-end
-
-local function refreshVisibility()
-	if gui then
-		gui.Enabled = localPlayer:GetAttribute("InRunZone") ~= true
-			and localPlayer:GetAttribute("IsInFTUE") ~= true
-	end
 end
 
 local function buildAdminModal(): MonetizationUi.Modal
@@ -128,130 +121,150 @@ local function buildAdminModal(): MonetizationUi.Modal
 	return modal
 end
 
-local function buildDock(parent: ScreenGui)
-	local dock = Instance.new("Frame")
-	dock.Name = "MonetizationDock"
-	dock.AnchorPoint = Vector2.new(1, 0)
-	dock.BackgroundTransparency = 1
-	dock.Parent = parent
-	local grid = Instance.new("UIGridLayout")
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	grid.StartCorner = Enum.StartCorner.TopRight
-	grid.CellPadding = UDim2.fromOffset(DOCK_GAP, DOCK_GAP)
-	grid.Parent = dock
-
-	local function dockButton(
-		text: string,
-		compactText: string,
-		tone: MonetizationUi.ButtonTone,
-		order: number,
-		onActivated: () -> ()
-	): TextButton
-		local button, label = MonetizationUi.Button(dock, {
-			Text = text,
-			Tone = tone,
-			Size = UDim2.fromOffset(DOCK_CELL_HEIGHT, DOCK_CELL_HEIGHT),
-			LayoutOrder = order,
-			OnActivated = onActivated,
-		})
-		table.insert(dockTexts, { Label = label, Text = text, CompactText = compactText })
-		return button
+local function openAdmin()
+	if not adminModal then
+		adminModal = buildAdminModal()
 	end
+	if adminModal then
+		adminModal.SetOpen(true)
+	end
+end
 
-	local passBadge =
-		addBadge(dockButton("HEIST PASS", "HEIST PASS", "Purple", 1, SeasonPassView.Open), "!")
-	local packBadge =
-		addBadge(dockButton("FOREVER PACK", "FREE PACK", "Gold", 2, ForeverPackView.Open), "!")
-	dockButton("EXCLUSIVE PETS", "PETS", "Pink", 3, ExclusiveShopView.Open)
-	dockButton("🎁 GIFT", "🎁 GIFT", "Cyan", 4, function()
-		GiftingView.Open(nil)
-	end)
-	local friendBadge = addBadge(
-		dockButton("INVITE FRIENDS (+10% LUCK!)", "INVITE +10%", "Lime", 5, promptInvite),
-		"+0%"
+local function buildOffers()
+	local rows = math.ceil(MAX_OFFER_COUNT / OFFER_COLUMNS)
+	local modal = MonetizationUi.CreateModal(
+		"PupuOffersGui",
+		"OFFERS",
+		Vector2.new(560, 390),
+		"Gold",
+		30,
+		rows * (OFFER_ROW_HEIGHT + OFFER_GAP) - OFFER_GAP
 	)
-	friendBadge.Size = UDim2.fromOffset(48, 22)
-	friendBadge.BackgroundColor3 = Theme.Palette.LimeBottom
-	local adminButton = dockButton("EVENT ADMIN", "ADMIN", "Red", 6, function()
-		if not adminModal then
-			adminModal = buildAdminModal()
-		end
-		if adminModal then
-			adminModal.SetOpen(true)
-		end
-	end)
+	offersModal = modal
+	janitor:Add(modal.Gui)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(1 / OFFER_COLUMNS, -OFFER_GAP / 2, 0, OFFER_ROW_HEIGHT)
+	grid.CellPadding = UDim2.fromOffset(OFFER_GAP, OFFER_GAP)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = modal.Body
 
-	-- One column when it fits above DASH, otherwise three narrow columns. On phones even those reach
-	-- DASH, so the block moves to the left of it.
-	fitDock = function()
-		local height = parent.AbsoluteSize.Y
-		local freeBottom = height - ACTION_BUTTONS_TOP
-		local columnHeight = DOCK_BUTTON_COUNT * (DOCK_CELL_HEIGHT + DOCK_GAP) - DOCK_GAP
-		local compact = height * COLUMN_TOP_SCALE + columnHeight > freeBottom
-		local columns = if compact then 3 else 1
-		local rows = math.ceil(DOCK_BUTTON_COUNT / columns)
-		local width = if compact then COMPACT_CELL_WIDTH else DOCK_CELL_WIDTH
-		local dockHeight = rows * (DOCK_CELL_HEIGHT + DOCK_GAP) - DOCK_GAP
-		grid.CellSize = UDim2.fromOffset(width, DOCK_CELL_HEIGHT)
-		grid.FillDirectionMaxCells = columns
-		dock.Size = UDim2.fromOffset(columns * (width + DOCK_GAP) - DOCK_GAP, dockHeight)
-		if compact then
-			local besideActions = COMPACT_TOP + dockHeight > freeBottom
-			dock.Position = UDim2.new(
-				1,
-				if besideActions then -ACTION_BUTTONS_WIDTH else -DOCK_EDGE,
-				0,
-				COMPACT_TOP
-			)
-		else
-			dock.Position = UDim2.new(1, -DOCK_EDGE, COLUMN_TOP_SCALE, 0)
-		end
-		for _, entry in dockTexts do
-			entry.Label.Text = if compact then entry.CompactText else entry.Text
-		end
+	local count = 0
+	local function addOffer(offer: Offer): (TextButton, TextLabel)
+		count += 1
+		local button = MonetizationUi.Button(modal.Body, {
+			Text = offer.Text,
+			Tone = offer.Tone,
+			Size = UDim2.new(),
+			LayoutOrder = count,
+			OnActivated = function()
+				if not offer.KeepOpen then
+					modal.SetOpen(false)
+				end
+				offer.OnActivated()
+			end,
+		})
+		return button, addBadge(button)
 	end
+
+	local starterButton, starterBadge = addOffer({
+		Text = "STARTER PACK",
+		Tone = "Gold",
+		KeepOpen = true,
+		OnActivated = function()
+			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer("StarterPack99")
+		end,
+	})
+	starterBadge.Text = "-75%"
+	starterBadge.Visible = true
+	addOffer({
+		Text = "ROBUX SHOP",
+		Tone = "Lime",
+		OnActivated = function()
+			LobbyShopAndPlotUI.OpenTab("Robux")
+		end,
+	})
+	local _, passBadge =
+		addOffer({ Text = "HEIST PASS", Tone = "Purple", OnActivated = SeasonPassView.Open })
+	local _, packBadge =
+		addOffer({ Text = "FOREVER PACK", Tone = "Gold", OnActivated = ForeverPackView.Open })
+	packBadge.Text = "FREE"
+	packBadge.BackgroundColor3 = Theme.Palette.LimeBottom
+	addOffer({ Text = "EXCLUSIVE PETS", Tone = "Pink", OnActivated = ExclusiveShopView.Open })
+	addOffer({
+		Text = "SEND A GIFT",
+		Tone = "Cyan",
+		OnActivated = function()
+			GiftingView.Open(nil)
+		end,
+	})
+	local _, friendBadge = addOffer({
+		Text = "INVITE (+10% LUCK)",
+		Tone = "Lime",
+		KeepOpen = true,
+		OnActivated = promptInvite,
+	})
+	friendBadge.BackgroundColor3 = Theme.Palette.LimeBottom
+	local adminButton = addOffer({ Text = "EVENT ADMIN", Tone = "Red", OnActivated = openAdmin })
+
+	local tile = LobbyDock.AddTile({
+		Side = "Right",
+		Name = "OffersBtn",
+		Label = "Offers",
+		Icon = Theme.Assets.RobuxTag,
+		TopColor = Theme.Palette.GoldTop,
+		BottomColor = Theme.Palette.GoldBottom,
+		Order = 1,
+		HideInTutorial = true,
+		OnActivated = function()
+			modal.SetOpen(not modal.IsOpen())
+		end,
+	})
 
 	local function refresh()
 		local percent = localPlayer:GetAttribute("FriendBoostPercent")
-		friendBadge.Visible = typeof(percent) == "number" and percent > 0
-		friendBadge.Text =
-			string.format("+%d%%", if typeof(percent) == "number" then percent else 0)
-		local ready = localPlayer:GetAttribute("SeasonPassReadyCount")
-		passBadge.Visible = typeof(ready) == "number" and ready > 0
+		local boost = if typeof(percent) == "number" then percent else 0
+		friendBadge.Visible = boost > 0
+		friendBadge.Text = string.format("+%d%%", boost)
+		local readyCount = localPlayer:GetAttribute("SeasonPassReadyCount")
+		local ready = if typeof(readyCount) == "number" then readyCount else 0
+		passBadge.Visible = ready > 0
 		passBadge.Text = tostring(ready)
-		packBadge.Visible = localPlayer:GetAttribute("ForeverPackFreeReady") == true
+		local freePack = localPlayer:GetAttribute("ForeverPackFreeReady") == true
+		packBadge.Visible = freePack
 		adminButton.Visible = localPlayer:GetAttribute("IsEventAdmin") == true
+		starterButton.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true
+
+		-- The tile only calls for attention when something free is waiting
+		local waiting = ready + (if freePack then 1 else 0)
+		tile.SetBadge(if waiting > 0 then tostring(waiting) else nil)
 	end
 	for _, attribute in
-		{ "FriendBoostPercent", "SeasonPassReadyCount", "ForeverPackFreeReady", "IsEventAdmin" }
+		{
+			"FriendBoostPercent",
+			"SeasonPassReadyCount",
+			"ForeverPackFreeReady",
+			"IsEventAdmin",
+			"StarterPackOwned",
+		}
 	do
 		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
 	refresh()
 end
 
-local function buildPrivateServerBar(parent: ScreenGui)
-	local bar = MonetizationUi.Card(parent, UDim2.fromOffset(430, 28), Theme.Palette.CyanTop)
-	bar.Name = "PrivateServerInfoBar"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 42)
-	MonetizationUi.Label(bar, {
-		Text = PRIVATE_SERVER_TEXT,
-		Size = UDim2.new(1, -16, 1, -8),
-		Position = UDim2.fromOffset(8, 4),
-		Outline = 1.6,
-	})
+local function buildPrivateServerPill()
+	local pill, label = LobbyDock.AddPill("PrivateServerPill", 3, Theme.Palette.CyanTop)
+	label.Text = PRIVATE_SERVER_TEXT
 	-- Stays up on private servers; on a small public server it is only a short reminder.
 	local showToken = 0
 	local function refresh()
 		showToken += 1
 		local token = showToken
-		bar.Visible = Workspace:GetAttribute("PublicServerBonusesUnlocked") == false
-		if bar.Visible and Workspace:GetAttribute("IsPrivateServer") ~= true then
+		pill.Visible = Workspace:GetAttribute("PublicServerBonusesUnlocked") == false
+		if pill.Visible and Workspace:GetAttribute("IsPrivateServer") ~= true then
 			task.delay(PUBLIC_REMINDER_SECONDS, function()
 				if token == showToken then
-					bar.Visible = false
+					pill.Visible = false
 				end
 			end)
 		end
@@ -276,28 +289,16 @@ local function bindStation(tag: string, open: () -> ())
 end
 
 function MonetizationDockController.Init()
-	local created = Instance.new("ScreenGui")
-	created.Name = "PupuMonetizationDock"
-	created.ResetOnSpawn = false
-	created.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	created.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	created.DisplayOrder = 13
-	created.Parent = localPlayer:WaitForChild("PlayerGui")
-	gui = created
-	janitor:Add(created)
-	buildDock(created)
-	buildPrivateServerBar(created)
+	buildOffers()
+	buildPrivateServerPill()
+	janitor:Add(HudMode.Observe(function(mode)
+		if mode ~= "Lobby" and offersModal then
+			offersModal.SetOpen(false)
+		end
+	end))
 end
 
 function MonetizationDockController.Start()
-	for _, attribute in { "InRunZone", "IsInFTUE" } do
-		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refreshVisibility))
-	end
-	refreshVisibility()
-	fitDock()
-	if gui then
-		janitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDock))
-	end
 	bindStation("ForeverPackStand", ForeverPackView.Open)
 	bindStation("RestockShopStation", function()
 		LobbyShopAndPlotUI.OpenTab("Restock")

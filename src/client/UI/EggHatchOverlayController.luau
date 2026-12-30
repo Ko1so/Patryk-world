@@ -63,15 +63,20 @@ local CONFETTI_COLORS = {
 
 local EGG_POP_DURATION = 0.34
 local EGG_WOBBLE_DURATION = 1.78
-local SILHOUETTE_HOLD_DURATION = 1.05
 local SPIN_REVEAL_DURATION = 0.68
 local SHOWCASE_AUTO_CLOSE_SECONDS = 5.2
 local QUEUED_AUTO_CLOSE_SECONDS = 1.8
 local MAX_QUEUED_HATCHES = 24
 local TITANIC_WEIGHT_KG = 40
--- 1 in 50 or rarer pets get the full drama and a longer wait before the reveal
+-- 1 in 50 or rarer pets count up to their odds before they are shown
 local RARE_PET_CHANCE = 0.02
-local RARE_SILHOUETTE_SECONDS = 1.9
+-- Everything about the reveal grows with the odds: nothing extra for a common pet, all of it for
+-- 1 in 10^FULL_DRAMA_DIGITS
+local FULL_DRAMA_DIGITS = 4
+local MUTATION_DRAMA = 0.45
+local UNIQUE_DRAMA = 0.85
+local MIN_SILHOUETTE_SECONDS = 0.5
+local MAX_SILHOUETTE_SECONDS = 2.5
 local HUGE_PREVIEW_SCALE = 1.28
 local STAGE_FOV = 42
 local DRAMATIC_FOV = 25
@@ -144,8 +149,22 @@ local function isRarePull(payload: EggHatchedPayload): boolean
 	return chance ~= nil and chance <= RARE_PET_CHANCE
 end
 
+-- 0 for an everyday pet, 1 for the rarest
+local function getDrama(payload: EggHatchedPayload): number
+	local chance = getPetChance(payload)
+	local drama = if chance and chance > 0 then -math.log10(chance) / FULL_DRAMA_DIGITS else 0
+	if payload.Mutation then
+		drama = math.max(drama, MUTATION_DRAMA)
+	end
+	if payload.IsHuge or payload.IsSecret or isTitanic(payload) then
+		drama = math.max(drama, UNIQUE_DRAMA)
+	end
+	return math.clamp(drama, 0, 1)
+end
+
 local function getSilhouetteSeconds(payload: EggHatchedPayload): number
-	return if isRarePull(payload) then RARE_SILHOUETTE_SECONDS else SILHOUETTE_HOLD_DURATION
+	return MIN_SILHOUETTE_SECONDS
+		+ (MAX_SILHOUETTE_SECONDS - MIN_SILHOUETTE_SECONDS) * getDrama(payload)
 end
 
 local function isSpecial(payload: EggHatchedPayload): boolean
@@ -364,7 +383,7 @@ local function triggerFlash(color: Color3, peakAlpha: number, duration: number)
 	tw:Play()
 end
 
--- Expanding colored rings behind the pet; special pets get two extra ones
+-- Expanding colored rings behind the pet
 local function triggerShockwaves(color: Color3, count: number)
 	for index = 1, math.min(count, #shockwaves) do
 		local ring = shockwaves[index]
@@ -385,14 +404,16 @@ end
 
 local function triggerDramaticReveal(payload: EggHatchedPayload)
 	local accent = getRevealAccent(payload)
-	triggerShockwaves(accent, 3)
-	CameraEngine.TriggerShake(1.4, 0.5)
+	local drama = getDrama(payload)
+	triggerShockwaves(accent, 1 + math.floor(2 * drama + 0.5))
+	CameraEngine.TriggerShake(0.4 + 1.6 * drama, 0.3 + 0.4 * drama)
 	for _, ray in rayFrames do
 		ray.BackgroundColor3 = accent
-		ray.BackgroundTransparency = DRAMATIC_RAY_TRANSPARENCY
+		ray.BackgroundTransparency = RAY_TRANSPARENCY
+			+ (DRAMATIC_RAY_TRANSPARENCY - RAY_TRANSPARENCY) * drama
 	end
 	if vpCamera then
-		vpCamera.FieldOfView = DRAMATIC_FOV
+		vpCamera.FieldOfView = STAGE_FOV + (DRAMATIC_FOV - STAGE_FOV) * drama
 		TweenService:Create(
 			vpCamera,
 			TweenInfo.new(0.9, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
@@ -401,11 +422,11 @@ local function triggerDramaticReveal(payload: EggHatchedPayload)
 	end
 end
 
-local function triggerConfettiBurst(spread: number)
+local function triggerConfettiBurst(spread: number, share: number)
 	if not confettiLayer then
 		return
 	end
-	for i = 1, #confettiPieces do
+	for i = 1, math.ceil(#confettiPieces * share) do
 		local piece = confettiPieces[i]
 		piece.Visible = true
 		piece.Position = UDim2.fromScale(0.5, 0.48)
@@ -466,12 +487,16 @@ local function revealFinalPetDetails(payload: EggHatchedPayload)
 	local accentCol = getRevealAccent(payload)
 	setPetSilhouetteMode(false)
 	setAuraVisible(true)
-	triggerFlash(if special then accentCol else Color3.fromRGB(255, 248, 200), 0.15, 0.45)
+	local drama = getDrama(payload)
+	triggerFlash(
+		if special then accentCol else Color3.fromRGB(255, 248, 200),
+		0.7 - 0.6 * drama,
+		0.35 + 0.3 * drama
+	)
 	if special then
 		triggerDramaticReveal(payload)
 	end
-	triggerConfettiBurst(0.46)
-	CameraEngine.TriggerShake(0.65, 0.25)
+	triggerConfettiBurst(0.3 + 0.3 * drama, 0.35 + 0.65 * drama)
 
 	if topBadge then
 		topBadge.Visible = true
@@ -542,9 +567,9 @@ local function enterPetPopPhase(payload: EggHatchedPayload, fromQueue: boolean?)
 	table.clear(eggCrackParts)
 
 	build3DPet(payload)
-	triggerFlash(Color3.fromRGB(255, 255, 255), 0.08, 0.42)
-	triggerConfettiBurst(0.42)
-	CameraEngine.TriggerShake(0.95, 0.3)
+	local drama = getDrama(payload)
+	triggerFlash(Color3.fromRGB(255, 255, 255), 0.6 - 0.5 * drama, 0.35)
+	CameraEngine.TriggerShake(0.25 + 0.9 * drama, 0.3)
 
 	if hasSilhouette(payload, fromQueue) then
 		-- NEW PET: Pop out as pitch-black mystery silhouette first!

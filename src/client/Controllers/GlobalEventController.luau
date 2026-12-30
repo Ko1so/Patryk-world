@@ -14,6 +14,7 @@ local GlobalEventConfig =
 	require(Shared:WaitForChild("Config"):WaitForChild("GlobalEventConfig") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
@@ -39,6 +40,8 @@ local METEOR_LANDED_SECONDS = 0.9
 local HIDDEN_POSITION = Vector3.new(0, -4000, 0)
 local GIANT_SCALE = 9
 local GIANT_OFFSET = Vector3.new(0, 110, 520)
+-- The plaza board always shows the countdown; the HUD only speaks up right before an event
+local PILL_NOTICE_SECONDS = 60
 local PHONK_BEATS_PER_SECOND = 130 / 60
 
 local localPlayer = Players.LocalPlayer
@@ -300,7 +303,8 @@ local function updateCountdown()
 		)
 	end
 
-	if pillLabel and pillStroke then
+	if pillFrame and pillLabel and pillStroke then
+		pillFrame.Visible = active ~= nil or nextAt - now <= PILL_NOTICE_SECONDS
 		pillLabel.Text = text
 		pillStroke.Color = shown.AccentColor
 	end
@@ -333,45 +337,7 @@ local function bindBoard(board: Instance)
 end
 
 local function buildPill()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "PupuGlobalEventHud"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.DisplayOrder = 12
-	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	janitor:Add(gui)
-
-	local pill = Instance.new("Frame")
-	pill.Name = "EventCountdown"
-	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.new(0.5, 0, 0, 14)
-	pill.Size = UDim2.fromOffset(344, 36)
-	pill.BorderSizePixel = 0
-	pill.Visible = localPlayer:GetAttribute("IsInFTUE") ~= true
-	pill.Parent = gui
-	pillFrame = pill
-	Theme.AddCorner(pill, 12)
-	Theme.AddGradient(pill, Theme.Palette.CardBgTop, Theme.Palette.CardBgBottom, 90)
-	pillStroke = Theme.AddBorderStroke(pill, Theme.Palette.LimeTop, 2.6, 0)
-	pillLabel = MonetizationUi.Label(pill, {
-		Text = "",
-		Size = UDim2.new(1, -20, 1, -8),
-		Position = UDim2.fromOffset(10, 4),
-	})
-	if pillLabel then
-		local tSize = Instance.new("UITextSizeConstraint")
-		tSize.MinTextSize = 11
-		tSize.MaxTextSize = 18
-		tSize.Parent = pillLabel
-	end
-
-	-- [DEV 1] M14-01: Never overlap FTUEObjectiveCard at top-center while player is in 60s FTUE!
-	janitor:Add(localPlayer:GetAttributeChangedSignal("IsInFTUE"):Connect(function()
-		if pillFrame then
-			pillFrame.Visible = localPlayer:GetAttribute("IsInFTUE") ~= true
-		end
-	end))
+	pillFrame, pillLabel, pillStroke = LobbyDock.AddPill("EventCountdown", 2, Theme.Palette.LimeTop)
 end
 
 function GlobalEventController.Init()

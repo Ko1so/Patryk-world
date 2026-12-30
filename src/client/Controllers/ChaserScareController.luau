@@ -54,9 +54,8 @@ local HIDDEN_HUD_NAMES = {
 	"PupuHeistHud",
 	"PupuFTUEHud",
 	"TachyonParkourHud",
-	"PupuMonetizationDock",
-	"PupuGlobalEventHud",
-	"PupuPlaytimeGiftsGui",
+	"PupuRunActions",
+	"PupuLobbyDock",
 }
 
 -- Camera angles around the monster's face, tried in order until none of the track is in the way

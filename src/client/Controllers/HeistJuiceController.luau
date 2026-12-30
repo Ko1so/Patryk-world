@@ -311,12 +311,17 @@ local function buildTensionVignette()
 	vignetteGui = gui
 	globalJanitor:Add(gui)
 
-	-- 4 subtle screen-edge glow bars that pulse with carried egg tension
+	-- Soft glow that fades in from the screen edges and pulses with carried egg tension
+	local depth = 0.12
 	local edgeSpecs = {
-		{ Pos = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 20) },
-		{ Pos = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 20) },
-		{ Pos = UDim2.fromScale(0, 0), Size = UDim2.new(0, 20, 1, 0) },
-		{ Pos = UDim2.new(1, -20, 0, 0), Size = UDim2.new(0, 20, 1, 0) },
+		{ Pos = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, depth), Rotation = 90 },
+		{ Pos = UDim2.fromScale(0, 1 - depth), Size = UDim2.fromScale(1, depth), Rotation = 270 },
+		{ Pos = UDim2.fromScale(0, 0), Size = UDim2.fromScale(depth * 0.6, 1), Rotation = 0 },
+		{
+			Pos = UDim2.fromScale(1 - depth * 0.6, 0),
+			Size = UDim2.fromScale(depth * 0.6, 1),
+			Rotation = 180,
+		},
 	}
 	table.clear(vignetteEdges)
 	for idx, spec in edgeSpecs do
@@ -329,6 +334,10 @@ local function buildTensionVignette()
 		bar.BorderSizePixel = 0
 		bar.Visible = false
 		bar.Parent = gui
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = spec.Rotation
+		fade.Transparency = NumberSequence.new(0, 1)
+		fade.Parent = bar
 		table.insert(vignetteEdges, bar)
 	end
 
@@ -681,7 +690,8 @@ local function stepVignette(dt: number)
 	local pulseRate = if myState.Shields <= 0 then 8.5 else 4.2
 	vignetteClock += dt * pulseRate
 	local wave = 0.5 + 0.5 * math.sin(vignetteClock)
-	local alpha = 0.42 + wave * 0.38
+	-- A calm rim while the egg is safe, a clear warning once its shields are gone
+	local alpha = (if myState.Shields <= 0 then 0.45 else 0.72) + wave * 0.2
 
 	for _, bar in vignetteEdges do
 		bar.Visible = true

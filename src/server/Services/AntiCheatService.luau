@@ -46,6 +46,8 @@ local LANDING_TOLERANCE_STUDS = 80
 -- [DEV 1] Scales cleanly with 3,000m Hyper Speed Escalation (up to MAX_SAFE_RUN_SPEED = 98 + Dash/Boost bursts!)
 local HORIZONTAL_SPEED_ENVELOPE = GameConfig.MAX_SAFE_RUN_SPEED * 1.55 + 32
 local STRIKE_RESET_SECONDS = 4.0
+-- Space ascent + the longest egg reveal (a 1 in 10 trillion roll) + Sky-Drop
+local MAX_EXEMPTION_SECONDS = 40
 local MAX_STRIKES_BEFORE_CORRECT = 3
 local BOUNCE_BASE_HEIGHT_MARGIN = 12
 local PICKUP_PROXIMITY_Y_MARGIN = 36
@@ -354,8 +356,7 @@ function AntiCheatService.GrantExemptionWindow(
 	end
 
 	local now = os.clock()
-	-- Space Ascent + Apex Hold + SkyDrop can legitimately span up to ~9s on high JumpPower launches!
-	local clampedDuration = math.clamp(duration, 0.2, 12.0)
+	local clampedDuration = math.clamp(duration, 0.2, MAX_EXEMPTION_SECONDS)
 	exemptionWindows[player] = {
 		Kind = kind,
 		GrantedAt = now,

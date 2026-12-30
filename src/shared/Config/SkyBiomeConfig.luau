@@ -468,6 +468,21 @@ function SkyBiomeConfig.GetRewardLadder(
 	return ladder
 end
 
+-- Where this egg sits on the jump's ladder: how many rarities it jumped and its real chance.
+-- An egg the jump could not roll by itself (a bonus gave it) counts as sure: 0 jumps, chance 1.
+function SkyBiomeConfig.GetRollResult(
+	baseRarity: EggRarity,
+	rewardRarity: EggRarity,
+	upgradeChance: number
+): (number, number)
+	local steps = EggConfig.GetRank(rewardRarity) - EggConfig.GetRank(baseRarity)
+	local step = SkyBiomeConfig.GetRewardLadder(baseRarity, upgradeChance)[steps + 1]
+	if steps <= 0 or not step then
+		return 0, 1
+	end
+	return steps, step.Chance
+end
+
 local ONE_IN_SUFFIXES = table.freeze({
 	{ Value = 1e24, Name = "SEPTILLION" },
 	{ Value = 1e21, Name = "SEXTILLION" },

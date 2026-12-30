@@ -15,7 +15,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleScript)
-local EggGambleConfig = require(ConfigFolder:WaitForChild("EggGambleConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -63,7 +62,6 @@ type ActiveLaunch = {
 	TimingMultiplier: number,
 	RewardRarity: EggRarity,
 	LuckyUpgrade: boolean,
-	UpgradeChance: number,
 	LastBiomeId: string,
 }
 
@@ -1297,21 +1295,29 @@ local function updateBiomeLighting(altitudeY: number, dt: number)
 		cachedSky.SunAngularSize = if biome.Id == "TheSun" then 42 else 14
 	end
 
+	-- The rarer the egg being revealed, the more the area's haze gives way to black space
+	local haze = 1 - EggGambleController.GetVoidAmount()
 	if cachedAtmosphere then
 		cachedAtmosphere.Color = cachedAtmosphere.Color:Lerp(biome.SkyColor, alpha)
 		cachedAtmosphere.Decay = cachedAtmosphere.Decay:Lerp(biome.DecayColor, alpha)
-		cachedAtmosphere.Density =
-			smoothExp(cachedAtmosphere.Density, biome.AtmosphereDensity, LIGHTING_LERP_RATE, dt)
+		cachedAtmosphere.Density = smoothExp(
+			cachedAtmosphere.Density,
+			biome.AtmosphereDensity * haze,
+			LIGHTING_LERP_RATE,
+			dt
+		)
 		cachedAtmosphere.Haze = smoothExp(
 			cachedAtmosphere.Haze,
-			if biome.Order >= 2 then 2.2 else 0.65,
+			(if biome.Order >= 2 then 2.2 else 0.65) * haze,
 			LIGHTING_LERP_RATE,
 			dt
 		)
 	end
 	if cachedColorCorrection then
-		cachedColorCorrection.TintColor =
-			cachedColorCorrection.TintColor:Lerp(biome.TintColor, alpha)
+		cachedColorCorrection.TintColor = cachedColorCorrection.TintColor:Lerp(
+			Color3.new(1, 1, 1):Lerp(biome.TintColor, haze),
+			alpha
+		)
 		cachedColorCorrection.Saturation = smoothExp(
 			cachedColorCorrection.Saturation,
 			if biome.Order >= 2 then 0.30 else 0.14,
@@ -1443,7 +1449,7 @@ local function onPreSimulation()
 	if t >= 1 then
 		if not launch.ApexHoldEndsAt then
 			launch.ApexHoldEndsAt = now
-				+ EggGambleConfig.GetApexHoldSeconds(launch.RewardRarity, launch.UpgradeChance)
+				+ EggGambleController.GetApexHoldSeconds()
 				+ APEX_CLAIM_GRACE_SECONDS
 			EggGambleController.ReachApex()
 		end
@@ -1575,7 +1581,6 @@ function SkyBiomeController.Start()
 				TimingMultiplier = p.TimingMultiplier or 1.0,
 				RewardRarity = p.RewardRarity or "Common",
 				LuckyUpgrade = p.LuckyUpgrade == true,
-				UpgradeChance = p.UpgradeChance or 0,
 				LastBiomeId = "SunnyMeadow",
 			}
 			lastShockwaveAt = 0

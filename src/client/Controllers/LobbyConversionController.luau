@@ -3,13 +3,11 @@
 --   1. Floats & rotates a live 3D Egg Showcase (Brainrot / Creator / Cosmic / Festive) atop the
 --      StarterPackPedestal right beside Spawn!
 --   2. Wires StarterPackPedestal & DailySpinStand ProximityPrompts cleanly.
---   3. Shows a non-intrusive pulsing "STARTER PACK 75% OFF!" offer pill ONLY after 60s of play
---      (never spams a full-screen popup at second 0!).
---   4. Renders a crisp top-center Live Server Boost Banner whenever 2x Server Luck or 2x Server Cash
---      is active, crediting the player who gifted it to the server!
+--   3. Shows a slim notice whenever 2x Server Luck or 2x Server Cash is active, crediting the player
+--      who gifted it to the server.
+-- The starter pack offer itself is in the OFFERS panel (MonetizationDockController).
 
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -27,15 +25,14 @@ local ControllersFolder = ClientRoot:WaitForChild("Controllers")
 local DailyHubController =
 	require(ControllersFolder:WaitForChild("DailyHubController") :: ModuleScript)
 local UIFolder = ClientRoot:WaitForChild("UI")
+local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 
 local SHOWCASE_CYCLE: { EggRarity } = { "Brainrot", "Creator", "Festive", "Cosmic" }
 local CYCLE_SECONDS = 4.5
-local STARTER_OFFER_DELAY_SECONDS = 60
 
-local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 
 local showcaseAnchor: BasePart? = nil
@@ -46,9 +43,6 @@ local lastCycleAt = 0
 
 local boostBanner: Frame? = nil
 local boostLabel: TextLabel? = nil
-local starterBtn: TextButton? = nil
-local starterScale: UIScale? = nil
-local starterUnlockedAt = 0
 
 local serverLuckEndsAt = 0
 local serverCashEndsAt = 0
@@ -108,83 +102,10 @@ local function bindDailySpinStand(stand: Instance)
 	end
 end
 
-local function buildConversionHud()
-	local pg = localPlayer:WaitForChild("PlayerGui")
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "PupuConversionHud"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.DisplayOrder = 14
-	gui.Parent = pg
-	globalJanitor:Add(gui)
-
-	-- 1. Live Server Boost Banner (Top-Center, only visible when a Server Boost is active!)
-	local banner = Instance.new("Frame")
-	banner.Name = "ServerBoostBanner"
-	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Size = UDim2.fromOffset(420, 38)
-	banner.Position = UDim2.new(0.5, 0, 0, 62)
-	banner.BorderSizePixel = 0
-	banner.Visible = false
-	banner.Parent = gui
-	Theme.AddCorner(banner, 12)
-	Theme.AddGradient(banner, Color3.fromRGB(255, 196, 36), Color3.fromRGB(232, 118, 18), 90)
-	Theme.AddBorderStroke(banner, Theme.Palette.OutlineBlack, 3.0, 0)
-	boostBanner = banner
-
-	local bLbl = Instance.new("TextLabel")
-	bLbl.Size = UDim2.new(1, -16, 1, -4)
-	bLbl.Position = UDim2.fromOffset(8, 2)
-	bLbl.BackgroundTransparency = 1
-	bLbl.Font = Enum.Font.FredokaOne
-	bLbl.Text = ""
-	bLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	bLbl.TextScaled = true
-	bLbl.Parent = banner
-	Theme.AddTextOutline(bLbl, 2.4, Theme.Palette.OutlineBlack)
-	boostLabel = bLbl
-
-	-- 2. Non-Intrusive 60s Delayed Starter Pack Offer Button (Left-rail below FREE GIFTS button, never overlaps HUD!)
-	local sBtn = Instance.new("TextButton")
-	sBtn.Name = "StarterPackOfferBtn"
-	sBtn.AnchorPoint = Vector2.new(0, 0)
-	sBtn.Size = UDim2.fromOffset(176, 38)
-	sBtn.Position = UDim2.new(0, 14, 0.41, 206)
-	sBtn.Text = ""
-	sBtn.Visible = false
-	sBtn.ZIndex = 6
-	sBtn.Parent = gui
-	Theme.StyleStudButton(
-		sBtn,
-		Theme.Palette.GoldTop,
-		Theme.Palette.GoldBottom,
-		Theme.Palette.OutlineGold,
-		10,
-		0.42
-	)
-	starterBtn = sBtn
-
-	local sc = Instance.new("UIScale")
-	sc.Scale = 1
-	sc.Parent = sBtn
-	starterScale = sc
-
-	local sLbl = Instance.new("TextLabel")
-	sLbl.Size = UDim2.new(1, -12, 1, -6)
-	sLbl.Position = UDim2.fromOffset(6, 3)
-	sLbl.BackgroundTransparency = 1
-	sLbl.Font = Enum.Font.FredokaOne
-	sLbl.Text = "STARTER PACK 75% OFF!"
-	sLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	sLbl.TextScaled = true
-	sLbl.ZIndex = 7
-	sLbl.Parent = sBtn
-	Theme.AddTextOutline(sLbl, 2.6, Theme.Palette.OutlineBlack)
-
-	globalJanitor:Add(sBtn.Activated:Connect(function()
-		Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer("StarterPack99")
-	end))
+local function buildBoostPill()
+	local pill, label = LobbyDock.AddPill("ServerBoostPill", 1, Theme.Palette.GoldTop)
+	boostBanner = pill
+	boostLabel = label
 end
 
 local function formatTimer(sec: number): string
@@ -216,8 +137,7 @@ function LobbyConversionController.Init()
 		return
 	end
 	initialized = true
-	starterUnlockedAt = os.clock() + STARTER_OFFER_DELAY_SECONDS
-	buildConversionHud()
+	buildBoostPill()
 end
 
 function LobbyConversionController.Start()
@@ -279,22 +199,7 @@ function LobbyConversionController.Start()
 			end
 		end
 
-		-- 2. Non-intrusive 60s delayed Starter Pack offer pill (hides in run or once owned!)
-		if starterBtn then
-			local owned = localPlayer:GetAttribute("StarterPackOwned") == true
-			local inRun = localPlayer:GetAttribute("InRunZone") == true
-			-- [DEV 3] The offer clock starts after the guided tutorial, never during it
-			if localPlayer:GetAttribute("IsInFTUE") == true then
-				starterUnlockedAt = nowClock + STARTER_OFFER_DELAY_SECONDS
-			end
-			local show = (not owned) and not inRun and (nowClock >= starterUnlockedAt)
-			starterBtn.Visible = show
-			if show and starterScale then
-				starterScale.Scale = 1 + math.sin(nowClock * 4.5) * 0.035
-			end
-		end
-
-		-- 3. Live Server Boost Banner readout
+		-- 2. Live server boost notice
 		if boostBanner and boostLabel then
 			local luckRem = math.max(0, serverLuckEndsAt - nowUnix)
 			local cashRem = math.max(0, serverCashEndsAt - nowUnix)

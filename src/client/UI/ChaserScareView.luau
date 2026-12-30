@@ -21,7 +21,7 @@ export type ChaserScareView = {
 }
 
 local DANGER_RED = Color3.fromRGB(255, 34, 30)
-local MIRROR_MAX_SIZE = Vector2.new(250, 104)
+local MIRROR_MAX_SIZE = Vector2.new(200, 84)
 local CUE_HEIGHT = 0.43
 local BAR_HEIGHT = 0.1
 local VIGNETTE_DEPTH = 0.3
@@ -76,7 +76,8 @@ function ChaserScareView.new(): ChaserScareView
 	local mirror = Instance.new("Frame")
 	mirror.Name = "RearMirror"
 	mirror.AnchorPoint = Vector2.new(0.5, 0)
-	mirror.Position = UDim2.fromScale(0.5, 0.2)
+	-- Right under the gate bar
+	mirror.Position = UDim2.new(0.5, 0, 0, 74)
 	mirror.Size = UDim2.fromScale(0.26, 0.17)
 	mirror.BackgroundColor3 = Color3.fromRGB(38, 8, 16)
 	mirror.BorderSizePixel = 0
