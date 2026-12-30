@@ -37,14 +37,39 @@ type TierColumn = {
 	SetReached: (reached: boolean) -> (),
 }
 
-local COLUMN_WIDTH = 124
 local COLUMN_GAP = 10
 local LANE_WIDTH = 92
 local TOP_HEIGHT = 44
-local FOOTER_HEIGHT = 62
-local TRACK_HEIGHT = 34
 local LABEL_HEIGHT = 34
 local CLAIM_HEIGHT = 24
+-- Phones are too low for a picture above its name, so there the cards are wide and flat
+local COMPACT_BELOW = 420
+
+type Sizes = {
+	ColumnWidth: number,
+	TrackHeight: number,
+	FooterHeight: number,
+	PaddingTop: number,
+	PaddingBottom: number,
+	LockSize: number,
+}
+
+local FULL: Sizes = table.freeze({
+	ColumnWidth = 124,
+	TrackHeight = 34,
+	FooterHeight = 62,
+	PaddingTop = 12,
+	PaddingBottom = 16,
+	LockSize = 36,
+})
+local COMPACT: Sizes = table.freeze({
+	ColumnWidth = 168,
+	TrackHeight = 24,
+	FooterHeight = 56,
+	PaddingTop = 7,
+	PaddingBottom = 9,
+	LockSize = 26,
+})
 
 local janitor = Janitor.new()
 local window: WindowKit.Window? = nil
@@ -57,10 +82,22 @@ local premiumButton: UiKit.Button? = nil
 local skipButton: UiKit.Button? = nil
 local unlockButton: UiKit.Button? = nil
 local state: PassState? = nil
+local sizes = FULL
+local layouts: { () -> () } = {}
 
 local SeasonPassView = {
 	Order = 69,
 }
+
+-- Runs now and again when the window changes between phone and big screen
+local function onLayout(layout: () -> ())
+	table.insert(layouts, layout)
+	layout()
+end
+
+local function getRowSize(): UDim2
+	return UDim2.new(1, 0, 0.5, -sizes.TrackHeight / 2 - 4)
+end
 
 local function buildCell(
 	column: Frame,
@@ -69,7 +106,7 @@ local function buildCell(
 	reward: RewardConfig.RewardDef
 ): RewardCell
 	local accent = RewardArt.GetAccent(reward)
-	local card = UiKit.Card(column, UDim2.new(1, 0, 0.5, -TRACK_HEIGHT / 2 - 4))
+	local card = UiKit.Card(column, getRowSize())
 	card.Name = if premium then "Premium" else "Free"
 	card.AnchorPoint = Vector2.new(0, if premium then 1 else 0)
 	card.Position = UDim2.fromScale(0, if premium then 1 else 0)
@@ -78,27 +115,18 @@ local function buildCell(
 
 	local art = Instance.new("Frame")
 	art.Name = "Art"
-	art.Position = UDim2.fromOffset(6, 6)
-	art.Size = UDim2.new(1, -12, 1, -LABEL_HEIGHT - 14)
 	art.BackgroundTransparency = 1
 	art.ZIndex = 5
 	art.Parent = card
 	RewardArt.Draw(art, reward)
 	local label = UiKit.Text(card, {
 		Text = reward.Label,
-		Size = UDim2.new(1, -10, 0, LABEL_HEIGHT),
-		Position = UDim2.new(0, 5, 1, -LABEL_HEIGHT - 5),
+		Size = UDim2.new(),
 		Max = 15,
 		ZIndex = 7,
 	})
-	local mark = Theme.CreateIcon(
-		card,
-		"Lock",
-		UDim2.fromOffset(36, 36),
-		UDim2.new(1, 4, 0, -4),
-		Vector2.new(1, 0),
-		8
-	)
+	local mark =
+		Theme.CreateIcon(card, "Lock", UDim2.new(), UDim2.new(1, 4, 0, -4), Vector2.new(1, 0), 8)
 	-- The whole card is the button, so it stays easy to hit on a phone
 	local press = Instance.new("TextButton")
 	press.Name = "Claim"
@@ -109,12 +137,30 @@ local function buildCell(
 	press.Parent = card
 	local claim = UiKit.Text(card, {
 		Text = "CLAIM!",
-		Size = UDim2.new(1, -10, 0, CLAIM_HEIGHT),
-		Position = UDim2.new(0, 5, 1, -LABEL_HEIGHT - 4),
+		Size = UDim2.new(),
 		Color = Theme.Palette.TextGold,
 		Max = 21,
 		ZIndex = 9,
 	})
+	onLayout(function()
+		card.Size = getRowSize()
+		mark.Size = UDim2.fromOffset(sizes.LockSize, sizes.LockSize)
+		if sizes == COMPACT then
+			art.Position = UDim2.fromOffset(4, 4)
+			art.Size = UDim2.new(0, 56, 1, -12)
+			label.Position = UDim2.fromOffset(62, 4)
+			label.Size = UDim2.new(1, -84, 1, -12)
+			claim.Position = label.Position
+			claim.Size = label.Size
+		else
+			art.Position = UDim2.fromOffset(6, 6)
+			art.Size = UDim2.new(1, -12, 1, -LABEL_HEIGHT - 14)
+			label.Position = UDim2.new(0, 5, 1, -LABEL_HEIGHT - 5)
+			label.Size = UDim2.new(1, -10, 0, LABEL_HEIGHT)
+			claim.Position = UDim2.new(0, 5, 1, -LABEL_HEIGHT - 4)
+			claim.Size = UDim2.new(1, -10, 0, CLAIM_HEIGHT)
+		end
+	end)
 	press.Activated:Connect(function()
 		Theme.PlayClick(1.4)
 		Remotes.GetEvent(Remotes.EventNames.RequestClaimSeasonTier):FireServer(tier, premium)
@@ -149,7 +195,6 @@ local function buildTiers(scroller: ScrollingFrame)
 	for tier, def in SeasonPassConfig.Tiers do
 		local column = Instance.new("Frame")
 		column.Name = "Tier" .. tostring(tier)
-		column.Size = UDim2.new(0, COLUMN_WIDTH, 1, 0)
 		column.BackgroundTransparency = 1
 		column.LayoutOrder = tier
 		column.ZIndex = 4
@@ -168,7 +213,6 @@ local function buildTiers(scroller: ScrollingFrame)
 		plate.Name = "Number"
 		plate.AnchorPoint = Vector2.new(0.5, 0.5)
 		plate.Position = UDim2.fromScale(0.5, 0.5)
-		plate.Size = UDim2.fromOffset(52, TRACK_HEIGHT - 4)
 		plate.BorderSizePixel = 0
 		plate.ZIndex = 5
 		Theme.AddCorner(plate, 9)
@@ -180,6 +224,10 @@ local function buildTiers(scroller: ScrollingFrame)
 			Size = UDim2.fromScale(1, 1),
 			Max = 19,
 		})
+		onLayout(function()
+			column.Size = UDim2.new(0, sizes.ColumnWidth, 1, 0)
+			plate.Size = UDim2.fromOffset(52, sizes.TrackHeight - 4)
+		end)
 
 		columns[tier] = {
 			Free = buildCell(column, tier, false, def.Free),
@@ -255,7 +303,7 @@ end
 local function scrollToCurrentTier()
 	if tierScroller and state then
 		tierScroller.CanvasPosition =
-			Vector2.new(math.max(0, state.Tier - 1) * (COLUMN_WIDTH + COLUMN_GAP), 0)
+			Vector2.new(math.max(0, state.Tier - 1) * (sizes.ColumnWidth + COLUMN_GAP), 0)
 	end
 end
 
@@ -268,7 +316,7 @@ local function buyButton(
 	order: number
 ): UiKit.Button
 	local def = DevProductConfig.GetById(id)
-	return UiKit.Button(parent, {
+	local button = UiKit.Button(parent, {
 		Text = string.format("%s  %s", text, UiKit.Robux(if def then def.RobuxPrice else 0)),
 		Icon = icon,
 		IconSize = 38,
@@ -280,6 +328,9 @@ local function buyButton(
 			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(id)
 		end,
 	})
+	-- The price stays on the same line as the name
+	button.Label.TextWrapped = false
+	return button
 end
 
 local function buildLane(parent: Frame, premium: boolean)
@@ -288,7 +339,6 @@ local function buildLane(parent: Frame, premium: boolean)
 	lane.Name = if premium then "PremiumLane" else "FreeLane"
 	lane.AnchorPoint = Vector2.new(0, if premium then 1 else 0)
 	lane.Position = UDim2.fromScale(0, if premium then 1 else 0)
-	lane.Size = UDim2.new(1, 0, 0.5, -TRACK_HEIGHT / 2 - 4)
 	lane.BorderSizePixel = 0
 	lane.ZIndex = 5
 	Theme.AddCorner(lane, 14)
@@ -312,16 +362,26 @@ local function buildLane(parent: Frame, premium: boolean)
 		Max = 19,
 		ZIndex = 7,
 	})
-	if premium then
-		premiumLock = Theme.CreateIcon(
+	local lock = if premium
+		then Theme.CreateIcon(
 			lane,
 			"Lock",
-			UDim2.fromOffset(38, 38),
+			UDim2.new(),
 			UDim2.new(1, 6, 0, -6),
 			Vector2.new(1, 0),
 			8
 		)
-	end
+		else nil
+	premiumLock = lock or premiumLock
+	onLayout(function()
+		lane.Size = getRowSize()
+		icon.Size = if sizes == COMPACT
+			then UDim2.fromScale(0.4, 0.4)
+			else UDim2.fromScale(0.72, 0.72)
+		if lock then
+			lock.Size = UDim2.fromOffset(sizes.LockSize, sizes.LockSize)
+		end
+	end)
 end
 
 function SeasonPassView.Open()
@@ -364,14 +424,11 @@ function SeasonPassView.Init()
 	local track = Instance.new("Frame")
 	track.Name = "Track"
 	track.Position = UDim2.fromOffset(0, TOP_HEIGHT)
-	track.Size = UDim2.new(1, 0, 1, -TOP_HEIGHT - FOOTER_HEIGHT)
 	track.BackgroundTransparency = 1
 	track.ZIndex = 3
 	track.Parent = content
 	local lanes = Instance.new("Frame")
 	lanes.Name = "Lanes"
-	lanes.Position = UDim2.fromOffset(4, 12)
-	lanes.Size = UDim2.new(0, LANE_WIDTH, 1, -28)
 	lanes.BackgroundTransparency = 1
 	lanes.ZIndex = 5
 	lanes.Parent = track
@@ -387,11 +444,10 @@ function SeasonPassView.Init()
 	scroller.VerticalScrollBarInset = Enum.ScrollBarInset.None
 	UiKit.List(scroller, COLUMN_GAP, Enum.FillDirection.Horizontal)
 	tierScroller = scroller
+	local scrollPadding = scroller:FindFirstChildOfClass("UIPadding") :: UIPadding
 
 	local footer = Instance.new("Frame")
 	footer.Name = "Footer"
-	footer.Size = UDim2.new(1, -8, 0, FOOTER_HEIGHT)
-	footer.Position = UDim2.new(0, 4, 1, -FOOTER_HEIGHT)
 	footer.BackgroundTransparency = 1
 	footer.ZIndex = 4
 	footer.Parent = content
@@ -399,6 +455,26 @@ function SeasonPassView.Init()
 	premiumButton = buyButton(footer, "SeasonPremium", "PREMIUM", "Gold", "Crown", 1)
 	skipButton = buyButton(footer, "SeasonSkipTier", "SKIP TIER", "Cyan", "Bolt", 2)
 	unlockButton = buyButton(footer, "SeasonUnlockAll", "UNLOCK ALL", "Pink", "Ticket", 3)
+
+	onLayout(function()
+		local top, bottom = sizes.PaddingTop, sizes.PaddingBottom
+		track.Size = UDim2.new(1, 0, 1, -TOP_HEIGHT - sizes.FooterHeight)
+		lanes.Position = UDim2.fromOffset(4, top)
+		lanes.Size = UDim2.new(0, LANE_WIDTH, 1, -top - bottom)
+		scrollPadding.PaddingTop = UDim.new(0, top)
+		scrollPadding.PaddingBottom = UDim.new(0, bottom)
+		footer.Size = UDim2.new(1, -8, 0, sizes.FooterHeight)
+		footer.Position = UDim2.new(0, 4, 1, -sizes.FooterHeight)
+	end)
+	created.OnFit(function(contentSize)
+		local fitting = if contentSize.Y < COMPACT_BELOW then COMPACT else FULL
+		if fitting ~= sizes then
+			sizes = fitting
+			for _, layout in layouts do
+				layout()
+			end
+		end
+	end)
 
 	created.OnOpenChanged(function(open: boolean)
 		if open then
@@ -434,6 +510,7 @@ end
 function SeasonPassView.Cleanup()
 	janitor:Cleanup()
 	table.clear(columns)
+	table.clear(layouts)
 end
 
 return table.freeze(SeasonPassView)

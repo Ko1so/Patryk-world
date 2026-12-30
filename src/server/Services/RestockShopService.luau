@@ -125,10 +125,10 @@ local function refreshCycle(announce: boolean)
 			end
 		end
 		local highlightText = if #rareNames > 0
-			then table.concat(rareNames, " & ")
-			else "Fresh Fusion Eggs & Heist Supplies"
+			then table.concat(rareNames, ", ")
+			else "eggs and gear"
 		PlotAndEconomyService.BroadcastServerBanner(
-			string.format("🛒 5-MIN RESTOCK! %s NOW IN STOCK!", highlightText),
+			string.format("NEW IN THE SHOP: %s!", highlightText),
 			Color3.fromRGB(72, 232, 255)
 		)
 	end

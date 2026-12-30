@@ -305,7 +305,7 @@ local function buildTensionVignette()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuHeistVignette"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
 	gui.DisplayOrder = 4
 	gui.Parent = pg
 	vignetteGui = gui

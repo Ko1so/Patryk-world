@@ -45,6 +45,8 @@ local GATE_TOP = 8
 local FACE_SIZE = 38
 local CHIP_BOTTOM = 14
 local CHIP_HEIGHT = 58
+-- Phones: between the thumbstick and the action buttons
+local CHIP_CENTER_PHONE = 0.41
 local EGG_SIZE = 72
 local MAX_SHIELD_PIPS = 8
 local SHIELD_SIZE = 27
@@ -349,6 +351,12 @@ local function buildHud()
 	HudMode.ObserveScale(gui, function(scale, screen)
 		barScale.Scale = math.min(scale, screen.X * GATE_BAR_MAX_SHARE / GATE_BAR_SIZE.X)
 		chipScale.Scale = scale
+		local onPhone = HudMode.IsTouch() and HudMode.IsLow(screen)
+		if eggSlide then
+			eggSlide.SetHome(
+				UDim2.new(if onPhone then CHIP_CENTER_PHONE else 0.5, 0, 1, -CHIP_BOTTOM)
+			)
+		end
 	end)
 
 	dashAction = RunActions.Add({

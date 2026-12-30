@@ -28,15 +28,28 @@ local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 
 type FTUEStep = PupupomppuTypes.FTUEStep
 
-type Look = { Icon: string, Accent: Color3 }
+-- `Goal` replaces the server's longer title: the pill must fit beside the level card on phones
+type Look = { Icon: string, Accent: Color3, Goal: string? }
 
 local TIP_SECONDS = 6
 local GOAL_HEIGHT = 42
 local GOAL_TOP = 12
 local LOOKS: { [string]: Look } = {
-	LAUNCH = { Icon = "Rocket", Accent = Theme.Tones.Gold.Top },
-	ESCAPE = { Icon = "Flag", Accent = Theme.Tones.Orange.Top },
-	HATCH = { Icon = "Egg", Accent = Theme.Tones.Lime.Top },
+	LAUNCH = {
+		Icon = "Rocket",
+		Accent = Theme.Tones.Gold.Top,
+		Goal = "1/3 Jump on the golden pad!",
+	},
+	ESCAPE = {
+		Icon = "Flag",
+		Accent = Theme.Tones.Orange.Top,
+		Goal = "2/3 Run to the bronze gate!",
+	},
+	HATCH = {
+		Icon = "Egg",
+		Accent = Theme.Tones.Lime.Top,
+		Goal = "3/3 Hatch your egg at home!",
+	},
 	COMPLETED = { Icon = "Star", Accent = Theme.Tones.Lime.Top },
 }
 
@@ -108,13 +121,13 @@ local function buildUi()
 	objective = pill
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
-	HudMode.ObserveScale(gui, function(newScale)
-		scale.Scale = newScale
-	end)
-
 	local slide = HudMode.CreateSlide(card, UDim2.fromOffset(0, -100), function(mode)
 		return mode == "Lobby"
 	end, false)
+	HudMode.ObserveScale(gui, function(newScale, screen)
+		scale.Scale = newScale
+		slide.SetHome(UDim2.new(HudMode.GetLobbyCenter(screen), 8, 0, GOAL_TOP * newScale))
+	end)
 	globalJanitor:Add(slide.Destroy)
 	objectiveSlide = slide
 end
@@ -250,7 +263,8 @@ local function onFTUEStateSync(payload: unknown)
 
 	if isActive then
 		ensure3DGuideBeam()
-		showObjective(title, LOOKS[step])
+		local look = LOOKS[step]
+		showObjective(look.Goal or title, look)
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
 				then "SPACE JUMP PAD!"

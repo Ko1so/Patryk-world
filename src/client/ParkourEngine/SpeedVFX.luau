@@ -65,7 +65,7 @@ local function buildWindLinePool()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuSpeedLinesVFX"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
 	gui.DisplayOrder = 4
 	gui.Parent = pg
 	windGui = gui

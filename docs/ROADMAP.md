@@ -410,6 +410,21 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 | **Aalto 74** | **`M16-03`** | **`iippana` (DEV 3)** | **DONE** | **Paljastus kasvaa heiton oikean todennäköisyyden mukaan:** 10 tasoa. Tavallinen muna (1 IN 2) vain poksahtaa, 1 IN 10 biljoonan heitossa taivas halkeaa, kaikki hiljenee ja luku juoksee pimeässä ylös (`EggGambleConfig`, `RealityBreakView`). Kuoriutuminen kasvaa petin oman todennäköisyyden mukaan. Varma muna (Endless Deep Space) ei näytä todennäköisyyttä. Hahmo lentää enintään `MaxVisualApexY`-korkeuteen, mutta laskuri näyttää oikean korkeuden. |
 | **Aalto 75** | **`M16-04`** | **`iippana` (DEV 3)** | **DONE** | **Selkeä HUD:** `HudMode` (Lobby / Launch / Run) päättää, mitä näkyy. Juoksussa näkyvät vain porttipalkki, takapeili, kannettu muna ja juoksunapit. Lobbyn napit ovat `LobbyDock`-laattoja ja kaikki tarjoukset yhden Offers-napin takana. Ilmoitukset siirtyvät juoksussa vasempaan yläkulmaan. |
 
+---
+
+### Koko pelin uusi UI (`M17`, Omistaja: `Tappaja567` / DEV 2)
+
+| Aalto | Tehtävä | Omistaja / Haara | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 79** | **`M17-01`** | **`Tappaja567` (DEV 2)** (`feat/m17-ui-overhaul`) | **DONE** | **Yhteinen ulkoasu ja lobbyn HUD:** kirkkaat nappulapintaiset napit, paksu tumma reunaviiva, `GothamBlack`-otsikot ja kuvake joka napissa. Kaikki UI tehdään samoista osista: `UiKit` (napit, kortit, listat), `WindowKit` (ikkunat) ja `Toasts` (ilmoitukset). Vain yksi ikkuna on auki kerrallaan, ja kaikki sulkeutuvat juoksun alkaessa. |
+| **Aalto 79** | **`M17-02`** | **`Tappaja567` (DEV 2)** | **DONE** | **Asetukset:** kymmenen asetusta (musiikki, äänet, nappien koko, kevyt grafiikka, kameran tärinä, vauhtiefektit, välähdykset, pelottavat kohtaukset, muiden petit, meemit) ja ohjainlista. Muutos näkyy heti ja tallentuu profiiliin (`SettingsConfig`, `SettingsService`, `SettingsController`). |
+| **Aalto 79** | **`M17-03`** | **`Tappaja567` (DEV 2)** | **DONE** | **Shop, Pets, Index, Home ja Quests:** vanha kymmenen välilehden paneeli on nyt viisi ikkunaa (`src/client/UI/Hub/`). Munat ja petit näkyvät 3D-kuvina. `LobbyShopAndPlotUI.OpenTab` toimii kuten ennen. |
+| **Aalto 79** | **`M17-04`** | **`Tappaja567` (DEV 2)** | **DONE** | **Muut ikkunat:** Offers, Heist Pass, Forever Pack, Exclusive, lahjat, palkintopyörä, Mastery, Breeder ja Enchant uudella ulkoasulla. Hinnat, todennäköisyydet ja ostojen tarkistukset eivät muuttuneet. |
+| **Aalto 79** | **`M17-05`** | **`Tappaja567` (DEV 2)** | **DONE** | **Laukaisun ja juoksun HUD:** porttipalkki, munan tiedot, juoksunapit, laukaisumittari, ryöstökortti ja takapeili eivät peitä toisiaan puhelimella eivätkä tabletilla. Jänis näkyy pelkkänä etäisyytenä, kunnes se on alle 60 metrin päässä. Ilmoitukset ovat lyhyempiä. |
+| **Aalto 80** | **`M17-06`** | **`Tappaja567` (DEV 2)** (`feat/m17-gamepad-buttons`) | **DONE** | **Peliohjaimen napit:** juoksussa X on DASH, B SLIDE, R2 BAT ja L2 TRAP, ja A hyppää. HUD, laukaisumittari ja Settings-ikkunan Controls-lista näyttävät kytketyn ohjaimen omat napit (Xbox tai PlayStation). Tanssipadilla X treenaa ja osuu x2-ympyrään. Ikkunassa valinta alkaa ensimmäisestä välilehdestä. |
+
+Kuoriutumisen näkymät (`EggHatchOverlayController`, `PetEggHatchView`) uudistuvat tehtävässä `M18` (`iippana`).
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**

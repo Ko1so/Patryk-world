@@ -700,6 +700,7 @@ local function buildWindow(): Window
 	gui.Name = "PatrykDailyWheelGui"
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ClipToDeviceSafeArea = false -- the rays run to the edge beside a phone's notch
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 28 -- above the HUD, below purchase windows
 	gui.Enabled = false

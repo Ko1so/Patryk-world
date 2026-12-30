@@ -1,0 +1,7 @@
+M17-01 DONE (one look for the whole game, new lobby HUD)
+- Stud cartoon style: bright studded plates, a thick dark outline, GothamBlack titles and an icon on every button.
+- UiKit has the pieces, WindowKit.Create makes a window and Toasts shows messages. Only one window is open at a time, and all of them close when a run starts.
+- Lobby tiles: Shop, Pets, Index, Home and Quests on the left, Gifts, Wheel, Offers and Settings on the right. Level in the top-left corner, money and jump power below.
+- Icons are drawn by scripts/ui_icons/make_icons.py. The sheets are in assets/raw/ui and uploaded to Roblox.
+- Tested in Studio: 1575x764, 1920x1080, iPhone 13 and iPad Air 5 landscape.
+- Not tested: a real phone, portrait phones, gamepad. The signs in the lobby world still have the old font (M19).

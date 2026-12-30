@@ -34,7 +34,7 @@ function SpeedLinesView.Init()
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PatrykSpeedLines"
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 2
 	gui.Enabled = false

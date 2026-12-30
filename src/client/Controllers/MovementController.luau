@@ -410,7 +410,7 @@ local function ensureSmokeOverlay(): Frame?
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DisruptionEffectsGui"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
 	gui.DisplayOrder = 5
 	gui.Parent = playerGui
 	smokeOverlayGui = gui

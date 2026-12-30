@@ -13,11 +13,19 @@ local SettingsController = require(
 	UIFolder.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
 )
 local HubWindow = require(script.Parent:WaitForChild("HubWindow") :: ModuleScript)
+local RunActions = require(UIFolder:WaitForChild("RunActions") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local Toasts = require(UIFolder:WaitForChild("Toasts") :: ModuleScript)
 local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 
-type Control = { Icon: string, Label: string, Keys: { string }, Touch: string }
+type Control = {
+	Icon: string,
+	Label: string,
+	Keys: { string },
+	-- nil: a gamepad has no button for it, so it shows the Touch text
+	Pad: Enum.KeyCode?,
+	Touch: string,
+}
 
 local ROW_HEIGHT = 84
 local CONTROL_WIDTH = 270
@@ -25,14 +33,61 @@ local CONTROL_ROW_HEIGHT = 62
 local CONFIRM_SECONDS = 3
 
 local CONTROLS: { Control } = {
-	{ Icon = "Sneaker", Label = "Move", Keys = { "W", "A", "S", "D" }, Touch = "Left thumb" },
-	{ Icon = "Rocket", Label = "Jump and wall jump", Keys = { "SPACE" }, Touch = "Jump button" },
-	{ Icon = "Dash", Label = "Dash", Keys = { "Q" }, Touch = "DASH button" },
-	{ Icon = "Slide", Label = "Slide", Keys = { "C", "CTRL" }, Touch = "SLIDE button" },
-	{ Icon = "Bat", Label = "Swing the bat", Keys = { "F" }, Touch = "BAT button" },
-	{ Icon = "Trap", Label = "Drop a trap", Keys = { "G" }, Touch = "TRAP button" },
-	{ Icon = "Hand", Label = "Use and train", Keys = { "E" }, Touch = "Tap the bubble" },
-	{ Icon = "Music", Label = "Mute the music", Keys = { "M" }, Touch = "Sound tab here" },
+	{
+		Icon = "Sneaker",
+		Label = "Move",
+		Keys = { "W", "A", "S", "D" },
+		Pad = Enum.KeyCode.Thumbstick1,
+		Touch = "Left thumb",
+	},
+	{
+		Icon = "Rocket",
+		Label = "Jump and wall jump",
+		Keys = { "SPACE" },
+		Pad = Enum.KeyCode.ButtonA,
+		Touch = "Jump button",
+	},
+	{
+		Icon = "Dash",
+		Label = "Dash",
+		Keys = { "Q" },
+		Pad = RunActions.PadButtons.Dash,
+		Touch = "DASH button",
+	},
+	{
+		Icon = "Slide",
+		Label = "Slide",
+		Keys = { "C", "CTRL" },
+		Pad = RunActions.PadButtons.Slide,
+		Touch = "SLIDE button",
+	},
+	{
+		Icon = "Bat",
+		Label = "Swing the bat",
+		Keys = { "F" },
+		Pad = RunActions.PadButtons.Bat,
+		Touch = "BAT button",
+	},
+	{
+		Icon = "Trap",
+		Label = "Drop a trap",
+		Keys = { "G" },
+		Pad = RunActions.PadButtons.Trap,
+		Touch = "TRAP button",
+	},
+	{
+		Icon = "Hand",
+		Label = "Use and train",
+		Keys = { "E" },
+		Pad = Enum.KeyCode.ButtonX,
+		Touch = "Tap the bubble",
+	},
+	{
+		Icon = "Music",
+		Label = "Mute the music",
+		Keys = { "M" },
+		Touch = "Sound tab here",
+	},
 }
 
 local SettingsWindow = {}
@@ -157,7 +212,7 @@ local function makeSettingsPage(tab: string): HubWindow.Builder
 	end
 end
 
-local function addKeyCap(parent: Instance, text: string, order: number)
+local function addKeyCap(parent: Instance, text: string, order: number): TextLabel
 	local cap = Instance.new("TextLabel")
 	cap.Name = "Key"
 	cap.LayoutOrder = order
@@ -179,10 +234,12 @@ local function addKeyCap(parent: Instance, text: string, order: number)
 	padding.PaddingBottom = UDim.new(0, 4)
 	padding.Parent = cap
 	cap.Parent = parent
+	return cap
 end
 
 local function buildControls(context: HubWindow.PageContext): HubWindow.Page
 	local keyRows: { Frame } = {}
+	local keyCaps: { TextLabel } = {}
 	local touchLabels: { TextLabel } = {}
 	for index, control in CONTROLS do
 		local card = makeRow(context.Scroll, control.Icon, CONTROL_ROW_HEIGHT, index)
@@ -205,7 +262,10 @@ local function buildControls(context: HubWindow.PageContext): HubWindow.Page
 			UiKit.List(keys, 8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right)
 		layout.VerticalAlignment = Enum.VerticalAlignment.Center
 		for keyIndex, key in control.Keys do
-			addKeyCap(keys, key, keyIndex)
+			table.insert(keyCaps, addKeyCap(keys, key, keyIndex))
+		end
+		if control.Pad then
+			UiKit.PadKey(keys, control.Pad, 42)
 		end
 		table.insert(keyRows, keys)
 		table.insert(
@@ -222,10 +282,16 @@ local function buildControls(context: HubWindow.PageContext): HubWindow.Page
 		)
 	end
 	local function showDevice()
-		local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local input = UserInputService.PreferredInput
+		local isPad = input == Enum.PreferredInput.Gamepad
 		for index, keys in keyRows do
-			keys.Visible = not isTouch
-			touchLabels[index].Visible = isTouch
+			local showText = input == Enum.PreferredInput.Touch
+				or (isPad and CONTROLS[index].Pad == nil)
+			keys.Visible = not showText
+			touchLabels[index].Visible = showText
+		end
+		for _, cap in keyCaps do
+			cap.Visible = not isPad
 		end
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(showDevice)

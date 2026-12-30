@@ -2,10 +2,12 @@
 -- M12-08: 2D overlay for the Space-Launch Egg Gamble (no Init/Start: built by EggGambleController).
 -- Letterbox bars, real "1 IN N" chips, the climbing rarity title, reveal slam, flash and SKIP button.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 export type OddsChip = {
@@ -62,7 +64,7 @@ local function makeLabel(
 	label.Position = position
 	label.Size = size
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Theme.Fonts.Title
 	label.Text = ""
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextScaled = true
@@ -201,7 +203,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		label.Size = UDim2.new(1, -16, 1, -14)
 		label.Position = UDim2.fromOffset(8, 7)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Theme.Fonts.Title
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.TextScaled = true
 		label.ZIndex = 4
@@ -227,7 +229,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 	local skipLabel = Instance.new("TextLabel")
 	skipLabel.Size = UDim2.fromScale(1, 1)
 	skipLabel.BackgroundTransparency = 1
-	skipLabel.Font = Enum.Font.FredokaOne
+	skipLabel.Font = Theme.Fonts.Title
 	skipLabel.Text = "SKIP"
 	skipLabel.TextColor3 = Color3.new(1, 1, 1)
 	skipLabel.TextSize = 24
@@ -343,9 +345,9 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 			return
 		end
 		lastFlashAt = now
-		local alpha = if GuiService.ReducedMotionEnabled
-			then strength * REDUCED_FLASH_SCALE
-			else strength
+		local alpha = if SettingsController.AllowsFlashes()
+			then strength
+			else strength * REDUCED_FLASH_SCALE
 		flash.BackgroundColor3 = color
 		flash.BackgroundTransparency = 1 - math.clamp(alpha, 0, 1)
 		TweenService:Create(

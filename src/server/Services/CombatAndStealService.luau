@@ -240,7 +240,7 @@ local function spawnDroppedEgg(
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
+	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = string.format("STEAL %s!", string.upper(eggDef.DisplayName))
 	lbl.TextColor3 = eggDef.BeaconColor
 	lbl.TextStrokeTransparency = 0.15

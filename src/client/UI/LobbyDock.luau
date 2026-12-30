@@ -172,7 +172,9 @@ function LobbyDock.AddTile(spec: TileSpec): Tile
 		OnActivated = spec.OnActivated,
 	})
 	button.Label.TextWrapped = false
-	local badge = UiKit.Badge(button.Instance, UDim2.new(1, -6, 0, 5))
+	local badge = UiKit.Badge(button.Instance, UDim2.new(1, 7, 0, 5))
+	-- Grows to the left, so a word like FREE never runs off the edge of the screen
+	badge.Instance.AnchorPoint = Vector2.new(1, 0.5)
 
 	local side = tiles[spec.Side]
 	table.insert(side, {
