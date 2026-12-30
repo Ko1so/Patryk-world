@@ -24,20 +24,30 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 
 type FTUEStep = PupupomppuTypes.FTUEStep
 
+type Look = { Icon: string, Accent: Color3 }
+
 local TIP_SECONDS = 6
+local GOAL_HEIGHT = 42
+local GOAL_TOP = 12
+local LOOKS: { [string]: Look } = {
+	LAUNCH = { Icon = "Rocket", Accent = Theme.Tones.Gold.Top },
+	ESCAPE = { Icon = "Flag", Accent = Theme.Tones.Orange.Top },
+	HATCH = { Icon = "Egg", Accent = Theme.Tones.Lime.Top },
+	COMPLETED = { Icon = "Star", Accent = Theme.Tones.Lime.Top },
+}
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 
 local screenGui: ScreenGui? = nil
 local objectiveSlide: HudMode.Slide? = nil
-local objectiveLabel: TextLabel? = nil
+local objective: UiKit.Pill? = nil
 local objectiveTitle = ""
 local shownDistance = -1
-local objectiveStroke: UIStroke? = nil
 
 local beamFolder: Folder? = nil
 local startAnchorPart: Part? = nil
@@ -85,59 +95,37 @@ local function buildUi()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 16
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = pg
 	screenGui = gui
 	globalJanitor:Add(gui)
 
-	local card = Instance.new("Frame")
-	card.Name = "FTUEObjectiveCard"
+	local pill = UiKit.Pill(gui, GOAL_HEIGHT, LOOKS.LAUNCH.Accent, LOOKS.LAUNCH.Icon)
+	local card = pill.Instance
+	card.Name = "Objective"
 	card.AnchorPoint = Vector2.new(0.5, 0)
-	card.Position = UDim2.new(0.5, 0, 0, 10)
-	card.AutomaticSize = Enum.AutomaticSize.X
-	card.Size = UDim2.fromOffset(0, 38)
-	card.BackgroundColor3 = Theme.Palette.ModalBg
-	card.BackgroundTransparency = 0.15
-	card.BorderSizePixel = 0
-	card.Parent = gui
-	Theme.AddCorner(card, 19)
-	objectiveStroke = Theme.AddBorderStroke(card, Theme.Palette.GoldTop, 2.8, 0)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 18)
-	padding.PaddingRight = UDim.new(0, 18)
-	padding.Parent = card
+	card.Position = UDim2.new(0.5, 8, 0, GOAL_TOP)
+	objective = pill
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
-	local function fit()
-		scale.Scale = HudMode.GetScale(gui.AbsoluteSize)
-	end
-	globalJanitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
-	fit()
+	HudMode.ObserveScale(gui, function(newScale)
+		scale.Scale = newScale
+	end)
 
-	local label = Instance.new("TextLabel")
-	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.fromScale(0, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.Text = ""
-	label.TextColor3 = Color3.fromRGB(255, 255, 255)
-	label.TextSize = 20
-	label.Parent = card
-	Theme.AddTextOutline(label, 2.4, Theme.Palette.OutlineBlack)
-	objectiveLabel = label
-
-	local slide = HudMode.CreateSlide(card, UDim2.fromOffset(0, -80), function(mode)
+	local slide = HudMode.CreateSlide(card, UDim2.fromOffset(0, -100), function(mode)
 		return mode == "Lobby"
 	end, false)
 	globalJanitor:Add(slide.Destroy)
 	objectiveSlide = slide
 end
 
-local function showObjective(text: string, accent: Color3)
+local function showObjective(text: string, look: Look)
 	objectiveTitle = text
 	shownDistance = -1
-	if objectiveLabel and objectiveStroke and objectiveSlide then
-		objectiveLabel.Text = text
-		objectiveStroke.Color = accent
+	if objective and objectiveSlide then
+		objective.Label.Text = text
+		objective.Stroke.Color = look.Accent
+		objective.SetIcon(look.Icon)
 		objectiveSlide.SetWanted(true)
 	end
 end
@@ -220,9 +208,9 @@ local function ensure3DGuideBeam()
 
 	local bLbl = Instance.new("TextLabel")
 	bLbl.Size = UDim2.fromScale(1, 1)
-	bLbl.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
+	bLbl.BackgroundColor3 = Theme.Palette.Well
 	bLbl.BackgroundTransparency = 0.12
-	bLbl.Font = Enum.Font.FredokaOne
+	bLbl.Font = Theme.Fonts.Title
 	bLbl.Text = "GO HERE!"
 	bLbl.TextColor3 = Color3.fromRGB(255, 228, 72)
 	bLbl.TextScaled = true
@@ -262,13 +250,7 @@ local function onFTUEStateSync(payload: unknown)
 
 	if isActive then
 		ensure3DGuideBeam()
-		showObjective(
-			title,
-			if step == "ESCAPE"
-				then Theme.Palette.OrangeTop
-				elseif step == "HATCH" then Theme.Palette.LimeTop
-				else Theme.Palette.GoldTop
-		)
+		showObjective(title, LOOKS[step])
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
 				then "SPACE JUMP PAD!"
@@ -285,7 +267,7 @@ local function onFTUEStateSync(payload: unknown)
 	hide3DGuide()
 	if step == "COMPLETED" and showTip then
 		local myGen = tipHideGen
-		showObjective(title, Theme.Palette.LimeTop)
+		showObjective(title, LOOKS.COMPLETED)
 		task.delay(TIP_SECONDS, function()
 			if tipHideGen == myGen and objectiveSlide then
 				objectiveSlide.SetWanted(false)
@@ -319,11 +301,11 @@ local function stepFrame(dt: number)
 		beaconGui.Enabled = true
 	end
 
-	if objectiveLabel then
+	if objective then
 		local distance = math.floor((root.Position - targetPos).Magnitude + 0.5)
 		if distance ~= shownDistance then
 			shownDistance = distance
-			objectiveLabel.Text = string.format("%s · %dm", objectiveTitle, distance)
+			objective.Label.Text = string.format("%s  %dm", objectiveTitle, distance)
 		end
 	end
 end
@@ -360,8 +342,7 @@ function FTUEController.Cleanup()
 	globalJanitor:Cleanup()
 	screenGui = nil
 	objectiveSlide = nil
-	objectiveLabel = nil
-	objectiveStroke = nil
+	objective = nil
 	beamFolder = nil
 	guideBeam = nil
 	beaconGui = nil

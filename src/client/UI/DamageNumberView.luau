@@ -59,7 +59,7 @@ function DamageNumberView.Init()
 		label.Name = "ValueLabel"
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Enum.Font.GothamBlack
 		label.TextScaled = true
 		label.TextColor3 = NORMAL_COLOR
 		label.Text = ""

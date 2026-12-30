@@ -221,6 +221,8 @@ export type PupupomppuProfile = {
 	-- [M15 DEV 1] Hot Streak & Best Streak persistence
 	CurrentStreak: number?,
 	BestStreak: number?,
+	-- M17-02: only values that differ from the default, see SettingsConfig
+	Settings: { [string]: boolean | number | string }?,
 }
 
 export type CarriedEggState = {

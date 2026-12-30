@@ -20,8 +20,13 @@ local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig")
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
+local Portraits = require(script.Parent:WaitForChild("Portraits") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 export type Pet = PupupomppuTypes.HatchedPetRecord
 type Profile = PupupomppuTypes.PupupomppuProfile
@@ -48,6 +53,7 @@ export type LabResult = {
 export type LabSpec = {
 	GuiName: string,
 	Title: string,
+	Icon: string,
 	Tone: MonetizationUi.ButtonTone,
 	DisplayOrder: number,
 	HeaderHeight: number,
@@ -72,7 +78,7 @@ export type Lab = {
 
 type ListMode = "Target" | "Fuel"
 type Phase = "Idle" | "Charging" | "Waiting" | "Result"
-type Row = { Stroke: UIStroke, Mark: TextLabel }
+type Row = { Stroke: UIStroke, Mark: ImageLabel }
 
 local CHARGE_SECONDS = 2.5
 local RESPONSE_TIMEOUT_SECONDS = 6
@@ -82,8 +88,9 @@ local CONFIRM_SECONDS = 3
 local HINT_SECONDS = 4
 
 local TOUCH = 52 -- smallest comfortable touch target
-local GAP = 8
-local ROW_HEIGHT = 56
+local GAP = 10
+local ROW_HEIGHT = 64
+local ROW_PICTURE = 54
 local LEFT_SCALE = 0.36
 local FOOTER_HEIGHT = 24 + GAP + 32 + GAP + (TOUCH + GAP) * 3 + 64 + GAP + 22
 
@@ -92,11 +99,10 @@ local PRECIOUS_LEVEL = 25
 local TITANIC_KG = 40.1
 
 local WHITE = Color3.fromRGB(255, 255, 255)
-local SOFT = Color3.fromRGB(200, 214, 236)
-local TRACK = Color3.fromRGB(24, 28, 36)
-local ROW_EDGE = Color3.fromRGB(70, 80, 98)
-local GREY_TOP = Color3.fromRGB(102, 112, 128)
-local GREY_BOTTOM = Color3.fromRGB(68, 76, 90)
+local SOFT = Theme.Palette.TextSoft
+local FILL_SHADE = Color3.fromRGB(196, 196, 214)
+-- The picture on the scene card stands out over its top edge
+local SCENE_PICTURE = 150
 
 local TICK_SOUND = "rbxasset://sounds/volume_slider.ogg"
 local WIN_SOUND = "rbxasset://sounds/impact_explosion_03.mp3"
@@ -173,7 +179,42 @@ function OverclockLabKit.Badge(parent: Instance, size: UDim2, position: UDim2): 
 	badge.BackgroundTransparency = 0
 	badge.BackgroundColor3 = Theme.Palette.PurpleBottom
 	Theme.AddCorner(badge, 8)
+	Theme.AddBorderStroke(badge, nil, 2.6)
 	return badge
+end
+
+-- A place for the target's picture. Call the result with every pet that should be shown there.
+function OverclockLabKit.CreatePicture(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2
+): (pet: Pet?) -> ()
+	local holder = Instance.new("Frame")
+	holder.Name = "Picture"
+	holder.Size = size
+	holder.Position = position
+	holder.BackgroundTransparency = 1
+	holder.ZIndex = 6
+	holder.Parent = parent
+	local shown: string? = nil
+	return function(pet: Pet?)
+		local key = if pet then pet.Uid .. pet.Name .. OverclockLabKit.GetEvolution(pet).Id else ""
+		if key == shown then
+			return
+		end
+		shown = key
+		UiKit.Clear(holder)
+		if pet then
+			Portraits.Pet(holder, {
+				Name = pet.Name,
+				Rarity = pet.Rarity,
+				EvolutionTier = OverclockLabKit.GetEvolution(pet).Id,
+				Level = pet.Level,
+			})
+		else
+			Theme.CreateIcon(holder, "Bunny", UDim2.fromScale(1, 1))
+		end
+	end
 end
 
 local function rarityColor(rarity: string): Color3
@@ -241,13 +282,6 @@ local function chanceColor(chance: number): Color3
 	return yellow:Lerp(green, (chance - 0.5) / 0.5)
 end
 
-local function setButtonColors(button: TextButton, top: Color3, bottom: Color3)
-	local gradient = button:FindFirstChildOfClass("UIGradient")
-	if gradient then
-		gradient.Color = ColorSequence.new(top, bottom)
-	end
-end
-
 local function newFrame(parent: Instance, size: UDim2, position: UDim2, zIndex: number): Frame
 	local frame = Instance.new("Frame")
 	frame.Size = size
@@ -267,12 +301,14 @@ local function newBar(
 ): (Frame, Frame)
 	local bar = newFrame(parent, size, position, zIndex)
 	bar.BackgroundTransparency = 0
-	bar.BackgroundColor3 = TRACK
+	bar.BackgroundColor3 = Theme.Palette.Well
 	Theme.AddCorner(bar, 9)
 	Theme.AddBorderStroke(bar, Theme.Palette.OutlineBlack, 2.6, 0)
 	local fill = newFrame(bar, UDim2.fromScale(0, 1), UDim2.new(), zIndex + 1)
 	fill.BackgroundTransparency = 0
 	Theme.AddCorner(fill, 9)
+	-- Shades whatever colour the fill has at the moment
+	Theme.AddGradient(fill, WHITE, FILL_SHADE)
 	return bar, fill
 end
 
@@ -281,10 +317,11 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	local modal = MonetizationUi.CreateModal(
 		spec.GuiName,
 		spec.Title,
-		Vector2.new(860, 612),
+		Vector2.new(880, 640),
 		spec.Tone,
 		spec.DisplayOrder,
-		spec.HeaderHeight + GAP + FOOTER_HEIGHT
+		spec.HeaderHeight + GAP + FOOTER_HEIGHT,
+		spec.Icon
 	)
 	janitor:Add(modal.Gui)
 
@@ -320,18 +357,20 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		listMode = mode
 		refresh()
 	end
-	local targetTab = MonetizationUi.Button(left, {
+	local targetTab = UiKit.Button(left, {
 		Text = "TARGET",
 		Tone = "Cyan",
 		Size = UDim2.new(0.5, -4, 0, TOUCH),
+		Max = 19,
 		OnActivated = function()
 			setListMode("Target")
 		end,
 	})
-	local fuelTab, fuelTabLabel = MonetizationUi.Button(left, {
+	local fuelTab = UiKit.Button(left, {
 		Text = "FUEL PETS",
-		Tone = "Grey",
+		Tone = "Navy",
 		Size = UDim2.new(0.5, -4, 0, TOUCH),
+		Max = 19,
 		Position = UDim2.new(0.5, 4, 0, 0),
 		OnActivated = function()
 			setListMode("Fuel")
@@ -343,6 +382,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		UDim2.fromOffset(0, TOUCH + GAP),
 		Enum.FillDirection.Vertical
 	)
+	local pictures = Portraits.CreateLazyList(list)
 	local emptyLabel = MonetizationUi.Label(left, {
 		Text = "",
 		Size = UDim2.new(1, -20, 0, 120),
@@ -351,10 +391,13 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		Color = SOFT,
 		Outline = 1.6,
 	})
-	local _, masteryLabel = MonetizationUi.Button(left, {
+	local masteryButton = UiKit.Button(left, {
 		Text = "MASTERY",
+		Icon = "Trophy",
+		IconSize = 38,
 		Tone = "Purple",
 		Size = UDim2.new(1, 0, 0, TOUCH),
+		Max = 17,
 		Position = UDim2.new(0, 0, 1, -TOUCH),
 		OnActivated = spec.OpenMastery,
 	})
@@ -392,8 +435,9 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	-- Cash slider
 	local slider = Instance.new("TextButton")
 	slider.Name = "CashSlider"
-	slider.Size = UDim2.new(1, -84, 0, TOUCH)
-	slider.Position = UDim2.fromOffset(4, y)
+	-- Half a knob of room at both ends
+	slider.Size = UDim2.new(1, -112, 0, TOUCH)
+	slider.Position = UDim2.fromOffset(16, y)
 	slider.BackgroundTransparency = 1
 	slider.Text = ""
 	slider.AutoButtonColor = false
@@ -405,13 +449,13 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		AlignX = Enum.TextXAlignment.Left,
 	})
 	local _, sliderFill = newBar(slider, UDim2.new(1, 0, 0, 16), UDim2.fromOffset(0, 29), 5)
-	sliderFill.BackgroundColor3 = Theme.Palette.LimeBottom
-	local knob = newFrame(slider, UDim2.fromOffset(26, 26), UDim2.fromOffset(0, 37), 8)
+	sliderFill.BackgroundColor3 = Theme.Palette.LimeTop
+	local knob = newFrame(slider, UDim2.fromOffset(26, 30), UDim2.fromOffset(0, 37), 8)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.BackgroundTransparency = 0
-	knob.BackgroundColor3 = WHITE
-	Theme.AddCorner(knob, 13)
-	Theme.AddBorderStroke(knob, Theme.Palette.OutlineBlack, 3, 0)
+	Theme.AddCorner(knob, 9)
+	Theme.AddGradient(knob, WHITE, Color3.fromRGB(206, 218, 242))
+	Theme.AddBorderStroke(knob, nil, 3)
 	local maxCashButton = MonetizationUi.Button(footer, {
 		Text = "MAX",
 		Tone = "Lime",
@@ -421,7 +465,11 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	y += TOUCH + GAP
 
 	-- Kapustochka steppers
-	local function buildStepper(xScale: number, onStep: (direction: number) -> ()): TextLabel
+	local function buildStepper(
+		icon: string,
+		xScale: number,
+		onStep: (direction: number) -> ()
+	): TextLabel
 		local holder = newFrame(
 			footer,
 			UDim2.new(0.5, -4, 0, TOUCH),
@@ -445,12 +493,19 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 				onStep(1)
 			end,
 		})
+		Theme.CreateIcon(
+			holder,
+			icon,
+			UDim2.fromOffset(44, 44),
+			UDim2.new(0, TOUCH + 4, 0.5, 0),
+			Vector2.new(0, 0.5),
+			6
+		)
 		return MonetizationUi.Label(holder, {
 			Text = "",
-			Size = UDim2.new(1, -TOUCH * 2 - 10, 1, -8),
-			Position = UDim2.fromOffset(TOUCH + 5, 4),
-			TextSize = 14,
-			Outline = 1.8,
+			Size = UDim2.new(1, -TOUCH * 2 - 58, 1, -12),
+			Position = UDim2.fromOffset(TOUCH + 50, 6),
+			TextSize = 17,
 		})
 	end
 
@@ -564,14 +619,14 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		return true
 	end
 
-	local normalLabel = buildStepper(0, function(direction: number)
+	local normalLabel = buildStepper("Cabbage", 0, function(direction: number)
 		if canAddFuel(direction) then
 			local owned = if profile then profile.KapustochkaNormal or 0 else 0
 			kapustochka = math.clamp(kapustochka + direction * stepAmount(owned), 0, owned)
 			refresh()
 		end
 	end)
-	local goldenLabel = buildStepper(0.5, function(direction: number)
+	local goldenLabel = buildStepper("GoldCabbage", 0.5, function(direction: number)
 		if canAddFuel(direction) then
 			local owned = if profile then profile.KapustochkaGolden or 0 else 0
 			golden = math.clamp(golden + direction * stepAmount(owned), 0, owned)
@@ -647,11 +702,17 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	})
 	y += TOUCH + GAP
 
-	local goButton, goLabel = MonetizationUi.Button(footer, {
-		Text = "⚡ OVERCLOCK!",
+	local onGo: () -> ()
+	local goButton = UiKit.Button(footer, {
+		Name = "OverclockButton",
+		Text = "OVERCLOCK!",
 		Tone = "Gold",
 		Size = UDim2.new(1, -16, 0, 64),
 		Position = UDim2.fromOffset(8, y),
+		Max = 30,
+		OnActivated = function()
+			onGo()
+		end,
 	})
 	y += 64 + GAP
 	hintLabel = MonetizationUi.Label(footer, {
@@ -677,10 +738,16 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	scene.ZIndex = 40
 	scene.Parent = modal.Gui
 
-	local sceneCard = MonetizationUi.Card(modal.Gui, UDim2.fromScale(0.9, 0.8), WHITE)
+	local sceneRays = UiKit.Rays(modal.Gui, WHITE, 0.35, UDim2.fromOffset(760, 760))
+	sceneRays.Name = "OverclockSceneRays"
+	sceneRays.ZIndex = 40
+	sceneRays.Visible = false
+	UiKit.Spin(sceneRays, 24)
+
+	local sceneCard = MonetizationUi.Card(modal.Gui, UDim2.fromScale(0.9, 0.72), WHITE)
 	sceneCard.Name = "OverclockSceneCard"
 	sceneCard.AnchorPoint = Vector2.new(0.5, 0.5)
-	sceneCard.Position = UDim2.fromScale(0.5, 0.5)
+	sceneCard.Position = UDim2.new(0.5, 0, 0.5, 34)
 	sceneCard.Visible = false
 	sceneCard.ZIndex = 41
 	local sceneLimit = Instance.new("UISizeConstraint")
@@ -689,16 +756,21 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	local sceneScale = Instance.new("UIScale")
 	sceneScale.Parent = sceneCard
 	local sceneStroke = sceneCard:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local showScenePet = OverclockLabKit.CreatePicture(
+		sceneCard,
+		UDim2.fromOffset(SCENE_PICTURE, SCENE_PICTURE),
+		UDim2.new(0.5, -SCENE_PICTURE / 2, 0, -SCENE_PICTURE + 44)
+	)
 	local sceneTitle = MonetizationUi.Label(sceneCard, {
 		Text = "",
-		Size = UDim2.new(1, -32, 0, 56),
-		Position = UDim2.fromOffset(16, 18),
+		Size = UDim2.new(1, -32, 0, 46),
+		Position = UDim2.fromOffset(16, 40),
 		Outline = 3.4,
 	})
 	local sceneMessage = MonetizationUi.Label(sceneCard, {
 		Text = "",
-		Size = UDim2.new(1, -40, 0, 64),
-		Position = UDim2.fromOffset(20, 80),
+		Size = UDim2.new(1, -40, 0, 58),
+		Position = UDim2.fromOffset(20, 90),
 		TextSize = 19,
 	})
 	local sceneBar, sceneFill =
@@ -744,6 +816,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		phase = "Idle"
 		stopSceneTweens()
 		scene.Visible = false
+		sceneRays.Visible = false
 		sceneCard.Visible = false
 		refresh()
 	end
@@ -764,6 +837,8 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		sceneTitle.TextColor3 = color
 		sceneMessage.Text = result.Message
 		sceneStroke.Color = color
+		sceneRays.ImageColor3 = color
+		sceneRays.Visible = won
 		sceneBar.Visible = false
 		sceneButton.Visible = true
 		sceneButtonLabel.Text = "CONTINUE"
@@ -829,7 +904,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		end)
 	end
 
-	local function startCharge(chance: number)
+	local function startCharge(pet: Pet, chance: number)
 		sceneToken += 1
 		local token = sceneToken
 		phase = "Charging"
@@ -845,16 +920,20 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		sceneBar.Visible = true
 		sceneButton.Visible = true
 		sceneButtonLabel.Text = "CANCEL"
+		showScenePet(pet)
+		sceneRays.Visible = false
 		scene.Visible = true
 		sceneCard.Visible = true
 
-		local shakes = math.floor(CHARGE_SECONDS / 0.12)
-		sceneCard.Rotation = -1.2
-		playTween(
-			sceneCard,
-			TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, shakes, true),
-			{ Rotation = 1.2 }
-		)
+		if SettingsController.AllowsShake() then
+			local shakes = math.floor(CHARGE_SECONDS / 0.12)
+			sceneCard.Rotation = -1.2
+			playTween(
+				sceneCard,
+				TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, shakes, true),
+				{ Rotation = 1.2 }
+			)
+		end
 		playTween(
 			sceneStroke,
 			TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 4, true),
@@ -901,8 +980,8 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	local function updateRows()
 		for uid, row in rows do
 			local active = if listMode == "Target" then uid == targetUid else selected[uid] == true
-			row.Stroke.Color = if active then Theme.Palette.LimeTop else ROW_EDGE
-			row.Mark.Text = if active then "✓" else ""
+			row.Stroke.Color = if active then Theme.Palette.LimeTop else Theme.Palette.Ink
+			row.Mark.Visible = active
 		end
 	end
 
@@ -932,20 +1011,37 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		button.Name = "PetRow"
 		button.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
 		button.LayoutOrder = order
-		button.BackgroundColor3 = Theme.Palette.CardBgBottom
 		button.BorderSizePixel = 0
+		button.AutoButtonColor = false
 		button.Text = ""
 		button.ZIndex = 5
 		button.Parent = list
-		Theme.AddCorner(button, 10)
-		local stroke = Theme.AddBorderStroke(button, ROW_EDGE, 2.6, 0)
+		Theme.AddCorner(button, 12)
+		Theme.AddGradient(
+			button,
+			color:Lerp(Theme.Palette.WindowBottom, 0.55),
+			color:Lerp(Theme.Palette.WindowBottom, 0.86)
+		)
+		local stroke = Theme.AddBorderStroke(button, nil, 3)
+		pictures.Add(button, function()
+			Portraits.Pet(
+				button,
+				{
+					Name = pet.Name,
+					Rarity = pet.Rarity,
+					EvolutionTier = OverclockLabKit.GetEvolution(pet).Id,
+					Level = pet.Level,
+				},
+				UDim2.fromOffset(ROW_PICTURE, ROW_PICTURE),
+				UDim2.new(0, ROW_PICTURE / 2 + 4, 0.5, 0)
+			)
+		end)
 		MonetizationUi.Label(button, {
 			Text = pet.Name,
-			Size = UDim2.new(1, -38, 0, 26),
-			Position = UDim2.fromOffset(8, 4),
-			Color = color,
+			Size = UDim2.new(1, -ROW_PICTURE - 48, 0, 28),
+			Position = UDim2.fromOffset(ROW_PICTURE + 10, 6),
+			TextSize = 18,
 			AlignX = Enum.TextXAlignment.Left,
-			Outline = 1.8,
 		})
 		MonetizationUi.Label(button, {
 			Text = if listMode == "Fuel"
@@ -956,18 +1052,21 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 					if isPrecious(pet) then " · RARE FIND" else ""
 				)
 				else describePet(pet),
-			Size = UDim2.new(1, -38, 0, 18),
-			Position = UDim2.fromOffset(8, 32),
+			Size = UDim2.new(1, -ROW_PICTURE - 48, 0, 18),
+			Position = UDim2.fromOffset(ROW_PICTURE + 10, 36),
+			TextSize = 14,
+			Font = Theme.Fonts.Body,
 			Color = SOFT,
 			AlignX = Enum.TextXAlignment.Left,
-			Outline = 1.4,
 		})
-		local mark = MonetizationUi.Label(button, {
-			Text = "",
-			Size = UDim2.fromOffset(26, 26),
-			Position = UDim2.new(1, -30, 0.5, -13),
-			Color = Theme.Palette.LimeTop,
-		})
+		local mark = Theme.CreateIcon(
+			button,
+			"Check",
+			UDim2.fromOffset(34, 34),
+			UDim2.new(1, -4, 0.5, 0),
+			Vector2.new(1, 0.5),
+			7
+		)
 		local uid = pet.Uid
 		button.Activated:Connect(function()
 			onRowActivated(uid)
@@ -995,6 +1094,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		if signature ~= listSignature then
 			listSignature = signature
 			table.clear(rows)
+			pictures.Clear()
 			MonetizationUi.Clear(list)
 			for order, pet in pets do
 				buildRow(pet, order)
@@ -1030,7 +1130,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		local current = profile
 		if not current then
 			emptyLabel.Text = "Loading your pets..."
-			goLabel.Text = "LOADING..."
+			goButton.SetText("LOADING...")
 			return
 		end
 		if not getQuote() then
@@ -1047,27 +1147,22 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 
 		local pet, quote = getQuote()
 		spec.RefreshHeader(pet)
+		if phase == "Result" and pet then
+			showScenePet(pet) -- the new look, as soon as the profile has it
+		end
 		local fuelCount = countSelected()
-		fuelTabLabel.Text = if fuelCount > 0
-			then string.format("FUEL PETS (%d)", fuelCount)
-			else "FUEL PETS"
+		fuelTab.SetText(
+			if fuelCount > 0 then string.format("FUEL PETS (%d)", fuelCount) else "FUEL PETS"
+		)
 		local onTarget = listMode == "Target"
-		setButtonColors(
-			targetTab,
-			if onTarget then Theme.Palette.CyanTop else GREY_TOP,
-			if onTarget then Theme.Palette.CyanBottom else GREY_BOTTOM
-		)
-		setButtonColors(
-			fuelTab,
-			if onTarget then GREY_TOP else Theme.Palette.CyanTop,
-			if onTarget then GREY_BOTTOM else Theme.Palette.CyanBottom
-		)
-		masteryLabel.Text =
+		targetTab.SetTone(if onTarget then "Cyan" else "Navy")
+		fuelTab.SetTone(if onTarget then "Navy" else "Cyan")
+		masteryButton.SetText(
 			string.format("MASTER BREEDER Lv %d", OverclockLabKit.GetBreederBonuses().Level)
+		)
 
-		normalLabel.Text =
-			string.format("Kapustochka\n%d / %d", kapustochka, current.KapustochkaNormal or 0)
-		goldenLabel.Text = string.format("Golden\n%d / %d", golden, current.KapustochkaGolden or 0)
+		normalLabel.Text = string.format("%d / %d", kapustochka, current.KapustochkaNormal or 0)
+		goldenLabel.Text = string.format("%d / %d", golden, current.KapustochkaGolden or 0)
 
 		local maxCash = if quote then getMaxCash(quote) else 0
 		local fraction = if maxCash > 0 then cash / maxCash else 0
@@ -1083,11 +1178,11 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		if not pet or not quote then
 			chanceFill.Size = UDim2.fromScale(0, 1)
 			chanceLabel.Text = "Pick a target pet"
-			goLabel.Text = "PICK A PET"
+			goButton.SetText("PICK A PET")
 		elseif quote.Blocked then
 			chanceFill.Size = UDim2.fromScale(0, 1)
 			chanceLabel.Text = quote.Blocked
-			goLabel.Text = quote.Blocked
+			goButton.SetText(quote.Blocked)
 		else
 			local chance, points = getChance(quote)
 			local shown = if points > 0 then chance else 0
@@ -1102,27 +1197,24 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 				)
 				else string.format("ADD FUEL · 0 / %s", fuelText(getFullPoints(quote)))
 			ready = points > 0
-			goLabel.Text = if not ready
+			goButton.SetText(if not ready
 				then "ADD FUEL"
 				elseif os.clock() < confirmUntil then "TAP AGAIN TO BURN RARE PETS"
 				-- Also on the button: on phones the chance bar can be scrolled out of view
-				else string.format("⚡ OVERCLOCK! %d%%", math.floor(chance * 100 + 1e-6))
+				else string.format("OVERCLOCK! %d%%", math.floor(chance * 100 + 1e-6)))
 		end
-		setButtonColors(
-			goButton,
-			if ready then Theme.Palette.GoldTop else GREY_TOP,
-			if ready then Theme.Palette.GoldBottom else GREY_BOTTOM
-		)
+		goButton.SetIcon(if ready then spec.Icon else nil)
+		goButton.SetTone(if ready then "Gold" else "Grey")
 	end
 
-	janitor:Add(goButton.Activated:Connect(function()
+	onGo = function()
 		local current = profile
 		if phase ~= "Idle" or not current then
 			return
 		end
 		sanitize()
-		local _, quote = getQuote()
-		if not quote or quote.Blocked then
+		local pet, quote = getQuote()
+		if not pet or not quote or quote.Blocked then
 			return
 		end
 		local chance, points = getChance(quote)
@@ -1137,8 +1229,8 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 			return
 		end
 		confirmUntil = 0
-		startCharge(chance)
-	end))
+		startCharge(pet, chance)
+	end
 
 	---------------------------------------------------------------------------
 	-- Cash slider input

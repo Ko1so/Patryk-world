@@ -2,10 +2,12 @@
 -- M12-12: 2D layer of the Nightmare Hare chase (no Init/Start: built by ChaserScareController).
 -- Rear-view mirror with the live monster, danger vignette, "DASH!" cue, and the capture curtain.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 export type ChaserScareView = {
@@ -113,7 +115,7 @@ function ChaserScareView.new(): ChaserScareView
 	distanceLabel.Position = UDim2.fromScale(0.5, 0.98)
 	distanceLabel.Size = UDim2.fromScale(0.9, 0.27)
 	distanceLabel.BackgroundTransparency = 1
-	distanceLabel.Font = Enum.Font.FredokaOne
+	distanceLabel.Font = Theme.Fonts.Title
 	distanceLabel.TextColor3 = Color3.new(1, 1, 1)
 	distanceLabel.TextScaled = true
 	distanceLabel.ZIndex = 3
@@ -126,7 +128,7 @@ function ChaserScareView.new(): ChaserScareView
 	cue.Position = UDim2.fromScale(0.5, CUE_HEIGHT)
 	cue.Size = UDim2.fromScale(0.6, 0.11)
 	cue.BackgroundTransparency = 1
-	cue.Font = Enum.Font.FredokaOne
+	cue.Font = Theme.Fonts.Title
 	cue.TextScaled = true
 	cue.Visible = false
 	cue.Parent = gui
@@ -214,7 +216,7 @@ function ChaserScareView.new(): ChaserScareView
 	end
 
 	function view.Flash(color: Color3, strength: number)
-		local alpha = if GuiService.ReducedMotionEnabled then strength * 0.25 else strength
+		local alpha = if SettingsController.AllowsFlashes() then strength else strength * 0.2
 		flash.BackgroundColor3 = color
 		flash.BackgroundTransparency = 1 - math.clamp(alpha, 0, 1)
 		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()

@@ -432,4 +432,9 @@ function PetMutationConfig.FormatCash(amount: number): string
 	return string.format("%s$%d", sign, math.floor(absV + 0.5))
 end
 
+-- The same short form without the dollar sign, for jump power and other counts
+function PetMutationConfig.FormatNumber(amount: number): string
+	return (string.gsub(PetMutationConfig.FormatCash(amount), "%$", ""))
+end
+
 return table.freeze(PetMutationConfig)

@@ -288,21 +288,16 @@ local function collectKapustochka(player: Player, inst: Instance, part: BasePart
 	if isPupu then
 		if pupuNoticeRemote and player.Parent == Players then
 			local cashGain = if isGolden then PUPU_GOLDEN_LETTUCE_CASH else PUPU_NORMAL_LETTUCE_CASH
-			local powerGain = if isGolden
-				then PUPU_GOLDEN_LETTUCE_POWER
-				else PUPU_NORMAL_LETTUCE_POWER
 			pupuNoticeRemote:FireClient(player, {
 				Message = if isGolden
 					then string.format(
-						"GOLDEN LETTUCE! +$%d Cash & +%d Power · Bring to Patrik! (%d held)",
+						"Golden cabbage! +$%d, %d for Patrik",
 						cashGain,
-						powerGain,
 						state.HeldCount
 					)
 					else string.format(
-						"CRISP LETTUCE! +$%d Cash & +%d Power · Bring to Patrik! (%d held)",
+						"Cabbage! +$%d, %d for Patrik",
 						cashGain,
-						powerGain,
 						state.HeldCount
 					),
 				AccentColor = if isGolden

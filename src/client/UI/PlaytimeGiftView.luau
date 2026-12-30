@@ -1,167 +1,146 @@
 --!strict
--- M11-07a Client UI: 12-Step Free Playtime Gifts Modal & its lobby tile (Order = 64).
--- Connects to PlaytimeGiftsSync, wires Lobby FreeRewardsChest ProximityPrompt, and lets players
--- claim 12 escalating free session rewards (Cash, Jump Power, 2x Heat & Festive/Brainrot/Creator Eggs!).
+-- M17-04: free gifts for playing (Order = 64). Twelve gifts open one by one during a session. The
+-- server decides when a gift is ready; this window only counts the seconds in between.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local NetFolder = Shared:WaitForChild("Net")
-local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
-local UtilsFolder = Shared:WaitForChild("Utils")
-local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
+local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local UIFolder = script.Parent
-local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
 local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
-local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
+local Portraits = require(UIFolder:WaitForChild("Portraits") :: ModuleScript)
+local StationPromptController = require(
+	UIFolder.Parent:WaitForChild("Controllers"):WaitForChild("StationPromptController") :: ModuleScript
+)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
-local ControllersFolder = script.Parent.Parent:WaitForChild("Controllers")
-local StationPromptController =
-	require(ControllersFolder:WaitForChild("StationPromptController") :: ModuleScript)
+local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
+local WindowKit = require(UIFolder:WaitForChild("WindowKit") :: ModuleScript)
 
-type GiftItemState = {
+type Gift = {
 	Index: number,
-	Minutes: number,
 	Label: string,
+	Kind: string,
+	EggRarity: any,
 	Claimed: boolean,
 	Ready: boolean,
 	RemainingSec: number,
 }
 
-local GRID_COLUMNS = 4
-local CARD_HEIGHT = 108
-local CARD_GAP = 10
-local GRID_HEIGHT = 3 * CARD_HEIGHT + 2 * CARD_GAP
+type GiftCard = {
+	Button: UiKit.Button,
+	Check: ImageLabel,
+	Rays: ImageLabel,
+	-- os.clock() when the gift opens; nil once it is ready or claimed
+	OpensAt: number?,
+}
+
+local CARD_WIDTH = 158
+local CARD_HEIGHT = 164
+local CARD_GAP = 12
+
+local KIND_LOOKS: { [string]: { Icon: string, Color: Color3 } } = {
+	Cash = { Icon = "Cash", Color = Theme.Tones.Lime.Bottom },
+	JumpPower = { Icon = "Sneaker", Color = Theme.Tones.Cyan.Bottom },
+	Heat = { Icon = "Flame", Color = Theme.Tones.Orange.Bottom },
+	Egg = { Icon = "Egg", Color = Theme.Tones.Purple.Bottom },
+}
 
 local janitor = Janitor.new()
-
-local modal: MonetizationUi.Modal? = nil
+local window: WindowKit.Window? = nil
+local grid: Frame? = nil
 local giftTile: LobbyDock.Tile? = nil
-local latestItems: { GiftItemState } = {}
-local initialized = false
+local cards: { [number]: GiftCard } = {}
+local latest: { Gift } = {}
 
-local function formatCountdown(sec: number): string
-	local s = math.max(0, math.ceil(sec))
-	return string.format("%02d:%02d", math.floor(s / 60), s % 60)
-end
-
-local function rebuildGrid()
-	if not modal or not modal.IsOpen() then
-		return
-	end
-	local grid = modal.Body
-	MonetizationUi.Clear(grid)
-
-	for _, item in latestItems do
-		local card = Instance.new("TextButton")
-		card.Name = "Gift_" .. tostring(item.Index)
-		card.LayoutOrder = item.Index
-		card.Text = ""
-		card.AutoButtonColor = false
-		card.BorderSizePixel = 0
-		card.Parent = grid
-
-		local topCol = if item.Claimed
-			then Color3.fromRGB(58, 66, 82)
-			elseif item.Ready then Theme.Palette.LimeTop
-			else Color3.fromRGB(48, 56, 74)
-		local botCol = if item.Claimed
-			then Color3.fromRGB(40, 46, 58)
-			elseif item.Ready then Theme.Palette.LimeBottom
-			else Color3.fromRGB(32, 38, 52)
-		local strokeCol = if item.Ready then Theme.Palette.GoldTop else Theme.Palette.OutlineBlack
-
-		Theme.StyleStudButton(card, topCol, botCol, strokeCol, 10, 0.45)
-
-		local stepLbl = Instance.new("TextLabel")
-		stepLbl.Size = UDim2.new(1, -10, 0, 20)
-		stepLbl.Position = UDim2.fromOffset(5, 5)
-		stepLbl.BackgroundTransparency = 1
-		stepLbl.Font = Enum.Font.GothamBlack
-		stepLbl.Text = string.format("#%d · %dm", item.Index, item.Minutes)
-		stepLbl.TextColor3 = Color3.fromRGB(255, 226, 84)
-		stepLbl.TextSize = 12
-		stepLbl.ZIndex = 6
-		stepLbl.Parent = card
-
-		local rewardLbl = Instance.new("TextLabel")
-		rewardLbl.Size = UDim2.new(1, -10, 0, 38)
-		rewardLbl.Position = UDim2.fromOffset(5, 26)
-		rewardLbl.BackgroundTransparency = 1
-		rewardLbl.Font = Enum.Font.FredokaOne
-		rewardLbl.Text = item.Label
-		rewardLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-		rewardLbl.TextWrapped = true
-		rewardLbl.TextScaled = true
-		rewardLbl.ZIndex = 6
-		rewardLbl.Parent = card
-		Theme.AddTextOutline(rewardLbl, 2.2, Theme.Palette.OutlineBlack)
-
-		local statusLbl = Instance.new("TextLabel")
-		statusLbl.Size = UDim2.new(1, -10, 0, 22)
-		statusLbl.Position = UDim2.new(0, 5, 1, -26)
-		statusLbl.BackgroundTransparency = 1
-		statusLbl.Font = Enum.Font.FredokaOne
-		statusLbl.Text = if item.Claimed
-			then "CLAIMED ✓"
-			elseif item.Ready then "CLAIM!"
-			else formatCountdown(item.RemainingSec)
-		statusLbl.TextColor3 = if item.Claimed
-			then Color3.fromRGB(165, 180, 205)
-			elseif item.Ready then Color3.fromRGB(255, 245, 120)
-			else Color3.fromRGB(190, 212, 242)
-		statusLbl.TextSize = 15
-		statusLbl.ZIndex = 6
-		statusLbl.Parent = card
-		Theme.AddTextOutline(statusLbl, 2.0, Theme.Palette.OutlineBlack)
-
-		if item.Ready then
-			card.Activated:Connect(function()
-				Remotes.GetEvent(Remotes.EventNames.RequestClaimPlaytimeGift):FireServer(item.Index)
-			end)
-		end
-	end
-end
-
-local function buildUi()
-	local created = MonetizationUi.CreateModal(
-		"PupuPlaytimeGiftsModal",
-		"FREE PLAYTIME GIFTS (12 REWARDS!)",
-		Vector2.new(688, 460),
-		"Pink",
-		30,
-		GRID_HEIGHT
+local function createCard(parent: Instance, gift: Gift): GiftCard
+	local look = KIND_LOOKS[gift.Kind] or KIND_LOOKS.Cash
+	local card = UiKit.Card(parent, UDim2.fromScale(1, 1))
+	card.Name = "Gift_" .. tostring(gift.Index)
+	card.LayoutOrder = gift.Index
+	local gradient = card:FindFirstChildOfClass("UIGradient") :: UIGradient
+	gradient.Color = ColorSequence.new(
+		look.Color:Lerp(Theme.Palette.WindowBottom, 0.25),
+		look.Color:Lerp(Theme.Palette.WindowBottom, 0.8)
 	)
-	janitor:Add(created.Gui)
-	created.OnOpenChanged(rebuildGrid)
-	modal = created
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(1 / GRID_COLUMNS, -CARD_GAP, 0, CARD_HEIGHT)
-	layout.CellPadding = UDim2.fromOffset(CARD_GAP, CARD_GAP)
-	layout.FillDirectionMaxCells = GRID_COLUMNS
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Parent = created.Body
 
-	giftTile = LobbyDock.AddTile({
-		Side = "Left",
-		Name = "GiftsBtn",
-		Label = "Gifts",
-		Icon = Theme.Assets.CashStack,
-		TopColor = Theme.Palette.PinkTop,
-		BottomColor = Theme.Palette.PinkBottom,
-		Order = 6,
-		HideInTutorial = true,
+	local art = Instance.new("Frame")
+	art.Name = "Art"
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.new(0.5, 0, 0, 2)
+	art.Size = UDim2.fromOffset(78, 78)
+	art.BackgroundTransparency = 1
+	art.ZIndex = 4
+	art.Parent = card
+	local rays = UiKit.Rays(art, Theme.Tones.Gold.Top, 0.35, UDim2.fromScale(1.7, 1.7))
+	UiKit.Spin(rays, 24)
+	if gift.Kind == "Egg" and typeof(gift.EggRarity) == "string" then
+		Portraits.Egg(art, gift.EggRarity)
+	else
+		Theme.CreateIcon(art, look.Icon, UDim2.fromScale(1, 1))
+	end
+	UiKit.Text(card, {
+		Text = gift.Label,
+		Size = UDim2.new(1, -12, 0, 24),
+		Position = UDim2.fromOffset(6, 80),
+		Max = 17,
+	})
+	local button = UiKit.Button(card, {
+		Text = "",
+		Tone = "Lime",
+		Anchor = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -9),
+		Size = UDim2.new(1, -18, 0, 46),
+		Max = 19,
 		OnActivated = function()
-			created.SetOpen(not created.IsOpen())
+			Remotes.GetEvent(Remotes.EventNames.RequestClaimPlaytimeGift):FireServer(gift.Index)
 		end,
 	})
-	janitor:Add(HudMode.Observe(function(mode)
-		if mode ~= "Lobby" and created.IsOpen() then
-			created.SetOpen(false)
+	local check = Theme.CreateIcon(
+		card,
+		"Check",
+		UDim2.fromOffset(70, 70),
+		UDim2.new(0.5, 0, 0, 6),
+		Vector2.new(0.5, 0),
+		9
+	)
+	return { Button = button, Check = check, Rays = rays, OpensAt = nil }
+end
+
+local function showTimes()
+	for _, card in cards do
+		local opensAt = card.OpensAt
+		if opensAt then
+			card.Button.SetText(UiKit.FormatTime(opensAt - os.clock()))
 		end
-	end))
+	end
+end
+
+local function refresh()
+	local parent = grid
+	if not parent or not window or not window.IsOpen() then
+		return
+	end
+	for _, gift in latest do
+		local card = cards[gift.Index]
+		if not card then
+			card = createCard(parent, gift)
+			cards[gift.Index] = card
+		end
+		card.Check.Visible = gift.Claimed
+		card.Rays.Visible = gift.Ready
+		card.OpensAt = nil
+		card.Button.SetEnabled(gift.Ready)
+		if gift.Claimed then
+			card.Button.SetText("DONE")
+		elseif gift.Ready then
+			card.Button.SetText("CLAIM!")
+		else
+			card.OpensAt = os.clock() + gift.RemainingSec
+		end
+	end
+	showTimes()
 end
 
 local PlaytimeGiftView = {
@@ -169,17 +148,44 @@ local PlaytimeGiftView = {
 }
 
 function PlaytimeGiftView.Init()
-	if initialized then
+	if window then
 		return
 	end
-	initialized = true
-	buildUi()
+	local created = WindowKit.Create({
+		Name = "PupuPlaytimeGiftsModal",
+		Title = "FREE GIFTS",
+		Icon = "Gift",
+		Tone = "Pink",
+		Size = Vector2.new(730, 560),
+	})
+	janitor:Add(created.Gui)
+	window = created
+	local scroll = UiKit.Scroll(created.Content, UDim2.fromScale(1, 1))
+	UiKit.List(scroll, CARD_GAP)
+	grid = UiKit.Grid(scroll, CARD_WIDTH, CARD_HEIGHT, CARD_GAP)
+	created.OnOpenChanged(function(open)
+		if open then
+			-- Fresh times: the last sync may be a while ago
+			refresh()
+		end
+	end)
+
+	giftTile = LobbyDock.AddTile({
+		Side = "Right",
+		Name = "GiftsBtn",
+		Label = "Gifts",
+		Icon = "Gift",
+		Tone = "Pink",
+		Order = 1,
+		HideInTutorial = true,
+		OnActivated = created.Toggle,
+	})
 end
 
 function PlaytimeGiftView.Start()
 	StationPromptController.Bind("PlaytimeGiftChest", function()
-		if modal then
-			modal.SetOpen(true)
+		if window then
+			window.SetOpen(true)
 		end
 	end)
 
@@ -189,20 +195,25 @@ function PlaytimeGiftView.Start()
 			if typeof(payload) ~= "table" then
 				return
 			end
-			local d = payload :: { [string]: any }
-			if typeof(d.Items) == "table" then
-				latestItems = d.Items :: { GiftItemState }
+			local data = payload :: { [string]: any }
+			if typeof(data.Items) == "table" then
+				latest = data.Items
 			end
-			local readyCount = if typeof(d.ReadyCount) == "number" then d.ReadyCount else 0
+			local readyCount = if typeof(data.ReadyCount) == "number" then data.ReadyCount else 0
 			if giftTile then
-				giftTile.SetBadge(
-					if readyCount > 0 then tostring(readyCount) else nil,
-					Theme.Palette.LimeBottom
-				)
+				giftTile.SetBadge(if readyCount > 0 then tostring(readyCount) else nil)
 			end
-			rebuildGrid()
+			refresh()
 		end))
 	end
+	janitor:Add(task.spawn(function()
+		while true do
+			task.wait(1)
+			if window and window.IsOpen() then
+				showTimes()
+			end
+		end
+	end))
 end
 
 function PlaytimeGiftView.Cleanup()

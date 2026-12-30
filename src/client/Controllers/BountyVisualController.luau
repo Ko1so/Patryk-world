@@ -92,7 +92,7 @@ local function refreshBadgeFor(player: Player)
 		label.Size = UDim2.fromScale(0.92, 0.84)
 		label.Position = UDim2.fromScale(0.04, 0.08)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Enum.Font.GothamBlack
 		label.TextColor3 = Color3.fromRGB(255, 255, 255)
 		label.TextScaled = true
 		label.Parent = pill

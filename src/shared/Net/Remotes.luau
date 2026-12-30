@@ -111,6 +111,9 @@ local EventNames = table.freeze({
 	SetActiveBuddy = "SetActiveBuddy",
 	ActiveBuddySyncEvent = "ActiveBuddySyncEvent",
 	BountyStateSyncEvent = "BountyStateSyncEvent",
+
+	-- M17-02: the client sends its whole settings table
+	RequestSaveSettings = "Pupu_RequestSaveSettings",
 })
 
 local UnreliableEventNames = table.freeze({

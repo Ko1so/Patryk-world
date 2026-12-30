@@ -15,6 +15,7 @@ local ClientRoot = script.Parent.Parent
 local UIFolder = ClientRoot:WaitForChild("UI")
 local DamageNumberView = require(UIFolder:WaitForChild("DamageNumberView") :: ModuleScript)
 local SpeedLinesView = require(UIFolder:WaitForChild("SpeedLinesView") :: ModuleScript)
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
 type BurstAnchor = {
 	Part: BasePart,
@@ -374,6 +375,9 @@ local function onRenderStepped(dt: number)
 		end
 	end
 
+	if not SettingsController.AllowsSpeedEffects() then
+		intensity = 0
+	end
 	SpeedLinesView.Update(intensity, dt, isTurbo)
 end
 
