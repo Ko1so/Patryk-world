@@ -6,6 +6,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -408,6 +409,7 @@ function LobbyShopAndPlotUI.Start()
 	-- The quest badge needs the daily state before the window is opened for the first time
 	Registry.GetOrCreateEvent("RequestDailyState"):FireServer()
 
+	janitor:Add(Workspace:GetAttributeChangedSignal("ServerCashBoostUntil"):Connect(refreshHud))
 	janitor:Add(task.spawn(function()
 		while true do
 			task.wait(1)

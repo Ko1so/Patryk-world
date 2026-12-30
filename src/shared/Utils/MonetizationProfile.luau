@@ -71,6 +71,18 @@ function MonetizationProfile.ReconcileInto(base: PupupomppuProfile, raw: unknown
 		end
 	end
 	base.PendingGiftTargets = targets
+
+	local owed: { [string]: number } = {}
+	if typeof(data.OwedServerItems) == "table" then
+		for productId, rawCount in data.OwedServerItems :: { [any]: any } do
+			local key = readString(productId)
+			local count = readCount(rawCount)
+			if key and count and count > 0 then
+				owed[key] = math.min(count, 100)
+			end
+		end
+	end
+	base.OwedServerItems = owed
 end
 
 return table.freeze(MonetizationProfile)

@@ -218,6 +218,8 @@ export type PupupomppuProfile = {
 	-- Sparse numeric keys do not survive DataStore JSON, so tier maps above use string keys.
 	PendingGiftTargets: { [string]: PendingGiftTarget }?,
 	PersonalLuckUntil: number?,
+	-- M19-08: paid server-wide boosts/events owed when ProcessReceipt saved before activation
+	OwedServerItems: { [string]: number }?,
 	-- [M15 DEV 1] Hot Streak & Best Streak persistence
 	CurrentStreak: number?,
 	BestStreak: number?,

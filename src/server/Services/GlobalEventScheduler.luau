@@ -478,21 +478,15 @@ function GlobalEventScheduler.Init()
 		id: "TriggerPhonkFever10m" | "TriggerMeteorShower10m",
 		eventId: string
 	)
-		DevProductService.Register(id, {
-			CanBuy = function(): (boolean, string?)
-				local wait = getQueueSeconds(Workspace:GetServerTimeNow())
-				if wait < MAX_QUEUE_SECONDS then
-					return true, nil
-				end
-				return false, "The event queue is full. Try again in a few minutes!"
-			end,
-			Grant = function(): boolean
-				return true
-			end,
-			AfterSave = function(player: Player)
-				GlobalEventScheduler.TriggerSponsored(player, eventId)
-			end,
-		})
+		ServerBoostService.RegisterPaidStart(id, function(player: Player)
+			GlobalEventScheduler.TriggerSponsored(player, eventId)
+		end, function(): (boolean, string?)
+			local wait = getQueueSeconds(Workspace:GetServerTimeNow())
+			if wait < MAX_QUEUE_SECONDS then
+				return true, nil
+			end
+			return false, "The event queue is full. Try again in a few minutes!"
+		end)
 	end
 	registerTrigger("TriggerPhonkFever10m", GlobalEventConfig.BrainrotId)
 	registerTrigger("TriggerMeteorShower10m", GlobalEventConfig.MeteorId)

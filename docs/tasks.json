@@ -3576,7 +3576,7 @@
     },
     {
       "id": "M19-08",
-      "title": "[DEV 1] Finish: Server Boost Totem",
+      "title": "[DEV 1] Finish: Server Boost Totem & Ambient Water/Lava VFX",
       "milestone": "M19",
       "wave": 82,
       "lane": "A",
@@ -3586,9 +3586,19 @@
         "M19-06"
       ],
       "files": [
+        "src/shared/PupupomppuTypes.luau",
+        "src/shared/Utils/MonetizationProfile.luau",
         "src/server/Services/ServerBoostService.luau",
-        "src/server/Services/DevProductService.luau",
-        "src/client/UI/ServerBoostView.luau"
+        "src/server/Services/GlobalEventScheduler.luau",
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/GiftingService.luau",
+        "src/client/UI/ServerBoostView.luau",
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/Controllers/EnvironmentMotionController.luau",
+        "src/client/Controllers/StationStatusController.luau",
+        "src/client/UI/Hub/HubState.luau",
+        "src/client/UI/LobbyShopAndPlotUI.luau"
       ],
       "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
       "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."

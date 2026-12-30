@@ -927,12 +927,24 @@ local function updatePlotWorldVisuals(plotIndex: number)
 						PetMutationConfig.FormatCash(rate)
 					)
 				elseif mult > 1.0 then
-					local rem = formatSeconds(profile.HeatExpiresAt - now)
-					subLbl.Text = string.format(
-						"2x HEAT (%s) · +%s/s",
-						rem,
-						PetMutationConfig.FormatCash(rate)
-					)
+					local heatRem = profile.HeatExpiresAt - now
+					local srvCashUntil = Workspace:GetAttribute("ServerCashBoostUntil")
+					local srvRem = if typeof(srvCashUntil) == "number"
+						then srvCashUntil - now
+						else 0
+					if heatRem > 0 then
+						subLbl.Text = string.format(
+							"2x HEAT (%s) · +%s/s",
+							formatSeconds(heatRem),
+							PetMutationConfig.FormatCash(rate)
+						)
+					else
+						subLbl.Text = string.format(
+							"2x SERVER CASH (%s) · +%s/s",
+							formatSeconds(math.max(0, srvRem)),
+							PetMutationConfig.FormatCash(rate)
+						)
+					end
 				else
 					subLbl.Text = string.format(
 						"+%s/s · Run track for 2x Heat!",
@@ -1042,7 +1054,7 @@ local function buildPlotSummaries(): { PlotSummary }
 		local owner = plotOwnerByIndex[i]
 		local profile = if owner then profiles[owner] else nil
 		if owner and profile then
-			local mult = getHeatMultiplier(profile, now)
+			local mult = getHeatMultiplier(profile, now) * getServerCashBoostMultiplier(now)
 			local gpMult = GamepassService.GetCashMultiplier(owner)
 			local equippedPets = getEquippedPetRecords(profile)
 			summaries[i] = {

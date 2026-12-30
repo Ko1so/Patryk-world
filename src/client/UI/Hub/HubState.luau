@@ -73,6 +73,10 @@ function HubState.GetCashMultiplier(): number
 	if HubState.OwnsPass("DoubleCash") then
 		multiplier *= 2
 	end
+	local serverCashUntil = Workspace:GetAttribute("ServerCashBoostUntil")
+	if typeof(serverCashUntil) == "number" and serverCashUntil > HubState.GetServerTime() then
+		multiplier *= 2
+	end
 	local profile = HubState.Profile
 	if profile then
 		multiplier *= RebirthConfig.GetCashMultiplier(profile.Rebirths or 0)
