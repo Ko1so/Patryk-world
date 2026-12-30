@@ -1,0 +1,9 @@
+M12-21 DONE (the hare follows close behind in the first run)
+- Before: the tutorial hare ran 38 studs/s and a new player about 70, so it was about 560 studs behind at the Bronze Gate. The mirror opens at 110 studs and the heartbeat starts at about 75, so a new player never noticed it.
+- Now: the first 450 studs stay calm. Then the hare catches up and follows close behind until the Bronze Gate.
+- Closer than 30 studs it slows down to a creep, so a stumble is safe. A runner who stops gets the harmless LUCKY ESCAPE strike.
+- If a fall rescue puts the runner behind the hare, the hare waits instead of running off.
+- At the Bronze Gate the hare stands still for 2.5 s. After that it chases for real, as before.
+- Other runs are unchanged. All values: GameConfig.FTUEGuard*.
+- Tested in Studio, one player, automatic runner: the hare stayed 20-57 studs behind from about 530 studs to the gate, with no strikes even though the runner stumbled nine times. Pause at the gate, standing still, a hare left ahead, and the Bronze claim also work. check.sh 4/4 PASS.
+- Not tested: a real new player, several players, phone.
