@@ -260,8 +260,8 @@ function LobbyGuideRibbon.new(parent: Instance): Ribbon
 			end
 			local right = forward:Cross(Vector3.yAxis)
 			if right.Magnitude > 0.01 then
-				attachments[i].CFrame =
-					CFrame.fromMatrix(spot, forward, right.Unit:Cross(forward), right.Unit)
+				-- A beam is as wide as its attachments' Y axis: sideways makes it lie flat
+				attachments[i].CFrame = CFrame.fromMatrix(spot, forward, right.Unit)
 			end
 		end
 		for _, beam in beams do
