@@ -111,19 +111,21 @@ local PRESET_METEOR_SHOWER: AtmospherePreset = table.freeze({
 	SunRaysSpread = 0.75,
 })
 
+-- Night comes from the sky (ClockTime) and the violet tint, not from dark ambient: the moon adds little
+-- light, so ambient alone has to keep the running surface of ShadowRealm readable.
 local PRESET_PHONK_INVASION: AtmospherePreset = table.freeze({
 	Name = "BrainrotInvasion",
 	Brightness = 1.85,
-	ExposureCompensation = -0.10,
+	ExposureCompensation = 0.10,
 	ClockTime = 20.5,
-	Ambient = Color3.fromRGB(78, 62, 128),
-	OutdoorAmbient = Color3.fromRGB(96, 76, 152),
+	Ambient = Color3.fromRGB(150, 136, 195),
+	OutdoorAmbient = Color3.fromRGB(165, 148, 212),
 	ColorShiftTop = Color3.fromRGB(215, 185, 255),
 	BloomThreshold = 1.25,
 	BloomIntensity = 0.60,
 	BloomSize = 24,
-	ColorBrightness = 0.0,
-	Contrast = 0.18,
+	ColorBrightness = 0.08,
+	Contrast = 0.02,
 	Saturation = 0.24,
 	TintColor = Color3.fromRGB(246, 236, 255),
 	AtmoDensity = 0.30,
