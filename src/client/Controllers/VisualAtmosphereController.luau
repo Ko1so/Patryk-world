@@ -54,6 +54,9 @@ local RENDER_STEP_NAME = "PupuVisualAtmospherePriority"
 local SPACE_OVERRIDE_ALTITUDE_Y = 125
 local EVENT_TWEEN_SECONDS = 2.5
 local LANDING_RETURN_SECONDS = 1.15
+-- 0 = knife-sharp, 1 = very blurred. Needs shadow maps: LightingStyle Realistic, or Soft together with
+-- PrioritizeLightingQuality (set in the place). Keep in step with VisualAtmosphereService.
+local SHADOW_SOFTNESS = 0.6
 
 -- Low afternoon sun gives the walls and trees a lit side; the light blue ambient fills their shadows.
 -- Contrast stays low and ColorBrightness lifts the blacks on purpose: more contrast turns the running
@@ -366,7 +369,7 @@ local function applyProxiesToLighting()
 
 	local isFull = not SettingsController.Get("LowDetail")
 	Lighting.GlobalShadows = isFull
-	Lighting.ShadowSoftness = 0.25
+	Lighting.ShadowSoftness = SHADOW_SOFTNESS
 	Lighting.EnvironmentDiffuseScale = 0.65
 	Lighting.EnvironmentSpecularScale = 0.45
 	Lighting.Brightness = numProxies.Brightness.Value

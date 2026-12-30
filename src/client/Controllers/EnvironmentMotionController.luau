@@ -8,6 +8,8 @@
 --   * Distance-culled ParticleEmitters (waterfall mist/spray, rising lava heat steam, glowing
 --     embers, lava bubble pops, toxic acid fumes & phantom wisps)
 --   * Respects SettingsController "LowDetail" (disables heavy particles while keeping subtle flow)
+--   * Four times a second the effects near and in front of the camera are collected into `near`. Only those are
+--     animated, so the cost per frame does not grow with the length of the track.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,12 +36,15 @@ type ScrollEntry = {
 	TileU: number,
 	TileV: number,
 	TileB: number,
+	OffsetU: number,
+	OffsetV: number,
+	OffsetB: number,
 	OriginPos: Vector3,
 	MaxDistSq: number,
 }
 
 type FallRibbonEntry = {
-	SourcePart: BasePart,
+	Part: BasePart, -- the waterfall
 	Ribbon: Part,
 	OriginPos: Vector3,
 	BaseCFrame: CFrame,
@@ -51,6 +56,7 @@ type FallRibbonEntry = {
 	Speed: number,
 	Phase: number,
 	MaxDistSq: number,
+	Shown: number, -- last transparency written, so an unchanged one is not written again
 }
 
 type PulseEntry = {
@@ -59,6 +65,8 @@ type PulseEntry = {
 	PeakColor: Color3,
 	Speed: number,
 	Phase: number,
+	OriginPos: Vector3,
+	MaxDistSq: number,
 }
 
 type StreakEntry = {
@@ -66,6 +74,8 @@ type StreakEntry = {
 	BaseTransparency: number,
 	Speed: number,
 	Phase: number,
+	OriginPos: Vector3,
+	MaxDistSq: number,
 }
 
 type FoamEntry = {
@@ -76,6 +86,8 @@ type FoamEntry = {
 	AmpScale: number,
 	Speed: number,
 	Phase: number,
+	OriginPos: Vector3,
+	MaxDistSq: number,
 }
 
 type MistEntry = {
@@ -86,6 +98,8 @@ type MistEntry = {
 	DriftY: number,
 	Speed: number,
 	Phase: number,
+	OriginPos: Vector3,
+	MaxDistSq: number,
 }
 
 type EmitterEntry = {
@@ -93,6 +107,7 @@ type EmitterEntry = {
 	Emitter: ParticleEmitter,
 	MaxDistSq: number,
 	OriginPos: Vector3,
+	Enabled: boolean,
 }
 
 local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
@@ -106,6 +121,12 @@ local PARTICLE_LOD_DIST = 230
 local FOAM_LOD_DIST = 210
 local FOAM_LOD_DIST_SQ = FOAM_LOD_DIST * FOAM_LOD_DIST
 local LOD_REFRESH_SECONDS = 0.25
+-- The fastest runner covers less than this between two refreshes, so nothing is seen waking up
+local LOD_LOOKAHEAD = 30
+-- Glow, shimmer, foam and mist change slowly: this many updates a second look the same as 60
+local SLOW_STEP_SECONDS = 1 / 24
+-- A camera turn of about 23 degrees refreshes at once, before still water can come into view
+local LOOK_REFRESH_DOT = 0.92
 
 local WHITE = Color3.fromRGB(255, 255, 255)
 local WATER_FOAM = Color3.fromRGB(238, 252, 255)
@@ -134,9 +155,23 @@ local foamEntries: { FoamEntry } = {}
 local mistEntries: { MistEntry } = {}
 local emitterEntries: { EmitterEntry } = {}
 
+local near = {
+	Scroll = {} :: { ScrollEntry },
+	Ribbon = {} :: { FallRibbonEntry },
+	Pulse = {} :: { PulseEntry },
+	Streak = {} :: { StreakEntry },
+	Foam = {} :: { FoamEntry },
+	Mist = {} :: { MistEntry },
+}
+-- Filled anew on every use, then moved in one call
+local movedParts: { BasePart } = {}
+local movedCFrames: { CFrame } = {}
+
 local lowDetailEnabled = false
 local animClock = 0
-local lodAccum = 0
+local lodAccum = math.huge -- the first frame collects the nearby effects
+local slowAccum = 0
+local refreshedLook = Vector3.zero
 local initialized = false
 
 local EnvironmentMotionController = {
@@ -292,6 +327,7 @@ local function addEmitter(
 		Emitter = emitter,
 		MaxDistSq = config.MaxDistSq or (defaultDist * defaultDist),
 		OriginPos = part.Position,
+		Enabled = false,
 	})
 	return emitter
 end
@@ -474,23 +510,24 @@ local function attachFallRibbons(part: BasePart, kind: LiquidKind)
 		ribbon.CanQuery = false
 		ribbon.CanTouch = false
 		ribbon.CastShadow = false
-		ribbon.Material = Enum.Material.Neon
+		ribbon.Material = if kind == "Lava" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		ribbon.Color = ribbonColor
 		ribbon.Transparency = if kind == "Lava" then 0.22 else 0.28
 		ribbon.Size = if broadZ
 			then Vector3.new(0.28, ribbonLen, ribbonWidth)
 			else Vector3.new(ribbonWidth, ribbonLen, 0.28)
-		ribbon.Parent = part
-		trackCreated(part, ribbon)
 
 		local lateral = frac * span
 		local proud = towardSide * (thick * 0.5 + 0.16)
 		local localOff = if broadZ
 			then Vector3.new(proud, 0, lateral)
 			else Vector3.new(lateral, 0, proud)
+		ribbon.CFrame = part.CFrame * CFrame.new(localOff)
+		ribbon.Parent = part
+		trackCreated(part, ribbon)
 
 		table.insert(ribbonEntries, {
-			SourcePart = part,
+			Part = part,
 			Ribbon = ribbon,
 			OriginPos = part.Position,
 			BaseCFrame = part.CFrame,
@@ -502,6 +539,7 @@ local function attachFallRibbons(part: BasePart, kind: LiquidKind)
 			Speed = ribbonSpeed * (0.9 + (i % 2) * 0.2),
 			Phase = (phaseFromPos(part.Position) + i * 0.37) % 1,
 			MaxDistSq = maxDistSq,
+			Shown = -1,
 		})
 	end
 end
@@ -538,6 +576,9 @@ local function attachWaterfall(part: BasePart, kind: LiquidKind)
 			TileU = 6,
 			TileV = 12,
 			TileB = 16,
+			OffsetU = 0,
+			OffsetV = 0,
+			OffsetB = 0,
 			OriginPos = part.Position,
 			MaxDistSq = maxDistSq,
 		})
@@ -552,6 +593,8 @@ local function attachWaterfall(part: BasePart, kind: LiquidKind)
 			PeakColor = part.Color:Lerp(LAVA_HOT, 0.45),
 			Speed = 2.6,
 			Phase = phaseFromPos(part.Position),
+			OriginPos = part.Position,
+			MaxDistSq = SCROLL_LOD_DIST_SQ,
 		})
 	end
 
@@ -781,7 +824,8 @@ local function attachSurfaceLiquid(
 		elseif kind == "Void" then 3.8
 		else 7.8
 	local transA = if kind == "Lava" then 0.42 elseif kind == "Water" then 0.36 else 0.46
-	local transB = if kind == "Lava" then 0.58 elseif kind == "Water" then 0.52 else 0.64
+	-- Thin second layer, so the sky still shows on the surface
+	local transB = if kind == "Lava" then 0.74 elseif kind == "Water" then 0.72 else 0.76
 	local secondColor = if kind == "Water" then WATER_AQUA else WHITE
 	local halfSpan = math.max(part.Size.X, part.Size.Y, part.Size.Z) * 0.5
 	local maxDist = SCROLL_LOD_DIST + halfSpan
@@ -800,6 +844,9 @@ local function attachSurfaceLiquid(
 		TileU = tileSize,
 		TileV = tileSize,
 		TileB = tileSize * 1.35,
+		OffsetU = 0,
+		OffsetV = 0,
+		OffsetB = 0,
 		OriginPos = part.Position,
 		MaxDistSq = maxDistSq,
 	})
@@ -812,6 +859,8 @@ local function attachSurfaceLiquid(
 			PeakColor = part.Color:Lerp(LAVA_HOT, 0.36),
 			Speed = 2.1,
 			Phase = phaseFromPos(part.Position),
+			OriginPos = part.Position,
+			MaxDistSq = SCROLL_LOD_DIST_SQ,
 		})
 		attachLavaParticles(part, areaScale, upFace)
 	elseif kind == "Toxic" then
@@ -821,6 +870,8 @@ local function attachSurfaceLiquid(
 			PeakColor = part.Color:Lerp(TOXIC_GLOW, 0.32),
 			Speed = 2.4,
 			Phase = phaseFromPos(part.Position),
+			OriginPos = part.Position,
+			MaxDistSq = SCROLL_LOD_DIST_SQ,
 		})
 		attachToxicParticles(part, areaScale, upFace)
 	elseif kind == "Void" then
@@ -846,6 +897,9 @@ local function attachLavaFeature(part: BasePart)
 		TileU = 10,
 		TileV = 10,
 		TileB = 10,
+		OffsetU = 0,
+		OffsetV = 0,
+		OffsetB = 0,
 		OriginPos = part.Position,
 		MaxDistSq = maxDist * maxDist,
 	})
@@ -855,6 +909,8 @@ local function attachLavaFeature(part: BasePart)
 		PeakColor = part.Color:Lerp(LAVA_HOT, 0.45),
 		Speed = 2.8,
 		Phase = phaseFromPos(part.Position),
+		OriginPos = part.Position,
+		MaxDistSq = SCROLL_LOD_DIST_SQ,
 	})
 	local areaScale = math.max(0.6, math.min(1.6, part.Size.Magnitude / 26))
 	attachLavaParticles(part, areaScale, upFace)
@@ -887,6 +943,8 @@ local function registerPart(inst: Instance)
 			BaseTransparency = inst.Transparency,
 			Speed = 5.4,
 			Phase = phaseFromPos(inst.Position),
+			OriginPos = inst.Position,
+			MaxDistSq = FOAM_LOD_DIST_SQ,
 		})
 		return
 	end
@@ -902,6 +960,8 @@ local function registerPart(inst: Instance)
 			AmpScale = 0.11,
 			Speed = 3.8,
 			Phase = phaseFromPos(inst.Position),
+			OriginPos = inst.Position,
+			MaxDistSq = FOAM_LOD_DIST_SQ,
 		})
 		return
 	end
@@ -917,6 +977,8 @@ local function registerPart(inst: Instance)
 			DriftY = 0.75,
 			Speed = 0.55,
 			Phase = phaseFromPos(inst.Position),
+			OriginPos = inst.Position,
+			MaxDistSq = SCROLL_LOD_DIST_SQ,
 		})
 		return
 	end
@@ -973,56 +1035,142 @@ local function unregisterPart(inst: Instance)
 	end
 end
 
-local function pruneDestroyed()
-	for i = #scrollEntries, 1, -1 do
-		if scrollEntries[i].Part.Parent == nil then
-			table.remove(scrollEntries, i)
+-- Refills `out` with the entries worth animating: close enough, and not behind the camera's back.
+-- Forgets the ones whose part is gone.
+local function collectNear<T>(entries: { T }, out: { T }, camPos: Vector3, look: Vector3)
+	table.clear(out)
+	local kept = 0
+	for i = 1, #entries do
+		local entry = entries[i] :: any
+		if entry.Part.Parent ~= nil and (not entry.Ribbon or entry.Ribbon.Parent ~= nil) then
+			kept += 1
+			entries[kept] = entry
+			local reach = math.sqrt(entry.MaxDistSq) + LOD_LOOKAHEAD
+			local d = entry.OriginPos - camPos
+			if
+				d:Dot(d) <= reach * reach
+				and d:Dot(look) > -LOD_LOOKAHEAD - entry.Part.Size.Magnitude * 0.5
+			then
+				table.insert(out, entry)
+			end
 		end
 	end
-	for i = #ribbonEntries, 1, -1 do
-		if ribbonEntries[i].SourcePart.Parent == nil or ribbonEntries[i].Ribbon.Parent == nil then
-			table.remove(ribbonEntries, i)
-		end
-	end
-	for i = #pulseEntries, 1, -1 do
-		if pulseEntries[i].Part.Parent == nil then
-			table.remove(pulseEntries, i)
-		end
-	end
-	for i = #streakEntries, 1, -1 do
-		if streakEntries[i].Part.Parent == nil then
-			table.remove(streakEntries, i)
-		end
-	end
-	for i = #foamEntries, 1, -1 do
-		if foamEntries[i].Part.Parent == nil then
-			table.remove(foamEntries, i)
-		end
-	end
-	for i = #mistEntries, 1, -1 do
-		if mistEntries[i].Part.Parent == nil then
-			table.remove(mistEntries, i)
-		end
-	end
-	for i = #emitterEntries, 1, -1 do
-		if emitterEntries[i].Part.Parent == nil or emitterEntries[i].Emitter.Parent == nil then
-			table.remove(emitterEntries, i)
-		end
+	for i = #entries, kept + 1, -1 do
+		entries[i] = nil
 	end
 end
 
 local function updateEmitterLod(camPos: Vector3)
-	for _, entry in emitterEntries do
+	for i = #emitterEntries, 1, -1 do
+		local entry = emitterEntries[i]
 		if entry.Part.Parent == nil or entry.Emitter.Parent == nil then
+			table.remove(emitterEntries, i)
 			continue
 		end
-		if lowDetailEnabled then
-			entry.Emitter.Enabled = false
-		else
-			local delta = entry.OriginPos - camPos
-			local distSq = delta.X * delta.X + delta.Y * delta.Y + delta.Z * delta.Z
-			entry.Emitter.Enabled = distSq <= entry.MaxDistSq
+		local d = entry.OriginPos - camPos
+		local enabled = not lowDetailEnabled and d:Dot(d) <= entry.MaxDistSq
+		if enabled ~= entry.Enabled then
+			entry.Enabled = enabled
+			entry.Emitter.Enabled = enabled
 		end
+	end
+end
+
+local function refreshNear(view: CFrame)
+	local camPos, look = view.Position, view.LookVector
+	collectNear(scrollEntries, near.Scroll, camPos, look)
+	collectNear(ribbonEntries, near.Ribbon, camPos, look)
+	collectNear(pulseEntries, near.Pulse, camPos, look)
+	collectNear(streakEntries, near.Streak, camPos, look)
+	collectNear(foamEntries, near.Foam, camPos, look)
+	collectNear(mistEntries, near.Mist, camPos, look)
+	updateEmitterLod(camPos)
+end
+
+local function queueMove(part: BasePart, cf: CFrame)
+	-- Streamed out since the last refresh
+	if part.Parent == nil then
+		return
+	end
+	table.insert(movedParts, part)
+	table.insert(movedCFrames, cf)
+end
+
+local function flushMoves()
+	if #movedParts > 0 then
+		Workspace:BulkMoveTo(movedParts, movedCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+		table.clear(movedParts)
+		table.clear(movedCFrames)
+	end
+end
+
+-- Slides the liquid textures and the ribbons that fall down every waterfall
+local function stepFlow(dt: number)
+	for _, entry in near.Scroll do
+		if entry.SpeedU ~= 0 then
+			entry.OffsetU = (entry.OffsetU + entry.SpeedU * dt) % entry.TileU
+			entry.TexA.OffsetStudsU = entry.OffsetU
+		end
+		if entry.SpeedV ~= 0 then
+			entry.OffsetV = (entry.OffsetV + entry.SpeedV * dt) % entry.TileV
+			entry.TexA.OffsetStudsV = entry.OffsetV
+		end
+		local texB = entry.TexB
+		if texB then
+			entry.OffsetB = (entry.OffsetB + entry.SpeedB * dt) % entry.TileB
+			if entry.SpeedV ~= 0 then
+				texB.OffsetStudsV = entry.OffsetB
+			else
+				texB.OffsetStudsU = entry.OffsetB
+			end
+		end
+	end
+
+	for _, entry in near.Ribbon do
+		local travel = math.max(1, entry.FallHeight - entry.RibbonLen)
+		local progress = (entry.Phase + animClock * (entry.Speed / entry.FallHeight)) % 1
+		local localY = (travel * 0.5) - progress * travel
+		-- Soft fade-in at top lip and fade-out into splash foam at bottom
+		local edgeFade = math.min(progress * 5, (1 - progress) * 5, 1)
+		local transparency = 1 - 0.72 * edgeFade
+		if transparency ~= entry.Shown then
+			entry.Shown = transparency
+			entry.Ribbon.Transparency = transparency
+		end
+		queueMove(
+			entry.Ribbon,
+			entry.BaseCFrame * CFrame.new(entry.LocalOffset.X, localY, entry.LocalOffset.Z)
+		)
+	end
+end
+
+local function stepShimmer()
+	-- Subtle heat/radioactive glow pulse on lava & toxic surfaces
+	for _, entry in near.Pulse do
+		local alpha = 0.5 + 0.5 * math.sin(animClock * entry.Speed + entry.Phase)
+		entry.Part.Color = entry.BaseColor:Lerp(entry.PeakColor, alpha)
+	end
+
+	-- Waterfall foam streaks (shimmering falling transparency)
+	for _, entry in near.Streak do
+		local wave = 0.5 + 0.5 * math.sin(animClock * entry.Speed + entry.Phase)
+		entry.Part.Transparency = math.clamp(entry.BaseTransparency + 0.38 * wave, 0, 0.85)
+	end
+
+	-- Bubbling waterfall base foam & drifting mist clouds
+	for _, entry in near.Foam do
+		local wave = math.sin(animClock * entry.Speed + entry.Phase)
+		entry.Part.Size = entry.BaseSize * (1 + entry.AmpScale * wave)
+		queueMove(entry.Part, entry.BaseCFrame * CFrame.new(0, entry.AmpY * wave, 0))
+	end
+	for _, entry in near.Mist do
+		local angle = animClock * entry.Speed + entry.Phase
+		local wave = math.sin(angle)
+		entry.Part.Transparency = math.clamp(entry.BaseTransparency + 0.14 * wave, 0.25, 0.85)
+		queueMove(
+			entry.Part,
+			entry.BaseCFrame * CFrame.new(entry.DriftX * wave, entry.DriftY * math.cos(angle), 0)
+		)
 	end
 end
 
@@ -1031,123 +1179,25 @@ local function stepFrame(dt: number)
 	if not camera then
 		return
 	end
-	local camPos = camera.CFrame.Position
 	animClock += dt
 	lodAccum += dt
+	slowAccum += dt
 
-	if lodAccum >= LOD_REFRESH_SECONDS then
+	local view = camera.CFrame
+	if lodAccum >= LOD_REFRESH_SECONDS or view.LookVector:Dot(refreshedLook) < LOOK_REFRESH_DOT then
 		lodAccum = 0
-		pruneDestroyed()
-		updateEmitterLod(camPos)
+		refreshedLook = view.LookVector
+		refreshNear(view)
 	end
 
-	-- 1. Scroll nearby liquid textures (cheap UV offset updates only)
-	for _, entry in scrollEntries do
-		if entry.Part.Parent == nil then
-			continue
-		end
-		local d = entry.OriginPos - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > entry.MaxDistSq then
-			continue
-		end
-		if entry.SpeedU ~= 0 then
-			entry.TexA.OffsetStudsU = (entry.TexA.OffsetStudsU + entry.SpeedU * dt) % entry.TileU
-		end
-		if entry.SpeedV ~= 0 then
-			entry.TexA.OffsetStudsV = (entry.TexA.OffsetStudsV + entry.SpeedV * dt) % entry.TileV
-		end
-		if entry.TexB then
-			if entry.SpeedV ~= 0 then
-				entry.TexB.OffsetStudsV = (entry.TexB.OffsetStudsV + entry.SpeedB * dt)
-					% entry.TileB
-			else
-				entry.TexB.OffsetStudsU = (entry.TexB.OffsetStudsU + entry.SpeedB * dt)
-					% entry.TileB
-			end
+	stepFlow(dt)
+	if slowAccum >= SLOW_STEP_SECONDS then
+		slowAccum %= SLOW_STEP_SECONDS
+		if not lowDetailEnabled then
+			stepShimmer()
 		end
 	end
-
-	-- 1b. Slide falling foam/magma ribbons continuously down every waterfall face
-	for _, entry in ribbonEntries do
-		if entry.SourcePart.Parent == nil or entry.Ribbon.Parent == nil then
-			continue
-		end
-		local d = entry.OriginPos - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > entry.MaxDistSq then
-			continue
-		end
-		local travel = math.max(1, entry.FallHeight - entry.RibbonLen)
-		local progress = (entry.Phase + animClock * (entry.Speed / entry.FallHeight)) % 1
-		local localY = (travel * 0.5) - progress * travel
-		-- Soft fade-in at top lip and fade-out into splash foam at bottom
-		local edgeFade = math.min(progress * 5, (1 - progress) * 5, 1)
-		entry.Ribbon.Transparency = 1 - 0.72 * edgeFade
-		entry.Ribbon.CFrame = entry.BaseCFrame
-			* CFrame.new(entry.LocalOffset.X, localY, entry.LocalOffset.Z)
-	end
-
-	if lowDetailEnabled then
-		return
-	end
-
-	-- 2. Subtle heat/radioactive glow pulse on lava & toxic surfaces
-	for _, entry in pulseEntries do
-		if entry.Part.Parent == nil then
-			continue
-		end
-		local d = entry.Part.Position - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > SCROLL_LOD_DIST_SQ then
-			continue
-		end
-		local alpha = 0.5 + 0.5 * math.sin(animClock * entry.Speed + entry.Phase)
-		entry.Part.Color = entry.BaseColor:Lerp(entry.PeakColor, alpha)
-	end
-
-	-- 3. Animated waterfall foam streaks (shimmering falling transparency)
-	for _, entry in streakEntries do
-		if entry.Part.Parent == nil then
-			continue
-		end
-		local d = entry.Part.Position - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > FOAM_LOD_DIST_SQ then
-			continue
-		end
-		local wave = 0.5 + 0.5 * math.sin(animClock * entry.Speed + entry.Phase)
-		entry.Part.Transparency = math.clamp(entry.BaseTransparency + 0.38 * wave, 0, 0.85)
-	end
-
-	-- 4. Bubbling waterfall base foam & drifting mist clouds
-	for _, entry in foamEntries do
-		if entry.Part.Parent == nil then
-			continue
-		end
-		local d = entry.BaseCFrame.Position - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > FOAM_LOD_DIST_SQ then
-			continue
-		end
-		local wave = math.sin(animClock * entry.Speed + entry.Phase)
-		local scale = 1 + entry.AmpScale * wave
-		entry.Part.Size = entry.BaseSize * scale
-		entry.Part.CFrame = entry.BaseCFrame * CFrame.new(0, entry.AmpY * wave, 0)
-	end
-
-	for _, entry in mistEntries do
-		if entry.Part.Parent == nil then
-			continue
-		end
-		local d = entry.BaseCFrame.Position - camPos
-		if d.X * d.X + d.Y * d.Y + d.Z * d.Z > SCROLL_LOD_DIST_SQ then
-			continue
-		end
-		local wave = math.sin(animClock * entry.Speed + entry.Phase)
-		entry.Part.CFrame = entry.BaseCFrame
-			* CFrame.new(
-				entry.DriftX * wave,
-				entry.DriftY * math.cos(animClock * entry.Speed + entry.Phase),
-				0
-			)
-		entry.Part.Transparency = math.clamp(entry.BaseTransparency + 0.14 * wave, 0.25, 0.85)
-	end
+	flushMoves()
 end
 
 local function bindWorld(world: Instance)
@@ -1203,6 +1253,10 @@ function EnvironmentMotionController.Cleanup()
 	table.clear(foamEntries)
 	table.clear(mistEntries)
 	table.clear(emitterEntries)
+	for _, list in near :: any do
+		table.clear(list)
+	end
+	lodAccum = math.huge
 end
 
 return table.freeze(EnvironmentMotionController)

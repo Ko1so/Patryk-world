@@ -967,7 +967,7 @@ local function onPreSimulation(dt: number)
 	local root = cachedRoot
 	if not inPupu or not hum or not root or hum.Health <= 0 or not root.Parent then
 		CameraEngine.SetTelemetry(false, "Lobby", 0, 1, 0)
-		SpeedVFX.SetTelemetry(false, "Lobby", 0, 1)
+		SpeedVFX.SetTelemetry(false, "Lobby", 1)
 		return
 	end
 
@@ -985,7 +985,7 @@ local function onPreSimulation(dt: number)
 			state = "Lobby"
 		end
 		CameraEngine.SetTelemetry(false, "Lobby", 0, 1, 0)
-		SpeedVFX.SetTelemetry(false, "Lobby", 0, 1)
+		SpeedVFX.SetTelemetry(false, "Lobby", 1)
 		return
 	end
 	isHeld = false
@@ -1024,7 +1024,7 @@ local function onPreSimulation(dt: number)
 		end
 
 		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
-		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
+		SpeedVFX.SetTelemetry(true, state, flowTier)
 		return
 	end
 
@@ -1033,7 +1033,7 @@ local function onPreSimulation(dt: number)
 	if slide then
 		stepDropInSlide(now, slide, root)
 		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
-		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
+		SpeedVFX.SetTelemetry(true, state, flowTier)
 		return
 	end
 
@@ -1088,7 +1088,7 @@ local function onPreSimulation(dt: number)
 			root.AssemblyLinearVelocity = Vector3.new(dashDir.X * dSpeed, yVel, dashDir.Z * dSpeed)
 			currentSpeed = dSpeed
 			CameraEngine.SetTelemetry(true, "Dash", currentSpeed, flowTier, 0)
-			SpeedVFX.SetTelemetry(true, "Dash", currentSpeed, flowTier)
+			SpeedVFX.SetTelemetry(true, "Dash", flowTier)
 			return
 		else
 			carryMomentum(horizSpeed)
@@ -1124,7 +1124,7 @@ local function onPreSimulation(dt: number)
 				Vector3.new(slideDir.X * sSpeed, yVel, slideDir.Z * sSpeed)
 			currentSpeed = sSpeed
 			CameraEngine.SetTelemetry(true, "Slide", currentSpeed, flowTier, 0)
-			SpeedVFX.SetTelemetry(true, "Slide", currentSpeed, flowTier)
+			SpeedVFX.SetTelemetry(true, "Slide", flowTier)
 			return
 		else
 			restoreHipHeight()
@@ -1146,7 +1146,7 @@ local function onPreSimulation(dt: number)
 		hum.WalkSpeed = if isDancing then 0 else LOBBY_WALK_SPEED
 		currentSpeed = horizSpeed
 		CameraEngine.SetTelemetry(true, "Lobby", currentSpeed, 1, 0)
-		SpeedVFX.SetTelemetry(true, "Lobby", currentSpeed, 1)
+		SpeedVFX.SetTelemetry(true, "Lobby", 1)
 		return
 	end
 
@@ -1160,7 +1160,7 @@ local function onPreSimulation(dt: number)
 		end
 		currentSpeed = horizSpeed
 		CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, 0)
-		SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
+		SpeedVFX.SetTelemetry(true, state, flowTier)
 		return
 	end
 
@@ -1328,7 +1328,7 @@ local function onPreSimulation(dt: number)
 
 	-- Sync camera & pooled VFX
 	CameraEngine.SetTelemetry(true, state, currentSpeed, flowTier, wallSide)
-	SpeedVFX.SetTelemetry(true, state, currentSpeed, flowTier)
+	SpeedVFX.SetTelemetry(true, state, flowTier)
 
 	-- Throttled state telemetry to server
 	if

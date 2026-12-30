@@ -542,8 +542,6 @@ local function stepAscent(s: Session, center: Vector3, now: number, dt: number)
 		-- Endless jumps fly to MaxVisualApexY but count up to their real height
 		local heightScale = math.max(1, s.Info.ApexY / SkyBiomeConfig.MaxVisualApexY)
 		ascentView.SetAltitude(center.Y * heightScale, s.BiomeColor)
-		-- The climb is fastest at liftoff and slows into the apex, and so do the lines
-		ascentView.StepSpeedLines((1 - progress) ^ 0.7, s.BiomeColor, dt)
 	end
 	local tick = math.floor(center.Y / ALTITUDE_TICK_STUDS)
 	if tick > s.LastAltitudeTick and now - s.LastTickSoundAt >= MIN_TICK_SECONDS then
@@ -919,6 +917,12 @@ local function step(dt: number)
 		end
 	end
 	stepCamera(dt)
+	-- After the camera, because the wind is placed around it
+	if session and session.Phase == "Ascent" and ascentView then
+		-- The climb is fastest at liftoff and slows into the apex, and so does the wind
+		local progress = math.clamp((os.clock() - session.StartedAt) / session.Info.Duration, 0, 1)
+		ascentView.StepWind((1 - progress) ^ 0.7, session.BiomeColor, dt)
+	end
 end
 
 local function onSkip()

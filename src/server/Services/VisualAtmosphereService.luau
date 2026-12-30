@@ -3,7 +3,8 @@
 -- Eliminates blown-out white/pink plaza glare by establishing low afternoon sun (ClockTime = 15.7,
 -- Brightness = 2.0, ExposureCompensation = -0.10) and idempotent named Lighting effects with
 -- StylizedBloom.Threshold = 1.25 (so ONLY true Neon blooms, never stone floors or light clothing!).
--- Note: Lighting.Technology is read-only at runtime in Roblox; ShadowMap is configured in Edit/Studio.
+-- Note: scripts cannot touch Lighting.Technology. The soft shadow edges need shadow maps, which the place
+-- gets from LightingStyle = Soft with PrioritizeLightingQuality = true.
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
@@ -48,7 +49,7 @@ end
 local function applyVibrantStylizedBaseline()
 	-- 1. Core Daylight & Depth Shadows
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.25
+	Lighting.ShadowSoftness = 0.6
 	Lighting.Brightness = 2.0
 	Lighting.ExposureCompensation = -0.10
 	Lighting.ClockTime = 15.7
