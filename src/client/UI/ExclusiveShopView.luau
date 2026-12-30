@@ -12,11 +12,11 @@ local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local GlobalEventConfig = require(ConfigFolder:WaitForChild("GlobalEventConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
-local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local HubCards = require(script.Parent:WaitForChild("Hub"):WaitForChild("HubCards") :: ModuleScript)
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local Portraits = require(script.Parent:WaitForChild("Portraits") :: ModuleScript)
 local RewardArt = require(script.Parent:WaitForChild("RewardArt") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
@@ -46,7 +46,7 @@ local ExclusiveShopView = {
 }
 
 local function buy(id: string)
-	Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(id)
+	LivePrice.Buy(id)
 end
 
 local function getColor(pet: RewardConfig.ExclusivePetDef): Color3
@@ -135,8 +135,7 @@ local function buildEggPage(parent: ScrollingFrame)
 				UDim2.fromScale(0.5 + (slot - (shown + 1) / 2) * 0.26, 0.5)
 			)
 		end
-		card.Button.SetText(UiKit.Robux(def.RobuxPrice))
-		card.Button.SetTone("Gold")
+		LivePrice.Bind(card.Button, def.Id, { Tone = "Gold" })
 	end
 
 	UiKit.Section(parent, "Start an event for the whole server", 4, "Friends")
@@ -158,8 +157,7 @@ local function buildEggPage(parent: ScrollingFrame)
 					buy(def.Id)
 				end,
 			})
-			row.Button.SetText(UiKit.Robux(def.RobuxPrice))
-			row.Button.SetTone("Gold")
+			LivePrice.Bind(row.Button, def.Id, { Tone = "Gold" })
 		end
 	end
 end
@@ -205,8 +203,7 @@ local function buildBundlePage(parent: ScrollingFrame)
 			holder.Parent = card.Art
 			RewardArt.Draw(holder, reward)
 		end
-		card.Button.SetText(UiKit.Robux(def.RobuxPrice))
-		card.Button.SetTone("Gold")
+		LivePrice.Bind(card.Button, def.Id, { Tone = "Gold" })
 	end
 end
 

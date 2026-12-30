@@ -27,7 +27,7 @@ local list: { GamepassDef } = {
 	table.freeze({
 		Id = "VIP" :: GamepassId,
 		DisplayName = "VIP Crown",
-		ShortTag = "BEST VALUE",
+		ShortTag = "1.5X ALL",
 		RobuxPrice = 299,
 		GamePassId = 0,
 		AccentColor = Color3.fromRGB(255, 206, 54),
@@ -37,7 +37,7 @@ local list: { GamepassDef } = {
 	table.freeze({
 		Id = "DoubleCash" :: GamepassId,
 		DisplayName = "2x Cash Boost",
-		ShortTag = "POPULAR",
+		ShortTag = "2X CASH",
 		RobuxPrice = 199,
 		GamePassId = 0,
 		AccentColor = Color3.fromRGB(52, 232, 118),

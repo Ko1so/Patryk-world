@@ -56,7 +56,7 @@ export type Wing = {
 }
 
 local BOARD_LIFT = 15
-local TIMER_LIFT = 7
+local TIMER_LIFT = 12
 
 local LobbyLayoutConfig = {
 	-- Models carry this number in the attribute "LayoutVersion" once they stand in the new place

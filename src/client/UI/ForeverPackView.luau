@@ -12,6 +12,7 @@ local ForeverPackConfig =
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local RewardArt = require(script.Parent:WaitForChild("RewardArt") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -96,18 +97,30 @@ local function buildStep(parent: Frame, index: number, restricted: boolean)
 		Max = 20,
 	})
 
-	local price = if isFree then "FREE!" else UiKit.Robux(def.RobuxPrice)
+	local productKey = def.ProductKey
+	local price = if isFree
+		then "FREE!"
+		elseif productKey then LivePrice.GetText(productKey)
+		else UiKit.Robux(def.RobuxPrice)
 	local place = UDim2.new(0.5, 0, 1, -10)
 	if isNext then
-		UiKit.Button(card, {
+		local button = UiKit.Button(card, {
 			Text = price,
 			Tone = if isFree then "Lime" else "Gold",
 			Size = UDim2.new(1, -16, 0, BUTTON_HEIGHT),
 			Position = place,
 			Anchor = Vector2.new(0.5, 1),
 			Max = 28,
-			OnActivated = requestStep,
+			OnActivated = function()
+				if productKey and not LivePrice.CanBuy(productKey) then
+					return
+				end
+				requestStep()
+			end,
 		})
+		if productKey then
+			LivePrice.Bind(button, productKey, { Tone = "Gold" })
+		end
 		UiKit.Ribbon(card, "NEXT!", "Red")
 	else
 		local well = UiKit.Well(
@@ -200,6 +213,11 @@ function ForeverPackView.Start()
 			if window and window.IsOpen() then
 				showTime()
 			end
+		end
+	end))
+	janitor:Add(LivePrice.Observe(function()
+		if window and window.IsOpen() then
+			rebuild()
 		end
 	end))
 	janitor:Add(localPlayer:GetAttributeChangedSignal("PaidRandomItemsRestricted"):Connect(rebuild))

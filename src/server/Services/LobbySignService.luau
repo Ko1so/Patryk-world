@@ -24,17 +24,18 @@ local INK = Color3.fromRGB(20, 18, 28)
 local TIMBER = Color3.fromRGB(96, 60, 34)
 -- Share of the letter height, so the outline looks the same from every distance
 local OUTLINE = 0.1
+local STATUS_OUTLINE = 0.07
 
 -- Studs
-local BOARD_HEIGHT = 3.6
+local BOARD_HEIGHT = 4.1
 local BOARD_FRAME = 0.2
 local BOARD_POST = Vector3.new(0.5, 3, 0.5)
 local BOARD_PIXELS_PER_STUD = 50
 local WORD_HEIGHT = 2.4
-local STATUS_HEIGHT = 1.3
-local LINE_GAP = 0.12
+local STATUS_HEIGHT = 1.75
+local LINE_GAP = 0.14
 -- Short words still need room for the status line below them
-local MIN_WORD_WIDTH = 12
+local MIN_WORD_WIDTH = 15
 -- Towards the camera, so the top of the machine never covers its own sign
 local WORD_FORWARD = 4
 
@@ -101,6 +102,11 @@ local function addLines(
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = status
+	local border = Instance.new("UIStroke")
+	border.Color = WHITE
+	border.Transparency = 0.45
+	border.Thickness = 2
+	border.Parent = status
 	-- The client sets the ratio from the length of the text; the pill never gets wider than the sign
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.DominantAxis = Enum.DominantAxis.Height
@@ -108,7 +114,11 @@ local function addLines(
 	local text = addText(status, "Text", "", WHITE)
 	text.AnchorPoint = Vector2.new(0.5, 0.5)
 	text.Position = UDim2.fromScale(0.5, 0.5)
-	text.Size = UDim2.fromScale(0.9, 0.86)
+	text.Size = UDim2.fromScale(0.94, 0.92)
+	local textStroke = text:FindFirstChildOfClass("UIStroke")
+	if textStroke then
+		textStroke.Thickness = STATUS_OUTLINE
+	end
 	return word
 end
 

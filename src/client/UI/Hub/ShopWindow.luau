@@ -10,6 +10,7 @@ local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleSc
 local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
 local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local PaidOddsConfig = require(ConfigFolder:WaitForChild("PaidOddsConfig") :: ModuleScript)
 local RestockShopConfig = require(ConfigFolder:WaitForChild("RestockShopConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
@@ -18,6 +19,7 @@ local UIFolder = script.Parent.Parent
 local HubCards = require(script.Parent:WaitForChild("HubCards") :: ModuleScript)
 local HubState = require(script.Parent:WaitForChild("HubState") :: ModuleScript)
 local HubWindow = require(script.Parent:WaitForChild("HubWindow") :: ModuleScript)
+local LivePrice = require(UIFolder:WaitForChild("LivePrice") :: ModuleScript)
 local Portraits = require(UIFolder:WaitForChild("Portraits") :: ModuleScript)
 local ProductLooks = require(UIFolder:WaitForChild("ProductLooks") :: ModuleScript)
 local RewardArt = require(UIFolder:WaitForChild("RewardArt") :: ModuleScript)
@@ -362,8 +364,7 @@ end
 
 -- The one-time pack gets a wide banner of its own above everything else
 local function buildStarterBanner(parent: Instance, order: number): (Frame, UiKit.Button)
-	local pack = DevProductConfig.GetById("StarterPack99")
-	local banner = UiKit.Card(parent, UDim2.new(1, 0, 0, 156), nil, nil, "Purple", 18)
+	local banner = UiKit.Card(parent, UDim2.new(1, 0, 0, 160), nil, nil, "Purple", 18)
 	banner.Name = "StarterPack"
 	banner.LayoutOrder = order
 	local art = Instance.new("Frame")
@@ -380,49 +381,50 @@ local function buildStarterBanner(parent: Instance, order: number): (Frame, UiKi
 	Portraits.Egg(art, "Festive", UDim2.fromOffset(120, 132), UDim2.fromOffset(162, 72))
 	UiKit.Text(banner, {
 		Text = "STARTER PACK",
-		Size = UDim2.new(1, -250, 0, 44),
-		Position = UDim2.fromOffset(236, 12),
+		Size = UDim2.new(1, -250, 0, 42),
+		Position = UDim2.fromOffset(236, 10),
 		Color = Theme.Palette.TextGold,
 		AlignX = Enum.TextXAlignment.Left,
 		Max = 38,
 		ZIndex = 7,
 	})
 	UiKit.Text(banner, {
-		Text = "2 rare eggs, $2,500 and 15 minutes of double cash",
+		Text = "Brainrot Egg, Festive Egg, $2,500 and 15m of 2x Heat",
 		Size = UDim2.new(1, -250, 0, 36),
-		Position = UDim2.fromOffset(236, 54),
+		Position = UDim2.fromOffset(236, 52),
 		AlignX = Enum.TextXAlignment.Left,
 		Max = 17,
 		ZIndex = 7,
 	})
 	local buy = UiKit.Button(banner, {
-		Text = if pack then UiKit.Robux(pack.RobuxPrice) else "",
+		Text = LivePrice.GetText("StarterPack99"),
 		Tone = "Lime",
-		Size = UDim2.fromOffset(190, 50),
+		Size = UDim2.fromOffset(204, 54),
 		Position = UDim2.fromOffset(236, 94),
-		Max = 28,
+		Max = 26,
 		ZIndex = 7,
 		OnActivated = function()
-			fire(Remotes.EventNames.RequestPromptDevProduct, "StarterPack99")
+			LivePrice.Buy("StarterPack99")
 		end,
 	})
-	UiKit.Ribbon(banner, "75% OFF, ONLY ONCE!", "Red", true)
+	LivePrice.Bind(buy, "StarterPack99", { Tone = "Lime" })
+	UiKit.Ribbon(banner, "ONE TIME ONLY", "Gold", true)
 	return banner, buy
 end
 
 local function buildRobux(context: HubWindow.PageContext): HubWindow.Page
 	local banner = buildStarterBanner(context.Scroll, 1)
 	local passCards: { [string]: HubCards.ItemCard } = {}
+	local productCards: { [string]: HubCards.ItemCard } = {}
 
 	local function addCard(
 		grid: Frame,
 		id: string,
 		name: string,
-		price: number,
 		accent: Color3,
 		order: number,
 		tag: string,
-		eventName: string
+		isPass: boolean
 	): HubCards.ItemCard
 		local look = ProductLooks.Get(id) or { Icon = "Sale", Detail = tag }
 		local card = HubCards.Item(grid, {
@@ -433,8 +435,8 @@ local function buildRobux(context: HubWindow.PageContext): HubWindow.Page
 			Icon = look.Icon,
 			Order = order,
 			OnActivated = function()
-				if not (passCards[id] and HubState.OwnsPass(id)) then
-					fire(eventName, id)
+				if not (isPass and HubState.OwnsPass(id)) then
+					LivePrice.Buy(id)
 				end
 			end,
 		})
@@ -442,7 +444,9 @@ local function buildRobux(context: HubWindow.PageContext): HubWindow.Page
 		if look.Egg then
 			Portraits.Egg(card.Art, look.Egg :: any)
 		end
-		card.Button.SetText(UiKit.Robux(price))
+		if not isPass then
+			LivePrice.Bind(card.Button, id, { Tone = "Lime" })
+		end
 		return card
 	end
 
@@ -453,17 +457,14 @@ local function buildRobux(context: HubWindow.PageContext): HubWindow.Page
 			passGrid,
 			pass.Id,
 			pass.DisplayName,
-			pass.RobuxPrice,
 			pass.AccentColor,
 			index,
 			pass.ShortTag,
-			Remotes.EventNames.RequestPromptGamepass
+			true
 		)
 	end
-	passCards.VIP.SetRibbon("BEST VALUE", "Red")
-	passCards.DoubleCash.SetRibbon("POPULAR", "Orange")
 
-	UiKit.Section(context.Scroll, "Boosts and packs", 4, "Bolt")
+	local productSection = UiKit.Section(context.Scroll, "Boosts and packs", 4, "Bolt")
 	local productGrid = UiKit.Grid(context.Scroll, ROBUX_CARD_WIDTH, ROBUX_CARD_HEIGHT, GAP, 5)
 	for index, product in DevProductConfig.List do
 		if product.Id == "StarterPack99" then
@@ -473,26 +474,69 @@ local function buildRobux(context: HubWindow.PageContext): HubWindow.Page
 			productGrid,
 			product.Id,
 			product.DisplayName,
-			product.RobuxPrice,
 			product.AccentColor,
 			index,
 			product.ShortTag,
-			Remotes.EventNames.RequestPromptDevProduct
+			false
 		)
+		productCards[product.Id] = card
 		if product.Category == "ServerBoost" then
 			card.SetRibbon("WHOLE SERVER", "Pink")
 		end
 	end
-	return {
-		Update = function()
-			banner.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true
-			for id, card in passCards do
-				if HubState.OwnsPass(id) then
-					card.Button.SetText("OWNED")
-					card.Button.SetTone("Grey")
-				end
+
+	local function refreshPricesAndVisibility()
+		local restricted = localPlayer:GetAttribute("PaidRandomItemsRestricted") ~= false
+		banner.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true and not restricted
+		for id, card in passCards do
+			card.Instance.Visible = not (restricted and PaidOddsConfig.IsRandom(id))
+			if HubState.OwnsPass(id) then
+				card.Button.SetText("OWNED")
+				card.Button.SetTone("Grey")
+			else
+				LivePrice.Show(card.Button, id, "Lime")
 			end
-		end,
+		end
+		local anyProductVisible = false
+		for id, card in productCards do
+			local visible = not (restricted and PaidOddsConfig.IsRandom(id))
+			card.Instance.Visible = visible
+			if visible then
+				anyProductVisible = true
+			end
+		end
+		local productSectionRow = productSection.Parent
+		if productSectionRow and productSectionRow:IsA("GuiObject") then
+			productSectionRow.Visible = anyProductVisible
+		end
+		productGrid.Visible = anyProductVisible
+
+		local spin5Card = productCards.ExtraSpin5
+		if spin5Card then
+			local saving = LivePrice.GetSaving("ExtraSpin5", "ExtraSpin1", 5)
+			spin5Card.SetRibbon(if saving then string.format("SAVE %d%%", saving) else nil, "Red")
+		end
+	end
+
+	local stopPrices = LivePrice.Observe(function()
+		if context.Scroll.Parent then
+			refreshPricesAndVisibility()
+		end
+	end)
+	local attrConn = localPlayer
+		:GetAttributeChangedSignal("PaidRandomItemsRestricted")
+		:Connect(refreshPricesAndVisibility)
+	local ownedConn = localPlayer
+		:GetAttributeChangedSignal("StarterPackOwned")
+		:Connect(refreshPricesAndVisibility)
+	context.Scroll.Destroying:Connect(function()
+		stopPrices()
+		attrConn:Disconnect()
+		ownedConn:Disconnect()
+	end)
+
+	return {
+		Update = refreshPricesAndVisibility,
 	}
 end
 

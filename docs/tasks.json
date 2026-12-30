@@ -3559,10 +3559,17 @@
         "M19-06"
       ],
       "files": [
-        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/UI/LivePrice.luau",
         "src/client/UI/StarterPackView.luau",
         "src/client/UI/PurchaseDisclosureView.luau",
-        "src/server/Services/PolicyGateService.luau"
+        "src/client/UI/Hub/ShopWindow.luau",
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/Controllers/StationStatusController.luau",
+        "src/server/Services/PolicyGateService.luau",
+        "src/server/Services/DevProductService.luau",
+        "src/server/Services/GamepassService.luau",
+        "src/server/Services/HotStreakService.luau"
       ],
       "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
       "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."

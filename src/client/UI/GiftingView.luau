@@ -13,6 +13,7 @@ local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: Mo
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
 local HubCards = require(script.Parent:WaitForChild("Hub"):WaitForChild("HubCards") :: ModuleScript)
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local ProductLooks = require(script.Parent:WaitForChild("ProductLooks") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local Toasts = require(script.Parent:WaitForChild("Toasts") :: ModuleScript)
@@ -45,7 +46,8 @@ local function showSelection()
 		button.SetTone(if userId == selectedUserId then "Lime" else "Navy")
 	end
 	for _, entry in giftRows do
-		entry.Row.Button.SetTone(if selectedUserId then "Lime" else "Grey")
+		local tone: Theme.ToneName = if selectedUserId then "Lime" else "Grey"
+		LivePrice.Show(entry.Row.Button, entry.Id, tone)
 	end
 end
 
@@ -119,6 +121,9 @@ local function buildGifts()
 			Accent = def.AccentColor,
 			Order = if def.Id == firstGift then 0 else index,
 			OnActivated = function()
+				if not LivePrice.CanBuy(def.Id) then
+					return
+				end
 				if selectedUserId then
 					Remotes.GetEvent(Remotes.EventNames.RequestGiftProduct)
 						:FireServer(selectedUserId, def.Id)
@@ -127,7 +132,6 @@ local function buildGifts()
 				end
 			end,
 		})
-		row.Button.SetText(UiKit.Robux(def.RobuxPrice))
 		table.insert(giftRows, { Id = def.Id, Row = row })
 	end
 	showSelection()
@@ -194,6 +198,11 @@ function GiftingView.Start()
 			task.defer(buildPeople)
 		end
 	end
+	janitor:Add(LivePrice.Observe(function()
+		if window and window.IsOpen() then
+			showSelection()
+		end
+	end))
 	janitor:Add(Players.PlayerAdded:Connect(onRosterChanged))
 	janitor:Add(Players.PlayerRemoving:Connect(onRosterChanged))
 end

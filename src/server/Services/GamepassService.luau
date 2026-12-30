@@ -46,11 +46,12 @@ local function syncPlayerPasses(player: Player)
 	end
 end
 
-local function notifyPlayer(player: Player, message: string, accent: Color3)
+local function notifyPlayer(player: Player, message: string, accent: Color3, success: boolean?)
 	if gamepassNoticeRemote and player.Parent == Players then
 		gamepassNoticeRemote:FireClient(player, {
 			Message = message,
 			AccentColor = accent,
+			Success = success,
 		})
 	end
 end
@@ -97,7 +98,8 @@ local function openCheckout(player: Player, passId: string)
 			notifyPlayer(
 				player,
 				"Unable to open Roblox checkout right now.",
-				Color3.fromRGB(255, 110, 110)
+				Color3.fromRGB(255, 110, 110),
+				false
 			)
 		end
 	elseif RunService:IsStudio() then
@@ -113,8 +115,9 @@ local function openCheckout(player: Player, passId: string)
 	else
 		notifyPlayer(
 			player,
-			def.DisplayName .. " is coming soon! Link its GamePass ID in GamepassConfig.",
-			Color3.fromRGB(255, 198, 68)
+			def.DisplayName .. " is coming soon!",
+			Color3.fromRGB(255, 198, 68),
+			false
 		)
 	end
 end
@@ -136,8 +139,18 @@ local function handlePromptRequest(player: Player, rawPassId: unknown)
 
 	local map = ownedPasses[player]
 	if map and map[def.Id] == true then
-		notifyPlayer(player, "You already own " .. def.DisplayName .. "!", def.AccentColor)
+		notifyPlayer(player, "You already own " .. def.DisplayName .. "!", def.AccentColor, false)
 		syncPlayerPasses(player)
+		return
+	end
+
+	if def.GamePassId <= 0 and not RunService:IsStudio() then
+		notifyPlayer(
+			player,
+			def.DisplayName .. " is coming soon!",
+			Color3.fromRGB(255, 198, 68),
+			false
+		)
 		return
 	end
 
@@ -282,34 +295,47 @@ function GamepassService.OnPlayerAdded(player: Player)
 	end
 	syncPlayerPasses(player)
 
-	-- Query live Roblox ownership asynchronously for any configured GamePassId > 0
-	task.spawn(function()
-		local changed = false
-		for _, def in GamepassConfig.List do
-			if player.Parent ~= Players then
-				return
-			end
-			if def.GamePassId > 0 then
-				local ok, owns = pcall(function()
-					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, def.GamePassId)
-				end)
-				if ok and owns == true then
-					map[def.Id] = true
-					changed = true
-				end
-			end
-		end
-		if changed and player.Parent == Players then
-			syncPlayerPasses(player)
-			for _, def in GamepassConfig.List do
-				if map[def.Id] then
-					for _, cb in unlockCallbacks do
-						task.spawn(cb, player, def.Id)
+	-- Query live Roblox ownership per pass with retry + backoff so one transient error never drops a pass
+	for _, def in GamepassConfig.List do
+		if def.GamePassId > 0 then
+			task.spawn(function()
+				for attempt = 1, 4 do
+					if player.Parent ~= Players then
+						return
+					end
+					local ok, owns = pcall(function()
+						return MarketplaceService:UserOwnsGamePassAsync(
+							player.UserId,
+							def.GamePassId
+						)
+					end)
+					if player.Parent ~= Players then
+						return
+					end
+					if ok then
+						if owns == true and not map[def.Id] then
+							map[def.Id] = true
+							syncPlayerPasses(player)
+							for _, cb in unlockCallbacks do
+								task.spawn(cb, player, def.Id)
+							end
+						end
+						return
+					end
+					if attempt < 4 then
+						task.wait(2 ^ attempt)
 					end
 				end
-			end
+				warn(
+					string.format(
+						"[GamepassService] Ownership lookup failed for %s (%d)",
+						def.Id,
+						player.UserId
+					)
+				)
+			end)
 		end
-	end)
+	end
 end
 
 function GamepassService.OnPlayerRemoving(player: Player)

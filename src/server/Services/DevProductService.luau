@@ -64,9 +64,18 @@ local DevProductService = {
 	Order = 16,
 }
 
-function DevProductService.Notify(player: Player, message: string, accent: Color3)
+function DevProductService.Notify(
+	player: Player,
+	message: string,
+	accent: Color3,
+	success: boolean?
+)
 	if noticeRemote and player.Parent == Players then
-		noticeRemote:FireClient(player, { Message = message, AccentColor = accent })
+		noticeRemote:FireClient(player, {
+			Message = message,
+			AccentColor = accent,
+			Success = success,
+		})
 	end
 end
 
@@ -112,7 +121,12 @@ local function finishPurchase(player: Player, def: DevProductDef, handler: Produ
 	end
 end
 
-local function fulfill(player: Player, def: DevProductDef, purchaseId: string): boolean
+local function fulfill(
+	player: Player,
+	def: DevProductDef,
+	purchaseId: string,
+	currencySpent: number?
+): boolean
 	local handler = handlers[def.Id]
 	if not handler then
 		warn("[DevProductService] No handler registered for " .. def.Id)
@@ -137,7 +151,10 @@ local function fulfill(player: Player, def: DevProductDef, purchaseId: string): 
 			return false
 		end
 		receipts[purchaseId] = true
-		profile.LifetimeRobuxSpent = (profile.LifetimeRobuxSpent or 0) + def.RobuxPrice
+		local spent = if typeof(currencySpent) == "number" and currencySpent > 0
+			then currencySpent
+			else def.RobuxPrice
+		profile.LifetimeRobuxSpent = (profile.LifetimeRobuxSpent or 0) + spent
 		unsavedReceipts[purchaseId] = true
 	end
 
@@ -155,6 +172,7 @@ function DevProductService.HandleReceipt(receiptInfo: {
 	PlayerId: number,
 	ProductId: number,
 	PurchaseId: string,
+	CurrencySpent: number?,
 }): Enum.ProductPurchaseDecision
 	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
 	local def = DevProductConfig.GetByProductId(receiptInfo.ProductId)
@@ -163,7 +181,7 @@ function DevProductService.HandleReceipt(receiptInfo: {
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	processingReceipts[purchaseId] = true
-	local ok, granted = pcall(fulfill, player, def, purchaseId)
+	local ok, granted = pcall(fulfill, player, def, purchaseId, receiptInfo.CurrencySpent)
 	processingReceipts[purchaseId] = nil
 	if not ok then
 		warn(string.format("[DevProductService] %s failed: %s", def.Id, tostring(granted)))
@@ -174,7 +192,8 @@ function DevProductService.HandleReceipt(receiptInfo: {
 	DevProductService.Notify(
 		player,
 		"Your purchase is safe but not delivered yet. Free up pet space or rejoin to receive it!",
-		ERROR_COLOR
+		ERROR_COLOR,
+		false
 	)
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
@@ -188,7 +207,8 @@ local function canBuy(player: Player, def: DevProductDef): boolean
 			if player:GetAttribute("PurchasesUnavailable") == true
 				then "Your save did not load, so purchases are off. Please rejoin!"
 				else "Your data is still loading. Try again in a moment!",
-			ERROR_COLOR
+			ERROR_COLOR,
+			false
 		)
 		return false
 	end
@@ -196,14 +216,20 @@ local function canBuy(player: Player, def: DevProductDef): boolean
 		DevProductService.Notify(
 			player,
 			"You already claimed the one-time Starter Pack!",
-			def.AccentColor
+			def.AccentColor,
+			false
 		)
 		return false
 	end
 	if handler.CanBuy then
 		local allowed, message = handler.CanBuy(player, def)
 		if not allowed then
-			DevProductService.Notify(player, message or "Not available right now.", def.AccentColor)
+			DevProductService.Notify(
+				player,
+				message or "Not available right now.",
+				def.AccentColor,
+				false
+			)
 			return false
 		end
 	end
@@ -217,7 +243,12 @@ local function openCheckout(player: Player, id: string)
 	end
 	local handler = handlers[def.Id]
 	if handler.BeforeCheckout and not handler.BeforeCheckout(player, def) then
-		DevProductService.Notify(player, "Could not start that purchase. Try again!", ERROR_COLOR)
+		DevProductService.Notify(
+			player,
+			"Could not start that purchase. Try again!",
+			ERROR_COLOR,
+			false
+		)
 		return
 	end
 
@@ -230,16 +261,18 @@ local function openCheckout(player: Player, id: string)
 			DevProductService.Notify(
 				player,
 				"Unable to open Roblox checkout right now.",
-				ERROR_COLOR
+				ERROR_COLOR,
+				false
 			)
 		end
 	elseif RunService:IsStudio() then
-		fulfill(player, def, "studio_" .. HttpService:GenerateGUID(false))
+		fulfill(player, def, "studio_" .. HttpService:GenerateGUID(false), def.RobuxPrice)
 	else
 		DevProductService.Notify(
 			player,
 			def.DisplayName .. " is coming soon!",
-			Color3.fromRGB(255, 206, 62)
+			Color3.fromRGB(255, 206, 62),
+			false
 		)
 	end
 end
@@ -248,6 +281,15 @@ end
 function DevProductService.PromptProduct(player: Player, id: DevProductId)
 	local def = DevProductConfig.GetById(id)
 	if not def or not canBuy(player, def) then
+		return
+	end
+	if def.ProductId <= 0 and not RunService:IsStudio() then
+		DevProductService.Notify(
+			player,
+			def.DisplayName .. " is coming soon!",
+			Color3.fromRGB(255, 206, 62),
+			false
+		)
 		return
 	end
 	if
@@ -434,6 +476,26 @@ function DevProductService.Init()
 	PolicyGateService.OnConfirmed("Product", openCheckout)
 
 	MarketplaceService.ProcessReceipt = DevProductService.HandleReceipt
+
+	local unlinkedCount = 0
+	for _, source in { DevProductConfig.List, DevProductConfig.SpecialList } do
+		for _, def in source do
+			if def.ProductId <= 0 then
+				unlinkedCount += 1
+			end
+		end
+	end
+	if unlinkedCount > 0 then
+		warn(
+			string.format(
+				"[DevProductService] %d Developer Product(s) still have ProductId == 0 (Studio test mode only).",
+				unlinkedCount
+			)
+		)
+	end
+	for _, dup in DevProductConfig.DuplicateProductIds do
+		warn("[DevProductService] Duplicate Developer ProductId in DevProductConfig: " .. dup)
+	end
 end
 
 function DevProductService.OnPlayerAdded(player: Player)

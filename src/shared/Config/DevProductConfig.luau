@@ -74,13 +74,13 @@ export type DevProductDef = {
 local LIST: { DevProductDef } = {
 	table.freeze({
 		Id = "StarterPack99" :: DevProductId,
-		DisplayName = "Starter Pack (75% OFF!)",
+		DisplayName = "Starter Pack",
 		ShortTag = "ONE-TIME",
 		Category = "Starter",
 		RobuxPrice = 99,
 		ProductId = 0,
 		AccentColor = Color3.fromRGB(72, 245, 118),
-		BadgeText = "75% OFF",
+		BadgeText = "ONE-TIME",
 		OneTimeOnly = true,
 		Description = "1x Brainrot Egg + 1x Festive Egg + $2,500 Cash + 15m 2x Heat!",
 	}),
@@ -135,7 +135,7 @@ local LIST: { DevProductDef } = {
 	table.freeze({
 		Id = "ExtraSpin5" :: DevProductId,
 		DisplayName = "5x Wheel Spin Pack",
-		ShortTag = "SAVE 32%",
+		ShortTag = "5 SPINS",
 		Category = "Convenience",
 		RobuxPrice = 99,
 		ProductId = 0,
@@ -159,7 +159,7 @@ local LIST: { DevProductDef } = {
 	table.freeze({
 		Id = "CashBundleSmall" :: DevProductId,
 		DisplayName = "Cash Vault ($25,000)",
-		ShortTag = "POPULAR",
+		ShortTag = "$25K CASH",
 		Category = "Bundle",
 		RobuxPrice = 149,
 		ProductId = 0,
@@ -503,11 +503,19 @@ local SPECIAL_LIST: { DevProductDef } = {
 
 local BY_ID: { [string]: DevProductDef } = {}
 local BY_PRODUCT_ID: { [number]: DevProductDef } = {}
+local DUPLICATE_PRODUCT_IDS: { string } = {}
 
 for _, source in { LIST, SPECIAL_LIST } do
 	for _, def in source do
 		BY_ID[def.Id] = def
 		if def.ProductId > 0 then
+			local existing = BY_PRODUCT_ID[def.ProductId]
+			if existing then
+				table.insert(
+					DUPLICATE_PRODUCT_IDS,
+					string.format("%d (%s and %s)", def.ProductId, existing.Id, def.Id)
+				)
+			end
 			BY_PRODUCT_ID[def.ProductId] = def
 		end
 	end
@@ -516,6 +524,7 @@ end
 local DevProductConfig = {
 	List = table.freeze(LIST),
 	SpecialList = table.freeze(SPECIAL_LIST),
+	DuplicateProductIds = table.freeze(DUPLICATE_PRODUCT_IDS),
 }
 
 function DevProductConfig.GetById(id: string): DevProductDef?

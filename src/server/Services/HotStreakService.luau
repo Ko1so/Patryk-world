@@ -298,6 +298,21 @@ function HotStreakService.OnStreakLost(player: Player, _reason: string?): number
 	if cur >= GameConfig.StreakRestoreMinLostStreak and player.Parent == Players then
 		local now = os.clock()
 		local tierKey, priceRobux = HotStreakService.GetRestoreTierForStreak(cur)
+		-- Do not send a restore offer on live servers while its Creator Hub ProductId is still 0
+		if not RunService:IsStudio() then
+			local devProductCfg = getOptionalConfig("DevProductConfig")
+			local productDef: any = if devProductCfg
+					and typeof(devProductCfg.GetById) == "function"
+				then devProductCfg.GetById(tierKey)
+				else nil
+			local prodId = if typeof(productDef) == "table"
+					and typeof(productDef.ProductId) == "number"
+				then productDef.ProductId
+				else 0
+			if prodId <= 0 then
+				return cur
+			end
+		end
 		local offerExpiresAt = now
 			+ GameConfig.StreakRestoreOfferSeconds
 			+ GameConfig.StreakRestoreOfferServerBuffer
@@ -486,16 +501,14 @@ local function handleRequestStreakRestorePrompt(player: Player)
 	local devProductCfg = getOptionalConfig("DevProductConfig")
 
 	local productDef: any = nil
-	if devProductCfg and typeof(devProductCfg.GetByKey) == "function" then
-		local ok, def = pcall(devProductCfg.GetByKey, pending.TierKey)
+	if devProductCfg and typeof(devProductCfg.GetById) == "function" then
+		local ok, def = pcall(devProductCfg.GetById, pending.TierKey)
 		if ok then
 			productDef = def
 		end
-	elseif devProductCfg and typeof(devProductCfg.Products) == "table" then
-		productDef = devProductCfg.Products[pending.TierKey]
 	end
 
-	-- Route through DevProductService if it already knows this product key
+	-- Route through DevProductService if it already knows this product id
 	if productDef ~= nil then
 		if devProductSvc and typeof(devProductSvc.PromptProduct) == "function" then
 			pcall(devProductSvc.PromptProduct, player, pending.TierKey)
@@ -520,6 +533,7 @@ local function handleRequestStreakRestorePrompt(player: Player)
 		devProductNoticeRemote:FireClient(player, {
 			Message = "Streak Restore is coming soon!",
 			AccentColor = Color3.fromRGB(255, 195, 72),
+			Success = false,
 		})
 	end
 end

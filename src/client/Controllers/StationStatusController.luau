@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
-local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
 local MasteryConfig = require(ConfigFolder:WaitForChild("MasteryConfig") :: ModuleScript)
@@ -31,6 +30,7 @@ local HubFolder = UIFolder:WaitForChild("Hub")
 local HubState = require(HubFolder:WaitForChild("HubState") :: ModuleScript)
 local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
 local IndexWindow = require(HubFolder:WaitForChild("IndexWindow") :: ModuleScript)
+local LivePrice = require(UIFolder:WaitForChild("LivePrice") :: ModuleScript)
 local StationStatus = require(UIFolder:WaitForChild("StationStatus") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
@@ -67,8 +67,8 @@ local READY_DISTANCE_SCALE = 1.35
 local BOARD_INFO_DISTANCE = 125
 local PULSE_INFO = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 -- Width of a GothamBlack letter compared to the height of the pill, and the pill's round ends
-local PILL_LETTER = 0.56
-local PILL_ENDS = 1
+local PILL_LETTER = 0.62
+local PILL_ENDS = 1.15
 
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
@@ -250,15 +250,26 @@ local function getGiftStatus(now: number): Status?
 end
 
 local function getStarterPackStatus(): Status?
-	local pack = DevProductConfig.GetById("StarterPack99")
-	if
-		not pack
-		or localPlayer:GetAttribute("StarterPackOwned") ~= false
-		or localPlayer:GetAttribute("PurchasesUnavailable") == true
-	then
+	if localPlayer:GetAttribute("PurchasesUnavailable") == true then
 		return nil
 	end
-	return info(UiKit.Robux(pack.RobuxPrice))
+	if localPlayer:GetAttribute("StarterPackOwned") == true then
+		return info("YOURS!")
+	end
+	if
+		localPlayer:GetAttribute("PaidRandomItemsChecked") == true
+		and localPlayer:GetAttribute("PaidRandomItemsRestricted") ~= false
+	then
+		return info("SEE EXCLUSIVE PETS")
+	end
+	if not LivePrice.IsAvailable("StarterPack99") then
+		return info("COMING SOON")
+	end
+	local robux = LivePrice.GetRobux("StarterPack99")
+	if robux then
+		return info("ONE TIME · " .. UiKit.Robux(robux))
+	end
+	return info("ONE TIME ONLY")
 end
 
 local function getBoostStatus(now: number): Status?

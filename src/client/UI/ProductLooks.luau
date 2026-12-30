@@ -21,7 +21,7 @@ local LOOKS: { [string]: Look } = {
 	ServerCash2x15m = { Icon = "Cash", Detail = "For everyone here, 15 minutes" },
 	InstantHatchAll = { Icon = "Bolt", Detail = "Finishes all your eggs now" },
 	ExtraSpin1 = { Icon = "Wheel", Detail = "One more spin of the wheel" },
-	ExtraSpin5 = { Icon = "Wheel", Detail = "Five more spins, save 32%" },
+	ExtraSpin5 = { Icon = "Wheel", Detail = "Five more spins of the wheel" },
 	ExclusiveEggPack = { Egg = "Creator", Detail = "Creator egg, Brainrot egg and $5,000" },
 	CashBundleSmall = { Icon = "Cash", Detail = "$25,000 right away" },
 	CashBundleMega = { Egg = "Cosmic", Detail = "3 top eggs, $250,000 and server luck" },

@@ -892,8 +892,8 @@ local function buildStarterPackPedestal(parent: Instance, cf: CFrame)
 	addPrompt(
 		glowDisc,
 		"StarterPackPrompt",
-		"Buy Starter Pack (99 R$)",
-		"75% OFF — Brainrot + Festive Eggs + $2.5K",
+		"View Starter Pack",
+		"Starter Pack",
 		Enum.KeyCode.E,
 		15
 	)
