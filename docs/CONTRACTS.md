@@ -36,7 +36,7 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 | `RequestBounceLaunch` / `SkyLaunchApproved` / `RequestClaimApexEgg` | `Pupu_RequestBounceLaunch` / `Pupu_SkyLaunchApproved` / `Pupu_RequestClaimApexEgg` | C ↔ S | Space launch timing, apex calculation, and biome egg claim. `SkyLaunchApproved` also carries `BaseRarity`, `UpgradeRarity?` and `UpgradeChance` (M12-08) so the client can show the real odds; the server has already rolled `RewardRarity`. Clients must send `RequestClaimApexEgg` only after the reveal; the server grants the egg itself after `duration + EggGambleConfig.GetApexHoldSeconds(...) + ServerClaimGraceSeconds`, and refuses it if the launching character died |
 | `RequestTrainPower` / `RequestStopTraining` / `RequestUpgradeDancePad` / `RequestDanceBoostClick` | `Pupu_RequestTrainPower` / `Pupu_RequestStopTraining` / `Pupu_RequestUpgradeDancePad` / `Pupu_RequestDanceBoostClick` | C → S | Dance Pad leg training, pad upgrades & ×2 Overdrive clicks |
 | `DanceOverdriveSync` / `TrainingSessionChanged` / `PowerTrained` | `Pupu_DanceOverdriveSync` / `Pupu_TrainingSessionChanged` / `Pupu_PowerTrained` | S → C | Training state, overdrive aura & Social Phonk Party bonus sync |
-| `RequestEmptyReturn` / `RequestInterceptLaunch` | `Pupu_RequestEmptyReturn` / `Pupu_RequestInterceptLaunch` | C → S | Safe Zone return (empty-handed only) & pad intercept launch |
+| `RequestInterceptLaunch` | `Pupu_RequestInterceptLaunch` | C → S | Pad intercept launch (empty-handed only) |
 | `RequestPickupEgg` / `RequestUseTool` | `Pupu_RequestPickupEgg` / `Pupu_RequestUseTool` | C → S | Egg pickup / `CarrotBat` & `StickyCabbage` server-validated combat |
 | `SkyDropApproved` / `InterceptApproved` | `Pupu_SkyDropApproved` / `Pupu_InterceptApproved` | S → C | Server-approved Bezier launch trajectories & AntiCheat windows |
 | `CarriedEggSync` / `HeistAlert` / `CombatFeedback` / `MythicTimerSync` / `RunZoneChanged` | `Pupu_CarriedEggSync` / `Pupu_HeistAlert` / `Pupu_CombatFeedback` / `Pupu_MythicTimerSync` / `Pupu_RunZoneChanged` | S → C | Live heist state, banners, shield hits, Mythic timer & zone transitions |
@@ -116,6 +116,7 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | `"PerfectLaunch"` | `(player: Player, altitudeY: number)` | `BounceAndEggService` (M15 DEV 1) | `MasteryService` (`SkyJumper`) (DEV 2) |
 | `"EndlessAltitudeRecord"` | `(player: Player, altitudeY: number, endlessTiers: number)` | `BounceAndEggService` (M15 DEV 1) | `AnalyticsTelemetryService` (DEV 3) |
 | `"DanceOverdriveHit"` | `(player: Player, comboCount: number)` | `BounceAndEggService` (M15 DEV 1) | `PlayerLevelService` / `MasteryService` (`SkyJumper`) (DEV 2) |
+| `"MasteryLevelUp"` | `(player: Player, masteryId: string, newLevel: number)` | `MasteryService` (M15-02) | `AchievementAndTitleService` (M15-06) |
 | `"ActiveBuddyChanged"` | `(player: Player, petRecord: HatchedPetRecord?)` | `ActiveBuddyService` (M15 DEV 3) | `PetLevelService` / `KapustochkaService` |
 
 ### 2.1 Replicated Attributes (`[DEV 3]`)
@@ -125,6 +126,7 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | `ActiveGlobalEventId`, `ActiveGlobalEventEndsAt` | `Workspace` | `GlobalEventScheduler`, `LiveEventService` | The event used for mutation rolls. A global event wins; when it ends the value goes back to a running 90 s lobby event |
 | `PublicServerBonusesUnlocked`, `IsPrivateServer` | `Workspace` | `FriendBoostService` | `true` on public servers with 4+ players: +100% luck and the full 5x Mythic gate. Otherwise the Tier 5 portal pays Tier 4 values |
 | `PaidRandomItemsRestricted` | `Player` | `PolicyGateService` | `true` (also while unknown) hides every random Robux item |
+| `FlowDurationSeconds` | `Player` | `MasteryService` (M15-06) | How long Tachyon Flow lasts before it drops a tier: `GameConfig.FlowDecayTime` (3.2), or 3.4 from Escape Artist Lv 10. The client's `MovementController` reads it |
 | `PurchasesUnavailable` | `Player` | `MonetizationProfileService` | `true` when the save did not load: nothing can be bought this session |
 | `FriendBoostPercent`, `FriendBoostCount`, `BonusWheelSpins`, `PersonalLuckUntil`, `SeasonPassReadyCount`, `ForeverPackFreeReady`, `StarterPackOwned`, `TotalRobuxSpent`, `IsEventAdmin` | `Player` | DEV 3 services | HUD state only, never used as storage |
 
@@ -170,9 +172,11 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ## 4. Workspace Tags, Collision Groups & World Coordinates
 
 ### 4.1 `CollectionService` Tags (`Remotes.Tags`)
-`OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `EmptyReturnPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
+`OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
 
 `[DEV 3]` plaza stations, built at runtime by `LobbyStationsService`: `RestockShopStation`, `RebirthPedestal`, `EnchantMachine`, `ForeverPackStand`, and `GlobalEventBoard` (event countdown panels). If an imported model with the matching GLB name exists in `ReplicatedStorage/Assets/Models` or `ServerStorage`, it replaces the part-built look. Since `M15-04` the prompt on `RebirthPedestal` opens `OverclockBreederUI` and the one on `EnchantMachine` opens `OverclockEnchantUI` (bound in `MonetizationDockController`); the tag names stay for compatibility.
+
+**Station prompts (`M15-05`):** a window that opens from a station's `ProximityPrompt` is bound with `StationPromptController.Bind(tag, open)`. Never look the prompt up when the tag arrives: with `StreamingEnabled` the station's Model reaches the client before its parts, so the prompt is not there yet. The same goes for any part inside a tagged Model.
 
 ### 4.2 `PhysicsService` Collision Groups (`Remotes.CollisionGroups`)
 - `SafeZone`, `InRun`, `OneWayReturnWall`, `AIGuard`, `DroppedEgg`
@@ -181,7 +185,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 
 ### 4.3 Locked World Coordinates (`GameConfig.WorldCoordinates`)
 - **Safe Home Lobby:** `X = -260 .. +260`, `Z = 0 .. +240`, `BorderZ = 0`, `RunEntryZ = -2`, `8` plots (`56×56`, gap `16`, `PlotRowZ = 128`).
-- **Launch Terrace (`BorderAndJumpZone`, `M15-01`):** `X = -150 .. +150`, `Z = -85 .. 0`, no wall at `BorderZ`. `BouncePad (0, -45)`, `EmptyReturnPad (±105, -18)`, `ChaserInterceptPad (±76, -68)`. River canyon `Z = -125 .. -85`, floor `Y = -36`, not solid: a fall is caught at `VoidFallY`.
+- **Launch Terrace (`BorderAndJumpZone`, `M15-01`):** `X = -150 .. +150`, `Z = -85 .. 0`, no wall at `BorderZ`. `BouncePad (0, -45)`, `ChaserInterceptPad (±76, -68)`. River canyon `Z = -125 .. -85`, floor `Y = -36`, not solid: a fall is caught at `VoidFallY`.
 - **Sky Jump Column:** `SkyRingCenter = (0, 0, -45)`.
 - **Sky Areas (`SkyBiomeConfig`, `M16-01`):** the space areas run from `Y = 3200` to `SkyBiomeConfig.EndlessStartY = 75000`. Height bonuses for endless flight start above `EndlessStartY`, not above `2600`.
 - **9,000-Stud Hyper-Gauntlet (`M12-19`):** `DropInStart = (0, 95, -125)`, `DropInRampEnd = (0, 22, -213)`, `TRACK_LENGTH_STUDS = 9000`, `BIOME_LENGTH_STUDS = 900` (10 randomized biomes), `GATE_INTERVAL_STUDS = 1800` (5 Extraction Gates: Bronze `1800m` `1.0x`, Silver `3600m` `1.5x`, Gold `5400m` `2.25x +1R`, Diamond `7200m` `3.5x +1R`, Mythic `9000m` `5.0x +2R`), `WaypointCount = 408`, `MAX_SAFE_RUN_SPEED = 98`.
