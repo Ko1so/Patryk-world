@@ -1,12 +1,18 @@
 --!strict
 -- Lane A (LOBBY): Steal-an-Egg Valley Lobby Overhaul (M9: L1-02, L1-03, L1-04).
 -- Spacious 520x240 sunny checkered-grass meadow valley (X=-260..+260, Z=0..+240),
--- terraced green canyon hills, organic stepping-stone paths, 8 airy 56x56 X-braced ranch plots
--- with glowing circular Safe Pet Meadows, striped-awning simulator booths with bold floating
--- 3D text, Hero Golden Bunny courtyard monument, Global Mythic Timer, and 3 Extraction Portals.
+-- terraced green canyon hills, 8 airy 56x56 X-braced ranch plots
+-- with glowing circular Safe Pet Meadows, striped-awning simulator booths, Hero Golden Bunny
+-- courtyard monument and Global Mythic Timer. Paths and signs are built by the server at start.
+-- Places come from LobbyLayoutConfig (M19), so sync src/shared with Rojo before running this in Studio.
 -- Preserves exact Z=0 alignment with Lane B (BorderAndJumpZone) & ExtractionZone.
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LobbyLayoutConfig = require(ReplicatedStorage.Shared.Config.LobbyLayoutConfig)
+
+local SIGN_INK = Color3.fromRGB(23, 19, 31)
 
 local PALETTE = {
 	GrassLight = Color3.fromRGB(92, 178, 86),
@@ -15,8 +21,7 @@ local PALETTE = {
 	HillGrassTop = Color3.fromRGB(116, 218, 72),
 	CliffDirt = Color3.fromRGB(184, 134, 86),
 	CliffDeep = Color3.fromRGB(148, 102, 66),
-	SteppingStone = Color3.fromRGB(232, 236, 240),
-	SteppingStoneAlt = Color3.fromRGB(218, 224, 230),
+	PlinthStone = Color3.fromRGB(232, 236, 240),
 	CedarWood = Color3.fromRGB(186, 114, 58),
 	CedarDark = Color3.fromRGB(146, 86, 42),
 	BoothWood = Color3.fromRGB(198, 134, 78),
@@ -95,6 +100,15 @@ local function makePart(props: {
 	return part
 end
 
+local function styleSignText(label: TextLabel)
+	label.Font = Enum.Font.GothamBlack
+	local outline = Instance.new("UIStroke")
+	outline.Color = SIGN_INK
+	outline.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	outline.Thickness = 0.07
+	outline.Parent = label
+end
+
 local function createSurfaceSign(
 	part: BasePart,
 	face: Enum.NormalId,
@@ -127,7 +141,7 @@ local function createSurfaceSign(
 	titleLabel.Size = UDim2.fromScale(0.94, 0.54)
 	titleLabel.Position = UDim2.fromScale(0.03, 0.06)
 	titleLabel.BackgroundTransparency = 1
-	titleLabel.Font = Enum.Font.FredokaOne
+	styleSignText(titleLabel)
 	titleLabel.Text = title
 	titleLabel.TextColor3 = accent
 	titleLabel.TextScaled = true
@@ -138,7 +152,7 @@ local function createSurfaceSign(
 	subLabel.Size = UDim2.fromScale(0.94, 0.32)
 	subLabel.Position = UDim2.fromScale(0.03, 0.62)
 	subLabel.BackgroundTransparency = 1
-	subLabel.Font = Enum.Font.GothamBold
+	styleSignText(subLabel)
 	subLabel.Text = subtitle
 	subLabel.TextColor3 = Color3.fromRGB(240, 246, 255)
 	subLabel.TextScaled = true
@@ -166,11 +180,9 @@ local function createFloatingTitle(
 	tLbl.Name = "TitleLabel"
 	tLbl.Size = UDim2.fromScale(1, 0.65)
 	tLbl.BackgroundTransparency = 1
-	tLbl.Font = Enum.Font.FredokaOne
+	styleSignText(tLbl)
 	tLbl.Text = title
 	tLbl.TextColor3 = titleColor
-	tLbl.TextStrokeColor3 = Color3.fromRGB(28, 22, 16)
-	tLbl.TextStrokeTransparency = 0
 	tLbl.TextScaled = true
 	tLbl.Parent = bb
 
@@ -179,15 +191,14 @@ local function createFloatingTitle(
 	sLbl.Size = UDim2.fromScale(1, 0.34)
 	sLbl.Position = UDim2.fromScale(0, 0.66)
 	sLbl.BackgroundTransparency = 1
-	sLbl.Font = Enum.Font.FredokaOne
+	styleSignText(sLbl)
 	sLbl.Text = subtitle
 	sLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	sLbl.TextStrokeColor3 = Color3.fromRGB(22, 26, 36)
-	sLbl.TextStrokeTransparency = 0.05
 	sLbl.TextScaled = true
 	sLbl.Parent = bb
 end
 
+-- `isEggTimer` keeps the egg system's own fonts on the incubator cards
 local function createBillboardCard(
 	parent: BasePart,
 	name: string,
@@ -195,7 +206,8 @@ local function createBillboardCard(
 	offset: Vector3,
 	title: string,
 	subtitle: string,
-	accent: Color3
+	accent: Color3,
+	isEggTimer: boolean?
 )
 	local bb = Instance.new("BillboardGui")
 	bb.Name = name
@@ -243,6 +255,11 @@ local function createBillboardCard(
 	subLabel.TextColor3 = Color3.fromRGB(240, 246, 255)
 	subLabel.TextScaled = true
 	subLabel.Parent = card
+
+	if not isEggTimer then
+		styleSignText(titleLabel)
+		styleSignText(subLabel)
+	end
 end
 
 -- Authentic Steal-an-Egg warm cedar X-braced ranch fence!
@@ -361,45 +378,13 @@ local function buildStylizedTree(parent: Instance, pos: Vector3, scale: number)
 	})
 end
 
-local function addSteppingStone(
-	parent: Instance,
-	pos: Vector3,
-	radius: number,
-	yawDeg: number,
-	alt: boolean
-)
-	makePart({
-		Name = "SteppingStone",
-		Size = Vector3.new(0.24, radius * 2, radius * 1.78),
-		CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0))
-			* CFrame.Angles(0, math.rad(yawDeg), math.rad(90)),
-		Color = if alt then PALETTE.SteppingStoneAlt else PALETTE.SteppingStone,
-		Shape = Enum.PartType.Cylinder,
-		CanCollide = false,
-		CanQuery = false,
-		Parent = parent,
-	})
-end
-
-local function buildSteppingStoneTrail(parent: Instance, a: Vector3, b: Vector3, spacing: number)
-	local dist = (b - a).Magnitude
-	local steps = math.max(2, math.floor(dist / spacing))
-	local perp = (b - a).Unit:Cross(Vector3.yAxis)
-	for i = 0, steps do
-		local t = i / steps
-		local jitter = ((i % 2 == 0) and 1 or -1) * 1.6
-		local p = a:Lerp(b, t) + perp * jitter
-		local rad = if i % 3 == 0 then 4.4 else 3.4
-		addSteppingStone(parent, p, rad, (i * 37) % 180, i % 2 == 1)
-	end
-end
-
 -- Spacious 56x56 X-braced ranch plot with glowing circular Safe Pet Meadow (L1-03)
 local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	local plotIndex = placement.Index
 	local plotModel = Instance.new("Model")
 	plotModel.Name = "Plot_" .. tostring(plotIndex)
 	plotModel:SetAttribute("PlotIndex", plotIndex)
+	plotModel:SetAttribute("LayoutVersion", LobbyLayoutConfig.Version)
 	plotModel.Parent = parent
 
 	local originCf = CFrame.new(placement.Center) * CFrame.Angles(0, math.rad(placement.YawDeg), 0)
@@ -456,19 +441,20 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 		4.4
 	)
 
-	-- Rustic Ranch Gate Archway + OwnerSign
+	-- Rustic Ranch Gate Archway + OwnerSign, high enough to see the launch gate under the sign
+	local pillarSize = LobbyLayoutConfig.PlotGatePillarSize
 	makePart({
 		Name = "GatePillarL",
-		Size = Vector3.new(1.5, 10.2, 1.5),
-		CFrame = originCf * CFrame.new(-9, 5.1, -half),
+		Size = pillarSize,
+		CFrame = originCf * CFrame.new(-9, pillarSize.Y / 2, -half),
 		Color = PALETTE.CedarDark,
 		Material = Enum.Material.Wood,
 		Parent = plotModel,
 	})
 	makePart({
 		Name = "GatePillarR",
-		Size = Vector3.new(1.5, 10.2, 1.5),
-		CFrame = originCf * CFrame.new(9, 5.1, -half),
+		Size = pillarSize,
+		CFrame = originCf * CFrame.new(9, pillarSize.Y / 2, -half),
 		Color = PALETTE.CedarDark,
 		Material = Enum.Material.Wood,
 		Parent = plotModel,
@@ -476,7 +462,7 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	local ownerSign = makePart({
 		Name = "OwnerSign",
 		Size = Vector3.new(19.2, 3.4, 1.0),
-		CFrame = originCf * CFrame.new(0, 10.8, -half),
+		CFrame = originCf * CFrame.new(0, 10.8 + LobbyLayoutConfig.PlotOwnerSignLift, -half),
 		Color = PALETTE.CedarWood,
 		Material = Enum.Material.Wood,
 		Parent = plotModel,
@@ -791,7 +777,8 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 			Vector3.new(0, 5.4, 0),
 			string.format("INCUBATOR #%d", slot),
 			"EMPTY — Bring an Egg!",
-			PALETTE.AwningMint
+			PALETTE.AwningMint,
+			true
 		)
 	end
 
@@ -1086,23 +1073,20 @@ local function buildRanchPlot(parent: Instance, placement: PlotPlacement)
 	)
 end
 
--- Charming Steal-an-Egg wooden market booth with striped pitched awning roof & floating 3D title! (L1-04)
+-- Charming Steal-an-Egg wooden market booth with striped pitched awning roof (L1-04). LobbySignService hangs the sign on it.
 local function buildStripedMarketBooth(
 	parent: Instance,
 	name: string,
-	tagName: string,
-	pos: Vector3,
-	yawDeg: number,
 	stripeColor: Color3,
 	title: string,
-	subtitle: string,
 	promptAction: string
 )
 	local booth = Instance.new("Model")
 	booth.Name = name
+	booth:SetAttribute("LayoutVersion", LobbyLayoutConfig.Version)
 	booth.Parent = parent
 
-	local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yawDeg), 0)
+	local cf = LobbyLayoutConfig.GetCFrame(name)
 
 	-- Glowing golden circular interact stand ring on the grass in front of the counter!
 	makePart({
@@ -1194,7 +1178,7 @@ local function buildStripedMarketBooth(
 	end
 
 	booth.PrimaryPart = counter
-	CollectionService:AddTag(counter, tagName)
+	CollectionService:AddTag(counter, name)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = name .. "_Prompt"
@@ -1205,14 +1189,18 @@ local function buildStripedMarketBooth(
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = counter
 
-	createFloatingTitle(
-		counter,
-		"FloatingShopTitle",
-		Vector3.new(0, 12.6, 0),
-		title,
-		subtitle,
-		stripeColor
-	)
+	-- Soft light under the awning, so the wooden stall stays visible at night
+	local lampSpec = LobbyLayoutConfig.StallLamp
+	local lamp = Instance.new("Attachment")
+	lamp.Name = "StallLamp"
+	lamp.CFrame =
+		counter.CFrame:ToObjectSpace(cf * CFrame.new(0, lampSpec.Height, -lampSpec.Forward))
+	local light = Instance.new("PointLight")
+	light.Range = lampSpec.Range
+	light.Brightness = lampSpec.Brightness
+	light.Color = Color3.fromRGB(255, 226, 178)
+	light.Parent = lamp
+	lamp.Parent = counter
 end
 
 -- Iconic Standing Patrik Hare Courtyard Monument (replaces old black bunny in the heart of the valley! M10-12)
@@ -1227,7 +1215,7 @@ local function buildHeroBunnyMonument(parent: Instance, pos: Vector3)
 		Name = "PlinthBase",
 		Size = Vector3.new(1.4, 24, 24),
 		CFrame = CFrame.new(pos + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = PALETTE.SteppingStone,
+		Color = PALETTE.PlinthStone,
 		Shape = Enum.PartType.Cylinder,
 		Parent = mon,
 	})
@@ -1568,24 +1556,26 @@ local function buildTerracedValleyHills(parent: Instance)
 end
 
 local function buildGlobalMythicBoard(parent: Instance)
-	-- Stands beside the walkway, turned to the plaza, so the Launch Terrace and the running route
-	-- stay visible from the spawn (M15-01). GlobalEventTimer hangs under it (LobbyStationsService).
+	-- Raised above the shop stalls (M19), so its pylons reach from the board down to the ground.
+	-- GlobalEventTimer hangs under it (LobbyStationsService).
 	local boardModel = Instance.new("Model")
 	boardModel.Name = "GlobalMythicTimer"
+	boardModel:SetAttribute("LayoutVersion", LobbyLayoutConfig.Version)
 	boardModel.Parent = parent
 
-	local origin = CFrame.lookAt(Vector3.new(-78, 0, 18), Vector3.new(0, 0, 98))
+	local origin = LobbyLayoutConfig.GetCFrame("GlobalMythicTimer")
+	local lift = origin.Position.Y
 	makePart({
 		Name = "LeftPylon",
-		Size = Vector3.new(2.4, 18, 2.4),
-		CFrame = origin * CFrame.new(-16, 9, 0),
+		Size = Vector3.new(2.4, 18 + lift, 2.4),
+		CFrame = origin * CFrame.new(-16, 9 - lift / 2, 0),
 		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
 	makePart({
 		Name = "RightPylon",
-		Size = Vector3.new(2.4, 18, 2.4),
-		CFrame = origin * CFrame.new(16, 9, 0),
+		Size = Vector3.new(2.4, 18 + lift, 2.4),
+		CFrame = origin * CFrame.new(16, 9 - lift / 2, 0),
 		Color = PALETTE.AwningWhite,
 		Parent = boardModel,
 	})
@@ -1602,14 +1592,14 @@ local function buildGlobalMythicBoard(parent: Instance)
 		screen,
 		Enum.NormalId.Back,
 		"MYTHIC SKY EGG IN 04:00",
-		"TIER 4 (Y=1650) · 2 SHIELDS · $360/s · SHARED SERVER PRIZE",
+		"TIER 4 (Y=1850) · 2 SHIELDS · $360/s · SHARED SERVER PRIZE",
 		Color3.fromRGB(255, 110, 245)
 	)
 	createSurfaceSign(
 		screen,
 		Enum.NormalId.Front,
 		"MYTHIC SKY EGG IN 04:00",
-		"TIER 4 (Y=1650) · 2 SHIELDS · $360/s · SHARED SERVER PRIZE",
+		"TIER 4 (Y=1850) · 2 SHIELDS · $360/s · SHARED SERVER PRIZE",
 		Color3.fromRGB(255, 110, 245)
 	)
 end
@@ -1636,10 +1626,6 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 	local shopsFolder = Instance.new("Folder")
 	shopsFolder.Name = "Shops"
 	shopsFolder.Parent = lobbyFolder
-
-	local pathsFolder = Instance.new("Folder")
-	pathsFolder.Name = "SteppingStones"
-	pathsFolder.Parent = lobbyFolder
 
 	-- 1. Spacious 520x240 Sunny Valley Base + Deep Grounded Earth Foundation
 	makePart({
@@ -1693,16 +1679,6 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 		end
 	end
 
-	-- Organic Stepping-Stone Trails connecting Central Courtyard, Shops, Plots & Z=0 Border!
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(0, 0, 8), 11)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-82, 0, 62), 11)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(82, 0, 62), 11)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-82, 0, 134), 11)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-155, 0, 128), 12)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(155, 0, 128), 12)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(-52, 0, 165), 11)
-	buildSteppingStoneTrail(pathsFolder, Vector3.new(0, 0, 104), Vector3.new(52, 0, 165), 11)
-
 	-- Fallback Lobby SpawnLocation inside the sunny Central Courtyard
 	local lobbySpawn = Instance.new("SpawnLocation")
 	lobbySpawn.Name = "LobbySpawn"
@@ -1727,34 +1703,22 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 	buildStripedMarketBooth(
 		shopsFolder,
 		"Shop_Legs",
-		"Shop_Legs",
-		Vector3.new(-84, 0, 56),
-		24,
 		PALETTE.AwningMint,
 		"LEGS SHOP",
-		"100% Pure Egg Luck (0% Jump/Run P2W)",
 		"Open Legs Shop"
 	)
 	buildStripedMarketBooth(
 		shopsFolder,
 		"Shop_Gear",
-		"Shop_Gear",
-		Vector3.new(84, 0, 56),
-		-24,
 		PALETTE.AwningYellow,
 		"TRAILS & GEAR SHOP",
-		"Carrot Bat · Sticky Cabbage · Trails",
 		"Open Gear Shop"
 	)
 	buildStripedMarketBooth(
 		shopsFolder,
 		"Board_EggIndex",
-		"Board_EggIndex",
-		Vector3.new(-86, 0, 134),
-		58,
 		PALETTE.AwningPurple,
 		"EGG INDEX",
-		"Common · Rare · Epic · Legendary · Mythic",
 		"Open Egg Index"
 	)
 
