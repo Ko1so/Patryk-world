@@ -1,7 +1,7 @@
 --!strict
 -- Lane B (HYPPY Server): BounceAndEggService (Order = 26)
--- Zero-Trust validation for BouncePads (leg-upgrade impulse + timing bonus), EmptyReturnPads
--- (non-carriers only), ChaserInterceptPads (non-carriers + 4s cooldown + AntiCheat window),
+-- Zero-Trust validation for BouncePads (leg-upgrade impulse + timing bonus),
+-- ChaserInterceptPads (non-carriers + 4s cooldown + AntiCheat window),
 -- SkyRings egg spawning (Common/Rare/Epic/Legendary/Mythic) + Lobby Global Mythic Timer sync,
 -- and atomic egg pickup with non-collidable back-welded egg + sky beacon + DropInInvuln + ThreatDirector alert.
 
@@ -1399,29 +1399,6 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	end)
 end
 
-local function handleEmptyReturnRequest(player: Player)
-	-- Strictly reject carriers! Only empty players can use EmptyReturnPad
-	if carriedEggs[player] ~= nil then
-		return
-	end
-	local root = getCharacterRoot(player)
-	if not root then
-		return
-	end
-	local pad = findNearestTaggedPad(Remotes.Tags.EmptyReturnPad, root.Position, PAD_MAX_DIST_STUDS)
-	if not pad then
-		return
-	end
-
-	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
-	if homeCf and player.Character then
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-		player.Character:PivotTo(homeCf)
-	end
-	CollisionService.SetPlayerSafeZone(player)
-end
-
 local function handleInterceptRequest(player: Player)
 	-- Strictly reject carriers! Chasers only + 4s cooldown
 	if carriedEggs[player] ~= nil then
@@ -1647,7 +1624,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 	end
 end
 
-local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | "PlotTraining")
+local function bindPadTouch(inst: Instance, kind: "Intercept" | "PlotTraining")
 	if not inst:IsA("BasePart") or padJanitors[inst] then
 		return
 	end
@@ -1663,9 +1640,7 @@ local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | 
 		if not player then
 			return
 		end
-		if kind == "EmptyReturn" then
-			handleEmptyReturnRequest(player)
-		elseif kind == "PlotTraining" then
+		if kind == "PlotTraining" then
 			tryStartDanceTraining(player, inst)
 		else
 			handleInterceptRequest(player)
@@ -1703,7 +1678,6 @@ function BounceAndEggService.Init()
 	local reqStopTrain = Remotes.GetEvent(Remotes.EventNames.RequestStopTraining)
 	local reqDanceBoost = Remotes.GetEvent(Remotes.EventNames.RequestDanceBoostClick)
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
-	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
 	local reqLiveIntercept = Remotes.GetEvent(Remotes.EventNames.RequestIntercept)
 	local reqPickup = Remotes.GetEvent(Remotes.EventNames.RequestPickupEgg)
@@ -1731,9 +1705,6 @@ function BounceAndEggService.Init()
 			completeApexEggClaim(player, math.floor(launchId :: number))
 		end
 	end))
-	globalJanitor:Add(reqReturn.OnServerEvent:Connect(function(player: Player)
-		handleEmptyReturnRequest(player)
-	end))
 	globalJanitor:Add(reqIntercept.OnServerEvent:Connect(function(player: Player)
 		handleInterceptRequest(player)
 	end))
@@ -1753,9 +1724,6 @@ function BounceAndEggService.Init()
 end
 
 function BounceAndEggService.Start()
-	for _, inst in CollectionService:GetTagged(Remotes.Tags.EmptyReturnPad) do
-		bindPadTouch(inst, "EmptyReturn")
-	end
 	for _, inst in CollectionService:GetTagged(Remotes.Tags.ChaserInterceptPad) do
 		bindPadTouch(inst, "Intercept")
 	end
@@ -1810,14 +1778,6 @@ function BounceAndEggService.Start()
 			end
 		end
 	end))
-	globalJanitor:Add(
-		CollectionService:GetInstanceAddedSignal(Remotes.Tags.EmptyReturnPad):Connect(function(inst)
-			bindPadTouch(inst, "EmptyReturn")
-		end)
-	)
-	globalJanitor:Add(
-		CollectionService:GetInstanceRemovedSignal(Remotes.Tags.EmptyReturnPad):Connect(unbindPad)
-	)
 	globalJanitor:Add(
 		CollectionService:GetInstanceAddedSignal(Remotes.Tags.ChaserInterceptPad)
 			:Connect(function(inst)

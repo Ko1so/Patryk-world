@@ -49,7 +49,6 @@ local PALETTE = {
 	EggCream = Color3.fromRGB(255, 246, 226),
 	Water = Color3.fromRGB(58, 178, 232),
 	WaterFall = Color3.fromRGB(116, 214, 250),
-	ReturnBlue = Color3.fromRGB(70, 175, 255),
 	InterceptOrange = Color3.fromRGB(255, 130, 30),
 	FlowerPink = Color3.fromRGB(255, 116, 182),
 	FlowerYellow = Color3.fromRGB(255, 224, 62),
@@ -437,13 +436,6 @@ local function buildGround(zone: Instance)
 	-- Walkways: Lobby -> launch plaza, and plaza -> side pads
 	buildPath(ground, "LaunchWalkway", Vector3.new(0, 0, 3.7), Vector3.new(0, 0, -12), 16)
 	for _, side in { -1, 1 } do
-		buildPath(
-			ground,
-			"ReturnWalkway",
-			Vector3.new(side * 30, 0, -37),
-			Vector3.new(side * 105, 0, -18),
-			7
-		)
 		buildPath(
 			ground,
 			"InterceptWalkway",
@@ -1080,29 +1072,6 @@ end
 -- Gameplay side pads (positions, tags and attributes are contracts)
 -- ---------------------------------------------------------------------------
 
-local function buildReturnPads(zone: Instance)
-	local folder = newFolder(zone, "EmptyReturnPads")
-	for idx, x in { -105, 105 } do
-		local pos = Vector3.new(x, 0, -18)
-		buildStationPad(folder, pos, 9.5)
-		disc(folder, "EmptyReturnBase_" .. idx, pos, 12.2, 1.0, PALETTE.Obsidian, {
-			Material = Enum.Material.Metal,
-			Solid = true,
-		})
-		local pad = block(
-			folder,
-			"EmptyReturnPad_" .. idx,
-			Vector3.new(0.65, 10.2, 10.2),
-			CFrame.new(pos + Vector3.new(0, 1.15, 0)) * UPRIGHT,
-			PALETTE.ReturnBlue,
-			{ Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Solid = true }
-		)
-		pad:SetAttribute("PadIndex", idx)
-		CollectionService:AddTag(pad, "EmptyReturnPad")
-		addPadSign(pad, "RETURN TO LOBBY", "Safe Return (No Egg Carried)", PALETTE.ReturnBlue, 5.4)
-	end
-end
-
 local function buildInterceptPads(zone: Instance)
 	local folder = newFolder(zone, "ChaserInterceptPads")
 	for idx, spec in { { X = -76, Sector = 1 }, { X = 76, Sector = 3 } } do
@@ -1167,7 +1136,6 @@ function LaunchTerraceBuilder.Build(worldRoot: Folder)
 	buildLaunchClamps(zone)
 	buildEggRocket(zone, Vector3.new(-62, 0, -45), TIER_COLORS[1], PALETTE.MagentaGlow)
 	buildEggRocket(zone, Vector3.new(62, 0, -45), TIER_COLORS[6], PALETTE.CyanGlow)
-	buildReturnPads(zone)
 	buildInterceptPads(zone)
 	buildGarden(zone)
 

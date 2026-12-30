@@ -253,7 +253,6 @@ local GameConfig = {
 		BoostRamp = Color3.fromRGB(80, 255, 90),
 		ChaserInterceptPad = Color3.fromRGB(255, 130, 30),
 		ExtractionPortal = Color3.fromRGB(255, 215, 100),
-		EmptyReturnPad = Color3.fromRGB(70, 175, 255),
 		BouncePad = Color3.fromRGB(255, 205, 55),
 		BorderSafe = Color3.fromRGB(255, 215, 0),
 		BorderDanger = Color3.fromRGB(255, 68, 68),

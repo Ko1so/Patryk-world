@@ -3,10 +3,8 @@
 -- Connects to PlaytimeGiftsSync, wires Lobby FreeRewardsChest ProximityPrompt, and lets players
 -- claim 12 escalating free session rewards (Cash, Jump Power, 2x Heat & Festive/Brainrot/Creator Eggs!).
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,7 +14,11 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 
 local UIFolder = script.Parent
+local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local ControllersFolder = script.Parent.Parent:WaitForChild("Controllers")
+local StationPromptController =
+	require(ControllersFolder:WaitForChild("StationPromptController") :: ModuleScript)
 
 type GiftItemState = {
 	Index: number,
@@ -27,17 +29,18 @@ type GiftItemState = {
 	RemainingSec: number,
 }
 
+local GRID_COLUMNS = 4
+local CARD_HEIGHT = 108
+local CARD_GAP = 10
+local GRID_HEIGHT = 3 * CARD_HEIGHT + 2 * CARD_GAP
+
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
 
-local modalBackdrop: TextButton? = nil
-local modalFrame: Frame? = nil
-local modalScale: UIScale? = nil
-local gridContainer: Frame? = nil
+local modal: MonetizationUi.Modal? = nil
 local openBtn: TextButton? = nil
 local readyBadge: TextLabel? = nil
 local latestItems: { GiftItemState } = {}
-local isOpen = false
 local initialized = false
 
 local function formatCountdown(sec: number): string
@@ -46,15 +49,11 @@ local function formatCountdown(sec: number): string
 end
 
 local function rebuildGrid()
-	local grid = gridContainer
-	if not grid then
+	if not modal or not modal.IsOpen() then
 		return
 	end
-	for _, c in grid:GetChildren() do
-		if c:IsA("GuiObject") then
-			c:Destroy()
-		end
-	end
+	local grid = modal.Body
+	MonetizationUi.Clear(grid)
 
 	for _, item in latestItems do
 		local card = Instance.new("TextButton")
@@ -127,28 +126,28 @@ local function rebuildGrid()
 	end
 end
 
-local function setOpen(open: boolean)
-	isOpen = open
-	if modalBackdrop then
-		modalBackdrop.Visible = open
-	end
-	if modalFrame then
-		modalFrame.Visible = open
-	end
-	if open then
-		rebuildGrid()
-		if modalScale then
-			modalScale.Scale = 0.88
-			TweenService:Create(
-				modalScale,
-				TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Scale = 1 }
-			):Play()
-		end
-	end
-end
-
 local function buildUi()
+	-- The window has a ScreenGui of its own: the tutorial hides the HUD button's one, and the chest
+	-- in the lobby must open the window even then.
+	local created = MonetizationUi.CreateModal(
+		"PupuPlaytimeGiftsModal",
+		"FREE PLAYTIME GIFTS (12 REWARDS!)",
+		Vector2.new(688, 460),
+		"Pink",
+		30,
+		GRID_HEIGHT
+	)
+	janitor:Add(created.Gui)
+	created.OnOpenChanged(rebuildGrid)
+	modal = created
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.new(1 / GRID_COLUMNS, -CARD_GAP, 0, CARD_HEIGHT)
+	layout.CellPadding = UDim2.fromOffset(CARD_GAP, CARD_GAP)
+	layout.FillDirectionMaxCells = GRID_COLUMNS
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Parent = created.Body
+
 	local pg = localPlayer:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuPlaytimeGiftsGui"
@@ -226,110 +225,8 @@ local function buildUi()
 	readyBadge = badge
 
 	janitor:Add(btn.Activated:Connect(function()
-		setOpen(not isOpen)
+		created.SetOpen(not created.IsOpen())
 	end))
-
-	-- Modal Backdrop + Studded Cartoon Gifts Window
-	local scrim = Instance.new("TextButton")
-	scrim.Size = UDim2.fromScale(1, 1)
-	scrim.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	scrim.BackgroundTransparency = 0.45
-	scrim.Text = ""
-	scrim.AutoButtonColor = false
-	scrim.Visible = false
-	scrim.ZIndex = 10
-	scrim.Parent = gui
-	modalBackdrop = scrim
-	janitor:Add(scrim.Activated:Connect(function()
-		setOpen(false)
-	end))
-
-	local modal = Instance.new("Frame")
-	modal.AnchorPoint = Vector2.new(0.5, 0.5)
-	modal.Size = UDim2.fromOffset(660, 440)
-	modal.Position = UDim2.fromScale(0.5, 0.5)
-	modal.BorderSizePixel = 0
-	modal.Visible = false
-	modal.ZIndex = 12
-	modal.Parent = gui
-	Theme.AddCorner(modal, 16)
-	Theme.AddGradient(modal, Theme.Palette.CardBgTop, Theme.Palette.CardBgBottom, 90)
-	Theme.AddBorderStroke(modal, Theme.Palette.OutlineBlack, 4.0, 0)
-	modalFrame = modal
-
-	local sc = Instance.new("UIScale")
-	sc.Scale = 1
-	sc.Parent = modal
-	modalScale = sc
-
-	local header = Instance.new("Frame")
-	header.Size = UDim2.new(1, 0, 0, 56)
-	header.BorderSizePixel = 0
-	header.ZIndex = 13
-	header.Parent = modal
-	Theme.AddCorner(header, 14)
-	Theme.AddGradient(header, Theme.Palette.PinkTop, Theme.Palette.PinkBottom, 90)
-	Theme.AddBorderStroke(header, Theme.Palette.OutlineBlack, 3.2, 0)
-
-	local hTitle = Instance.new("TextLabel")
-	hTitle.Size = UDim2.new(1, -80, 1, -8)
-	hTitle.Position = UDim2.fromOffset(18, 4)
-	hTitle.BackgroundTransparency = 1
-	hTitle.Font = Enum.Font.FredokaOne
-	hTitle.Text = "FREE PLAYTIME GIFTS (12 REWARDS!)"
-	hTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-	hTitle.TextXAlignment = Enum.TextXAlignment.Left
-	hTitle.TextScaled = true
-	hTitle.ZIndex = 14
-	hTitle.Parent = header
-	Theme.AddTextOutline(hTitle, 3.0, Theme.Palette.OutlineBlack)
-
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
-	closeBtn.Size = UDim2.fromOffset(42, 42)
-	closeBtn.Position = UDim2.new(1, -8, 0.5, 0)
-	closeBtn.Text = "X"
-	closeBtn.Font = Enum.Font.FredokaOne
-	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	closeBtn.TextSize = 24
-	closeBtn.ZIndex = 15
-	closeBtn.Parent = header
-	Theme.StyleStudButton(
-		closeBtn,
-		Color3.fromRGB(255, 76, 86),
-		Color3.fromRGB(198, 32, 46),
-		Theme.Palette.OutlineBlack,
-		10,
-		0.35
-	)
-	janitor:Add(closeBtn.Activated:Connect(function()
-		setOpen(false)
-	end))
-
-	local grid = Instance.new("Frame")
-	grid.Size = UDim2.new(1, -28, 1, -76)
-	grid.Position = UDim2.fromOffset(14, 66)
-	grid.BackgroundTransparency = 1
-	grid.ZIndex = 13
-	grid.Parent = modal
-	gridContainer = grid
-
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromOffset(150, 108)
-	layout.CellPadding = UDim2.fromOffset(10, 10)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Parent = grid
-end
-
-local function bindChest(chest: Instance)
-	local body = chest:FindFirstChild("ChestBody")
-	local prompt = if body then body:FindFirstChild("PlaytimeChestPrompt") else nil
-	if prompt and prompt:IsA("ProximityPrompt") then
-		janitor:Add(prompt.Triggered:Connect(function()
-			setOpen(true)
-		end))
-	end
 end
 
 local PlaytimeGiftView = {
@@ -345,10 +242,11 @@ function PlaytimeGiftView.Init()
 end
 
 function PlaytimeGiftView.Start()
-	for _, c in CollectionService:GetTagged("PlaytimeGiftChest") do
-		bindChest(c)
-	end
-	janitor:Add(CollectionService:GetInstanceAddedSignal("PlaytimeGiftChest"):Connect(bindChest))
+	StationPromptController.Bind("PlaytimeGiftChest", function()
+		if modal then
+			modal.SetOpen(true)
+		end
+	end)
 
 	janitor:Add(localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(function()
 		if openBtn then
@@ -371,9 +269,7 @@ function PlaytimeGiftView.Start()
 				readyBadge.Visible = readyCount > 0
 				readyBadge.Text = tostring(readyCount)
 			end
-			if isOpen then
-				rebuildGrid()
-			end
+			rebuildGrid()
 		end))
 	end
 end
