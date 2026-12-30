@@ -48,6 +48,8 @@ type ActiveGuard = {
 	Position: Vector3,
 	LookDir: Vector3,
 	CurrentNodeOrder: number,
+	LateralOffset: number,
+	PackSpreadX: number,
 	OffPath: boolean, -- Left the waypoint path in a direct chase; node must be looked up again
 	Action: AIGuardAction,
 	Scale: number,
@@ -77,6 +79,9 @@ local REINFORCEMENT_BACK_STUDS = 60
 local REINFORCEMENT_RAMP_SECONDS = 1.2
 local REINFORCEMENT_STAGGER_SECONDS = 0.7
 local NODE_ADVANCE_RADIUS = 7.5
+local MAX_LATERAL_OFFSET = 64
+local LATERAL_TRACK_RATE = 6.0
+local PACK_SPREAD_STUDS = 2.6
 local SNAPSHOT_INTERVAL = 1 / GameConfig.AIGuardSnapshotRateHz
 
 local globalJanitor = Janitor.new()
@@ -96,6 +101,10 @@ local snapshotsRemote: UnreliableRemoteEvent? = nil
 local combatFeedbackRemote: RemoteEvent? = nil
 local losParams = RaycastParams.new()
 losParams.FilterType = Enum.RaycastFilterType.Exclude
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Include
+groundParams.RespectCanCollide = true
+local cachedTrackRoot: Instance? = nil
 
 local initialized = false
 local shuttingDown = false
@@ -195,11 +204,45 @@ local function findClosestWaypointIndex(pos: Vector3): number
 	return bestIdx
 end
 
+local function findWaypointIndexAtZ(z: number): number
+	if #waypoints == 0 then
+		refreshWaypointCache()
+	end
+	local bestIdx = 1
+	local bestDz = math.huge
+	for i = 1, #waypoints do
+		local dz = math.abs(waypoints[i].Pos.Z - z)
+		if dz < bestDz then
+			bestDz = dz
+			bestIdx = i
+		end
+	end
+	return bestIdx
+end
+
+local function sampleLaneFloorY(x: number, refY: number, z: number): number?
+	local worldFolder = Workspace:FindFirstChild("World")
+	local trackFolder = if worldFolder then worldFolder:FindFirstChild("EscapeTrack") else nil
+	if not trackFolder then
+		return nil
+	end
+	if cachedTrackRoot ~= trackFolder then
+		cachedTrackRoot = trackFolder
+		groundParams.FilterDescendantsInstances = { trackFolder }
+	end
+	local hit =
+		Workspace:Raycast(Vector3.new(x, refY + 20, z), Vector3.new(0, -56, 0), groundParams)
+	if hit then
+		return hit.Position.Y + 3.0
+	end
+	return nil
+end
+
 -- Last waypoint on solid road at least this far behind the carrier, nil near the track start
 local function findWaypointBehind(pos: Vector3, minDistance: number): number?
-	for i = findClosestWaypointIndex(pos) - 1, 1, -1 do
+	for i = findWaypointIndexAtZ(pos.Z) - 1, 1, -1 do
 		local wp = waypoints[i]
-		if wp.Action == "Run" and (wp.Pos - pos).Magnitude >= minDistance then
+		if wp.Action == "Run" and (wp.Pos.Z - pos.Z) >= minDistance then
 			return i
 		end
 	end
@@ -329,6 +372,11 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 	local startPos = anchorPos - forwardDir * backDist + Vector3.new(0, 2, 0)
 
 	-- A fast carrier is far down the track by now: climb out right behind them, not at the start
+	local packSpread = if guardIndex <= 1
+		then 0
+		elseif guardIndex % 2 == 0 then -PACK_SPREAD_STUDS
+		else PACK_SPREAD_STUDS
+	local initialLateral = packSpread
 	local root = getCharacterRoot(carrier)
 	local behindIdx = if root then findWaypointBehind(root.Position, backDist) else nil
 	if behindIdx then
@@ -339,6 +387,23 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 		if flat.Magnitude > 1e-3 then
 			forwardDir = flat.Unit
 		end
+		if root then
+			local carrierWp = waypoints[findWaypointIndexAtZ(root.Position.Z)]
+			if carrierWp then
+				initialLateral = math.clamp(
+					root.Position.X - carrierWp.Pos.X + packSpread,
+					-MAX_LATERAL_OFFSET,
+					MAX_LATERAL_OFFSET
+				)
+			end
+			local spawnX = wp.Pos.X + initialLateral
+			local laneY = sampleLaneFloorY(spawnX, math.max(wp.Pos.Y, root.Position.Y), wp.Pos.Z)
+			if laneY then
+				startPos = Vector3.new(spawnX, laneY, wp.Pos.Z)
+			else
+				startPos = Vector3.new(spawnX, math.max(wp.Pos.Y, root.Position.Y), wp.Pos.Z)
+			end
+		end
 	end
 
 	nextGuardId += 1
@@ -347,6 +412,8 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 		Position = startPos,
 		LookDir = forwardDir,
 		CurrentNodeOrder = startOrder,
+		LateralOffset = initialLateral,
+		PackSpreadX = packSpread,
 		OffPath = false,
 		Action = if isReinforcement then "Run" else "Emerge",
 		Scale = if guardIndex == 1
@@ -546,6 +613,22 @@ local function stepGuards(dt: number)
 			baseSpeed * zoneSpeedMult * speedRampMult * rubberMult * rage.Speed
 		)
 
+		-- Track the carrier's lateral & vertical lane offset so hares follow side routes too
+		local carrierWp = if waypointCount > 0
+			then waypoints[findWaypointIndexAtZ(targetPos.Z)]
+			else nil
+		local desiredLateral = if carrierWp
+			then math.clamp(
+				targetPos.X - carrierWp.Pos.X + g.PackSpreadX,
+				-MAX_LATERAL_OFFSET,
+				MAX_LATERAL_OFFSET
+			)
+			else g.PackSpreadX
+		local carrierVertOffset = if carrierWp
+			then math.clamp(targetPos.Y - carrierWp.Pos.Y, -14, 24)
+			else 0
+		g.LateralOffset += (desiredLateral - g.LateralOffset) * math.min(1, dt * LATERAL_TRACK_RATE)
+
 		if useDirectChase then
 			g.OffPath = true
 			local gap = distToCarrier - GameConfig.AIGuardStopDistance
@@ -559,35 +642,69 @@ local function stepGuards(dt: number)
 					g.LookDir = flatDir.Unit
 				end
 			end
+			if waypointCount > 0 then
+				local hareWp = waypoints[findWaypointIndexAtZ(g.Position.Z)]
+				if hareWp then
+					g.LateralOffset = math.clamp(
+						g.Position.X - hareWp.Pos.X,
+						-MAX_LATERAL_OFFSET,
+						MAX_LATERAL_OFFSET
+					)
+				end
+			end
 			desiredAction = "Run"
 		elseif waypointCount > 0 then
 			-- Rejoin the path ahead of the hare; the old node is where the direct chase began
 			if g.OffPath then
 				g.OffPath = false
-				g.CurrentNodeOrder = findClosestWaypointIndex(g.Position) + 1
+				g.CurrentNodeOrder = math.min(waypointCount, findWaypointIndexAtZ(g.Position.Z) + 1)
 			end
 			local wpIdx = math.clamp(g.CurrentNodeOrder, 1, waypointCount)
 			local wp = waypoints[wpIdx]
 			moveSpeed *= wp.SpeedMult
 			desiredAction = wp.Action
 
-			local toNode = wp.Pos - g.Position
-			local nodeDist = toNode.Magnitude
+			local aimX = wp.Pos.X + g.LateralOffset
+			local aimZ = wp.Pos.Z
+			local toNodeXZ = Vector3.new(aimX - g.Position.X, 0, aimZ - g.Position.Z)
+			local nodeDistXZ = toNodeXZ.Magnitude
 			local stepDist = moveSpeed * dt
 
-			if nodeDist <= math.max(NODE_ADVANCE_RADIUS, stepDist) then
-				g.Position = wp.Pos
+			local nextX = g.Position.X
+			local nextZ = g.Position.Z
+			if
+				nodeDistXZ <= math.max(NODE_ADVANCE_RADIUS, stepDist)
+				or g.Position.Z <= aimZ + 1.5
+			then
+				nextX = aimX
+				nextZ = aimZ
 				if wpIdx < waypointCount then
 					g.CurrentNodeOrder = wpIdx + 1
 				end
-			elseif nodeDist > 1e-3 then
-				local dir = toNode.Unit
-				g.Position += dir * stepDist
-				local flatDir = Vector3.new(dir.X, 0, dir.Z)
-				if flatDir.Magnitude > 1e-3 then
-					g.LookDir = flatDir.Unit
+			elseif nodeDistXZ > 1e-3 then
+				local dirXZ = toNodeXZ.Unit
+				nextX += dirXZ.X * stepDist
+				nextZ += dirXZ.Z * stepDist
+				g.LookDir = dirXZ
+			end
+
+			-- Snap vertically to whichever lane (center, catacomb, sky slide or stepping pillar) the hare runs over
+			local onSideLane = math.abs(g.LateralOffset) > 10
+			local fallbackY = wp.Pos.Y + (if onSideLane then carrierVertOffset else 0)
+			local laneFloorY = sampleLaneFloorY(nextX, math.max(g.Position.Y, fallbackY), nextZ)
+			local nextY = g.Position.Y
+			if laneFloorY then
+				nextY += (laneFloorY - nextY) * math.min(1, dt * 16)
+				if onSideLane then
+					desiredAction = "Run"
+				end
+			else
+				nextY += (fallbackY - nextY) * math.min(1, dt * 8)
+				if onSideLane then
+					desiredAction = "Jump"
 				end
 			end
+			g.Position = Vector3.new(nextX, nextY, nextZ)
 		end
 
 		if g.StrikeAt > 0 then
