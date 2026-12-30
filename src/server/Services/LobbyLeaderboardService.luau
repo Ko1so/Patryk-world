@@ -94,8 +94,10 @@ local pendingWrites = 0
 local renderRequested = false
 
 local function formatAltitude(value: number): string
-	if value >= 10_000 then
-		return PetMutationConfig.FormatNumber(math.floor(value / 100) / 10) .. " Km"
+	if value >= 1e7 then
+		return PetMutationConfig.FormatNumber(value / 1000) .. " Km"
+	elseif value >= 1e4 then
+		return string.format("%.1f Km", value / 1000)
 	end
 	return string.format("%d m", value)
 end
