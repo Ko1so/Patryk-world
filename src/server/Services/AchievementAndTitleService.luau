@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
@@ -120,7 +121,7 @@ local function computeProgress(player: Player, id: string): number
 		return profile.TotalSteals
 	elseif id == "MythicRunner" then
 		for _, pet in profile.Pets do
-			if pet.Rarity == "Mythic" or pet.Rarity == "Cosmic" then
+			if EggConfig.IsAtLeast(pet.Rarity, "Mythic") then
 				return 1
 			end
 		end

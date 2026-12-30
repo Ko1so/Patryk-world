@@ -18,7 +18,8 @@
     "M7": "Sprintti 7 — Random Pet Egg Spawns, Dynamic Obstacles & Giant Arenas",
     "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)",
     "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara 520x240 laakso-Lobby, X-aidatut Ranch-tontit, raitakatoskaupat & Simulator HUD (Kaista A)",
-    "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)"
+    "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)",
+    "M16": "Space Egg Expansion: new sky areas, eggs, pets and reveal animations"
   },
   "tasks": [
     {
@@ -3066,6 +3067,48 @@
       ],
       "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 4). Branch: feat/m15-dev3-buddy-overclock-ui-monetization (PR #3). Implement 60 FPS zero-physics 3D Active Buddy shoulder follower (SetActiveBuddy + ActiveBuddySyncEvent), DarkMatter/CosmicPrismatic/Lv99 Crown VFX in PetVisualBuilder and BountyVisualController (<=24 HighlightBudgetManager cap, zero raw Highlights), repurpose rebirth_pedestal.glb into OVERCLOCK BREEDER LAB and remove Rebirth UI, add 5 deterministic Streak Restore DevProducts (29/49/99/199/399 R$) wired idempotently into DevProductService ProcessReceipt, build CartoonUiTheme UIScale UIs (OverclockBreederUI, OverclockEnchantUI, StreakRestorePopupUI, PlayerLevelHudUI, MasteryUI, PetCardUI updates), and add M15 custom telemetry events.",
       "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; Active Buddy renders at 60 FPS across Lobby/Space/Track with zero collisions; active Highlights <= 24; rebirth_pedestal opens Overclock Breeder; Studio Streak Restore ProcessReceipt is idempotent; desktop & mobile UI screenshots clean."
+    },
+    {
+      "id": "M16-01",
+      "title": "[DEV 3] Space Egg Expansion: 10 New Sky Areas, 10 Eggs, 60 Pets, '1 IN N' Odds & Bigger Jump and Reveal Animations",
+      "milestone": "M16",
+      "wave": 72,
+      "lane": "B",
+      "priority": 97,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M12-12"
+      ],
+      "files": [
+        "src/shared/Config/SpaceEggConfig.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/Config/EggConfig.luau",
+        "src/shared/Config/EggGambleConfig.luau",
+        "src/shared/Utils/SpaceModels.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/UI/EggSpectacleStage.luau",
+        "src/client/UI/SkyAscentStage.luau",
+        "src/client/UI/EggHatchOverlayController.luau"
+      ],
+      "spec": "Ten areas from 3,200 to 75,000 studs, each with its own egg and six weighted pets, all defined in SpaceEggConfig. The egg reward climbs a ladder of tiers, and the client shows the server's real chances as '1 IN N'. The reveal grows with the tier. Models are made in Sculta and finished in Blender, with a part-built fallback until they are uploaded.",
+      "acceptance": "check.ps1 4/4 PASS; displayed odds match a simulation of the real roll; launch, reveal, skip, extraction and hatch work in Studio with 0 script errors; desktop and phone screenshots checked."
+    },
+    {
+      "id": "M16-02",
+      "title": "[DEV 3] Upload the 50 Space Egg Models and Bundle Them in Shared/Assets/SpacePacks",
+      "milestone": "M16",
+      "wave": 73,
+      "lane": "B",
+      "priority": 96,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M16-01"
+      ],
+      "files": [
+        "src/shared/Assets/SpacePacks"
+      ],
+      "spec": "Upload the 10 files in assets/models/space/packs, insert them in a local copy, check scale, colours and front direction, then export one .rbxm per pack to src/shared/Assets/SpacePacks/<pack>.rbxm. SpaceModels.luau picks them up without code changes.",
+      "acceptance": "SpaceModels.IsReady is true for all 50 models; an egg, a pet and a landmark from every pack checked with screenshots."
     }
   ]
 }

@@ -1,6 +1,6 @@
 --!strict
 -- M12-08: 2D overlay for the Space-Launch Egg Gamble (no Init/Start: built by EggGambleController).
--- Letterbox bars, real odds chips, rarity title slam, lucky-upgrade tag, flash and SKIP button.
+-- Letterbox bars, real "1 IN N" chips, the climbing rarity title, reveal slam, flash and SKIP button.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -11,7 +11,7 @@ local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScri
 export type OddsChip = {
 	Rarity: string,
 	Color: Color3,
-	Chance: number,
+	Odds: string,
 }
 
 export type EggGambleView = {
@@ -19,7 +19,8 @@ export type EggGambleView = {
 	ShowOdds: (chips: { OddsChip }) -> (),
 	HighlightOdds: (rarity: string) -> (),
 	HideOdds: () -> (),
-	ShowMystery: (text: string) -> (),
+	ShowClimb: (title: string, color: Color3, punch: number) -> (),
+	SetClimbOdds: (text: string) -> (),
 	ShowReveal: (
 		rarity: string,
 		eggName: string,
@@ -36,7 +37,9 @@ export type EggGambleView = {
 }
 
 local BAR_HEIGHT = 0.075
-local CHIP_COUNT = 2
+local CHIP_COUNT = 3
+-- Full-screen flashes are kept under three per second for photosensitive players
+local MIN_FLASH_INTERVAL = 0.36
 local REDUCED_FLASH_SCALE = 0.25
 
 local EggGambleView = {}
@@ -141,15 +144,24 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 	)
 	local nameLabel, nameScale =
 		makeLabel(gui, "EggName", UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.7, 0.07), 36, 3)
-	local tagLabel, tagScale =
-		makeLabel(gui, "ChanceTag", UDim2.fromScale(0.5, 0.8), UDim2.fromScale(0.7, 0.085), 38, 3.2)
+	-- The counting "1 IN N" under the climbing rarity name
+	local climbLabel, climbScale =
+		makeLabel(gui, "ClimbOdds", UDim2.fromScale(0.5, 0.31), UDim2.fromScale(0.9, 0.1), 60, 4)
+	local tagLabel, tagScale = makeLabel(
+		gui,
+		"ChanceTag",
+		UDim2.fromScale(0.5, 0.71),
+		UDim2.fromScale(0.7, 0.085),
+		38,
+		3.2
+	)
 
-	-- Odds panel: one chip per possible egg, showing the server's real percentage
+	-- Odds panel: the sure egg, the next one up and the best one, with the server's real odds
 	local oddsRow = Instance.new("Frame")
 	oddsRow.Name = "OddsRow"
 	oddsRow.AnchorPoint = Vector2.new(0.5, 0.5)
 	oddsRow.Position = UDim2.fromScale(0.5, 0.17)
-	oddsRow.Size = UDim2.new(0.8, 0, 0, 58)
+	oddsRow.Size = UDim2.new(0.9, 0, 0, 66)
 	oddsRow.BackgroundTransparency = 1
 	oddsRow.Visible = false
 	oddsRow.Parent = gui
@@ -169,11 +181,11 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		local chip = Instance.new("Frame")
 		chip.Name = "Chip" .. i
 		chip.LayoutOrder = i
-		chip.Size = UDim2.new(0.5, -10, 1, 0)
+		chip.Size = UDim2.new(1 / CHIP_COUNT, -10, 1, 0)
 		chip.BorderSizePixel = 0
 		chip.Parent = oddsRow
 		local limit = Instance.new("UISizeConstraint")
-		limit.MaxSize = Vector2.new(250, 58)
+		limit.MaxSize = Vector2.new(240, 66)
 		limit.Parent = chip
 		Theme.AddCorner(chip, 12)
 		Theme.AddBorderStroke(chip, Theme.Palette.OutlineBlack, 4)
@@ -223,6 +235,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 	end)
 
 	local evolveToken = 0
+	local lastFlashAt = 0
 	local view = {} :: EggGambleView
 
 	function view.PopEvolve(rarity: string, color: Color3)
@@ -248,11 +261,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 			chipRarities[i] = if data then data.Rarity else ""
 			if data then
 				chipFrames[i].BackgroundColor3 = data.Color:Lerp(Color3.new(0, 0, 0), 0.25)
-				chipLabels[i].Text = string.format(
-					"%s %d%%",
-					string.upper(data.Rarity),
-					math.floor(data.Chance * 100 + 0.5)
-				)
+				chipLabels[i].Text = string.upper(data.Rarity) .. "\n" .. data.Odds
 			end
 		end
 		oddsRow.Visible = true
@@ -270,13 +279,19 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		oddsRow.Visible = false
 	end
 
-	function view.ShowMystery(text: string)
+	function view.ShowClimb(title: string, color: Color3, punch: number)
 		oddsRow.Visible = false
-		if titleLabel.Text ~= text or not titleLabel.Visible then
-			titleLabel.Text = text
-			titleLabel.TextColor3 = Color3.new(1, 1, 1)
-			titleLabel.Visible = true
-			titleScale.Scale = 1
+		titleLabel.Text = title
+		titleLabel.TextColor3 = color
+		titleLabel.Visible = true
+		popScale(titleScale, 1 + punch, 0.2)
+		popScale(climbScale, 1 + punch * 0.6, 0.2)
+	end
+
+	function view.SetClimbOdds(text: string)
+		climbLabel.Visible = text ~= ""
+		if climbLabel.Text ~= text then
+			climbLabel.Text = text
 		end
 	end
 
@@ -288,6 +303,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		isLucky: boolean
 	)
 		oddsRow.Visible = false
+		climbLabel.Visible = false
 		titleLabel.Text = string.upper(rarity) .. "!"
 		titleLabel.TextColor3 = color
 		titleLabel.Visible = true
@@ -308,6 +324,11 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 	end
 
 	function view.Flash(color: Color3, strength: number)
+		local now = os.clock()
+		if now - lastFlashAt < MIN_FLASH_INTERVAL then
+			return
+		end
+		lastFlashAt = now
 		local alpha = if GuiService.ReducedMotionEnabled
 			then strength * REDUCED_FLASH_SCALE
 			else strength
@@ -336,6 +357,7 @@ function EggGambleView.new(onSkip: () -> ()): EggGambleView
 		evolveLabel.Visible = false
 		titleLabel.Visible = false
 		nameLabel.Visible = false
+		climbLabel.Visible = false
 		tagLabel.Visible = false
 		oddsRow.Visible = false
 		skipButton.Visible = false

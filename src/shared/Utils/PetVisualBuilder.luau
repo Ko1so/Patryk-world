@@ -4,31 +4,36 @@
 -- and 64 unique pets (Christmas Santa hats/antlers/top-hats, Brainrot pixel MLG shades/glitch cubes/
 -- shark fins/bomber wings, YouTuber/Streamer RGB gaming headsets/ring-lights/Play Buttons/chonky CaseHop,
 -- Cosmic Saturn rings & galaxy haloes, plus Extraction Tier finishes: Silver/Golden/Diamond/Prismatic).
+-- M16-01: the 60 deep-space pets are Sculta/Blender meshes (see SpaceModels); until those are uploaded
+-- they fall back to the bunny below in the pet's own colours.
 -- Shared by BOTH PlotPetMeadowController (60 FPS roaming meadow pets) AND EggHatchOverlayController!
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SpaceEggConfig =
+	require(Shared:WaitForChild("Config"):WaitForChild("SpaceEggConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SpaceModels = require(script.Parent:WaitForChild("SpaceModels") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 
 export type PetSubPart = {
-	Part: Part,
+	Part: BasePart,
 	Offset: CFrame,
 	EarSide: number?,
 }
 
 export type SavedPartLook = {
-	Part: Part,
+	Part: BasePart,
 	Color: Color3,
 	Material: Enum.Material,
 }
 
 export type BuiltPetModel = {
 	Model: Model,
-	Body: Part,
-	Head: Part,
+	Body: BasePart,
+	Head: BasePart,
 	Parts: { PetSubPart },
 	SavedLooks: { SavedPartLook },
 	AccentColor: Color3,
@@ -116,6 +121,15 @@ local RARITY_PALETTE: { [EggRarity]: RarityPalette } = {
 		Scale = 1.42,
 	},
 }
+for _, area in SpaceEggConfig.Areas do
+	RARITY_PALETTE[area.Rarity :: EggRarity] = {
+		Body = area.Color,
+		Belly = area.Color:Lerp(Color3.new(1, 1, 1), 0.72),
+		EarInner = area.Color:Lerp(Color3.new(1, 1, 1), 0.4),
+		Accent = area.Color,
+		Scale = area.PetScale,
+	}
+end
 
 local function makePart(
 	parent: Instance,
@@ -168,7 +182,98 @@ local function hasWord(text: string, word: string): boolean
 	return string.find(string.lower(text), string.lower(word), 1, true) ~= nil
 end
 
+-- Extraction finishes for the mesh pets' skin (the bunny has the same four below)
+local TIER_FINISHES: { [string]: { Color: Color3, Material: Enum.Material } } = {
+	Golden = { Color = Color3.fromRGB(255, 206, 52), Material = Enum.Material.Metal },
+	Silver = { Color = Color3.fromRGB(214, 224, 238), Material = Enum.Material.Metal },
+	Diamond = { Color = Color3.fromRGB(115, 235, 255), Material = Enum.Material.Glass },
+	Prismatic = { Color = Color3.fromRGB(255, 110, 248), Material = Enum.Material.Neon },
+}
+-- PlotPetMeadowController hangs the name tag this far (times scale) above "Head"
+local TAG_ABOVE_HEAD = 2.65
+local TAG_ABOVE_MODEL = 0.8
+local PREVIEW_MAX_SIZE = Vector3.new(5.4, 4.1, 5.4)
+
 local PetVisualBuilder = {}
+
+local function buildSpacePet(
+	model: Model,
+	pet: SpaceEggConfig.SpacePetDef,
+	palette: RarityPalette,
+	tierPrefix: string?,
+	tierColor: Color3?,
+	s: number,
+	yShift: number
+): BuiltPetModel?
+	local slots = SpaceModels.Copy(pet.Model, s, pet.Colors)
+	if not slots then
+		return nil
+	end
+	local skinSlot = SpaceModels.GetSkinSlot(pet.Model)
+	local finish = if tierPrefix then TIER_FINISHES[tierPrefix] else nil
+	local lift = CFrame.new(0, yShift, 0)
+	local parts: { PetSubPart } = {}
+	local savedLooks: { SavedPartLook } = {}
+	local body: BasePart? = nil
+	for _, slot in slots do
+		local part = slot.Part
+		if slot.Slot == skinSlot then
+			body = part
+			if finish then
+				part.Color = finish.Color
+				part.Material = finish.Material
+			elseif pet.Material then
+				part.Material = pet.Material
+			end
+		end
+		local offset = lift * slot.Offset
+		part.CFrame = offset
+		part.Parent = model
+		table.insert(parts, { Part = part, Offset = offset })
+		table.insert(savedLooks, { Part = part, Color = part.Color, Material = part.Material })
+	end
+
+	local height = SpaceModels.GetSize(pet.Model).Y
+	local head = makePart(
+		model,
+		"Head",
+		Vector3.one * 0.2,
+		palette.Accent,
+		Enum.Material.SmoothPlastic,
+		nil,
+		1
+	)
+	local headOffset = lift * CFrame.new(0, (height + TAG_ABOVE_MODEL - TAG_ABOVE_HEAD) * s, 0)
+	head.CFrame = headOffset
+	table.insert(parts, { Part = head, Offset = headOffset })
+	model.PrimaryPart = body
+	return {
+		Model = model,
+		Body = body or head,
+		Head = head,
+		Parts = parts,
+		SavedLooks = savedLooks,
+		AccentColor = palette.Accent,
+		TierColor = tierColor,
+		Scale = s,
+	}
+end
+
+-- Largest scale (up to 1) at which the pet still fits the hatch screen
+function PetVisualBuilder.GetPreviewScale(petName: string): number
+	local _, _, baseName = detectTierPrefix(petName)
+	local pet = SpaceEggConfig.GetPet(baseName)
+	if not pet or not SpaceModels.IsReady(pet.Model) then
+		return 1
+	end
+	local size = SpaceModels.GetSize(pet.Model)
+	return math.min(
+		1,
+		PREVIEW_MAX_SIZE.X / size.X,
+		PREVIEW_MAX_SIZE.Y / size.Y,
+		PREVIEW_MAX_SIZE.Z / size.Z
+	)
+end
 
 function PetVisualBuilder.GetRarityPalette(rarity: EggRarity): RarityPalette
 	return RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
@@ -322,6 +427,15 @@ function PetVisualBuilder.Build(
 		bellyColor = Color3.fromRGB(236, 60, 60)
 	end
 
+	local spacePet = SpaceEggConfig.GetPet(baseName)
+	if spacePet then
+		local colors = spacePet.Colors or {} :: SpaceEggConfig.SlotColors
+		local skinSlot = SpaceModels.GetSkinSlot(spacePet.Model)
+		bodyColor = colors[skinSlot] or SpaceModels.GetColor(spacePet.Model, skinSlot) or bodyColor
+		bellyColor = colors.belly or SpaceModels.GetColor(spacePet.Model, "belly") or bellyColor
+		earInner = colors.accent or SpaceModels.GetColor(spacePet.Model, "accent") or earInner
+	end
+
 	-- Extraction Tier metallic/prismatic finish overrides base material!
 	if tierPrefix == "Golden" then
 		bodyColor = Color3.fromRGB(255, 206, 52)
@@ -340,6 +454,13 @@ function PetVisualBuilder.Build(
 	local model = Instance.new("Model")
 	model.Name = opts.ModelName or ("PetModel_" .. baseName)
 	model.Parent = parent
+
+	local meshPet = if spacePet
+		then buildSpacePet(model, spacePet, pal, tierPrefix, tierColor, s, yShift)
+		else nil
+	if meshPet then
+		return meshPet
+	end
 
 	local parts: { PetSubPart } = {}
 	local savedLooks: { SavedPartLook } = {}
@@ -363,7 +484,7 @@ function PetVisualBuilder.Build(
 			EarSide = earSide,
 		})
 		table.insert(savedLooks, {
-			Part = p,
+			Part = p :: BasePart,
 			Color = color,
 			Material = mat or Enum.Material.SmoothPlastic,
 		})
@@ -726,7 +847,7 @@ function PetVisualBuilder.Build(
 			Enum.Material.Neon,
 			Enum.PartType.Cylinder
 		)
-	elseif rarity == "Cosmic" then
+	elseif rarity == "Cosmic" or spacePet then
 		-- Angled Saturn Galaxy Ring + Astral Halo + Glowing Cosmic Crown!
 		add(
 			"SaturnBelt",

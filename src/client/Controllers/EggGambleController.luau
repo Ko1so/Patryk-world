@@ -4,10 +4,10 @@
 --   Ascent  : an egg rockets up with the player and EVOLVES at every biome that raises the base egg,
 --             through warp gates and drifting sky debris (M12-12: SkyAscentStage / SkyAscentView)
 --   Spin    : at the apex a ring of 3D eggs spins around the player (slots match the real odds)
---   Implode : Mythic / Cosmic only, every egg is swallowed by a black hole
---   Silhouette : the world drains of colour, the egg is a black shape with a glowing outline and a
---             lucky upgrade counts up its real "1 in N" chance
---   Reveal  : the winning egg bursts forward with rays, shockwaves and its rarity title
+--   Implode : the whole ring is sucked into a black hole
+--   Climb   : the world drains of colour, the egg is a black shape with a glowing outline and jumps up
+--             one rarity at a time while its real "1 IN N" chance counts up. Will it jump again?
+--   Reveal  : the winning egg bursts forward. Better eggs add layers (M16-01: EggSpectacleStage)
 --   Grab    : the egg flies into the player's arms, then the Sky-Drop starts
 -- The server rolled the egg before any of this plays. The client only presents the result.
 
@@ -33,13 +33,14 @@ local ClientRoot = script.Parent.Parent
 local UiFolder = ClientRoot:WaitForChild("UI")
 local EggGambleStage = require(UiFolder:WaitForChild("EggGambleStage") :: ModuleScript)
 local EggGambleView = require(UiFolder:WaitForChild("EggGambleView") :: ModuleScript)
+local EggSpectacleStage = require(UiFolder:WaitForChild("EggSpectacleStage") :: ModuleScript)
 local SkyAscentStage = require(UiFolder:WaitForChild("SkyAscentStage") :: ModuleScript)
 local SkyAscentView = require(UiFolder:WaitForChild("SkyAscentView") :: ModuleScript)
 local CameraEngine =
 	require(ClientRoot:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
-type Phase = "Ascent" | "Spin" | "Implode" | "Silhouette" | "Reveal" | "Grab" | "Done"
+type Phase = "Ascent" | "Spin" | "Implode" | "Climb" | "Reveal" | "Grab" | "Done"
 
 export type GambleInfo = {
 	Root: BasePart,
@@ -63,6 +64,7 @@ type Session = {
 	Ascent: SkyAscentStage.SkyAscentStage,
 	BiomeColor: Color3,
 	LastAltitudeTick: number,
+	LastTickSoundAt: number,
 	Mystery: ColorCorrectionEffect?,
 	Phase: Phase,
 	PhaseStartedAt: number,
@@ -76,6 +78,12 @@ type Session = {
 	LastTickIndex: number,
 	RingsPlayed: number,
 	BackdropStrength: number,
+	-- Every egg from the sure one up to the rolled one, with the real chances
+	Ladder: { SkyBiomeConfig.LadderStep },
+	ClimbSteps: number,
+	ClimbIndex: number,
+	Spectacle: EggSpectacleStage.EggSpectacleStage?,
+	SpecialYawSpeed: number,
 }
 
 local RENDER_STEP_NAME = "PupuEggGambleCinematic"
@@ -90,11 +98,19 @@ local APEX_YAW_SPEED = math.rad(7)
 local LIFTOFF_CAMERA = table.freeze({ Distance = 10, Height = -7, LookHeight = 9 })
 local ASCENT_CAMERA = table.freeze({ Distance = 24, Height = -9, LookHeight = 13 })
 local APEX_CAMERA = table.freeze({ Distance = 25, Height = 5.5, LookHeight = 2.4 })
+-- Pushes in on the silhouette, then snaps back to make room for the spectacle
+local CLIMB_CAMERA_DISTANCE = 21.5
+-- Aims above the egg so it stays clear of the title
+local CLIMB_LOOK_LIFT = 2.2
+local REVEAL_CAMERA_STEP = 1.3
 local CAMERA_SHOT_RATE = 6
 local ASCENT_SHOT_RATE = 1.7
 local ASCENT_ROLL = math.rad(7)
 local GATE_CAMERA_KICK = 9
+local MAX_ASCENT_CAMERA_DISTANCE = 44
 local ALTITUDE_TICK_STUDS = 60
+-- Deep-space climbs pass hundreds of ticks a second
+local MIN_TICK_SECONDS = 0.05
 local MYSTERY_TINT = Color3.fromRGB(150, 128, 255)
 
 local HERO_ASCENT_HEIGHT = 6
@@ -108,6 +124,10 @@ local HERO_FLY_IN_SECONDS = 0.26
 local RING_INTERVAL_SECONDS = 0.11
 local BACKDROP_BEHIND_STUDS = 27
 local BACKDROP_STRENGTH = 0.62
+-- The galaxy and the area landmark stand between the egg and the backdrop
+local SPECTACLE_BACKDROP_STUDS = 125
+local CAMERA_WHIP_SPEED = math.rad(330)
+local CAMERA_WHIP_DECAY = 3.2
 local SKIP_LOCK_SECONDS = 0.25
 -- Longer than any phase, but finite so the animation maths never sees inf/NaN
 local SKIP_AHEAD_SECONDS = 10
@@ -259,19 +279,41 @@ local function clearMystery(s: Session)
 	end
 end
 
-local function startSilhouette(s: Session, center: Vector3)
-	local rarity = s.Info.RewardRarity
+-- One jump of the climb: a new black shape, its name, and a harder hit every time
+local function showClimbStep(s: Session, center: Vector3, index: number)
+	s.ClimbIndex = index
+	local rarity = s.Ladder[index].Rarity
+	local accent = getAccent(rarity)
+	local position = getRevealPosition(s, center)
+	local power = (index - 1) / math.max(1, #EggConfig.Order - 1)
+	s.Stage.SetHero(rarity, accent)
+	s.Stage.SetHeroSilhouette(true, accent:Lerp(Color3.new(1, 1, 1), 0.35))
+	s.HeroRarity = rarity
+	s.HeroPoppedAt = os.clock()
+	if s.Mystery then
+		s.Mystery.TintColor = MYSTERY_TINT:Lerp(accent, 0.45)
+	end
+	if view then
+		view.ShowClimb(string.upper(rarity), accent, 0.25 + 0.6 * power)
+	end
+	if index == 1 then
+		return
+	end
+	s.Stage.PlayRing(position, accent, 4, 20 + 26 * power, 0.45)
+	s.Stage.Burst(position, accent, 10 + math.floor(26 * power))
+	shake(0.5 + 1.5 * power, 0.22)
+	playSound("Pop", 0.8 + index * 0.09)
+	playSound("Boom", 1.5 - 0.8 * power)
+	if view then
+		view.Flash(accent, 0.16 + 0.2 * power)
+	end
+end
+
+local function startClimb(s: Session, center: Vector3)
 	s.Stage.SetPointer(nil, Color3.new(1, 1, 1))
 	s.Stage.SetVoidCore(nil, 0)
 	s.Stage.SetRays(nil, Color3.new(1, 1, 1), 1, 0)
-	s.Stage.SetHero(rarity, Color3.new(1, 1, 1))
-	s.Stage.PlaceHero(CFrame.new(getRevealPosition(s, center)), HERO_REVEAL_SCALE)
-	s.Stage.SetHeroSilhouette(true)
-	if EggGambleConfig.GetTier(rarity).HasImplosion then
-		s.Stage.HideCarousel()
-	else
-		s.Stage.HideSlot(s.WinnerIndex)
-	end
+	s.Stage.HideCarousel()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local grade = Instance.new("ColorCorrectionEffect")
@@ -285,7 +327,26 @@ local function startSilhouette(s: Session, center: Vector3)
 	end
 	shake(0.8, 0.3)
 	playSound("Bass", 0.55)
-	setPhase(s, "Silhouette")
+	showClimbStep(s, center, 1)
+	setPhase(s, "Climb")
+end
+
+local function getRevealTag(s: Session): string
+	local info = s.Info
+	local step = s.Ladder[s.ClimbSteps + 1]
+	if info.UpgradeChance <= 0 then
+		return "JUMP HIGHER FOR RARER EGGS!"
+	elseif s.ClimbSteps > 0 then
+		return SkyBiomeConfig.FormatOneIn(step.Chance) .. "!"
+	end
+	local nextStep = s.Ladder[2]
+	return if nextStep
+		then string.format(
+			"NEXT: %s %s",
+			string.upper(nextStep.Rarity),
+			SkyBiomeConfig.FormatOneIn(nextStep.Chance)
+		)
+		else ""
 end
 
 local function startReveal(s: Session, center: Vector3)
@@ -293,6 +354,7 @@ local function startReveal(s: Session, center: Vector3)
 	local rarity = info.RewardRarity
 	local accent = getAccent(rarity)
 	local tier = EggGambleConfig.GetTier(rarity)
+	local level = tier.Spectacle
 	local eggDef = EggConfig.GetByRarity(rarity)
 	local revealPos = getRevealPosition(s, center)
 
@@ -302,53 +364,52 @@ local function startReveal(s: Session, center: Vector3)
 	s.RingsPlayed = 0
 	s.Stage.Burst(revealPos, accent, tier.BurstCount)
 
-	shake(tier.Shake, 0.5)
+	shake(tier.Shake, 0.35 + 0.08 * level)
 	playColorPunch(s, tier.FlashAlpha * 0.3, 0.45, tier.RevealSeconds)
-	playSound("Boom", if tier.HasLightPillar then 0.8 else 1.25)
-	if tier.HasLightPillar then
-		playSound("Bass", 0.8)
+	playSound("Boom", 1.35 - 0.09 * level)
+	if level >= 3 then
+		playSound("Bass", 1 - 0.06 * level)
+	end
+	if not GuiService.ReducedMotionEnabled then
+		if level >= 3 then
+			CameraEngine.TriggerFovPunch(6 + level * 2.5, 0.8)
+		end
+		if level >= 6 then
+			s.SpecialYawSpeed = CAMERA_WHIP_SPEED
+		end
 	end
 
 	if view then
-		local chance = if info.LuckyUpgrade then info.UpgradeChance else 1 - info.UpgradeChance
-		local percent = math.floor(chance * 100 + 0.5)
-		local tag = if info.LuckyUpgrade
-			then string.format("LUCKY UPGRADE! %d%% CHANCE", percent)
-			elseif info.UpgradeChance > 0 then string.format("%d%% CHANCE", percent)
-			else "JUMP HIGHER FOR RARER EGGS!"
+		local isLucky = s.ClimbSteps > 0
 		view.HideOdds()
 		view.Flash(accent:Lerp(Color3.new(1, 1, 1), 0.6), tier.FlashAlpha)
 		view.ShowReveal(
 			rarity,
 			if eggDef then eggDef.DisplayName else rarity,
-			tag,
+			getRevealTag(s),
 			accent,
-			info.LuckyUpgrade
+			isLucky
 		)
 	end
 	setPhase(s, "Reveal")
 end
 
-local function startImplodeOrSilhouette(s: Session, center: Vector3)
-	if EggGambleConfig.GetTier(s.Info.RewardRarity).HasImplosion then
-		s.Stage.SetPointer(nil, Color3.new(1, 1, 1))
-		s.Stage.HideHero()
-		if view then
-			view.HideOdds()
-		end
-		-- Shockwave runs inward: everything is being pulled into the void
-		s.Stage.PlayRing(
-			getRevealPosition(s, center),
-			getAccent(s.Info.RewardRarity),
-			34,
-			6,
-			EggGambleConfig.ImplosionSeconds
-		)
-		playSound("Pop", 0.4)
-		setPhase(s, "Implode")
-	else
-		startSilhouette(s, center)
+local function startImplode(s: Session, center: Vector3)
+	s.Stage.SetPointer(nil, Color3.new(1, 1, 1))
+	s.Stage.HideHero()
+	if view then
+		view.HideOdds()
 	end
+	-- Shockwave runs inward: everything is being pulled into the void
+	s.Stage.PlayRing(
+		getRevealPosition(s, center),
+		Color3.new(1, 1, 1),
+		34,
+		6,
+		EggGambleConfig.ImplosionSeconds
+	)
+	playSound("Pop", 0.4)
+	setPhase(s, "Implode")
 end
 
 local function finish(s: Session)
@@ -386,8 +447,9 @@ local function stepAscent(s: Session, center: Vector3, now: number, dt: number)
 		ascentView.StepSpeedLines((1 - progress) ^ 0.7, s.BiomeColor, dt)
 	end
 	local tick = math.floor(center.Y / ALTITUDE_TICK_STUDS)
-	if tick > s.LastAltitudeTick then
+	if tick > s.LastAltitudeTick and now - s.LastTickSoundAt >= MIN_TICK_SECONDS then
 		s.LastAltitudeTick = tick
+		s.LastTickSoundAt = now
 		playSound("Tick", 0.7 + progress * 1.4)
 	end
 end
@@ -428,7 +490,7 @@ local function stepSpin(s: Session, center: Vector3, now: number)
 	end
 
 	if t >= 1 then
-		startImplodeOrSilhouette(s, center)
+		startImplode(s, center)
 	end
 end
 
@@ -447,32 +509,59 @@ local function stepImplode(s: Session, center: Vector3, now: number)
 	s.Stage.SetVoidCore(target, 6.5 * math.sin(math.min(1, t * 1.15) * math.pi * 0.5))
 	s.Stage.SetRays(target, Color3.fromHSV((now * 0.6) % 1, 0.7, 1), 9 + 8 * t, now * 420)
 	if t >= 1 then
-		startSilhouette(s, center)
+		startClimb(s, center)
 	end
 end
 
-local function stepSilhouette(s: Session, center: Vector3, now: number)
-	local t = math.clamp((now - s.PhaseStartedAt) / EggGambleConfig.SilhouetteSeconds, 0, 1)
-	local target = getRevealPosition(s, center)
-	-- Trembles harder and swells until it bursts into colour
-	local tremble = math.sin(now * 58) * 0.14 * t
-	s.Stage.PlaceHero(
-		CFrame.new(target + Vector3.new(tremble, 0, 0))
-			* CFrame.Angles(tremble, s.CameraYaw + t * 2.2, tremble),
-		HERO_REVEAL_SCALE * (0.75 + 0.45 * t * t)
-	)
-	if view then
-		local info = s.Info
-		if info.LuckyUpgrade and info.UpgradeChance > 0 then
-			-- Counts up to the real chance of this upgrade, never past it
-			local oneIn = math.max(1, math.floor(1 / info.UpgradeChance + 0.5))
-			local shown = math.max(1, math.floor(oneIn * math.min(1, t / 0.75) + 0.5))
-			view.ShowMystery(string.format("1 IN %d", shown))
-		else
-			view.ShowMystery("? ? ?")
+local function stepClimb(s: Session, center: Vector3, now: number)
+	local steps = s.ClimbSteps
+	local climbSeconds = EggGambleConfig.GetClimbSeconds(steps)
+	local elapsed = now - s.PhaseStartedAt
+	local climbed = elapsed - EggGambleConfig.ClimbStartSeconds
+	local total = EggGambleConfig.ClimbStartSeconds
+		+ climbSeconds
+		+ EggGambleConfig.ClimbHoldSeconds
+
+	-- Which rarity is showing now. A skip lands on the last one without playing the ones between.
+	local share = if steps > 0 then math.clamp(climbed / climbSeconds, 0, 1) else 0
+	local index = 1
+	if steps > 0 and climbed >= 0 then
+		while index <= steps and share >= EggGambleConfig.GetClimbStepStart(index, steps) do
+			index += 1
 		end
 	end
-	if t >= 1 then
+	if index ~= s.ClimbIndex then
+		showClimbStep(s, center, index)
+	end
+
+	if view and s.Info.UpgradeChance > 0 then
+		if index == 1 then
+			view.SetClimbOdds("YOUR EGG... OR BETTER?")
+		else
+			-- Counts from the last chance to this one, never past the real number
+			local from = EggGambleConfig.GetClimbStepStart(index - 1, steps)
+			local to = EggGambleConfig.GetClimbStepStart(index, steps)
+			local t = math.clamp((share - from) / ((to - from) * 0.75), 0, 1)
+			local before, after = s.Ladder[index - 1].Chance, s.Ladder[index].Chance
+			view.SetClimbOdds(SkyBiomeConfig.FormatOneIn(before * (after / before) ^ t))
+		end
+	end
+
+	-- Swells a little with every jump, then trembles harder until it bursts into colour
+	local hold = math.clamp(
+		(elapsed - EggGambleConfig.ClimbStartSeconds - climbSeconds)
+			/ EggGambleConfig.ClimbHoldSeconds,
+		0,
+		1
+	)
+	local power = (index - 1) / math.max(1, #EggConfig.Order - 1)
+	local tremble = math.sin(now * 58) * (0.03 + 0.05 * power + 0.16 * hold)
+	s.Stage.PlaceHero(
+		CFrame.new(getRevealPosition(s, center) + Vector3.new(tremble, 0, 0))
+			* CFrame.Angles(tremble, s.CameraYaw + elapsed * 1.6, tremble),
+		HERO_REVEAL_SCALE * (0.66 + 0.2 * power + 0.2 * hold * hold) * getHeroPopScale(s, now)
+	)
+	if elapsed >= total then
 		startReveal(s, center)
 	end
 end
@@ -482,7 +571,8 @@ local function stepReveal(s: Session, center: Vector3, now: number)
 	local elapsed = now - s.PhaseStartedAt
 	local target = getRevealPosition(s, center)
 	local fly = 1 - (1 - math.clamp(elapsed / HERO_FLY_IN_SECONDS, 0, 1)) ^ 3
-	local accent = if tier.IsPrismatic
+	local level = tier.Spectacle
+	local accent = if level >= 4
 		then Color3.fromHSV((now * 0.55) % 1, 0.62, 1)
 		else getAccent(s.Info.RewardRarity)
 
@@ -494,38 +584,29 @@ local function stepReveal(s: Session, center: Vector3, now: number)
 		HERO_REVEAL_SCALE + overshoot
 	)
 
-	-- Losing eggs are blasted outward and tumble away
-	if not tier.HasImplosion then
-		local blast = math.clamp(elapsed / 0.55, 0, 1)
-		if blast < 1 then
-			s.Stage.PlaceCarousel(
-				center,
-				s.CameraYaw,
-				s.SpinTotal,
-				EggGambleConfig.CarouselRadius + 75 * blast,
-				0.6 + 14 * blast - 40 * blast * blast,
-				blast * TAU * 1.4
-			)
-		else
-			s.Stage.HideCarousel()
-		end
-	end
-
 	local behind = target - yawToDirection(s.CameraYaw) * 3.5
 	s.Stage.SetRays(behind, accent, tier.RayStuds * (0.35 + 0.65 * fly), elapsed * 55)
-	if tier.HasLightPillar then
+	if level >= 3 then
 		s.Stage.SetPillar(behind, accent, 1 + 3.2 * fly + math.sin(elapsed * 22) * 0.35)
 	end
-	if tier.IsPrismatic and view then
+	if level >= 4 and view then
 		view.SetTitleColor(accent:Lerp(Color3.new(1, 1, 1), 0.35))
 	end
 	if s.RingsPlayed < tier.RingCount and elapsed >= s.RingsPlayed * RING_INTERVAL_SECONDS then
 		s.RingsPlayed += 1
 		s.Stage.PlayRing(target, accent, 3, 16 + s.RingsPlayed * 7, 0.6)
 	end
+	local spectacle = s.Spectacle
+	if spectacle then
+		-- Clears away in the last moments so the grab is easy to read
+		local fade = math.clamp((elapsed - tier.RevealSeconds + 0.25) / 0.25, 0, 1)
+		spectacle.Step(target, yawToDirection(s.CameraYaw), elapsed, fade)
+	end
 
 	if elapsed >= tier.RevealSeconds then
-		s.Stage.HideCarousel()
+		if spectacle then
+			spectacle.Hide()
+		end
 		s.Stage.SetRays(nil, accent, 1, 0)
 		s.Stage.SetPillar(nil, accent, 1)
 		s.Stage.SetTrailEnabled(true)
@@ -577,9 +658,17 @@ local function stepCamera(dt: number)
 	if s then
 		local isAscent = s.Phase == "Ascent"
 		local rate = if isAscent then ASCENT_SHOT_RATE else CAMERA_SHOT_RATE
-		shotDistance = approach(shotDistance, shot.Distance, rate, dt)
+		local distance = shot.Distance
+		if s.Phase == "Climb" then
+			local pushed = s.ClimbIndex / math.max(1, s.ClimbSteps + 1)
+			distance += (CLIMB_CAMERA_DISTANCE - distance) * pushed
+		elseif s.Phase == "Reveal" then
+			distance += EggGambleConfig.GetTier(s.Info.RewardRarity).Spectacle * REVEAL_CAMERA_STEP
+		end
+		shotDistance = approach(shotDistance, distance, rate, dt)
 		shotHeight = approach(shotHeight, shot.Height, rate, dt)
-		shotLookHeight = approach(shotLookHeight, shot.LookHeight, rate, dt)
+		local lookLift = if s.Phase == "Climb" then CLIMB_LOOK_LIFT else 0
+		shotLookHeight = approach(shotLookHeight, shot.LookHeight + lookLift, rate, dt)
 		local roll = if isAscent and not GuiService.ReducedMotionEnabled
 			then math.sin((os.clock() - s.StartedAt) * 1.9) * ASCENT_ROLL
 			else 0
@@ -610,15 +699,16 @@ local function step(dt: number)
 		else
 			local now = os.clock()
 			local center = root.Position
-			s.CameraYaw += dt * (if s.Phase == "Ascent" then ASCENT_YAW_SPEED else APEX_YAW_SPEED)
+			s.CameraYaw += dt * ((if s.Phase == "Ascent" then ASCENT_YAW_SPEED else APEX_YAW_SPEED) + s.SpecialYawSpeed)
+			s.SpecialYawSpeed *= math.exp(-CAMERA_WHIP_DECAY * dt)
 			if s.Phase == "Ascent" then
 				stepAscent(s, center, now, dt)
 			elseif s.Phase == "Spin" then
 				stepSpin(s, center, now)
 			elseif s.Phase == "Implode" then
 				stepImplode(s, center, now)
-			elseif s.Phase == "Silhouette" then
-				stepSilhouette(s, center, now)
+			elseif s.Phase == "Climb" then
+				stepClimb(s, center, now)
 			elseif s.Phase == "Reveal" then
 				stepReveal(s, center, now)
 			elseif s.Phase == "Grab" then
@@ -630,13 +720,13 @@ local function step(dt: number)
 					local target = if s.Phase == "Grab" then 0 else BACKDROP_STRENGTH
 					s.BackdropStrength = approach(s.BackdropStrength, target, 7, dt)
 					local toCamera = yawToDirection(s.CameraYaw)
-					s.Stage.SetBackdrop(
-						center - toCamera * BACKDROP_BEHIND_STUDS,
-						center,
-						s.BackdropStrength
-					)
+					local behind = if s.Spectacle and s.Phase == "Reveal"
+						then SPECTACLE_BACKDROP_STUDS
+						else BACKDROP_BEHIND_STUDS
+					s.Stage.SetBackdrop(center - toCamera * behind, center, s.BackdropStrength)
 				end
-				s.Stage.StepRings(now)
+				local isApexShot = s.Phase == "Climb" or s.Phase == "Reveal"
+				s.Stage.StepRings(now, if isApexShot then getRevealPosition(s, center) else nil)
 			end
 		end
 	end
@@ -649,12 +739,7 @@ local function onSkip()
 		return
 	end
 	-- Each phase ends through its own normal exit, so skipping can never miss a cleanup step
-	if
-		s.Phase == "Spin"
-		or s.Phase == "Implode"
-		or s.Phase == "Silhouette"
-		or s.Phase == "Reveal"
-	then
+	if s.Phase == "Spin" or s.Phase == "Implode" or s.Phase == "Climb" or s.Phase == "Reveal" then
 		s.PhaseStartedAt = os.clock() - SKIP_AHEAD_SECONDS
 	end
 end
@@ -677,7 +762,8 @@ local function layOutCarousel(s: Session)
 
 	local winners: { number } = {}
 	for i, rarity in s.SlotRarities do
-		if rarity == info.RewardRarity then
+		-- An egg that climbs further than one tier still leaves the wheel as an upgrade
+		if (rarity == upgrade) == (info.RewardRarity ~= info.BaseRarity) then
 			table.insert(winners, i)
 		end
 	end
@@ -707,6 +793,14 @@ function EggGambleController.Begin(info: GambleInfo)
 		yaw = math.atan2(offset.X, offset.Z)
 	end
 
+	local ladder = SkyBiomeConfig.GetRewardLadder(info.BaseRarity, info.UpgradeChance)
+	local climbSteps = EggConfig.GetRank(info.RewardRarity) - EggConfig.GetRank(info.BaseRarity)
+	if climbSteps < 0 or not ladder[climbSteps + 1] then
+		-- A bonus gave an egg this jump could not roll by itself: show it without any odds
+		ladder = { { Rarity = info.RewardRarity, Chance = 1 } }
+		climbSteps = 0
+	end
+
 	local s: Session = {
 		Info = info,
 		Janitor = janitor,
@@ -714,6 +808,7 @@ function EggGambleController.Begin(info: GambleInfo)
 		Ascent = ascent,
 		BiomeColor = biomeColor,
 		LastAltitudeTick = 0,
+		LastTickSoundAt = 0,
 		Mystery = nil,
 		Phase = "Ascent",
 		PhaseStartedAt = now,
@@ -727,6 +822,11 @@ function EggGambleController.Begin(info: GambleInfo)
 		LastTickIndex = 0,
 		RingsPlayed = 0,
 		BackdropStrength = 0,
+		Ladder = ladder,
+		ClimbSteps = climbSteps,
+		ClimbIndex = 0,
+		Spectacle = nil,
+		SpecialYawSpeed = 0,
 	}
 	session = s
 	cameraRoot = info.Root
@@ -762,6 +862,14 @@ function EggGambleController.Begin(info: GambleInfo)
 			task.wait()
 			stage.AddSlot(rarity)
 		end
+		local level = EggGambleConfig.GetTier(info.RewardRarity).Spectacle
+		if level >= 4 then
+			task.wait()
+			local spectacle =
+				EggSpectacleStage.new(info.RewardRarity, level, getAccent(info.RewardRarity))
+			s.Spectacle = spectacle
+			janitor:Add(spectacle.Destroy)
+		end
 	end))
 
 	janitor:Add(
@@ -781,7 +889,7 @@ function EggGambleController.EnterBiome(rarity: EggRarity, biomeName: string, bi
 	end
 	s.BiomeColor = biomeColor
 	s.Ascent.SetAccent(biomeColor)
-	shotDistance += GATE_CAMERA_KICK
+	shotDistance = math.min(MAX_ASCENT_CAMERA_DISTANCE, shotDistance + GATE_CAMERA_KICK)
 	if view then
 		view.Flash(biomeColor:Lerp(Color3.new(1, 1, 1), 0.4), 0.4)
 	end
@@ -829,18 +937,30 @@ function EggGambleController.ReachApex()
 	local upgrade = info.UpgradeRarity
 	if #s.SlotRarities > 0 and upgrade then
 		if view then
-			view.ShowOdds({
+			local chips: { EggGambleView.OddsChip } = {
 				{
 					Rarity = info.BaseRarity,
 					Color = getAccent(info.BaseRarity),
-					Chance = 1 - info.UpgradeChance,
+					Odds = "GUARANTEED",
 				},
-				{ Rarity = upgrade, Color = getAccent(upgrade), Chance = info.UpgradeChance },
-			})
+			}
+			-- The next egg up and the best one of all
+			local top = #s.Ladder
+			for _, index in if top > 2 then { 2, top } else { top } do
+				local option = s.Ladder[index]
+				if index > 1 and option then
+					table.insert(chips, {
+						Rarity = option.Rarity,
+						Color = getAccent(option.Rarity),
+						Odds = SkyBiomeConfig.FormatOneIn(option.Chance),
+					})
+				end
+			end
+			view.ShowOdds(chips)
 		end
 		setPhase(s, "Spin")
 	else
-		startImplodeOrSilhouette(s, info.Root.Position)
+		startClimb(s, info.Root.Position)
 	end
 end
 

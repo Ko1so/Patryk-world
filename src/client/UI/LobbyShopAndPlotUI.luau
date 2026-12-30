@@ -27,6 +27,7 @@ local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig")
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
 local RestockShopConfig = require(ConfigFolder:WaitForChild("RestockShopConfig") :: ModuleScript)
+local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -158,10 +159,15 @@ end
 local function getEffectiveMaxPetSlots(profile: PupupomppuProfile): number
 	local base = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
 	local bonus = if ownsPass("ExtraPetSlots") then 4 else 0
-	local idxBonus = if profile.ClaimedIndexMilestones
-			and profile.ClaimedIndexMilestones["Index_30"] == true
-		then 1
-		else 0
+	local idxBonus = 0
+	local claimed = profile.ClaimedIndexMilestones
+	if claimed then
+		for _, m in EggConfig.IndexMilestones do
+			if claimed[m.Id] == true then
+				idxBonus += m.ExtraPetSlots
+			end
+		end
+	end
 	return base + bonus + idxBonus
 end
 
@@ -361,7 +367,8 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 	headline.Position = UDim2.fromOffset(96, 8)
 	headline.BackgroundTransparency = 1
 	headline.Font = Enum.Font.FredokaOne
-	headline.Text = "9 THEMED 3D EGGS — 64 PETS!"
+	headline.Text =
+		string.format("%d THEMED 3D EGGS — %d PETS!", #EggConfig.Order, EggConfig.TotalPetCount)
 	headline.TextColor3 = Color3.fromRGB(255, 228, 68)
 	headline.TextXAlignment = Enum.TextXAlignment.Left
 	headline.TextSize = 24
@@ -404,8 +411,7 @@ local function buildEggShowcaseBanner(parent: ScrollingFrame, profile: Pupupompp
 		local isFeatured = rarity == "Festive"
 			or rarity == "Brainrot"
 			or rarity == "Creator"
-			or rarity == "Mythic"
-			or rarity == "Cosmic"
+			or EggConfig.IsAtLeast(rarity, "Mythic")
 		local discovered = profile ~= nil and profile.DiscoveredRarities[rarity] == true
 
 		local slot = Instance.new("Frame")
@@ -1790,11 +1796,11 @@ local function rebuildTabContent()
 				discoveredPets,
 				EggConfig.TotalPetCount
 			),
-			"Starter eggs are buyable for Fusion. Epic–Cosmic eggs are SKY HEIST ONLY!",
+			"Starter eggs are buyable for Fusion. Epic and rarer eggs are SKY HEIST ONLY!",
 			Color3.fromRGB(145, 245, 255)
 		)
 
-		-- [DEV 2] Claimable Egg Index Milestones (15 / 30 / 45 / 64)!
+		-- [DEV 2] Claimable Egg Index Milestones (15 / 30 / 45 / 64 / 90 / all)!
 		local claimedMap = profile.ClaimedIndexMilestones or {}
 		for _, m in EggConfig.IndexMilestones do
 			local isClaimed = claimedMap[m.Id] == true
@@ -1850,22 +1856,32 @@ local function rebuildTabContent()
 			local canBuyInShop = EggConfig.IsShopPurchasable(rarity)
 			local card = makeRowCard(scrollList, 90, def.BeaconColor)
 			local samplePets = {}
-			for i = 1, math.min(4, #def.PetNames) do
+			-- Deep-space eggs have three species; the other three are their rare looks
+			local shownPets = if def.PetWeights then 3 else 4
+			for i = 1, math.min(shownPets, #def.PetNames) do
 				table.insert(samplePets, def.PetNames[i])
 			end
 			local petPreview = table.concat(samplePets, ", ")
 				.. (
-					if #def.PetNames > 4 then " +" .. tostring(#def.PetNames - 4) .. " more" else ""
+					if def.PetWeights
+						then ""
+						elseif #def.PetNames > 4 then " +" .. tostring(#def.PetNames - 4) .. " more"
+						else ""
 				)
 			local altInfo = if not canBuyInShop
 				then string.format("Min Altitude: %dm · ", def.MinY)
 				else ""
-			local petPct = math.floor((100 / math.max(1, #def.PetNames)) * 10 + 0.5) / 10
+			-- Deep-space eggs list their pets from common to rarest, the others share one chance
+			local rarest = def.PetNames[#def.PetNames]
+			local rarestOdds = SkyBiomeConfig.FormatOneIn(EggConfig.GetPetChance(rarest) or 0)
+			local petOdds = if def.PetWeights
+				then string.format("%s %s!", string.upper(rarest), rarestOdds)
+				else rarestOdds .. " each pet"
 			local info = string.format(
-				"%s+%s/s · %.1f%%/pet (Wt: 72%% Std/20%% Hvy/6.5%% Gnt/1.5%% Tit) · Bag: %d%s · %s",
+				"%s+%s/s · %s (Wt: 72%% Std/20%% Hvy/6.5%% Gnt/1.5%% Tit) · Bag: %d%s · %s",
 				altInfo,
 				formatCash(def.BaseCashPerSec),
-				petPct,
+				petOdds,
 				bagCount,
 				if discovered then " · FOUND ✓" else "",
 				petPreview

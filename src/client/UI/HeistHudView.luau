@@ -1492,7 +1492,10 @@ local function stepHud(dt: number)
 					launchTel.NextBiome.MinY
 				)
 			else
-				ascentNextLabel.Text = "MAX SPACE BIOME REACHED! GUARANTEED MYTHIC!"
+				ascentNextLabel.Text = string.format(
+					"MAX SPACE AREA REACHED! GUARANTEED %s OR BETTER!",
+					string.upper(launchTel.Biome.RewardRarity)
+				)
 			end
 		end
 		if

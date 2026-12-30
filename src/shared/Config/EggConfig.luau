@@ -1,15 +1,18 @@
 --!strict
 -- M10-26: 9 Distinct 3D Egg Rarities & 64 Unique Collectible Pets!
+-- M16-01: 10 deep-space eggs with 60 weighted pets are appended from SpaceEggConfig.
 -- Includes Core Sky Eggs + North Pole Christmas Egg, Sigma Brainrot Egg,
 -- YouTuber/Streamer Creator Egg, and Multiverse Cosmic Egg.
 
 local PupupomppuTypes =
 	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local SpaceEggConfig = require(script.Parent:WaitForChild("SpaceEggConfig") :: ModuleScript)
+
 type EggRarity = PupupomppuTypes.EggRarity
 type EggDef = PupupomppuTypes.EggDef
 
-local RARITY_ORDER: { EggRarity } = table.freeze({
+local RARITY_ORDER: { EggRarity } = {
 	"Common",
 	"Rare",
 	"Festive",
@@ -19,9 +22,9 @@ local RARITY_ORDER: { EggRarity } = table.freeze({
 	"Creator",
 	"Mythic",
 	"Cosmic",
-})
+}
 
-local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
+local BASE_EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 	Common = table.freeze({
 		Rarity = "Common",
 		DisplayName = "Cloud Egg",
@@ -267,14 +270,58 @@ local EGG_DEFS: { [EggRarity]: EggDef } = table.freeze({
 		}),
 	}),
 })
+local EGG_DEFS: { [EggRarity]: EggDef } = table.clone(BASE_EGG_DEFS)
+
+for _, area in SpaceEggConfig.Areas do
+	local rarity = area.Rarity :: EggRarity
+	local petNames: { string } = {}
+	local petWeights: { number } = {}
+	for i, pet in area.Pets do
+		petNames[i] = pet.Name
+		petWeights[i] = pet.Weight
+	end
+	table.insert(RARITY_ORDER, rarity)
+	EGG_DEFS[rarity] = table.freeze({
+		Rarity = rarity,
+		DisplayName = area.EggName,
+		ThemeTag = area.ThemeTag,
+		ShopPrice = nil,
+		ShopPurchasable = false,
+		MinY = area.MinY,
+		RingRadius = 40,
+		AnchorCount = 1,
+		BeaconColor = area.Color,
+		HatchSeconds = area.HatchSeconds,
+		BaseCashPerSec = area.BaseCashPerSec,
+		SellValueEstimate = area.SellValue,
+		SoloGuardCount = area.Guards,
+		ShieldCount = area.Shields,
+		IsSharedWorldEgg = false,
+		RespawnSeconds = 300,
+		PetNames = table.freeze(petNames),
+		PetWeights = table.freeze(petWeights),
+	}) :: EggDef
+end
+table.freeze(RARITY_ORDER)
+table.freeze(EGG_DEFS)
 
 local TOTAL_PET_COUNT = 0
 local PET_TO_RARITY: { [string]: EggRarity } = {}
-for _, rarity in RARITY_ORDER do
+-- Real share (0..1) of each pet inside its own egg: the roll and every odds text use this
+local PET_CHANCE: { [string]: number } = {}
+local RARITY_RANK: { [string]: number } = {}
+for rank, rarity in RARITY_ORDER do
 	local def = EGG_DEFS[rarity]
+	RARITY_RANK[rarity] = rank
 	TOTAL_PET_COUNT += #def.PetNames
-	for _, petName in def.PetNames do
+	local weights = def.PetWeights
+	local total = 0
+	for i in def.PetNames do
+		total += if weights then weights[i] else 1
+	end
+	for i, petName in def.PetNames do
 		PET_TO_RARITY[petName] = rarity
+		PET_CHANCE[petName] = (if weights then weights[i] else 1) / total
 	end
 end
 
@@ -294,7 +341,7 @@ local INDEX_MILESTONES: { IndexMilestoneDef } = table.freeze({
 	table.freeze({
 		Id = "Index_15",
 		RequiredCount = 15,
-		Title = "15 / 64 PETS DISCOVERED",
+		Title = "15 PETS DISCOVERED",
 		RewardSummary = "+10% Permanent Space Jump Luck!",
 		LuckBonus = 0.10,
 		ExtraPetSlots = 0,
@@ -305,7 +352,7 @@ local INDEX_MILESTONES: { IndexMilestoneDef } = table.freeze({
 	table.freeze({
 		Id = "Index_30",
 		RequiredCount = 30,
-		Title = "30 / 64 PETS DISCOVERED",
+		Title = "30 PETS DISCOVERED",
 		RewardSummary = "+1 Permanent Pet Equip Slot!",
 		LuckBonus = 0,
 		ExtraPetSlots = 1,
@@ -316,7 +363,7 @@ local INDEX_MILESTONES: { IndexMilestoneDef } = table.freeze({
 	table.freeze({
 		Id = "Index_45",
 		RequiredCount = 45,
-		Title = "45 / 64 PETS DISCOVERED",
+		Title = "45 PETS DISCOVERED",
 		RewardSummary = "+25% Permanent Pet Cash/s!",
 		LuckBonus = 0,
 		ExtraPetSlots = 0,
@@ -326,14 +373,36 @@ local INDEX_MILESTONES: { IndexMilestoneDef } = table.freeze({
 	}),
 	table.freeze({
 		Id = "Index_64",
-		RequiredCount = TOTAL_PET_COUNT,
-		Title = "FULL INDEX COMPLETE!",
+		RequiredCount = 64,
+		Title = "64 PETS DISCOVERED",
 		RewardSummary = "Golden Patrik Crown + Permanent 2x Heat!",
 		LuckBonus = 0.15,
 		ExtraPetSlots = 0,
 		CashMultiplierBonus = 0.25,
 		PermanentDoubleHeat = true,
 		AccentColor = Color3.fromRGB(255, 86, 244),
+	}),
+	table.freeze({
+		Id = "Index_90",
+		RequiredCount = 90,
+		Title = "90 PETS DISCOVERED",
+		RewardSummary = "+1 Pet Equip Slot + 25% Permanent Pet Cash/s!",
+		LuckBonus = 0,
+		ExtraPetSlots = 1,
+		CashMultiplierBonus = 0.25,
+		PermanentDoubleHeat = false,
+		AccentColor = Color3.fromRGB(64, 246, 255),
+	}),
+	table.freeze({
+		Id = "Index_All",
+		RequiredCount = TOTAL_PET_COUNT,
+		Title = "FULL SPACE INDEX COMPLETE!",
+		RewardSummary = "+50% Permanent Pet Cash/s + 25% Space Jump Luck!",
+		LuckBonus = 0.25,
+		ExtraPetSlots = 0,
+		CashMultiplierBonus = 0.5,
+		PermanentDoubleHeat = false,
+		AccentColor = Color3.fromRGB(255, 206, 40),
 	}),
 })
 
@@ -369,16 +438,44 @@ function EggConfig.GetIndexMilestoneById(id: string): IndexMilestoneDef?
 	return nil
 end
 
-function EggConfig.GetRarityForPetName(petName: string): EggRarity?
-	-- Strip optional extraction tier prefixes ("Prismatic ", "Diamond ", "Golden ", "Silver ")
+-- 1 for the first egg in Order; 0 for an unknown rarity
+function EggConfig.GetRank(rarity: string): number
+	return RARITY_RANK[rarity] or 0
+end
+
+-- Use this instead of hand-written rarity lists, so new eggs are never forgotten
+function EggConfig.IsAtLeast(rarity: string, minimum: EggRarity): boolean
+	return EggConfig.GetRank(rarity) >= RARITY_RANK[minimum]
+end
+
+local function stripPrefixes(petName: string): string
+	-- Strip "HUGE " and optional extraction tier prefixes ("Prismatic ", "Diamond ", "Golden ", "Silver ")
 	local base = petName
+	if string.lower(string.sub(base, 1, 5)) == "huge " then
+		base = string.sub(base, 6)
+	end
 	for _, prefix in { "Prismatic ", "Diamond ", "Golden ", "Silver " } do
 		if string.sub(base, 1, #prefix) == prefix then
 			base = string.sub(base, #prefix + 1)
 			break
 		end
 	end
-	return PET_TO_RARITY[base]
+	return base
+end
+
+function EggConfig.GetRarityForPetName(petName: string): EggRarity?
+	return PET_TO_RARITY[stripPrefixes(petName)]
+end
+
+-- Chance (0..1) of this pet from its own egg. Nil for pets that do not come from an egg roll.
+function EggConfig.GetPetChance(petName: string): number?
+	return PET_CHANCE[stripPrefixes(petName)]
+end
+
+-- Rare variants of the deep-space pets earn more than their egg's base rate
+function EggConfig.GetPetCashMultiplier(petName: string): number
+	local pet = SpaceEggConfig.GetPet(stripPrefixes(petName))
+	return if pet then pet.CashMultiplier else 1
 end
 
 function EggConfig.PickPetName(rarity: EggRarity, rng: Random?): string
@@ -386,8 +483,15 @@ function EggConfig.PickPetName(rarity: EggRarity, rng: Random?): string
 	if not def or #def.PetNames == 0 then
 		return "Sky Bunny"
 	end
-	local idx = if rng then rng:NextInteger(1, #def.PetNames) else math.random(1, #def.PetNames)
-	return def.PetNames[idx]
+	local roll = if rng then rng:NextNumber() else math.random()
+	local passed = 0
+	for _, petName in def.PetNames do
+		passed += PET_CHANCE[petName]
+		if roll < passed then
+			return petName
+		end
+	end
+	return def.PetNames[#def.PetNames]
 end
 
 return table.freeze(EggConfig)

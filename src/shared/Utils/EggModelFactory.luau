@@ -6,6 +6,8 @@
 --   - Epic:      Storm Volt Egg (cyber-violet ovoid, twin jagged lightning bolt fins, tilted plasma ring & Tesla horns)
 --   - Legendary: Sunburst Gold Egg (metallic gold ovoid, royal ruby crown, sunburst wing-rays & diamond belt)
 --   - Mythic:    Prismatic Mythic Egg (cosmic iridescent ovoid, twin interlocking gyro rings, cosmic wings & star halo)
+-- M16-01: the ten deep-space eggs are Sculta/Blender meshes (see SpaceModels). Until those are
+-- uploaded they fall back to the Cosmic part build in the area's own colour.
 -- Works identically on Server (Carried/Sky/Dropped/Incubator) and Client (3D Hatching ViewportFrame).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local SpaceEggConfig = require(ConfigFolder:WaitForChild("SpaceEggConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SpaceModels = require(script.Parent:WaitForChild("SpaceModels") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 
@@ -939,6 +943,45 @@ local function buildCosmicEgg(ctx: BuilderCtx)
 	)
 end
 
+-- The meshes stand on the floor, while every egg is built around its centre
+local SPACE_EGG_CENTER = CFrame.new(0, -1.65, 0)
+
+local function buildSpaceEgg(ctx: BuilderCtx, area: SpaceEggConfig.SpaceAreaDef)
+	local slots = SpaceModels.Copy(area.EggModel, ctx.Scale)
+	if not slots then
+		buildCosmicEgg(ctx)
+		for _, sub in ctx.SubParts do
+			local part = sub.Part
+			if part == ctx.Core then
+				continue
+			end
+			local _, _, value = part.Color:ToHSV()
+			part.Color = if part.Material == Enum.Material.Neon
+				then area.Color:Lerp(Color3.new(1, 1, 1), 0.25)
+				else area.Color:Lerp(Color3.new(0, 0, 0), 0.6 - 0.45 * value)
+		end
+		return
+	end
+	local center = scaleCFrame(SPACE_EGG_CENTER, ctx.Scale)
+	for _, slot in slots do
+		local part = slot.Part
+		local offset = center * slot.Offset
+		part.CFrame = ctx.BaseCf * offset
+		part.Anchored = ctx.Anchored
+		if ctx.IsCarried then
+			part:SetAttribute("IsCarriedEggVisual", true)
+		end
+		part.Parent = ctx.Model
+		if not ctx.Anchored then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = ctx.Core
+			weld.Part1 = part
+			weld.Parent = part
+		end
+		table.insert(ctx.SubParts, { Part = part, Offset = offset })
+	end
+end
+
 local EggModelFactory = {}
 
 function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptions?): BuiltEgg
@@ -993,7 +1036,11 @@ function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptio
 		SubParts = subParts,
 	}
 
-	if rarity == "Cosmic" then
+	local spaceArea = SpaceEggConfig.GetByRarity(rarity)
+	local isTopTier = EggConfig.IsAtLeast(rarity, "Mythic")
+	if spaceArea then
+		buildSpaceEgg(ctx, spaceArea)
+	elseif rarity == "Cosmic" then
 		buildCosmicEgg(ctx)
 	elseif rarity == "Mythic" then
 		buildMythicPrismaticEgg(ctx)
@@ -1016,14 +1063,8 @@ function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptio
 	if includeGlow then
 		local light = Instance.new("PointLight")
 		light.Color = glowColor
-		light.Brightness = if isCarried
-			then 0.85
-			elseif rarity == "Mythic" or rarity == "Cosmic" then 1.85
-			else 1.4
-		light.Range = if isCarried
-			then 14
-			elseif rarity == "Mythic" or rarity == "Cosmic" then 30
-			else 24
+		light.Brightness = if isCarried then 0.85 elseif isTopTier then 1.85 else 1.4
+		light.Range = if isCarried then 14 elseif isTopTier then 30 else 24
 		light.Shadows = false
 		light.Parent = core
 	end

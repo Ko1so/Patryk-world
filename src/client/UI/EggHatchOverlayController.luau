@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
+local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
@@ -34,7 +35,7 @@ type EggRarity = PupupomppuTypes.EggRarity
 type EggHatchedPayload = PupupomppuTypes.EggHatchedPayload
 
 type SavedPartLook = {
-	Part: Part,
+	Part: BasePart,
 	Color: Color3,
 	Material: Enum.Material,
 }
@@ -68,11 +69,17 @@ local SHOWCASE_AUTO_CLOSE_SECONDS = 5.2
 local QUEUED_AUTO_CLOSE_SECONDS = 1.8
 local MAX_QUEUED_HATCHES = 24
 local TITANIC_WEIGHT_KG = 40
+-- 1 in 50 or rarer pets get the full drama and a longer wait before the reveal
+local RARE_PET_CHANCE = 0.02
+local RARE_SILHOUETTE_SECONDS = 1.9
 local HUGE_PREVIEW_SCALE = 1.28
 local STAGE_FOV = 42
 local DRAMATIC_FOV = 25
 local RAY_TRANSPARENCY = 0.82
 local DRAMATIC_RAY_TRANSPARENCY = 0.45
+
+-- Room for the badge at the top and the button at the bottom
+local CONTENT_SIZE = Vector2.new(560, 620)
 
 local STUDIO_AMBIENT = Color3.fromRGB(196, 208, 228)
 local STUDIO_LIGHT = Color3.fromRGB(255, 250, 242)
@@ -127,11 +134,26 @@ local function isTitanic(payload: EggHatchedPayload): boolean
 	return (payload.WeightKg or 0) > TITANIC_WEIGHT_KG
 end
 
+-- Secret pets replace the egg's normal pet, so their name has no egg odds
+local function getPetChance(payload: EggHatchedPayload): number?
+	return if payload.IsSecret then nil else EggConfig.GetPetChance(payload.PetName)
+end
+
+local function isRarePull(payload: EggHatchedPayload): boolean
+	local chance = getPetChance(payload)
+	return chance ~= nil and chance <= RARE_PET_CHANCE
+end
+
+local function getSilhouetteSeconds(payload: EggHatchedPayload): number
+	return if isRarePull(payload) then RARE_SILHOUETTE_SECONDS else SILHOUETTE_HOLD_DURATION
+end
+
 local function isSpecial(payload: EggHatchedPayload): boolean
 	return payload.Mutation ~= nil
 		or payload.IsHuge == true
 		or payload.IsSecret == true
 		or isTitanic(payload)
+		or isRarePull(payload)
 end
 
 local function getRevealAccent(payload: EggHatchedPayload): Color3
@@ -143,6 +165,8 @@ local function getSpecialTitle(payload: EggHatchedPayload): string
 		return "SECRET PET!!!"
 	elseif payload.IsHuge then
 		return "HUGE PET!!!"
+	elseif isRarePull(payload) then
+		return SkyBiomeConfig.FormatOneIn(getPetChance(payload) or 1) .. " PET!!!"
 	elseif isTitanic(payload) then
 		return "TITANIC PET!!"
 	end
@@ -253,7 +277,8 @@ local function build3DPet(payload: EggHatchedPayload)
 	end
 	local built = PetVisualBuilder.Build(worldModel, payload.PetName, payload.Rarity, {
 		ModelName = "HatchedPet3D",
-		ScaleOverride = if payload.IsHuge then HUGE_PREVIEW_SCALE else 1.0,
+		ScaleOverride = PetVisualBuilder.GetPreviewScale(payload.PetName)
+			* (if payload.IsHuge then HUGE_PREVIEW_SCALE else 1.0),
 		YShift = -1.65,
 	})
 	activePetModel = built.Model
@@ -450,10 +475,12 @@ local function revealFinalPetDetails(payload: EggHatchedPayload)
 
 	if topBadge then
 		topBadge.Visible = true
+		local chance = getPetChance(payload)
+		local title = if payload.IsNew then "NEW PET!" else string.upper(payload.Rarity) .. " PET!"
 		topBadge.Text = if special
 			then getSpecialTitle(payload)
-			elseif payload.IsNew then "NEW DISCOVERY!"
-			else string.upper(payload.Rarity) .. " PET!"
+			elseif chance then title .. " " .. SkyBiomeConfig.FormatOneIn(chance)
+			else title
 		topBadge.BackgroundColor3 = if payload.IsNew and not special
 			then Color3.fromRGB(255, 204, 48)
 			else accentCol
@@ -636,7 +663,7 @@ startHatchSequence = function(payload: EggHatchedPayload, skipEgg: boolean?)
 	-- Safety auto-close after showcase completes so player is never stuck
 	local totalMaxTime = (if skipEgg then 0 else EGG_POP_DURATION + EGG_WOBBLE_DURATION)
 		+ (if hasSilhouette(payload, skipEgg)
-			then SILHOUETTE_HOLD_DURATION + SPIN_REVEAL_DURATION
+			then getSilhouetteSeconds(payload) + SPIN_REVEAL_DURATION
 			else 0)
 		+ (if #hatchQueue > 0 then QUEUED_AUTO_CLOSE_SECONDS else SHOWCASE_AUTO_CLOSE_SECONDS)
 	task.delay(totalMaxTime, function()
@@ -653,7 +680,7 @@ local function onRenderStepped(dt: number)
 
 	local now = os.clock()
 	local elapsed = now - phaseStartedAt
-	local payload = activePayload
+	local payload = activePayload :: EggHatchedPayload
 
 	-- Rotate background sunburst rays smoothly
 	rayAngle = (rayAngle + dt * (if phase == "EggWobble" then 42 else 22)) % 360
@@ -708,7 +735,12 @@ local function onRenderStepped(dt: number)
 			enterPetPopPhase(payload)
 		end
 	elseif phase == "SilhouetteHold" then
-		local t = math.clamp(elapsed / SILHOUETTE_HOLD_DURATION, 0, 1)
+		local t = math.clamp(elapsed / getSilhouetteSeconds(payload), 0, 1)
+		-- Rare pulls count up to their real odds before the pet is shown
+		if nameLabel and isRarePull(payload) then
+			local chance = getPetChance(payload) or 1
+			nameLabel.Text = SkyBiomeConfig.FormatOneIn(chance ^ math.min(1, t / 0.75)) .. "?!"
+		end
 		-- Dramatic pop-in & suspenseful slow sway of the pitch-black mystery silhouette!
 		local popT = math.clamp(elapsed / 0.28, 0, 1)
 		local popZoom = 12.0 - 4.2 * (1 - math.pow(1 - popT, 3))
@@ -793,6 +825,26 @@ local function buildUi()
 		end
 	end))
 
+	-- Everything but the dimming, confetti and flash sits on one stage that shrinks to fit the screen,
+	-- so the name and the AWESOME! button are never cut off on phones
+	local content = Instance.new("Frame")
+	content.Name = "HatchContent"
+	content.AnchorPoint = Vector2.new(0.5, 0.5)
+	content.Position = UDim2.fromScale(0.5, 0.5)
+	content.Size = UDim2.fromOffset(CONTENT_SIZE.X, CONTENT_SIZE.Y)
+	content.BackgroundTransparency = 1
+	content.ZIndex = 2
+	content.Parent = gui
+	local contentScale = Instance.new("UIScale")
+	contentScale.Parent = content
+	local function fitContent()
+		local size = gui.AbsoluteSize
+		contentScale.Scale =
+			math.clamp(math.min(size.X / CONTENT_SIZE.X, size.Y / CONTENT_SIZE.Y), 0.3, 1)
+	end
+	fitContent()
+	janitor:Add(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitContent))
+
 	-- Radiant rotating sunburst rays behind the 3D egg/pet stage
 	local rays = Instance.new("Frame")
 	rays.Name = "SunburstRays"
@@ -801,7 +853,7 @@ local function buildUi()
 	rays.Size = UDim2.fromOffset(540, 540)
 	rays.BackgroundTransparency = 1
 	rays.ZIndex = 2
-	rays.Parent = gui
+	rays.Parent = content
 	raysContainer = rays
 
 	-- Soft center spotlight disk so pitch-black silhouettes have unmistakable contrast
@@ -850,7 +902,7 @@ local function buildUi()
 		ring.BackgroundTransparency = 1
 		ring.Visible = false
 		ring.ZIndex = 3
-		ring.Parent = gui
+		ring.Parent = content
 		addCorner(ring, 1000)
 		Theme.AddBorderStroke(ring, Color3.new(1, 1, 1), 14, 0)
 		table.insert(shockwaves, ring)
@@ -867,7 +919,7 @@ local function buildUi()
 	vp.LightColor = STUDIO_LIGHT
 	vp.LightDirection = Vector3.new(-0.4, -0.7, -1)
 	vp.ZIndex = 4
-	vp.Parent = gui
+	vp.Parent = content
 	viewport = vp
 
 	local wm = Instance.new("WorldModel")
@@ -886,7 +938,7 @@ local function buildUi()
 	badge.Name = "TopBadge"
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.new(0.5, 0, 0.5, -226)
-	badge.Size = UDim2.fromOffset(274, 44)
+	badge.Size = UDim2.fromOffset(330, 44)
 	badge.BackgroundColor3 = Theme.Palette.GoldTop
 	badge.BorderSizePixel = 0
 	badge.Font = Enum.Font.FredokaOne
@@ -894,7 +946,7 @@ local function buildUi()
 	badge.TextColor3 = Color3.fromRGB(255, 255, 255)
 	badge.TextSize = 23
 	badge.ZIndex = 6
-	badge.Parent = gui
+	badge.Parent = content
 	Theme.AddCorner(badge, 12)
 	Theme.AddBorderStroke(badge, Theme.Palette.OutlineBlack, 3.8, 0)
 	Theme.AddTextOutline(badge, 3.0, Theme.Palette.OutlineBlack)
@@ -916,7 +968,7 @@ local function buildUi()
 	nLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
 	nLbl.TextScaled = true
 	nLbl.ZIndex = 6
-	nLbl.Parent = gui
+	nLbl.Parent = content
 	Theme.AddTextOutline(nLbl, 4.2, Theme.Palette.OutlineBlack)
 	nameLabel = nLbl
 
@@ -936,7 +988,7 @@ local function buildUi()
 	sLbl.TextColor3 = Color3.fromRGB(255, 240, 145)
 	sLbl.TextSize = 18
 	sLbl.ZIndex = 6
-	sLbl.Parent = gui
+	sLbl.Parent = content
 	Theme.AddTextOutline(sLbl, 2.8, Theme.Palette.OutlineBlack)
 	subLabel = sLbl
 
@@ -952,7 +1004,7 @@ local function buildUi()
 	cBtn.TextSize = 26
 	cBtn.Visible = false
 	cBtn.ZIndex = 7
-	cBtn.Parent = gui
+	cBtn.Parent = content
 	Theme.StyleStudButton(
 		cBtn,
 		Theme.Palette.LimeTop,
@@ -995,7 +1047,10 @@ local function buildUi()
 	-- Full-screen reveal flash overlay
 	local flash = Instance.new("Frame")
 	flash.Name = "RevealFlash"
-	flash.Size = UDim2.fromScale(1, 1)
+	-- Oversized like the backdrop, so the safe-area margins flash too
+	flash.AnchorPoint = Vector2.new(0.5, 0.5)
+	flash.Position = UDim2.fromScale(0.5, 0.5)
+	flash.Size = UDim2.fromScale(1.5, 1.5)
 	flash.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	flash.BackgroundTransparency = 1
 	flash.BorderSizePixel = 0

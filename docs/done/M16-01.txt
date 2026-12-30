@@ -1,0 +1,11 @@
+M16-01 DONE
+- Ten new sky areas from 3,200 to 75,000 studs, each with its own egg and six pets. The game now has 19 eggs and 124 pets.
+- All area, egg and pet numbers are in SpaceEggConfig.
+- An egg can climb several tiers. The screen shows the server's real chance as "1 IN N".
+- The launch, egg reveal and hatch animations get bigger with the tier. Reduced motion is respected.
+- 50 models are made in Sculta and finished in Blender, but NOT uploaded (M16-02). Until then the game shows recoloured older models.
+- Tested in a local Studio copy: check 4/4, odds against 300,000 simulated rolls per case, a real launch to Planet Patrik, SKIP during the spin, hatching five of the new eggs, desktop and iPhone 14 landscape screenshots, about 58 fps on PC.
+- Two players: both clients received the carried space eggs. Extraction at the +2 gate works and stops at Patrik.
+- Not tested: the uploaded models, saving to a real DataStore, stealing a space egg, portrait phones, frame rate on a real phone, the paid odds window by eye.
+- Known: rare pets do not earn their extra cash until PlotAndEconomyService uses EggConfig.GetPetCashMultiplier.
+- Known: the SkyJumper bonus tier is not part of the displayed odds.

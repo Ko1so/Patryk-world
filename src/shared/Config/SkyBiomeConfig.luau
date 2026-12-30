@@ -1,15 +1,21 @@
 --!strict
 -- Jump-Into-Space Biome Layers, Jump Power Training Curve & Altitude-Based Egg Rewards.
 -- Inspired by Throw An Egg Into Space, adapted for PUPUPOMPPU: the player rockets upward
--- through 8 changing Sky & Space Biomes, and their apex altitude + biome stage determines
+-- through 18 changing Sky & Space Biomes (the last ten come from SpaceEggConfig), and their apex altitude + biome stage determines
 -- the Egg Rarity they grab before Sky-Dropping onto the Tachyon Flow Escape Track!
 
 local PupupomppuTypes =
 	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local EggConfig = require(script.Parent:WaitForChild("EggConfig") :: ModuleScript)
+local SpaceEggConfig = require(script.Parent:WaitForChild("SpaceEggConfig") :: ModuleScript)
+
 type EggRarity = PupupomppuTypes.EggRarity
 type SkyBiomeDef = PupupomppuTypes.SkyBiomeDef
 type DancePadUpgradeDef = PupupomppuTypes.DancePadUpgradeDef
+
+-- One egg of the climb: Chance (0..1) is the real chance of this egg or a better one
+export type LadderStep = { Rarity: EggRarity, Chance: number }
 
 local DANCE_PAD_UPGRADES: { DancePadUpgradeDef } = table.freeze({
 	table.freeze({
@@ -110,7 +116,7 @@ local DANCE_PAD_UPGRADES: { DancePadUpgradeDef } = table.freeze({
 	}),
 })
 
-local BIOMES: { SkyBiomeDef } = table.freeze({
+local BASE_BIOMES: { SkyBiomeDef } = table.freeze({
 	table.freeze({
 		Id = "SunnyMeadow",
 		Order = 1,
@@ -264,6 +270,35 @@ local BIOMES: { SkyBiomeDef } = table.freeze({
 		TintColor = Color3.fromRGB(246, 226, 255),
 	}),
 })
+local BIOMES: { SkyBiomeDef } = table.clone(BASE_BIOMES)
+
+-- Every deep-space area gives the previous area's egg and can upgrade to its own
+for i, area in SpaceEggConfig.Areas do
+	local nextArea = SpaceEggConfig.Areas[i + 1]
+	table.insert(
+		BIOMES,
+		table.freeze({
+			Id = area.AreaId,
+			Order = #BIOMES + 1,
+			DisplayName = area.AreaName,
+			MinY = area.MinY,
+			MaxY = if nextArea then nextArea.MinY else SpaceEggConfig.EndlessStartY,
+			AccentColor = area.Color,
+			RewardRarity = BIOMES[#BIOMES].UpgradeRarity :: EggRarity,
+			UpgradeRarity = area.Rarity :: EggRarity,
+			BaseUpgradeChance = area.UpgradeChance,
+			SkyColor = area.SkyColor,
+			DecayColor = area.DecayColor,
+			AmbientColor = area.AmbientColor,
+			OutdoorAmbient = area.OutdoorAmbient,
+			Brightness = area.Brightness,
+			ClockTime = area.ClockTime,
+			AtmosphereDensity = area.AtmosphereDensity,
+			TintColor = area.TintColor,
+		}) :: SkyBiomeDef
+	)
+end
+table.freeze(BIOMES)
 
 local LEG_POWER_GAIN: { [string]: number } = table.freeze({
 	StarterPaws = 2,
@@ -293,7 +328,10 @@ local SkyBiomeConfig = {
 	GymPadMultiplier = 2.0,
 	GymPadRadiusStuds = 16,
 	PetPowerBonusPerPet = 0.08,
-	MaxVisualApexY = 2600,
+	-- Above the last area: endless bonuses start here
+	EndlessStartY = SpaceEggConfig.EndlessStartY,
+	MaxVisualApexY = 100_000,
+	MaxUpgradeChance = 0.92,
 }
 
 function SkyBiomeConfig.GetDancePadUpgrade(level: number): DancePadUpgradeDef
@@ -333,6 +371,9 @@ function SkyBiomeConfig.EvaluateTiming(chargeAlpha: number): (string, number)
 	return "GOOD", 0.95
 end
 
+local DEEP_SPACE_CURVE_START = 2600
+local DEEP_SPACE_CURVE_POWER = 1.6
+
 -- Computes deterministic apex altitude in studs from JumpPower + Bunny Legs + Timing Multiplier.
 function SkyBiomeConfig.ComputeApexAltitude(
 	jumpPower: number,
@@ -342,13 +383,20 @@ function SkyBiomeConfig.ComputeApexAltitude(
 	local legBonus = LEG_ALTITUDE_BONUS[legId] or 45
 	local powerTerm = 26 * (math.max(1, jumpPower) ^ 0.58)
 	local rawHeight = (legBonus + powerTerm) * math.clamp(timingMultiplier, 0.85, 1.45)
+	-- The deep-space areas get further and further apart, so height grows faster up there
+	if rawHeight > DEEP_SPACE_CURVE_START then
+		rawHeight = DEEP_SPACE_CURVE_START
+			* (rawHeight / DEEP_SPACE_CURVE_START) ^ DEEP_SPACE_CURVE_POWER
+	end
 	return math.clamp(math.floor(rawHeight + 0.5), 115, SkyBiomeConfig.MaxVisualApexY)
 end
 
--- Computes punchy rocket-jump ascent duration (2.4s .. 5.2s) so even Multiverse jumps feel fast & juicy!
+-- Computes punchy rocket-jump ascent duration (2.4s .. 6.4s) so even Planet Patrik jumps feel fast & juicy!
 function SkyBiomeConfig.ComputeAscentDuration(apexY: number): number
 	local norm = math.clamp((apexY - 120) / 1900, 0, 1)
-	return 2.4 + norm * 2.8
+	-- One more second-and-a-bit for the ten areas above The Multiverse
+	local deep = math.clamp(math.log(math.max(apexY, 1) / 3200) / math.log(75_000 / 3200), 0, 1)
+	return 2.4 + norm * 2.8 + deep * 1.2
 end
 
 -- Returns the BiomeDef, Stage (1..3 -> I/II/III), and next BiomeDef for any altitude Y.
@@ -385,7 +433,67 @@ function SkyBiomeConfig.GetUpgradeChance(
 		return 0
 	end
 	local stageBonus = if stage == 3 then 0.28 elseif stage == 2 then 0.12 else 0
-	return math.clamp((biome.BaseUpgradeChance + stageBonus) * math.max(1, luckMultiplier), 0, 0.92)
+	return math.clamp(
+		(biome.BaseUpgradeChance + stageBonus) * math.max(1, luckMultiplier),
+		0,
+		SkyBiomeConfig.MaxUpgradeChance
+	)
+end
+
+-- After the first upgrade the egg keeps climbing: chance of every further tier (0.15..0.30)
+function SkyBiomeConfig.GetClimbChance(upgradeChance: number): number
+	if upgradeChance <= 0 then
+		return 0
+	end
+	local norm = math.clamp(upgradeChance / SkyBiomeConfig.MaxUpgradeChance, 0, 1)
+	return 0.15 + 0.15 * norm * norm
+end
+
+-- All eggs this jump can give, worst first. The roll below and the "1 IN X" ladder on screen both
+-- read this list, so what the player sees is always the chance the server used.
+function SkyBiomeConfig.GetRewardLadder(
+	rewardRarity: EggRarity,
+	upgradeChance: number
+): { LadderStep }
+	local ladder: { LadderStep } = { { Rarity = rewardRarity, Chance = 1 } }
+	if upgradeChance <= 0 then
+		return ladder
+	end
+	local climb = SkyBiomeConfig.GetClimbChance(upgradeChance)
+	local chance = upgradeChance
+	for rank = EggConfig.GetRank(rewardRarity) + 1, #EggConfig.Order do
+		table.insert(ladder, { Rarity = EggConfig.Order[rank], Chance = chance })
+		chance *= climb
+	end
+	return ladder
+end
+
+local ONE_IN_SUFFIXES = table.freeze({
+	{ Value = 1e24, Name = "SEPTILLION" },
+	{ Value = 1e21, Name = "SEXTILLION" },
+	{ Value = 1e18, Name = "QUINTILLION" },
+	{ Value = 1e15, Name = "QUADRILLION" },
+	{ Value = 1e12, Name = "TRILLION" },
+})
+
+-- 0.24 -> "1 IN 4.2", 0.0001 -> "1 IN 10,000"
+function SkyBiomeConfig.FormatOneIn(chance: number): string
+	if chance <= 0 then
+		return "1 IN ???"
+	end
+	local n = 1 / math.min(1, chance)
+	if n < 9.95 then
+		local text = string.format("%.1f", n)
+		return "1 IN " .. (string.gsub(text, "%.0$", ""))
+	end
+	for _, suffix in ONE_IN_SUFFIXES do
+		if n >= suffix.Value then
+			return string.format("1 IN %.1f %s", n / suffix.Value, suffix.Name)
+		end
+	end
+	local digits = string.format("%.0f", n)
+	local grouped = string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")
+	return "1 IN " .. (string.gsub(string.reverse(grouped), "^,", ""))
 end
 
 function SkyBiomeConfig.RollRewardRarity(
@@ -398,12 +506,13 @@ function SkyBiomeConfig.RollRewardRarity(
 	local luckyUpgrade = false
 
 	local chance = SkyBiomeConfig.GetUpgradeChance(biome, stage, luckMultiplier)
-	if biome.UpgradeRarity and chance > 0 then
-		local roll = if rng then rng:NextNumber() else math.random()
-		if roll < chance then
-			rarity = biome.UpgradeRarity
-			luckyUpgrade = true
+	local roll = if rng then rng:NextNumber() else math.random()
+	for _, step in SkyBiomeConfig.GetRewardLadder(rarity, chance) do
+		if roll >= step.Chance then
+			break
 		end
+		luckyUpgrade = step.Rarity ~= biome.RewardRarity
+		rarity = step.Rarity
 	end
 
 	return rarity, luckyUpgrade, biome, stage

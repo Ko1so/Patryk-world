@@ -2,6 +2,8 @@
 -- [DEV 2] M12-02: Pet Weight (kg), 4 Heist/Event Mutations, Huge/Secret Pets,
 -- Passive Enchant Traits & Overflow-Proof Compact Cash Formatter!
 
+local EggConfig = require(script.Parent:WaitForChild("EggConfig") :: ModuleScript)
+
 export type WeightTierDef = {
 	Id: string,
 	Label: string,
@@ -183,15 +185,6 @@ local SECRET_PET_NAMES: { string } = table.freeze({
 	"Secret Void Bunny",
 })
 
-local EPIC_PLUS_RARITIES: { [string]: boolean } = table.freeze({
-	Epic = true,
-	Brainrot = true,
-	Legendary = true,
-	Creator = true,
-	Mythic = true,
-	Cosmic = true,
-})
-
 local RARITY_ENCHANT_MULT: { [string]: number } = table.freeze({
 	Common = 1.0,
 	Rare = 1.4,
@@ -202,6 +195,16 @@ local RARITY_ENCHANT_MULT: { [string]: number } = table.freeze({
 	Creator = 6.5,
 	Mythic = 10.0,
 	Cosmic = 16.0,
+	Stellar = 22.0,
+	Glacial = 30.0,
+	Toxic = 42.0,
+	Neon = 58.0,
+	Infernal = 80.0,
+	Abyssal = 110.0,
+	Chrono = 150.0,
+	Void = 205.0,
+	Divine = 280.0,
+	Patrik = 380.0,
 })
 
 local PetMutationConfig = {
@@ -323,7 +326,7 @@ function PetMutationConfig.RollHugeAndSecret(
 	if not ctx or ctx.FromHeist ~= true then
 		return false, false, nil
 	end
-	if not ctx.Rarity or not EPIC_PLUS_RARITIES[ctx.Rarity] then
+	if not ctx.Rarity or not EggConfig.IsAtLeast(ctx.Rarity, "Epic") then
 		return false, false, nil
 	end
 

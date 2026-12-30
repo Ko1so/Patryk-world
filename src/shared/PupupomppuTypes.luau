@@ -35,6 +35,17 @@ export type EggRarity =
 	| "Creator"
 	| "Mythic"
 	| "Cosmic"
+	-- M16-01: deep-space eggs, see SpaceEggConfig
+	| "Stellar"
+	| "Glacial"
+	| "Toxic"
+	| "Neon"
+	| "Infernal"
+	| "Abyssal"
+	| "Chrono"
+	| "Void"
+	| "Divine"
+	| "Patrik"
 
 export type EggDef = {
 	Rarity: EggRarity,
@@ -55,6 +66,8 @@ export type EggDef = {
 	IsSharedWorldEgg: boolean,
 	RespawnSeconds: number,
 	PetNames: { string },
+	-- M16-01: one weight per PetNames entry; missing means every pet is equally likely
+	PetWeights: { number }?,
 }
 
 export type LegUpgradeDef = {

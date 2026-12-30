@@ -394,6 +394,15 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 | **Aalto 68** | **`M15-03`** | **DEV 1** (`feat/m15-dev1-altitude-difficulty-streak`, **PR #2**) | **READY** | **Endless Space Jump Altitude (>2,600m), Progressive 5-Checkpoint Difficulty, Hot Streak, PvP Bounty, 12s Robux Streak Restore Server Engine & Buddy Kapustochka Magnet:** Poista `Y=2600` katto + logaritminen 2.6–6.2s lentoaika + Endless Deep Space `+25% Weight / +20% Huge-Secret` per +500m (`BounceAndEggService`), dynaaminen 5-portin vaikeuskäyrä (`M12-18..20` yhteensopiva), `HotStreakService` (+15% Weight/Mutation & +20% XP/pino max 5x, `3+` Bounty + 60s anti-boost CD, `12s` offer / `75s` receipt grace `RestoreStreakFromReceipt`), sekä Active Buddy 18-stud Kapustochka-magneetti (`ExtractionService`, `CombatAndStealService`). |
 | **Aalto 69** | **`M15-04`** | **DEV 3** (`feat/m15-dev3-buddy-overclock-ui-monetization`, **PR #3**) | **READY** | **3D Active Buddy Follower, Dark Matter/Prismatic/Lv99/Bounty VFX, Overclock Breeder Lab (`rebirth_pedestal.glb`), 5 Streak Restore DevProducts & Cartoon UIs:** `ActiveBuddyController` (60 FPS, 0 physics, max 1.75x olkapäällä), `BountyVisualController` (`🔥 BOUNTY xN`), `PetVisualBuilder` DarkMatter/CosmicPrismatic/Lv99 Crown (0 raakaa Highlightia, `<= 24`), `rebirth_pedestal` → `⚡ OVERCLOCK BREEDER` (`LobbyStationsService`/`LobbyPlazaUpgradeService`), 5 determinististä Streak Restore DevProductia (`29..399 R$`, idempotentti `ProcessReceipt`, 0 % RNG), `OverclockBreederUI`, `OverclockEnchantUI`, `StreakRestorePopupUI`, `PlayerLevelHudUI`, `MasteryUI`, `PetCardUI` & `AnalyticsTelemetryService`. |
 
+---
+
+### Avaruusmunien laajennus (`M16`, Omistaja: `iippana` / DEV 3)
+
+| Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
+|---|---|---|---|---|
+| **Aalto 72** | **`M16-01`** | **`iippana` (DEV 3)** | **VALMIS HAARASSA, EI MAINISSA** (`feat/m16-space-egg-expansion`) | **10 uutta taivasaluetta, 10 munaa ja 60 pettiä:** alueet 3 200–75 000 studia (Stellar → Patrik), kaikki yhdessä tiedostossa `SpaceEggConfig`. Muna voi nousta usean harvinaisuuden verran, ja todennäköisyydet näkyvät muodossa "1 IN N". Hypyn, paljastuksen ja kuoriutumisen animaatiot kasvavat harvinaisuuden mukaan (`EggGambleController`, `EggSpectacleStage`, `SkyAscentStage`, `EggHatchOverlayController`). |
+| **Aalto 73** | **`M16-02`** | **`iippana` (DEV 3)** | **ODOTTAA LATAUSLUPAA** | **50 mallin vienti Robloxiin:** mallit ovat valmiina (`assets/sculta/space`, `assets/models/space/packs`). Ennen vientiä peli näyttää uudelleen väritetyt vanhat mallit (`SpaceModels`). |
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**

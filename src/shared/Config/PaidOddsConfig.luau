@@ -16,7 +16,6 @@ local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: Mo
 export type OddsSection = { Title: string, Rows: { string } }
 export type Disclosure = { Note: string, Sections: { OddsSection } }
 
-local MAX_UPGRADE_CHANCE = 0.92
 -- Must match the event chances in PetMutationConfig.RollMutation
 local EVENT_MUTATION_PERCENT = table.freeze({ KapustochkaBlessed = 20, PhonkOvercharged = 25 })
 local ROUNDING_NOTE =
@@ -35,9 +34,9 @@ local function eggSection(rarity: string): OddsSection
 	local title = rarity .. " Egg"
 	if def then
 		title = def.DisplayName
-		local each = percent(100 / #def.PetNames)
 		for _, petName in def.PetNames do
-			table.insert(rows, string.format("%s — %s", petName, each))
+			local chance = EggConfig.GetPetChance(petName) or 0
+			table.insert(rows, string.format("%s — %s", petName, percent(chance * 100)))
 		end
 	end
 	return { Title = title, Rows = rows }
@@ -111,17 +110,19 @@ local function wheelSection(): OddsSection
 	return { Title = "Each Wheel Spin", Rows = rows }
 end
 
--- Shows what a luck boost does to the chance of rolling the next egg tier in each biome.
+-- Shows what a luck boost does to the chance of rolling the next egg tier in each biome, and to
+-- the chance of every further tier once the first upgrade has happened.
 local function luckSection(title: string, boostedLuck: number): OddsSection
 	local rows: { string } = {}
+	local topRarity = EggConfig.Order[#EggConfig.Order]
 	for _, biome in SkyBiomeConfig.Biomes do
 		if biome.UpgradeRarity and biome.BaseUpgradeChance > 0 then
-			local before = math.min(MAX_UPGRADE_CHANCE, biome.BaseUpgradeChance)
-			local after = math.min(MAX_UPGRADE_CHANCE, biome.BaseUpgradeChance * boostedLuck)
+			local before = SkyBiomeConfig.GetUpgradeChance(biome, 1, 1)
+			local after = SkyBiomeConfig.GetUpgradeChance(biome, 1, boostedLuck)
 			table.insert(
 				rows,
 				string.format(
-					"%s: %s instead of %s — %s to %s",
+					"%s: %s or better instead of %s — %s to %s",
 					biome.DisplayName,
 					biome.UpgradeRarity :: string,
 					biome.RewardRarity,
@@ -129,6 +130,18 @@ local function luckSection(title: string, boostedLuck: number): OddsSection
 					percent(after * 100)
 				)
 			)
+			if biome.UpgradeRarity ~= topRarity then
+				table.insert(
+					rows,
+					string.format(
+						"%s: each egg tier after %s — %s to %s",
+						biome.DisplayName,
+						biome.UpgradeRarity :: string,
+						percent(SkyBiomeConfig.GetClimbChance(before) * 100),
+						percent(SkyBiomeConfig.GetClimbChance(after) * 100)
+					)
+				)
+			end
 		end
 	end
 	return { Title = title, Rows = rows }

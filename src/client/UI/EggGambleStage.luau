@@ -35,7 +35,7 @@ export type EggGambleStage = {
 	SetHero: (rarity: EggRarity, accent: Color3) -> (),
 	PlaceHero: (cf: CFrame, scale: number) -> (),
 	HideHero: () -> (),
-	SetHeroSilhouette: (enabled: boolean) -> (),
+	SetHeroSilhouette: (enabled: boolean, outlineColor: Color3?) -> (),
 	SetTrailEnabled: (enabled: boolean) -> (),
 	AddSlot: (rarity: EggRarity) -> (),
 	PlaceCarousel: (
@@ -61,17 +61,19 @@ export type EggGambleStage = {
 	SetPillar: (position: Vector3?, color: Color3, width: number) -> (),
 	SetVoidCore: (position: Vector3?, diameter: number) -> (),
 	SetBackdrop: (position: Vector3, lookAt: Vector3, strength: number) -> (),
-	StepRings: (now: number) -> (),
+	-- Rings and burst particles stay on `follow` while the camera swings around the egg
+	StepRings: (now: number, follow: Vector3?) -> (),
 	Destroy: () -> (),
 }
 
-local RING_POOL_SIZE = 8
+local RING_POOL_SIZE = 12
 local PILLAR_HEIGHT = 260
-local BACKDROP_STUDS = 480
+local BACKDROP_STUDS = 1100
 local BACKDROP_COLOR = Color3.fromRGB(9, 10, 30)
 local CAROUSEL_EGG_SCALE = 1.15
--- Anchored parts wait far above the map until they are needed (never below FallenPartsDestroyHeight)
-local HIDDEN_POSITION = Vector3.new(0, 9000, 0)
+-- Anchored parts wait far to the side of the launch column, which now climbs past 60,000 studs
+-- (never below FallenPartsDestroyHeight)
+local HIDDEN_POSITION = Vector3.new(60_000, 9000, 60_000)
 local HIDDEN_CFRAME = CFrame.new(HIDDEN_POSITION)
 local CONFETTI_TEXTURE = "rbxasset://textures/particles/SquareParticle.png"
 
@@ -162,6 +164,7 @@ function EggGambleStage.new(): EggGambleStage
 	sparkles.Lifetime = NumberRange.new(0.45, 1.0)
 	sparkles.Speed = NumberRange.new(16, 40)
 	sparkles.Drag = 3
+	sparkles.LockedToPart = true
 	sparkles.SpreadAngle = Vector2.new(180, 180)
 	sparkles.Size = NumberSequence.new(1.3, 0)
 	sparkles.Parent = burstAnchor
@@ -174,6 +177,7 @@ function EggGambleStage.new(): EggGambleStage
 	confetti.Lifetime = NumberRange.new(0.8, 1.5)
 	confetti.Speed = NumberRange.new(14, 30)
 	confetti.Drag = 2.2
+	confetti.LockedToPart = true
 	confetti.Acceleration = Vector3.new(0, -26, 0)
 	confetti.SpreadAngle = Vector2.new(180, 180)
 	confetti.Rotation = NumberRange.new(0, 360)
@@ -291,7 +295,7 @@ function EggGambleStage.new(): EggGambleStage
 	end
 
 	-- Dropped automatically by the next SetHero, because the outline lives on the egg model
-	function stage.SetHeroSilhouette(enabled: boolean)
+	function stage.SetHeroSilhouette(enabled: boolean, outlineColor: Color3?)
 		local built = hero
 		if not built then
 			return
@@ -303,7 +307,7 @@ function EggGambleStage.new(): EggGambleStage
 			outline.Name = "Silhouette"
 			outline.FillColor = Color3.new(0, 0, 0)
 			outline.FillTransparency = 0
-			outline.OutlineColor = Color3.new(1, 1, 1)
+			outline.OutlineColor = outlineColor or Color3.new(1, 1, 1)
 			outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 			outline.Parent = built.Model
 		elseif existing and not enabled then
@@ -398,7 +402,10 @@ function EggGambleStage.new(): EggGambleStage
 		ring.Gui.Enabled = true
 	end
 
-	function stage.StepRings(now: number)
+	function stage.StepRings(now: number, follow: Vector3?)
+		if follow then
+			burstAnchor.CFrame = CFrame.new(follow)
+		end
 		for _, ring in rings do
 			if not ring.Gui.Enabled then
 				continue
@@ -407,6 +414,9 @@ function EggGambleStage.new(): EggGambleStage
 			if t >= 1 then
 				ring.Gui.Enabled = false
 				continue
+			end
+			if follow then
+				ring.Anchor.CFrame = CFrame.new(follow)
 			end
 			t = math.max(0, t)
 			local eased = 1 - (1 - t) ^ 3
