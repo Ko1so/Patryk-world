@@ -90,6 +90,8 @@ local EventNames = table.freeze({
 	OverclockBreedResult = "Pupu_OverclockBreedResult",
 	RollPetEnchant = "Pupu_RollPetEnchant",
 	OverclockEnchant = "Pupu_OverclockEnchant",
+	RequestProgressionSnapshot = "Pupu_RequestProgressionSnapshot",
+	ProgressionSnapshotSync = "Pupu_ProgressionSnapshotSync",
 
 	-- [DEV 3] Monetization, live events & social
 	PurchaseDisclosure = "Pupu_PurchaseDisclosure",
