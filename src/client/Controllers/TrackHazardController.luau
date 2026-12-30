@@ -67,7 +67,7 @@ local function startRun()
 end
 
 local function playImpact(speed: number, volume: number)
-	if impactSound and localPlayer:GetAttribute("MusicMuted") ~= true then
+	if impactSound and localPlayer:GetAttribute("SfxMuted") ~= true then
 		impactSound.PlaybackSpeed = speed
 		impactSound.Volume = volume
 		impactSound.TimePosition = 0

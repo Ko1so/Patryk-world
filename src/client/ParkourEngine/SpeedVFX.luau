@@ -15,6 +15,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 
 type ParkourState = PupupomppuTypes.ParkourState
 
@@ -199,7 +202,10 @@ local function attachCharacterVfx(character: Model)
 end
 
 local function updateVfx(dt: number)
-	local showWind = activeInPupu and curState ~= "Lobby" and curSpeed > WIND_SPEED_THRESHOLD
+	local showWind = activeInPupu
+		and curState ~= "Lobby"
+		and curSpeed > WIND_SPEED_THRESHOLD
+		and SettingsController.AllowsSpeedEffects()
 	local intensity = if showWind
 		then math.clamp(
 			(curSpeed - WIND_SPEED_THRESHOLD) / (WIND_MAX_SPEED - WIND_SPEED_THRESHOLD),

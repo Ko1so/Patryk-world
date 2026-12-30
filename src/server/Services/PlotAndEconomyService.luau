@@ -20,6 +20,7 @@ local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: 
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
+local SettingsConfig = require(ConfigFolder:WaitForChild("SettingsConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
@@ -519,6 +520,7 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 	if data.FTUECompleted == true then
 		base.FTUECompleted = true
 	end
+	base.Settings = SettingsConfig.Sanitize(data.Settings)
 	if
 		typeof(data.KapustochkaNormal) == "number"
 		and data.KapustochkaNormal == data.KapustochkaNormal

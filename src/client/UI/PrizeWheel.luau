@@ -161,7 +161,7 @@ local function text(
 	label.Size = UDim2.fromOffset(size.X, size.Y)
 	label.Position = UDim2.fromOffset(position.X, position.Y)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Theme.Fonts.Title
 	label.Text = content
 	label.TextColor3 = WHITE
 	label.TextScaled = true

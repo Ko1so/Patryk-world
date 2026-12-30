@@ -1,328 +1,214 @@
 --!strict
--- [M15 DEV 3] StreakRestorePopupUI (Order = 76)
--- Displays the 12-second shrinking fire-bar Robux Streak Restore offer whenever a player
--- loses a 2+ Hot Streak. Mobile-friendly (>=54px touch CTA), zero-trust (only fires
--- RequestStreakRestorePrompt / DismissStreakRestore without passing prices or tiers).
+-- [M15 DEV 3] M17-04: the 12-second offer to buy a lost Hot Streak back (Order = 76). A card at the
+-- bottom of the screen with a burning timer. The client never sends prices or streak lengths.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local NetFolder = Shared:WaitForChild("Net")
-local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
-local UtilsFolder = Shared:WaitForChild("Utils")
-local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
+local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
-local localPlayer = Players.LocalPlayer
-local globalJanitor = Janitor.new()
+local CARD_SIZE = Vector2.new(440, 176)
+local BUTTON_HEIGHT = 56
+local DEFAULT_SECONDS = 12
+local MAX_STACKS = 5 -- the streak bonus stops growing here
+local HOME = UDim2.new(0.5, 0, 1, -20)
+local HIDDEN = UDim2.new(0.5, 0, 1, 260)
+local SHOW_INFO = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local HIDE_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
-local screenGui: ScreenGui? = nil
-local rootFrame: Frame? = nil
-local rootScale: UIScale? = nil
-local titleLabel: TextLabel? = nil
-local subLabel: TextLabel? = nil
-local timerFill: Frame? = nil
-local timerLabel: TextLabel? = nil
-local restoreBtnLabel: TextLabel? = nil
+type Popup = {
+	Card: Frame,
+	Title: TextLabel,
+	Detail: TextLabel,
+	Bar: UiKit.Bar,
+	Restore: UiKit.Button,
+}
 
-local requestPromptRemote: RemoteEvent? = nil
-local dismissRemote: RemoteEvent? = nil
-
-local offerActive = false
-local offerStartedAt = 0
-local offerDuration = 12
-local renderConn: RBXScriptConnection? = nil
-local initialized = false
-
-local function updateResponsiveScale()
-	local scale = rootScale
-	local cam = Workspace.CurrentCamera
-	if not scale or not cam then
-		return
-	end
-	scale.Scale = math.clamp(cam.ViewportSize.Y / 820, 0.78, 1.0)
-end
-
-local function hidePopup(sendDismiss: boolean)
-	if not offerActive then
-		return
-	end
-	offerActive = false
-	if renderConn then
-		renderConn:Disconnect()
-		renderConn = nil
-	end
-	local frame = rootFrame
-	if frame then
-		TweenService:Create(
-			frame,
-			TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Position = UDim2.new(0.5, 0, 1, 220) }
-		):Play()
-		task.delay(0.24, function()
-			if not offerActive and frame then
-				frame.Visible = false
-			end
-		end)
-	end
-	if sendDismiss and dismissRemote then
-		dismissRemote:FireServer()
-	end
-end
-
-local function ensureGui()
-	if screenGui and screenGui.Parent then
-		return
-	end
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "PupuStreakRestoreGui"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.DisplayOrder = 45
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = playerGui
-	screenGui = gui
-	globalJanitor:Add(gui)
-
-	local frame = Instance.new("Frame")
-	frame.Name = "StreakRestoreCard"
-	frame.AnchorPoint = Vector2.new(0.5, 1)
-	frame.Position = UDim2.new(0.5, 0, 1, 220)
-	frame.Size = UDim2.fromOffset(396, 178)
-	frame.Visible = false
-	frame.Parent = gui
-	Theme.AddCorner(frame, 20)
-	Theme.AddGradient(frame, Color3.fromRGB(48, 22, 26), Color3.fromRGB(24, 14, 22), 90)
-	Theme.AddBorderStroke(frame, Color3.fromRGB(255, 152, 42), 4)
-	rootFrame = frame
-
-	local scale = Instance.new("UIScale")
-	scale.Scale = 1
-	scale.Parent = frame
-	rootScale = scale
-	updateResponsiveScale()
-
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.Size = UDim2.new(1, -28, 0, 34)
-	title.Position = UDim2.fromOffset(14, 10)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.FredokaOne
-	title.Text = "SAVE YOUR 5x STREAK?!"
-	title.TextColor3 = Color3.fromRGB(255, 218, 68)
-	title.TextScaled = true
-	title.Parent = frame
-	Theme.AddTextOutline(title, 3.0, Theme.Palette.OutlineBlack)
-	titleLabel = title
-
-	local sub = Instance.new("TextLabel")
-	sub.Name = "Subtitle"
-	sub.Size = UDim2.new(1, -28, 0, 22)
-	sub.Position = UDim2.fromOffset(14, 44)
-	sub.BackgroundTransparency = 1
-	sub.Font = Enum.Font.GothamBold
-	sub.Text = "Keep your Weight/Mutation Luck & XP bonus!"
-	sub.TextColor3 = Color3.fromRGB(255, 232, 212)
-	sub.TextScaled = true
-	sub.Parent = frame
-	subLabel = sub
-
-	-- Shrinking 12s fire countdown bar
-	local barBg = Instance.new("Frame")
-	barBg.Name = "TimerBarBg"
-	barBg.Size = UDim2.new(1, -36, 0, 18)
-	barBg.Position = UDim2.fromOffset(18, 72)
-	barBg.BackgroundColor3 = Color3.fromRGB(24, 16, 20)
-	barBg.BorderSizePixel = 0
-	barBg.ClipsDescendants = true
-	barBg.Parent = frame
-	Theme.AddCorner(barBg, 9)
-	Theme.AddBorderStroke(barBg, Theme.Palette.OutlineBlack, 2.2)
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BorderSizePixel = 0
-	fill.Parent = barBg
-	Theme.AddCorner(fill, 9)
-	Theme.AddGradient(fill, Color3.fromRGB(255, 212, 54), Color3.fromRGB(255, 74, 42), 0)
-	timerFill = fill
-
-	local tLbl = Instance.new("TextLabel")
-	tLbl.Name = "CountdownText"
-	tLbl.Size = UDim2.fromScale(1, 1)
-	tLbl.BackgroundTransparency = 1
-	tLbl.Font = Enum.Font.FredokaOne
-	tLbl.Text = "12.0s"
-	tLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	tLbl.TextScaled = true
-	tLbl.ZIndex = 2
-	tLbl.Parent = barBg
-	Theme.AddTextOutline(tLbl, 2.0, Theme.Palette.OutlineBlack)
-	timerLabel = tLbl
-
-	-- Mobile-friendly >= 54px green Restore CTA button
-	local btn = Instance.new("TextButton")
-	btn.Name = "RestoreButton"
-	btn.AnchorPoint = Vector2.new(0.5, 0)
-	btn.Position = UDim2.new(0.5, 0, 0, 98)
-	btn.Size = UDim2.fromOffset(296, 54)
-	btn.AutoButtonColor = false
-	btn.Text = ""
-	btn.Parent = frame
-	Theme.AddCorner(btn, 14)
-	Theme.AddGradient(btn, Theme.Palette.LimeTop, Theme.Palette.LimeBottom, 90)
-	Theme.AddBorderStroke(btn, Theme.Palette.OutlineGreen, 3.5)
-
-	local btnLbl = Instance.new("TextLabel")
-	btnLbl.Name = "Label"
-	btnLbl.Size = UDim2.new(1, -16, 1, -8)
-	btnLbl.Position = UDim2.fromOffset(8, 4)
-	btnLbl.BackgroundTransparency = 1
-	btnLbl.Font = Enum.Font.FredokaOne
-	btnLbl.Text = "RESTORE (99 R$)"
-	btnLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btnLbl.TextScaled = true
-	btnLbl.Parent = btn
-	Theme.AddTextOutline(btnLbl, 2.8, Theme.Palette.OutlineBlack)
-	restoreBtnLabel = btnLbl
-
-	globalJanitor:Add(btn.Activated:Connect(function()
-		if not offerActive then
-			return
-		end
-		if requestPromptRemote then
-			requestPromptRemote:FireServer()
-		end
-		hidePopup(false)
-	end))
-
-	local dismissBtn = Instance.new("TextButton")
-	dismissBtn.Name = "DismissLink"
-	dismissBtn.AnchorPoint = Vector2.new(0.5, 1)
-	dismissBtn.Position = UDim2.new(0.5, 0, 1, -4)
-	dismissBtn.Size = UDim2.fromOffset(140, 20)
-	dismissBtn.BackgroundTransparency = 1
-	dismissBtn.Font = Enum.Font.GothamBold
-	dismissBtn.Text = "No thanks"
-	dismissBtn.TextColor3 = Color3.fromRGB(190, 178, 188)
-	dismissBtn.TextSize = 13
-	dismissBtn.Parent = frame
-
-	globalJanitor:Add(dismissBtn.Activated:Connect(function()
-		hidePopup(true)
-	end))
-end
-
-local function showOffer(payload: any)
-	if typeof(payload) ~= "table" then
-		return
-	end
-	local lostStreak = if typeof(payload.LostStreak) == "number"
-		then math.floor(payload.LostStreak)
-		else 0
-	local priceRobux = if typeof(payload.PriceRobux) == "number"
-		then math.floor(payload.PriceRobux)
-		else 0
-	local duration = if typeof(payload.Duration) == "number" and payload.Duration > 1
-		then payload.Duration
-		else 12
-	if lostStreak < 2 or priceRobux <= 0 then
-		return
-	end
-
-	ensureGui()
-	updateResponsiveScale()
-
-	if titleLabel then
-		titleLabel.Text = string.format("SAVE YOUR %dx STREAK?!", lostStreak)
-	end
-	if subLabel then
-		local stacks = math.min(lostStreak, 5)
-		subLabel.Text =
-			string.format("Keep +%d%% Weight/Mutation Luck & +%d%% XP!", stacks * 15, stacks * 20)
-	end
-	if restoreBtnLabel then
-		restoreBtnLabel.Text = string.format("RESTORE (%d R$)", priceRobux)
-	end
-	if timerFill then
-		timerFill.Size = UDim2.fromScale(1, 1)
-	end
-
-	offerActive = true
-	offerStartedAt = os.clock()
-	offerDuration = duration
-
-	local frame = rootFrame
-	if frame then
-		frame.Visible = true
-		frame.Position = UDim2.new(0.5, 0, 1, 220)
-		TweenService:Create(
-			frame,
-			TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0.5, 0, 1, -24) }
-		):Play()
-	end
-
-	if renderConn then
-		renderConn:Disconnect()
-		renderConn = nil
-	end
-	renderConn = RunService.RenderStepped:Connect(function()
-		if not offerActive then
-			return
-		end
-		local elapsed = os.clock() - offerStartedAt
-		local remaining = math.max(0, offerDuration - elapsed)
-		local frac = math.clamp(remaining / math.max(0.1, offerDuration), 0, 1)
-		if timerFill then
-			timerFill.Size = UDim2.fromScale(frac, 1)
-		end
-		if timerLabel then
-			timerLabel.Text = string.format("%.1fs", remaining)
-		end
-		if remaining <= 0 then
-			hidePopup(false)
-		end
-	end)
-end
+local janitor = Janitor.new()
+local popup: Popup? = nil
+-- Counts the offers, so an old timer cannot close a newer one
+local offerId = 0
+local isOffering = false
 
 local StreakRestorePopupUI = {
 	Order = 76,
 }
 
-function StreakRestorePopupUI.Init()
-	if initialized then
+local function hide()
+	if not isOffering then
 		return
 	end
-	initialized = true
+	isOffering = false
+	local view = popup
+	if view then
+		local tween = TweenService:Create(view.Card, HIDE_INFO, { Position = HIDDEN })
+		tween.Completed:Once(function()
+			if not isOffering then
+				view.Card.Visible = false
+			end
+		end)
+		tween:Play()
+	end
+end
+
+local function build(): Popup
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "PupuStreakRestoreGui"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.DisplayOrder = 45
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	janitor:Add(gui)
+
+	local card = UiKit.Card(gui, UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y), HIDDEN, nil, nil, 18)
+	card.Name = "StreakRestoreCard"
+	card.AnchorPoint = Vector2.new(0.5, 1)
+	card.Visible = false
+	local tone = Theme.Tones.Orange
+	local gradient = card:FindFirstChildOfClass("UIGradient") :: UIGradient
+	gradient.Color = ColorSequence.new(
+		tone.Bottom:Lerp(Theme.Palette.WindowBottom, 0.35),
+		tone.Lip:Lerp(Theme.Palette.WindowBottom, 0.7)
+	)
+	local scale = Instance.new("UIScale")
+	scale.Parent = card
+
+	local flame = Theme.CreateIcon(
+		card,
+		"Flame",
+		UDim2.fromOffset(104, 104),
+		UDim2.fromOffset(-22, -26),
+		Vector2.zero,
+		8
+	)
+	flame.Rotation = -8
+	local title = UiKit.Text(card, {
+		Name = "Title",
+		Text = "",
+		Size = UDim2.new(1, -96, 0, 34),
+		Position = UDim2.fromOffset(82, 8),
+		Color = Theme.Palette.TextGold,
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 27,
+	})
+	local detail = UiKit.Text(card, {
+		Name = "Detail",
+		Text = "",
+		Size = UDim2.new(1, -96, 0, 20),
+		Position = UDim2.fromOffset(82, 43),
+		Body = true,
+		AlignX = Enum.TextXAlignment.Left,
+		Max = 16,
+	})
+	local bar = UiKit.Bar(card, UDim2.new(1, -28, 0, 26), UDim2.fromOffset(14, 72), "Orange", 17)
+	UiKit.Button(card, {
+		Name = "DismissButton",
+		Text = "No thanks",
+		Tone = "Grey",
+		Size = UDim2.new(0.34, -8, 0, BUTTON_HEIGHT),
+		Position = UDim2.new(0, 14, 1, -BUTTON_HEIGHT - 12),
+		Max = 19,
+		OnActivated = function()
+			if isOffering then
+				hide()
+				Remotes.GetEvent(Remotes.EventNames.DismissStreakRestore):FireServer()
+			end
+		end,
+	})
+	local restore = UiKit.Button(card, {
+		Name = "RestoreButton",
+		Text = "",
+		Tone = "Lime",
+		Size = UDim2.new(0.66, -28, 0, BUTTON_HEIGHT),
+		Position = UDim2.new(0.34, 14, 1, -BUTTON_HEIGHT - 12),
+		Max = 25,
+		OnActivated = function()
+			if isOffering then
+				hide()
+				Remotes.GetEvent(Remotes.EventNames.RequestStreakRestorePrompt):FireServer()
+			end
+		end,
+	})
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	HudMode.ObserveScale(gui, function(newScale, screen)
+		scale.Scale = math.min(newScale, (screen.X - 24) / CARD_SIZE.X)
+	end)
+	return { Card = card, Title = title, Detail = detail, Bar = bar, Restore = restore }
+end
+
+local function showOffer(payload: any)
+	if
+		typeof(payload) ~= "table"
+		or typeof(payload.LostStreak) ~= "number"
+		or typeof(payload.PriceRobux) ~= "number"
+	then
+		return
+	end
+	local lostStreak = math.floor(payload.LostStreak)
+	local price = math.floor(payload.PriceRobux)
+	if lostStreak < 2 or price <= 0 then
+		return
+	end
+	local seconds = if typeof(payload.Duration) == "number" and payload.Duration > 1
+		then payload.Duration
+		else DEFAULT_SECONDS
+
+	local view = popup or build()
+	popup = view
+	offerId += 1
+	local id = offerId
+	isOffering = true
+	local stacks = math.min(lostStreak, MAX_STACKS)
+	view.Title.Text = string.format("SAVE YOUR %dx STREAK?", lostStreak)
+	view.Detail.Text =
+		string.format("Keep +%d%% weight and mutation luck, +%d%% XP", stacks * 15, stacks * 20)
+	view.Restore.SetText("RESTORE  " .. UiKit.Robux(price))
+	view.Card.Visible = true
+	view.Card.Position = HIDDEN
+	TweenService:Create(view.Card, SHOW_INFO, { Position = HOME }):Play()
+
+	view.Bar.Set(1, "")
+	local fill = view.Bar.Fill
+	fill.Size = UDim2.fromScale(1, 1)
+	local burning = TweenService:Create(
+		fill,
+		TweenInfo.new(seconds, Enum.EasingStyle.Linear),
+		{ Size = UDim2.fromScale(0, 1) }
+	)
+	burning:Play()
+	task.spawn(function()
+		local endsAt = os.clock() + seconds
+		while isOffering and id == offerId do
+			local left = endsAt - os.clock()
+			if left <= 0 then
+				hide()
+				break
+			end
+			view.Bar.Set(1, string.format("%.1f s", left))
+			task.wait(0.1)
+		end
+		burning:Cancel()
+	end)
 end
 
 function StreakRestorePopupUI.Start()
-	local cam = Workspace.CurrentCamera
-	if cam then
-		globalJanitor:Add(
-			cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
-		)
+	local offer = Remotes.WaitForEvent(Remotes.EventNames.StreakRestoreOfferEvent, 10)
+	if offer then
+		janitor:Add(offer.OnClientEvent:Connect(showOffer))
 	end
+end
 
-	-- Listen asynchronously so this UI works cleanly before and after M15-03 merges!
-	task.spawn(function()
-		requestPromptRemote = Remotes.WaitForEvent("RequestStreakRestorePrompt", 20)
-		dismissRemote = Remotes.WaitForEvent("DismissStreakRestore", 20)
-		local offerRemote = Remotes.WaitForEvent("StreakRestoreOfferEvent", 20)
-		if offerRemote then
-			globalJanitor:Add(offerRemote.OnClientEvent:Connect(showOffer))
-		end
-	end)
+function StreakRestorePopupUI.Cleanup()
+	isOffering = false
+	popup = nil
+	janitor:Cleanup()
 end
 
 return table.freeze(StreakRestorePopupUI)

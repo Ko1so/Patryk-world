@@ -7,7 +7,6 @@
 --             silhouette, its jaws close over the screen, then the player is back home
 -- Presentation only: the server already decided every outcome.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,6 +23,7 @@ local AIGuardRenderer = require(AiFolder:WaitForChild("AIGuardRenderer") :: Modu
 local ChaserRig = require(AiFolder:WaitForChild("ChaserRig") :: ModuleScript)
 local ChaserScareView =
 	require(ClientRoot:WaitForChild("UI"):WaitForChild("ChaserScareView") :: ModuleScript)
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 local CameraEngine =
 	require(ClientRoot:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript)
 
@@ -49,7 +49,8 @@ local CAUGHT_CUE_HEIGHT = 0.74
 -- Safety net if the release attribute never arrives
 local CAPTURE_TIMEOUT_EXTRA_SECONDS = 1.5
 local HIDDEN_HUD_NAMES = {
-	"PupupomppuLobbyGui",
+	"PupuLobbyStats",
+	"PupuToasts",
 	"PupuFlowHud",
 	"PupuHeistHud",
 	"PupuFTUEHud",
@@ -87,17 +88,11 @@ local function smoothstep(t: number): number
 end
 
 local function play(sound: Sound?, speed: number, volume: number)
-	if sound and localPlayer:GetAttribute("MusicMuted") ~= true then
+	if sound and localPlayer:GetAttribute("SfxMuted") ~= true then
 		sound.PlaybackSpeed = speed
 		sound.Volume = volume
 		sound.TimePosition = 0
 		sound:Play()
-	end
-end
-
-local function shake(intensity: number, duration: number)
-	if not GuiService.ReducedMotionEnabled then
-		CameraEngine.TriggerShake(intensity, duration)
 	end
 end
 
@@ -138,6 +133,10 @@ end
 local function beginCapture(guardId: number, duration: number)
 	endCapture()
 	hideHunt()
+	if view and not SettingsController.Get("ScaryScenes") then
+		view.ShowCue("CAUGHT!", ALERT_RED, duration * 0.6, CAUGHT_CUE_HEIGHT)
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
@@ -171,7 +170,7 @@ local function beginCapture(guardId: number, duration: number)
 		Side = if math.random() < 0.5 then -1 else 1,
 		Yaw = nil,
 	}
-	shake(2, 0.5)
+	CameraEngine.TriggerShake(2, 0.5)
 	play(boom, 0.55, 0.8)
 	if view then
 		view.Flash(ALERT_RED, 0.7)
@@ -262,7 +261,7 @@ local function stepCapture(scene: Capture)
 
 	if not scene.Bitten and alpha >= BITE_ALPHA then
 		scene.Bitten = true
-		shake(2.4, 0.6)
+		CameraEngine.TriggerShake(2.4, 0.6)
 		play(boom, 0.8, 1)
 		if view then
 			view.SetCurtain(true)
@@ -299,7 +298,7 @@ local function stepHunt(dt: number)
 	if danger > 0.12 and (firstThump or secondThump) then
 		play(heartbeat, if firstThump then 0.5 else 0.42, 0.25 + 0.6 * danger)
 		if danger > 0.55 and firstThump then
-			shake(0.2 + 0.35 * danger, 0.14)
+			CameraEngine.TriggerShake(0.2 + 0.35 * danger, 0.14)
 		end
 	end
 	currentView.SetDanger(danger, math.exp(-5 * cycle))
@@ -329,7 +328,7 @@ local function stepHunt(dt: number)
 	if guard.Action == "Windup" and guard.ActionStartedAt ~= cuedStrikeAt then
 		cuedStrikeAt = guard.ActionStartedAt
 		currentView.ShowCue("DASH!", ALERT_RED, 0.55)
-		shake(0.7, 0.2)
+		CameraEngine.TriggerShake(0.7, 0.2)
 	end
 end
 
@@ -344,7 +343,7 @@ end
 
 -- ParkourEngine applies the throw itself: it is the only owner of the runner's velocity
 local function onEscape(text: string, color: Color3)
-	shake(1.5, 0.4)
+	CameraEngine.TriggerShake(1.5, 0.4)
 	play(boom, 1.1, 0.6)
 	CameraEngine.TriggerFovPunch(14, 0.6)
 	if view then
@@ -361,7 +360,7 @@ local function onRage(level: number, cue: unknown)
 	view.ShowCue(cue, ALERT_RED, 1.6, RAGE_CUE_HEIGHT)
 	view.Flash(ALERT_RED, math.clamp(0.12 + level * 0.06, 0, 0.4))
 	play(boom, 0.7, 0.8)
-	shake(1 + level * 0.2, 0.4)
+	CameraEngine.TriggerShake(1 + level * 0.2, 0.4)
 end
 
 local function onCombatFeedback(payload: unknown)

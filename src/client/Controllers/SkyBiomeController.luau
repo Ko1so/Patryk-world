@@ -284,6 +284,8 @@ local function syncDanceMusic(danceDef: DanceConfig.DanceDef)
 		snd.Name = "PupuDancePadMusic"
 		snd.Looped = true
 		snd.Volume = 0.42
+		-- Follows the music slider, not the sound effect one
+		snd:SetAttribute("IsMusic", true)
 		snd.Parent = SoundService
 		danceMusicSound = snd
 		globalJanitor:Add(snd)
@@ -515,7 +517,7 @@ local function spawnSuperSaiyanActivationBurst(pos: Vector3, combo: number, isLo
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
+	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = if combo > 1
 		then string.format("SUPER SAIYAN 2x! (COMBO x%d)", combo)
 		else "SUPER SAIYAN 2x BOOST!"
@@ -1229,7 +1231,7 @@ local function spawnTrainPopupVfx(gain: number, onGymPad: boolean, isOverdrive: 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
+	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = if isOverdrive
 		then string.format("+%d POWER! 2x OVERDRIVE!", gain)
 		elseif onGymPad then string.format("+%d JUMP POWER! (2x GYM)", gain)

@@ -232,7 +232,7 @@ local function buildHud()
 	lbl.Size = UDim2.new(1, -12, 1, 0)
 	lbl.Position = UDim2.fromOffset(6, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.FredokaOne
+	lbl.Font = Enum.Font.GothamBlack
 	lbl.Text = "WALL RUN"
 	lbl.TextColor3 = Color3.fromRGB(0, 240, 255)
 	lbl.TextSize = 15
@@ -249,7 +249,7 @@ local function buildHud()
 		btn.Size = UDim2.fromOffset(76, 56)
 		btn.BackgroundColor3 = Color3.fromRGB(16, 24, 38)
 		btn.BackgroundTransparency = 0.15
-		btn.Font = Enum.Font.FredokaOne
+		btn.Font = Enum.Font.GothamBlack
 		btn.Text = "SLIDE\nROLL"
 		btn.TextColor3 = Color3.fromRGB(95, 245, 255)
 		btn.TextSize = 14

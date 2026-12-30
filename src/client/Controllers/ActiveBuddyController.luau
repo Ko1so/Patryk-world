@@ -20,6 +20,7 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PetVisualBuilder = require(UtilsFolder:WaitForChild("PetVisualBuilder") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
 type ActiveBuddyVisualPayload = PupupomppuTypes.ActiveBuddyVisualPayload
@@ -44,6 +45,8 @@ local LERP_RATE = 10.5
 local globalJanitor = Janitor.new()
 local buddyFolder: Folder? = nil
 local buddiesByUserId: { [number]: BuddyEntry } = {}
+-- Kept also for hidden buddies, so the setting can bring them back
+local payloadsByUserId: { [number]: ActiveBuddyVisualPayload } = {}
 local partsScratch: { BasePart } = {}
 local cframesScratch: { CFrame } = {}
 local initialized = false
@@ -89,7 +92,11 @@ end
 local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 	local userId = payload.UserId
 	destroyBuddy(userId)
+	payloadsByUserId[userId] = payload
 
+	if userId ~= Players.LocalPlayer.UserId and not SettingsController.Get("OtherPets") then
+		return
+	end
 	if not payload.PetUid or not payload.Name or not payload.Rarity then
 		return
 	end
@@ -210,7 +217,15 @@ end
 function ActiveBuddyController.Start()
 	globalJanitor:Add(Players.PlayerRemoving:Connect(function(player: Player)
 		destroyBuddy(player.UserId)
+		payloadsByUserId[player.UserId] = nil
 	end))
+	SettingsController.Observe("OtherPets", function()
+		for userId, payload in payloadsByUserId do
+			if userId ~= Players.LocalPlayer.UserId then
+				buildBuddyFor(payload)
+			end
+		end
+	end)
 
 	globalJanitor:Add(RunService.RenderStepped:Connect(stepBuddies))
 

@@ -14,9 +14,11 @@ local MasteryUI = require(script.Parent:WaitForChild("MasteryUI") :: ModuleScrip
 local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
 local OverclockLabKit = require(script.Parent:WaitForChild("OverclockLabKit") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 type Pet = OverclockLabKit.Pet
 type HeaderView = {
+	ShowPet: (pet: Pet?) -> (),
 	Trait: TextLabel,
 	Tier: TextLabel,
 	Value: TextLabel,
@@ -41,8 +43,10 @@ local ROLL_BUTTON_WIDTH = 132
 local ROLL_WAIT_SECONDS = 4
 local CONFIRM_SECONDS = 3
 
-local SOFT = Color3.fromRGB(200, 214, 236)
-local IDLE_EDGE = Color3.fromRGB(70, 80, 98)
+local PICTURE_SIZE = 80
+local TEXT_LEFT = PICTURE_SIZE + 12
+
+local SOFT = Theme.Palette.TextSoft
 
 local TRAIT_EFFECTS: { [string]: string } = {
 	MagnetCash = "Cash Collector cap",
@@ -52,12 +56,10 @@ local TRAIT_EFFECTS: { [string]: string } = {
 	HeavyWeight = "Giant/Titanic chance",
 }
 
-type SlotButton = { Label: TextLabel, Stroke: UIStroke? }
-
 local janitor = Janitor.new()
 local lab: OverclockLabKit.Lab? = nil
 local headerView: HeaderView? = nil
-local slotButtons: { SlotButton } = {}
+local slotButtons: { UiKit.Button } = {}
 local activeSlot: SlotIndex = 1
 local rollPendingUntil = 0
 local rollConfirmUntil = 0
@@ -159,43 +161,49 @@ end
 
 local function buildHeader(header: Frame)
 	for slot = 1, 2 do
-		local button, label = MonetizationUi.Button(header, {
+		slotButtons[slot] = UiKit.Button(header, {
 			Text = "",
-			Tone = if slot == 1 then "Cyan" else "Purple",
+			Tone = "Navy",
 			Size = UDim2.new(0.5, -4, 0, SLOT_HEIGHT),
 			Position = UDim2.new((slot - 1) * 0.5, (slot - 1) * 4, 0, 0),
+			Max = 18,
 			OnActivated = function()
 				selectSlot(slot)
 			end,
 		})
-		slotButtons[slot] =
-			{ Label = label, Stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke? }
 	end
 
 	local card =
 		MonetizationUi.Card(header, UDim2.new(1, -4, 0, CARD_HEIGHT - 4), Theme.Palette.PinkTop)
 	card.Position = UDim2.fromOffset(2, SLOT_HEIGHT + 10)
-	local textWidth = -(ROLL_BUTTON_WIDTH + 28)
+	local showPet = OverclockLabKit.CreatePicture(
+		card,
+		UDim2.fromOffset(PICTURE_SIZE, PICTURE_SIZE),
+		UDim2.fromOffset(6, 4)
+	)
+	local textWidth = -(TEXT_LEFT + ROLL_BUTTON_WIDTH + 16)
 	local traitLabel = MonetizationUi.Label(card, {
 		Text = "",
 		Size = UDim2.new(1, textWidth, 0, 28),
-		Position = UDim2.fromOffset(12, 6),
+		Position = UDim2.fromOffset(TEXT_LEFT, 6),
+		TextSize = 23,
 		AlignX = Enum.TextXAlignment.Left,
 	})
 	local tierLabel = MonetizationUi.Label(card, {
 		Text = "",
 		Size = UDim2.new(1, textWidth, 0, 22),
-		Position = UDim2.fromOffset(12, 36),
+		Position = UDim2.fromOffset(TEXT_LEFT, 36),
+		TextSize = 18,
 		AlignX = Enum.TextXAlignment.Left,
-		Outline = 1.8,
 	})
 	local valueLabel = MonetizationUi.Label(card, {
 		Text = "",
 		Size = UDim2.new(1, textWidth, 0, 20),
-		Position = UDim2.fromOffset(12, 62),
+		Position = UDim2.fromOffset(TEXT_LEFT, 61),
+		TextSize = 15,
+		Font = Theme.Fonts.Body,
 		Color = SOFT,
 		AlignX = Enum.TextXAlignment.Left,
-		Outline = 1.6,
 	})
 	local pityBadge =
 		OverclockLabKit.Badge(card, UDim2.fromOffset(ROLL_BUTTON_WIDTH, 24), UDim2.new(1, -8, 0, 5))
@@ -208,6 +216,7 @@ local function buildHeader(header: Frame)
 		OnActivated = rollTrait,
 	})
 	headerView = {
+		ShowPet = showPet,
 		Trait = traitLabel,
 		Tier = tierLabel,
 		Value = valueLabel,
@@ -219,11 +228,13 @@ end
 local function refreshSlotButtons(pet: Pet?)
 	for index, button in slotButtons do
 		local text = string.format("SLOT %d", index)
+		local isLocked = false
 		if pet then
 			local slot = getSlot(pet, index)
 			local trait = PetMutationConfig.GetTraitDef(slot.TraitId)
+			isLocked = slot.Locked
 			text = if slot.Locked
-				then string.format("🔒 SLOT 2 · Pet Lv %d", OverclockConfig.Slot2UnlockLevel)
+				then string.format("SLOT 2 · Pet Lv %d", OverclockConfig.Slot2UnlockLevel)
 				elseif trait then string.format(
 					"SLOT %d · %s %s",
 					index,
@@ -232,10 +243,11 @@ local function refreshSlotButtons(pet: Pet?)
 				)
 				else string.format("SLOT %d · EMPTY", index)
 		end
-		button.Label.Text = text
-		if button.Stroke then
-			button.Stroke.Color = if index == activeSlot then Theme.Palette.GoldTop else IDLE_EDGE
-		end
+		button.SetText(text)
+		button.SetIcon(if isLocked then "Lock" else nil)
+		button.SetTone(
+			if index ~= activeSlot then "Navy" elseif index == 1 then "Cyan" else "Purple"
+		)
 	end
 end
 
@@ -245,6 +257,7 @@ local function refreshHeader(pet: Pet?)
 	if not view then
 		return
 	end
+	view.ShowPet(pet)
 	if not pet then
 		view.Trait.Text = "Pick a pet to enchant"
 		view.Trait.TextColor3 = SOFT
@@ -291,7 +304,7 @@ local function refreshHeader(pet: Pet?)
 	local confirming = rollConfirmKey == pet.Uid .. tostring(activeSlot)
 		and os.clock() < rollConfirmUntil
 	view.Roll.Text = if slot.Locked
-		then "🔒 LOCKED"
+		then "LOCKED"
 		elseif os.clock() < rollPendingUntil then "ROLLING..."
 		elseif confirming then "TAP AGAIN"
 		else string.format("ROLL %s", PetMutationConfig.FormatCash(getRollCost(pet)))
@@ -348,7 +361,8 @@ end
 function OverclockEnchantUI.Init()
 	lab = OverclockLabKit.Create({
 		GuiName = "PupuOverclockEnchantGui",
-		Title = "✨ ENCHANT OVERCLOCK",
+		Title = "ENCHANT OVERCLOCK",
+		Icon = "Enchant",
 		Tone = "Pink",
 		DisplayOrder = 34,
 		HeaderHeight = HEADER_HEIGHT,

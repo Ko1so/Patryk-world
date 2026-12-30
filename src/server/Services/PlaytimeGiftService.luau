@@ -125,6 +125,8 @@ local function syncPlayer(player: Player)
 			Index = g.Index,
 			Minutes = g.Minutes,
 			Label = g.Label,
+			Kind = g.Kind,
+			EggRarity = g.EggRarity,
 			Claimed = isClaimed,
 			Ready = isReady,
 			RemainingSec = math.max(0, reqSec - elapsedSec),

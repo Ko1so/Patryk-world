@@ -21,6 +21,9 @@ local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 
 type ParkourState = PupupomppuTypes.ParkourState
 
@@ -131,6 +134,9 @@ local function onRenderStep(dt: number)
 		local punchAlpha = fovPunchRemaining / math.max(0.05, fovPunchDuration)
 		desiredFov += fovPunchBonus * punchAlpha
 	end
+	if not SettingsController.AllowsSpeedEffects() then
+		desiredFov = BASE_FOV
+	end
 	desiredFov = math.clamp(desiredFov, BASE_FOV, MAX_FOV)
 	currentFov = smoothExp(currentFov, desiredFov, 11, dt)
 	camera.FieldOfView = currentFov
@@ -197,6 +203,9 @@ function CameraEngine.SetFollowLook(look: Vector3?)
 end
 
 function CameraEngine.TriggerShake(intensity: number, duration: number?)
+	if not SettingsController.AllowsShake() then
+		return
+	end
 	shakeIntensity = math.max(shakeIntensity, math.clamp(intensity, 0.1, 2.5))
 	shakeDuration = math.clamp(duration or 0.25, 0.08, 0.8)
 	shakeRemaining = shakeDuration

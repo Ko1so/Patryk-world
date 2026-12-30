@@ -2,10 +2,12 @@
 -- M12-12: 2D layer for the climb of the Space-Launch (no Init/Start: built by EggGambleController).
 -- Huge rolling altitude counter, launch grade, biome stamp and speed lines at the screen edges.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local SettingsController = require(
+	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
+)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
 export type SkyAscentView = {
@@ -42,7 +44,7 @@ local function makeLabel(
 	label.Position = position
 	label.Size = size
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Theme.Fonts.Title
 	label.Text = ""
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextScaled = true
@@ -170,7 +172,7 @@ function SkyAscentView.new(): SkyAscentView
 	end
 
 	function view.StepSpeedLines(strength: number, color: Color3, dt: number)
-		local shown = strength > 0.05 and not GuiService.ReducedMotionEnabled
+		local shown = strength > 0.05 and SettingsController.AllowsSpeedEffects()
 		lineGui.Enabled = shown
 		if not shown then
 			return

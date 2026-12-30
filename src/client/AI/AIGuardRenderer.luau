@@ -93,7 +93,7 @@ local function makeSound(parent: Instance, id: string, volume: number, range: nu
 end
 
 local function playAt(sound: Sound, speed: number)
-	if Players.LocalPlayer:GetAttribute("MusicMuted") ~= true then
+	if Players.LocalPlayer:GetAttribute("SfxMuted") ~= true then
 		sound.PlaybackSpeed = speed
 		sound.TimePosition = 0
 		sound:Play()
