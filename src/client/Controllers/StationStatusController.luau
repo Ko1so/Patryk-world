@@ -62,9 +62,9 @@ type Sign = {
 local SIGN_TAG = "StationSign"
 local TICK_SECONDS = 1
 local NEW_STOCK_SECONDS = 20
-local READY_DISTANCE_SCALE = 1.8
+local READY_DISTANCE_SCALE = 1.35
 -- Boards are visible from everywhere, but from further than this a price is only noise
-local BOARD_INFO_DISTANCE = 100
+local BOARD_INFO_DISTANCE = 125
 local PULSE_INFO = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 -- Width of a GothamBlack letter compared to the height of the pill, and the pill's round ends
 local PILL_LETTER = 0.56

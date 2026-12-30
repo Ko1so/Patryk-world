@@ -35,6 +35,8 @@ local STATUS_HEIGHT = 1.3
 local LINE_GAP = 0.12
 -- Short words still need room for the status line below them
 local MIN_WORD_WIDTH = 12
+-- Towards the camera, so the top of the machine never covers its own sign
+local WORD_FORWARD = 4
 
 local LobbySignService = {
 	Order = 14.6,
@@ -166,6 +168,7 @@ local function buildWord(parent: Instance, station: string, sign: LobbyLayoutCon
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Billboard"
 	gui.Size = UDim2.fromScale(width, height)
+	gui.StudsOffset = Vector3.new(0, 0, WORD_FORWARD)
 	gui.LightInfluence = 0
 	gui.MaxDistance = sign.MaxDistance or math.huge
 	gui.Parent = anchor
