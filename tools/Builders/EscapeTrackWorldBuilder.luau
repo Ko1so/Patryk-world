@@ -15,6 +15,8 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local TrackDetailKit = require(script.Parent.TrackDetailKit)
+
 local START_Z = -125
 local DROPIN_LEN = 88 -- Z = -125 .. -213 (Y = 95 -> 22)
 -- [M12-17] Calm start: a long flat plaza where the player takes over from the ramp slide, then
@@ -52,7 +54,7 @@ local VAULT_BLOCK_HEIGHT = 2.8
 local WAYPOINT_COUNT = 408 -- ~22 studs per waypoint
 local MAIN_RIBBON_STEP = 7 -- Short deck segments keep hills and curves smooth at ~98 studs/s
 local SIDE_RIBBON_STEP = 16
-local PIER_SPACING = 24
+local PIER_SPACING = 30
 local HUB_LEVEL_STUDS = 34 -- level road on both sides of a hub/gate center (covers the longest plaza)
 local HUB_BLEND_STUDS = 40
 local ROAD_END_LEVEL_STUDS = 12 -- biome hills start and end this far inside the ribbon
@@ -61,6 +63,19 @@ local OBSTACLE_SPACING = 40
 local OBSTACLE_SPACING_FIRST_BIOME = 32 -- slower speed zone and a shorter run
 local SLIDE_LANDING_STUDS = 34 -- clear road before a SlideGate after a jump or WallRun
 local SLIDE_MAX_SHIFT = 40
+-- Half width of the main road where it differs from the usual 15.5 studs
+local MAIN_LANE_HALF: { [string]: number } = {
+	DeepWaters = 8,
+	AncientRuins = 8,
+	PhantomHarbor = 8,
+	MythicalParadise = 8.25,
+}
+-- [M12-22] Side routes: jump, slide and steer only. Wall runs stay on the main road, so a side route
+-- never needs more than one touch button at a time.
+local SIDE_OBSTACLE_STUDS = 75 -- at most one obstacle per this many studs of side road
+local SIDE_BLOCK_SHARE = 0.45 -- how much of the road a steer-around block covers
+local PAD_BLOCK_SHARE = 0.33 -- narrower on pads: a runner in the middle always fits past it
+local PAD_BLOCK_MIN_LEN = 19 -- shorter pads stay empty, so there is always room to land
 local OBSTACLE_JUMP_MARGIN = 8 -- extra studs between an obstacle and a WallRun/jump run-up or landing
 
 local SHARED_COLORS = {
@@ -68,7 +83,7 @@ local SHARED_COLORS = {
 	WallRunBack = Color3.fromRGB(34, 46, 62),
 	SlideYellow = Color3.fromRGB(255, 210, 0),
 	SlideBlack = Color3.fromRGB(28, 30, 36),
-	VaultAccent = Color3.fromRGB(255, 165, 55),
+	VaultAccent = Color3.fromRGB(255, 92, 28),
 	BoostLime = Color3.fromRGB(80, 255, 90),
 	NoCampTint = Color3.fromRGB(255, 145, 70),
 	CloudStone = Color3.fromRGB(246, 248, 252),
@@ -153,8 +168,8 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallUpperColor = Color3.fromRGB(18, 54, 92),
 		FloorColor = Color3.fromRGB(36, 98, 134),
 		FloorMaterial = Enum.Material.Sand,
-		RiverColor = Color3.fromRGB(34, 216, 238),
-		RiverNeon = true,
+		RiverColor = Color3.fromRGB(30, 152, 196),
+		RiverNeon = false,
 		WallRunBody = Color3.fromRGB(24, 88, 126),
 		WallRunStripe = Color3.fromRGB(68, 246, 255),
 		SlideBarColor = Color3.fromRGB(26, 62, 92),
@@ -237,7 +252,7 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallUpperColor = Color3.fromRGB(18, 12, 30),
 		FloorColor = Color3.fromRGB(14, 10, 22),
 		FloorMaterial = Enum.Material.SmoothPlastic,
-		RiverColor = Color3.fromRGB(166, 56, 255),
+		RiverColor = Color3.fromRGB(104, 30, 156),
 		RiverNeon = true,
 		WallRunBody = Color3.fromRGB(20, 14, 34),
 		WallRunStripe = Color3.fromRGB(206, 92, 255),
@@ -279,7 +294,7 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallUpperColor = Color3.fromRGB(34, 46, 52),
 		FloorColor = Color3.fromRGB(22, 44, 54),
 		FloorMaterial = Enum.Material.SmoothPlastic,
-		RiverColor = Color3.fromRGB(44, 186, 154),
+		RiverColor = Color3.fromRGB(20, 104, 92),
 		RiverNeon = true,
 		WallRunBody = Color3.fromRGB(42, 56, 62),
 		WallRunStripe = Color3.fromRGB(78, 255, 188),
@@ -300,7 +315,7 @@ local BIOME_THEMES: { BiomeTheme } = {
 		WallUpperColor = Color3.fromRGB(38, 44, 52),
 		FloorColor = Color3.fromRGB(52, 58, 62),
 		FloorMaterial = Enum.Material.Concrete,
-		RiverColor = Color3.fromRGB(78, 255, 58),
+		RiverColor = Color3.fromRGB(58, 158, 40),
 		RiverNeon = true,
 		WallRunBody = Color3.fromRGB(44, 52, 58),
 		WallRunStripe = Color3.fromRGB(86, 255, 64),
@@ -476,6 +491,9 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	},
 }
 
+-- Biome whose supports and props the helpers below use; Build sets it before each part of the road
+local detailThemeId = "AncientRuins"
+
 local function makePart(props: {
 	Name: string,
 	Size: Vector3,
@@ -596,7 +614,7 @@ local function addFlushSegment(
 	width: number,
 	topColor: Color3,
 	topMat: Enum.Material,
-	underColor: Color3?,
+	hasPier: boolean,
 	neonRailColor: Color3?,
 	microYOffset: number?
 )
@@ -617,31 +635,15 @@ local function addFlushSegment(
 		Parent = parent,
 	})
 
-	-- Extend grounded pier cleanly down into WORLD_FLOOR_Y (-36) with architectural bridge cap!
-	if underColor then
-		local pierTop = mid.Y - DECK_THICKNESS
-		local pierH = math.max(12, pierTop - (WORLD_FLOOR_Y - 2))
-		local yaw = math.atan2(-(pB.X - pA.X), -(pB.Z - pA.Z))
-		makePart({
-			Name = name .. "_PierCap",
-			Size = Vector3.new(width + 1.4, 1.8, math.max(4.6, len * 0.72)),
-			CFrame = CFrame.new(mid.X, pierTop - 0.9, mid.Z) * CFrame.Angles(0, yaw, 0),
-			Color = Color3.fromRGB(42, 48, 58),
-			Material = Enum.Material.Metal,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = parent,
-		})
-		makePart({
-			Name = name .. "_Pier",
-			Size = Vector3.new(math.max(4, width - 2.4), pierH, math.max(3.6, len * 0.56)),
-			CFrame = CFrame.new(mid.X, pierTop - pierH * 0.5, mid.Z) * CFrame.Angles(0, yaw, 0),
-			Color = underColor,
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-			CanQuery = false,
-			Parent = parent,
-		})
+	if hasPier then
+		TrackDetailKit.AddPier(
+			parent,
+			detailThemeId,
+			mid - Vector3.new(0, DECK_THICKNESS, 0),
+			pB - pA,
+			width,
+			len
+		)
 	end
 
 	if neonRailColor then
@@ -658,6 +660,8 @@ local function addFlushSegment(
 				Parent = parent,
 			})
 		end
+	else
+		TrackDetailKit.AddCurb(parent, detailThemeId, cf, width, len + 1.4)
 	end
 end
 
@@ -675,7 +679,7 @@ local function addCurvedRibbon(
 	yFn: (z: number) -> number,
 	topColor: Color3,
 	topMat: Enum.Material,
-	underColor: Color3?,
+	hasPiers: boolean,
 	neonRailColor: Color3?,
 	gapMinZ: number?,
 	gapMaxZ: number?,
@@ -721,10 +725,20 @@ local function addCurvedRibbon(
 				width,
 				topColor,
 				topMat,
-				if wantsPier then underColor else nil,
+				wantsPier and hasPiers,
 				neonRailColor,
 				if index % 2 == 0 then 0 else 0.006
 			)
+			if index % 3 == 0 or maxStep > MAIN_RIBBON_STEP then
+				local pA = Vector3.new(xFn(zA), yFn(zA), zA)
+				local pB = Vector3.new(xFn(zB), yFn(zB), zB)
+				TrackDetailKit.AddDeckInlay(
+					parent,
+					detailThemeId,
+					CFrame.lookAt((pA + pB) * 0.5, pB),
+					width
+				)
+			end
 		end
 	end
 
@@ -943,7 +957,7 @@ local function addBiomeTrackArch(parent: Instance, theme: BiomeTheme, cf: CFrame
 			local ry = math.cos(ang) * r + 3.5
 			makePart({
 				Name = "CoralArchSeg",
-				Size = Vector3.new(4.6, 1.8, 2.0),
+				Size = Vector3.new(7.4, 1.8, 2.0),
 				CFrame = cf * CFrame.new(rx, ry, 0) * CFrame.Angles(0, 0, -ang),
 				Color = if i % 2 == 0 then theme.AccentColor else Color3.fromRGB(255, 116, 152),
 				Material = Enum.Material.Neon,
@@ -1057,13 +1071,15 @@ local function addBiomeTrackArch(parent: Instance, theme: BiomeTheme, cf: CFrame
 		})
 	elseif id == "ShadowRealm" then
 		-- Giant Tilted Glowing Violet Void Portal Diamond hovering around the track!
-		local dSize = sideX * 1.45
+		-- Its side corners rest on the two pylons of TrackDetailKit, its lower corner clears a jump
+		local half = sideX + 1
+		local dSize = half * math.sqrt(2) + 0.8
 		for _, side in
 			{
-				{ X = -dSize * 0.5, Y = dSize * 0.5 + 3, Ang = -45 },
-				{ X = dSize * 0.5, Y = dSize * 0.5 + 3, Ang = 45 },
-				{ X = -dSize * 0.5, Y = dSize * 1.35 + 3, Ang = 45 },
-				{ X = dSize * 0.5, Y = dSize * 1.35 + 3, Ang = -45 },
+				{ X = -half * 0.5, Y = half * 0.5 + 8, Ang = -45 },
+				{ X = half * 0.5, Y = half * 0.5 + 8, Ang = 45 },
+				{ X = -half * 0.5, Y = half * 1.5 + 8, Ang = 45 },
+				{ X = half * 0.5, Y = half * 1.5 + 8, Ang = -45 },
 			}
 		do
 			makePart({
@@ -1194,6 +1210,7 @@ local function addBiomeTrackArch(parent: Instance, theme: BiomeTheme, cf: CFrame
 			Parent = parent,
 		})
 	end
+	TrackDetailKit.AddArchDetail(parent, id, cf, laneHalfW, sideX)
 end
 
 -- [M12-05] Styled Neon-Green ">>>" Speed Boost Chevron Pad (dark tech frame + glowing 3D chevrons pointing -Z!)
@@ -1277,7 +1294,6 @@ local function addSteppingChain(
 	yFn: (z: number, idx: number) -> number,
 	topColor: Color3,
 	topMat: Enum.Material,
-	underColor: Color3,
 	neonRailColor: Color3?
 )
 	local span = zFrom - zTo
@@ -1325,10 +1341,44 @@ local function addSteppingChain(
 			width,
 			topColor,
 			topMat,
-			underColor,
+			false,
 			neonRailColor,
 			0
 		)
+		TrackDetailKit.AddPedestal(
+			parent,
+			detailThemeId,
+			Vector3.new(cx, cy - DECK_THICKNESS, zCenter),
+			width,
+			padLen
+		)
+		for _, dz in { padLen * 0.42, padLen * 0.16 } do
+			TrackDetailKit.AddDeckInlay(
+				parent,
+				detailThemeId,
+				CFrame.new(cx, cy, zCenter + dz),
+				width
+			)
+		end
+		local propSide = if i % 2 == 0 then 1 else -1
+		TrackDetailKit.AddRoadsideProp(
+			parent,
+			detailThemeId,
+			CFrame.new(cx, cy, zCenter - padLen * 0.2),
+			width * 0.5,
+			propSide,
+			i
+		)
+		-- Every second pad has a low block on one half: land, then steer past it or jump it
+		if i % 2 == 0 and i < actualCount and padLen >= PAD_BLOCK_MIN_LEN then
+			local side = if i % 4 == 0 then 1 else -1
+			TrackDetailKit.AddHurdle(
+				parent,
+				detailThemeId,
+				CFrame.new(cx + side * width * 0.33, cy, zA - padLen * 0.39),
+				width * PAD_BLOCK_SHARE
+			)
+		end
 		if i < actualCount then
 			addBoostAtCF(
 				parent,
@@ -1462,6 +1512,16 @@ local function addWallRunAtCF(
 			})
 		end
 	end
+
+	TrackDetailKit.AddWallRunSupports(
+		parent,
+		detailThemeId,
+		cf,
+		length,
+		height,
+		sideSign,
+		laneHalfWidth
+	)
 end
 
 -- [M12-06] Industrial Laser-Beam SlideGate (armored pillars, hazard stripes, 3 glowing lasers & down-arrows!)
@@ -1589,6 +1649,16 @@ local function addSlideGateAtCF(parent: Instance, cf: CFrame, width: number, bar
 			CastShadow = false,
 			Parent = parent,
 		})
+	end
+
+	TrackDetailKit.AddOutrigger(parent, detailThemeId, cf, width * 0.5, width * 0.5 + 1.1, 3.6)
+	for i, sx in { -1, 1 } do
+		TrackDetailKit.AddProp(
+			parent,
+			detailThemeId,
+			cf * CFrame.new(sx * width * 0.36, totalH + 1.0, 0),
+			i
+		)
 	end
 end
 
@@ -2811,6 +2881,7 @@ local function addShadowRealmWall(
 		-- Floating void isles
 		for i, off in { 66, 98, 126 } do
 			local dz, y = s * off, 78 + (i % 2) * 12
+			K.column("ShadowIsleStem", -2, WORLD_FLOOR_Y, dz, y - 8 - WORLD_FLOOR_Y, 4.4, dark)
 			K.column("ShadowIsleTop", -2, y, dz, 3.4, 18, stone)
 			K.spike(
 				"ShadowIsleRoot",
@@ -2868,7 +2939,7 @@ local function addShadowRealmWall(
 	K.box("ShadowEyePupil", 10.8, 20, 0, 1.4, 22, 9, black)
 	K.spike("ShadowEyePupil", 10.8, 31, 0, 12, 9, 1.4, black)
 	K.spike("ShadowEyePupil", 10.8, 9, 0, 12, 9, 1.4, black, { Rot = CFrame.Angles(math.pi, 0, 0) })
-	K.disc("ShadowEyeGlint", 11.4, 31, -10, 6, Color3.fromRGB(255, 240, 255), true)
+	K.disc("ShadowEyeGlint", 10.6, 31, -10, 6, Color3.fromRGB(255, 240, 255), true)
 
 	-- Crescent moon above the gable
 	local moon = {}
@@ -3141,7 +3212,7 @@ local function addWinterWall(
 			K.spike(
 				"WinterIcicle",
 				3.4,
-				38 - drop,
+				39 - drop,
 				dz - 3,
 				9 + wallHash(i + 2) * 11,
 				4,
@@ -3154,7 +3225,7 @@ local function addWinterWall(
 			K.spike(
 				"WinterIcicle",
 				3.2,
-				38 - drop,
+				39 - drop,
 				dz + 2.6,
 				6 + wallHash(i + 7) * 8,
 				3,
@@ -3259,7 +3330,7 @@ local function addWinterWall(
 		end
 		for i = -3, 3 do
 			local color = if i % 3 == 0 then red elseif i % 2 == 0 then glowWarm else glowIce
-			K.ball("CabinLights", 28.4, F + 24.5 + math.abs(i) * 0.7, dz + i * 5, 2.4, color, true)
+			K.ball("CabinLights", 26.8, F + 24.5 + math.abs(i) * 0.7, dz + i * 5, 2.4, color, true)
 		end
 	end
 
@@ -3316,7 +3387,7 @@ local function addWinterWall(
 
 	-- Snow-laden pines on both ledges
 	local function pine(d: number, y0: number, dz: number, s: number)
-		K.column("PineTrunk", d, y0, dz, 6 * s, 2.6 * s, logDark)
+		K.column("PineTrunk", d, y0, dz, 19.4 * s, 2.6 * s, logDark)
 		for k = 0, 2 do
 			local y, dia = y0 + (4 + k * 5.4) * s, (13 - k * 3.4) * s
 			K.column("PineBough", d, y, dz, 3.2 * s, dia, green, { Shadow = k == 0 })
@@ -3833,6 +3904,7 @@ local function addHarvestWall(
 			)
 		end
 	end
+	K.box("WindmillAxle", -5, 97, -84, 14, 2.8, 2.8, woodDark)
 	K.ball("WindmillHub", 3, 97, -84, 7, red)
 
 	-- Giant glowing jack-o'-lanterns
@@ -4055,6 +4127,7 @@ local function addAncientRuinsWall(
 	for _, s in { -1, 1 } do
 		K.column("TempleColumn", 10, 48, s * 14.6, 23, 5, sand, { Shadow = true })
 		K.box("TempleTorch", 14, 53, s * 20, 2.4, 9, 2.4, trunk)
+		K.chain("TempleTorchArm", { { 10, 51, s * 14.6, 1.4 }, { 14, 51, s * 20, 1.4 } }, trunk)
 		K.spike(
 			"TempleFlame",
 			14,
@@ -4576,7 +4649,7 @@ local function addNuclearWall(
 			)
 		end
 	end
-	K.disc("RadiationRim", 16.8, 46, 0, 46, black)
+	K.disc("RadiationRim", 16.4, 46, 0, 46, black)
 	K.disc("RadiationPlate", 17.4, 46, 0, 41, yellow)
 	for k = 0, 2 do
 		local rot = CFrame.Angles(k * math.pi * 2 / 3, 0, 0) * CFrame.new(0, -18, 0)
@@ -4827,6 +4900,34 @@ local function buildBiomeEnvironment(
 			CastShadow = false,
 			Parent = parent,
 		})
+		local pylonH = entryY + 31 - WORLD_FLOOR_Y
+		for _, sx in { -1, 1 } do
+			makePart({
+				Name = "BannerPylon",
+				Size = Vector3.new(3, pylonH, 3),
+				CFrame = CFrame.new(entryX + sx * 43, WORLD_FLOOR_Y + pylonH * 0.5, zStart - 16),
+				Color = theme.WallMainColor,
+				CanCollide = false,
+				CanQuery = false,
+				Parent = parent,
+			})
+			makePart({
+				Name = "BannerPylonBand",
+				Size = Vector3.new(4.2, 1.6, 4.2),
+				CFrame = CFrame.new(entryX + sx * 43, entryY + 24.6, zStart - 16),
+				Color = theme.WallUpperColor,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+			TrackDetailKit.AddProp(
+				parent,
+				theme.Id,
+				CFrame.new(entryX + sx * 43, entryY + 31, zStart - 16),
+				if sx < 0 then 1 else 2
+			)
+		end
 		createFloatingSign(
 			bannerPart,
 			Vector3.new(0, 5.2, 0),
@@ -4862,6 +4963,22 @@ local function buildBiomeEnvironment(
 				CanQuery = false,
 				Parent = parent,
 			})
+			for _, sx in { -1, 1 } do
+				makePart({
+					Name = "NukeTrussTower",
+					Size = Vector3.new(7, HIGHWAY_Y + 34 - WORLD_FLOOR_Y, 6),
+					CFrame = CFrame.new(
+						tx + sx * (innerWallDist - 24),
+						(HIGHWAY_Y + 34 + WORLD_FLOOR_Y) * 0.5,
+						tz
+					),
+					Color = Color3.fromRGB(52, 58, 64),
+					Material = Enum.Material.Metal,
+					CanCollide = false,
+					CanQuery = false,
+					Parent = parent,
+				})
+			end
 			makePart({
 				Name = "NukeTrussTrim",
 				Size = Vector3.new(innerWallDist * 2, 1.2, 8.6),
@@ -4895,7 +5012,7 @@ local function buildHubPlaza(
 		width,
 		theme.DeckColor,
 		theme.DeckMaterial,
-		theme.BaseColor,
+		true,
 		theme.NeonRailColor,
 		0
 	)
@@ -4909,6 +5026,7 @@ local function buildTieredExtractionPortal(
 	nextTheme: BiomeTheme?
 )
 	local zGate = START_Z - spec.DistanceStuds
+	detailThemeId = theme.Id
 	local gateX, gateY = getSpineXY(zGate)
 
 	local pModel = Instance.new("Model")
@@ -4982,6 +5100,20 @@ local function buildTieredExtractionPortal(
 			Material = theme.DeckMaterial,
 			Parent = trackFolder,
 		})
+		for _, dz in { -16, 16 } do
+			TrackDetailKit.AddPier(
+				trackFolder,
+				theme.Id,
+				Vector3.new(
+					gateX + sideSign * (spec.PlazaHalfWidth + 16),
+					gateY - DECK_THICKNESS,
+					zGate + dz
+				),
+				-Vector3.zAxis,
+				28,
+				4
+			)
+		end
 		makePart({
 			Name = spec.Name .. "_GuideStrip",
 			Size = Vector3.new(12, 0.24, 30),
@@ -5002,8 +5134,12 @@ local function buildTieredExtractionPortal(
 		for _, sx in { -1, 1 } do
 			makePart({
 				Name = spec.Name .. "_GantryPylon",
-				Size = Vector3.new(2.6, 20, 2.6),
-				CFrame = CFrame.new(gateX + sx * (spanW * 0.5), gateY + 10, zGate + 24),
+				Size = Vector3.new(2.6, gateY + 20 - WORLD_FLOOR_Y, 2.6),
+				CFrame = CFrame.new(
+					gateX + sx * (spanW * 0.5),
+					(gateY + 20 + WORLD_FLOOR_Y) * 0.5,
+					zGate + 24
+				),
 				Color = SHARED_COLORS.CloudStone,
 				CanCollide = false,
 				CanQuery = false,
@@ -5219,6 +5355,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 	local biomes = getShuffledBiomes(randomSeed)
 	local firstTheme = biomes[1]
+	detailThemeId = firstTheme.Id
 
 	-- 0. Drop-In Ramp & Entry Courtyard styled to Biome #1!
 	addFlushSegment(
@@ -5229,7 +5366,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		24,
 		firstTheme.AltDeckColor,
 		firstTheme.AltDeckMaterial,
-		nil,
+		false,
 		firstTheme.NeonRailColor,
 		0
 	)
@@ -5237,7 +5374,12 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		(Vector3.new(0, 95, START_Z) + Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN)) * 0.5,
 		Vector3.new(0, HIGHWAY_Y, START_Z - DROPIN_LEN)
 	)
+	local dropFlat = -dropCf.LookVector.Z
 	addBoostAtCF(trackFolder, dropCf * CFrame.new(0, 0.10, 0), 82, 10)
+	for _, t in { 0.12, 0.4, 0.68 } do
+		local under = dropCf * CFrame.new(0, -DECK_THICKNESS, (0.5 - t) * DROPIN_LEN / dropFlat)
+		TrackDetailKit.AddPier(trackFolder, detailThemeId, under.Position, -Vector3.zAxis, 24, 4)
+	end
 
 	local entryEndZ = START_Z - ENTRY_LEN
 	buildHubPlaza(
@@ -5288,6 +5430,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		local isHazardRun = slot >= FIRST_HAZARD_SLOT and partInBiome == 2
 		local hasClearRoad = slot >= FIRST_HAZARD_SLOT and partInBiome == 3
 		local theme = biomes[slot]
+		detailThemeId = theme.Id
 		local zPartStart = START_Z - (part - 1) * PART_LEN
 		local zPartEnd = START_Z - part * PART_LEN
 
@@ -5331,6 +5474,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 		local wallRuns: { { Z: number, Length: number, Side: number } } = {}
 		local straightSpans: { ZGap } = {}
+		local roadGaps: { ZGap } = {}
+		local archCenters: { number } = {}
 		for _, spec in if isHazardRun then {} else SIGNATURE_WALL_RUNS[theme.Id] or {} do
 			-- Slide a wall forward if its landing would run into the next plaza
 			local z = math.max(zAt(spec.U), zRunB + spec.Length * 0.5)
@@ -5376,6 +5521,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			for _, run in wallRuns do
 				local chasmHalf = getChasmHalf(run.Length)
 				table.insert(gaps, { MinZ = run.Z - chasmHalf, MaxZ = run.Z + chasmHalf })
+				local wallHalf = run.Length * 0.5 + 3
+				table.insert(roadGaps, { MinZ = run.Z - wallHalf, MaxZ = run.Z + wallHalf })
 				table.insert(wallRunCenters, { Z = run.Z, Side = run.Side })
 				addBoostAtCF(
 					biomeFolder,
@@ -5400,6 +5547,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		local function addSignatureHop(zPos: number, gapHalf: number, gaps: { ZGap })
 			if not isHazardRun and reserve(zPos + gapHalf + 18, zPos - gapHalf - 10) then
 				table.insert(gaps, { MinZ = zPos - gapHalf, MaxZ = zPos + gapHalf })
+				table.insert(roadGaps, { MinZ = zPos - gapHalf, MaxZ = zPos + gapHalf })
 				addBoostAtCF(biomeFolder, spineCF(zPos + gapHalf + 9), 14, 10)
 			end
 		end
@@ -5470,6 +5618,166 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addBoostAtCF(biomeFolder, spineCF(zPos), length, width)
 		end
 
+		-- An arch needs road under its feet: one planned over a gap moves to the nearer edge
+		local function addTrackArch(zPos: number, laneW: number)
+			local z = zPos
+			for _, gap in roadGaps do
+				if z > gap.MinZ - 5 and z < gap.MaxZ + 5 then
+					z = if z > (gap.MinZ + gap.MaxZ) * 0.5 then gap.MaxZ + 5 else gap.MinZ - 5
+				end
+			end
+			if z > zRunA - 5 or z < zRunB + 5 then
+				return
+			end
+			for _, other in archCenters do
+				if math.abs(other - z) < 10 then
+					return
+				end
+			end
+			table.insert(archCenters, z)
+			addBiomeTrackArch(biomeFolder, theme, spineCF(z), laneW * 0.5)
+		end
+
+		-- [M12-22] Obstacles and roadside set pieces of one side road. `lanes` holds the center
+		-- offset of each parallel lane; obstacles alternate between lanes, so one is always open.
+		local function dressSideRoad(
+			width: number,
+			lanes: { number },
+			xFn: (z: number) -> number,
+			yFn: (z: number) -> number,
+			pattern: { string }
+		)
+			local function roadCF(z: number, offset: number): CFrame
+				local at = Vector3.new(xFn(z) + offset, yFn(z), z)
+				local ahead = Vector3.new(xFn(z - 4) - xFn(z + 4), yFn(z - 4) - yFn(z + 4), -8)
+				return CFrame.lookAt(at, at + ahead)
+			end
+			local taken: { number } = {}
+			local count = math.min(#pattern, math.floor(runLen * #lanes / SIDE_OBSTACLE_STUDS))
+			for i = 1, count do
+				local u = if count == 1 then 0.5 else 0.2 + 0.6 * (i - 1) / (count - 1)
+				local z = zRunA - u * runLen
+				-- Settle on the flattest road nearby
+				local planned, bestSlope = z, math.huge
+				for _, shift in { 0, 4, -4, 8, -8, 12, -12 } do
+					local slope = math.abs(yFn(planned + shift + 6) - yFn(planned + shift - 6))
+					if slope < bestSlope - 0.3 then
+						z, bestSlope = planned + shift, slope
+					end
+				end
+				if START_Z - z >= ENTRY_CALM_STUDS then
+					local kind = pattern[(i + partInBiome - 2) % #pattern + 1]
+					local cf = roadCF(z, lanes[(i - 1) % #lanes + 1])
+					table.insert(taken, z)
+					if kind == "Slide" then
+						TrackDetailKit.AddSlideBar(biomeFolder, id, cf, width)
+					elseif kind == "Jump" then
+						TrackDetailKit.AddHurdle(biomeFolder, id, cf, width)
+					else
+						local side = if (i + partInBiome) % 2 == 0 then 1 else -1
+						TrackDetailKit.AddHurdle(
+							biomeFolder,
+							id,
+							cf * CFrame.new(side * width * 0.27, 0, 0),
+							width * SIDE_BLOCK_SHARE
+						)
+					end
+				end
+			end
+			local index = 0
+			for z = zRunA - runLen * 0.16, zRunB + runLen * 0.16, -32 do
+				index += 1
+				local isClear = true
+				for _, other in taken do
+					isClear = isClear and math.abs(other - z) > 6
+				end
+				if isClear then
+					local side = if index % 2 == 0 then 1 else -1
+					local offset = if side < 0 then lanes[1] else lanes[#lanes]
+					TrackDetailKit.AddRoadsideProp(
+						biomeFolder,
+						id,
+						roadCF(z, offset),
+						width * 0.5,
+						side,
+						index
+					)
+				end
+			end
+		end
+
+		local function addSideRoad(
+			name: string,
+			width: number,
+			xFn: (z: number) -> number,
+			yFn: (z: number) -> number,
+			color: Color3,
+			material: Enum.Material,
+			railColor: Color3?,
+			pattern: { string }
+		)
+			addCurvedRibbon(
+				biomeFolder,
+				name,
+				zRunA,
+				zRunB,
+				SIDE_RIBBON_STEP,
+				width,
+				xFn,
+				yFn,
+				color,
+				material,
+				true,
+				railColor
+			)
+			dressSideRoad(width, { 0 }, xFn, yFn, pattern)
+		end
+
+		-- Two narrow roads side by side on shared masts. With `catchDrop` the masts stand on the
+		-- catch deck that runs this far from the road's level, otherwise on the world floor.
+		local function addTwinRoad(
+			name: string,
+			halfGap: number,
+			width: number,
+			xFn: (z: number) -> number,
+			yFn: (z: number) -> number,
+			color: Color3,
+			material: Enum.Material,
+			catchDrop: number?,
+			pattern: { string }
+		)
+			for lane, offset in { -halfGap, halfGap } do
+				addCurvedRibbon(
+					biomeFolder,
+					string.format("%s_%d", name, lane),
+					zRunA,
+					zRunB,
+					SIDE_RIBBON_STEP,
+					width,
+					function(z)
+						return xFn(z) + offset
+					end,
+					yFn,
+					color,
+					material,
+					false,
+					theme.AccentColor
+				)
+			end
+			for z = zRunA - PIER_SPACING, zRunB + PIER_SPACING, -PIER_SPACING do
+				local _, sy = getSpineXY(z)
+				TrackDetailKit.AddTwinSupport(
+					biomeFolder,
+					id,
+					Vector3.new(xFn(z), yFn(z) - DECK_THICKNESS, z),
+					halfGap,
+					width,
+					if catchDrop then sy + catchDrop - 0.4 else nil
+				)
+			end
+			dressSideRoad(width, { -halfGap, halfGap }, xFn, yFn, pattern)
+		end
+
 		-- =====================================================================
 		-- 10 COMPLETELY UNIQUE BESPOKE BIOME TRACK ARCHITECTURES (M11-09!)
 		-- =====================================================================
@@ -5489,7 +5797,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				Color3.fromRGB(140, 242, 255),
 				nil,
 				nil,
@@ -5502,7 +5810,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureBoost(zAt(0.255), 24, 9)
 			addSignatureBoost(zAt(0.90), 28, 9)
 			for _, uArch in { 0.18, 0.42, 0.84 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: 7 Zig-Zagging Alpine Ice Floes
 			addSteppingChain(
@@ -5522,16 +5830,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.AltDeckColor,
 				Enum.Material.Ice,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 			-- East: High Sweeping Frozen Glass Sky-Slide (+13 studs)
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_EastIceGlassSlide",
-				zRunA,
-				zRunB,
-				38,
 				10.5,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
@@ -5543,8 +5846,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(196, 242, 255),
 				Enum.Material.Glass,
-				nil,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Block", "Slide", "Jump" }
 			)
 		elseif id == "PrehistoricForest" then
 			-- 2. PREHISTORIC FOREST: Dino Rib-Cage Canyon + Dual Alternating WallRuns + High Canopy Stumps + Sunken Riverbed!
@@ -5562,7 +5865,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.NeonRailColor,
 				nil,
 				nil,
@@ -5572,7 +5875,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureVault(zAt(0.21), laneW)
 			addSignatureBoost(zAt(0.95), 20, 9)
 			for _, uArch in { 0.12, 0.30, 0.58, 0.88 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Elevated Canopy Tree-Stump Platforms (+10..+16 studs)
 			addSteppingChain(
@@ -5593,28 +5896,16 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(142, 96, 56),
 				Enum.Material.WoodPlanks,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 			-- East: Sunken Riverbed Causeway (-5 studs below spine) with 2 Fallen-Log SlideGates!
-			addCurvedRibbon(biomeFolder, tag .. "_EastRiverbed", zRunA, zRunB, 42, 11, function(z)
+			addSideRoad(tag .. "_EastRiverbed", 11, function(z)
 				return getSpineXY(z) + eastOff(z)
 			end, function(z)
 				local _, sy = getSpineXY(z)
 				local u = sideU(z)
 				return sy - 5.5 * math.sin(u * math.pi)
-			end, theme.AltDeckColor, theme.AltDeckMaterial, theme.BaseColor, nil)
-			for _, uLog in { 0.34, 0.68 } do
-				local lz = zAt(uLog)
-				local lx, ly = getSpineXY(lz)
-				local dip = -5.5 * math.sin(sideU(lz) * math.pi)
-				addSlideGateAtCF(
-					biomeFolder,
-					CFrame.new(lx + eastOff(lz), ly + dip, lz),
-					11,
-					theme.SlideBarColor
-				)
-			end
+			end, theme.AltDeckColor, theme.AltDeckMaterial, nil, { "Slide", "Block", "Slide" })
 		elseif id == "DeepWaters" then
 			-- 3. DEEP WATERS: -9.5 Stud Sunken Coral Trench + Bioluminescent Coral Rings + Bubble Stepping Pearls + Twin Aqua Tubes!
 			local laneW = 16.0
@@ -5631,7 +5922,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.AccentColor,
 				nil,
 				nil,
@@ -5642,7 +5933,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureSlide(zAt(0.82), laneW)
 			addSignatureBoost(zAt(0.92), 28, 10)
 			for _, uArch in { 0.14, 0.34, 0.72, 0.86 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Bubble-Stream Coral Atoll Pads bouncing high above the trench
 			addSteppingChain(
@@ -5662,32 +5953,26 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(72, 206, 224),
 				Enum.Material.SmoothPlastic,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 			-- East: Twin Narrow Bioluminescent Glass Aqua-Bridges (+6 studs)
-			for _, bOff in { -5.2, 5.2 } do
-				addCurvedRibbon(
-					biomeFolder,
-					string.format("%s_EastAquaTube_%d", tag, if bOff < 0 then 1 else 2),
-					zRunA,
-					zRunB,
-					42,
-					7.2,
-					function(z)
-						return getSpineXY(z) + eastOff(z) + bOff
-					end,
-					function(z)
-						local _, sy = getSpineXY(z)
-						local u = sideU(z)
-						return sy + 7.5 * math.sin(u * math.pi)
-					end,
-					Color3.fromRGB(64, 218, 242),
-					Enum.Material.Glass,
-					nil,
-					theme.AccentColor
-				)
-			end
+			addTwinRoad(
+				tag .. "_EastAquaTube",
+				5.2,
+				7.2,
+				function(z)
+					return getSpineXY(z) + eastOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					local u = sideU(z)
+					return sy + 7.5 * math.sin(u * math.pi)
+				end,
+				Color3.fromRGB(64, 218, 242),
+				Enum.Material.Glass,
+				nil,
+				{ "Jump", "Slide", "Jump", "Slide" }
+			)
 		elseif id == "Hell" then
 			-- 4. HELL: Wide Mobile-Friendly Lava-Leap Gauntlet (2 Jumpable Hops + Twin Flanking WallRuns) + Iron Skywalk + Basalt Columns!
 			local laneW = 15.5
@@ -5706,7 +5991,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.AccentColor,
 				nil,
 				nil,
@@ -5715,15 +6000,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureVault(zAt(0.02), laneW)
 			addSignatureVault(zAt(0.64), laneW)
 			for _, uArch in { 0.14, 0.38, 0.68, 0.92 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: High Narrow Iron Chain-Beam Skywalk (+12 studs)
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_WestIronSkywalk",
-				zRunA,
-				zRunB,
-				40,
 				8.2,
 				function(z)
 					return getSpineXY(z) + westOff(z)
@@ -5735,8 +6016,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(58, 36, 40),
 				Enum.Material.Metal,
-				nil,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Slide", "Jump", "Slide" }
 			)
 			-- East: 7 Staggered Basalt Magma Columns
 			addSteppingChain(
@@ -5757,7 +6038,6 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.AltDeckColor,
 				Enum.Material.Basalt,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 		elseif id == "AncientRuins" then
@@ -5776,7 +6056,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				nil,
 				nil,
 				nil,
@@ -5789,26 +6069,16 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureVault(zAt(0.45), laneW)
 			addSignatureBoost(zAt(0.93), 28, 10)
 			for _, uArch in { 0.16, 0.42, 0.56, 0.88 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Low Flat Sandstone Catacomb Tunnel (-6 studs) with 3 Temple SlideGates
-			addCurvedRibbon(biomeFolder, tag .. "_WestCatacomb", zRunA, zRunB, 42, 11, function(z)
+			addSideRoad(tag .. "_WestCatacomb", 11, function(z)
 				return getSpineXY(z) + westOff(z)
 			end, function(z)
 				local _, sy = getSpineXY(z)
 				local u = sideU(z)
 				return sy - 6 * math.sin(u * math.pi)
-			end, theme.AltDeckColor, Enum.Material.Cobblestone, theme.BaseColor, nil)
-			for _, uGate in { 0.25, 0.50, 0.75 } do
-				local gz = zAt(uGate)
-				local gx, gy = getSpineXY(gz)
-				addSlideGateAtCF(
-					biomeFolder,
-					CFrame.new(gx + westOff(gz), gy - 6 * math.sin(sideU(gz) * math.pi), gz),
-					11,
-					theme.SlideBarColor
-				)
-			end
+			end, theme.AltDeckColor, Enum.Material.Cobblestone, nil, { "Slide", "Block", "Slide" })
 			-- East: 6 Broken Temple Pillar Tops
 			addSteppingChain(
 				biomeFolder,
@@ -5828,7 +6098,6 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.DeckColor,
 				Enum.Material.Sandstone,
-				theme.BaseColor,
 				theme.WallRunStripe
 			)
 		elseif id == "MythicalParadise" then
@@ -5847,7 +6116,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.NeonRailColor,
 				nil,
 				nil,
@@ -5882,7 +6151,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureSlide(zAt(0.43), laneW)
 			addSignatureBoost(zAt(0.93), 28, 12)
 			for _, uArch in { 0.10, 0.34, 0.54, 0.88 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Ascending Floating Golden Cloud-Balconies (+12..+19 studs!)
 			addSteppingChain(
@@ -5903,16 +6172,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(250, 248, 255),
 				Enum.Material.Marble,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 			-- East: Graceful Undulating Sakura Garden Bridge
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_EastSakuraBridge",
-				zRunA,
-				zRunB,
-				40,
 				11.5,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
@@ -5924,8 +6188,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(246, 206, 238),
 				Enum.Material.SmoothPlastic,
-				theme.BaseColor,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Block", "Jump", "Block" }
 			)
 		elseif id == "ShadowRealm" then
 			-- 7. SHADOW REALM: Mobile-Friendly Void Shard Hops + Flanking Void WallRun + Twin Razor Rails (6.5-stud Skill Shortcut)!
@@ -5948,7 +6212,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				nil,
+				true,
 				theme.AccentColor,
 				nil,
 				nil,
@@ -5957,30 +6221,25 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureSlide(zAt(0.265), laneW)
 			addSignatureBoost(zAt(0.94), 26, 9)
 			for _, uArch in { 0.12, 0.36, 0.56, 0.90 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Twin Narrow Razor Rails (6.2 studs) + Dark-Matter Catch Deck (-6 studs)
-			for _, bOff in { -4.8, 4.8 } do
-				addCurvedRibbon(
-					biomeFolder,
-					string.format("%s_WestRazorRail_%d", tag, if bOff < 0 then 1 else 2),
-					zRunA,
-					zRunB,
-					44,
-					6.2,
-					function(z)
-						return getSpineXY(z) + westOff(z) + bOff
-					end,
-					function(z)
-						local _, sy = getSpineXY(z)
-						return sy + 2.5
-					end,
-					theme.AltDeckColor,
-					Enum.Material.Metal,
-					nil,
-					theme.AccentColor
-				)
-			end
+			addTwinRoad(
+				tag .. "_WestRazorRail",
+				4.8,
+				6.2,
+				function(z)
+					return getSpineXY(z) + westOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					return sy + 2.5
+				end,
+				theme.AltDeckColor,
+				Enum.Material.Metal,
+				-6.0,
+				{ "Jump", "Slide", "Jump", "Slide" }
+			)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_WestCatchDeck",
@@ -5997,7 +6256,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.BaseColor,
 				Enum.Material.SmoothPlastic,
-				nil,
+				true,
 				nil
 			)
 			-- East: Rising Void Monolith Staircase (-3 up to +16 studs!)
@@ -6019,7 +6278,6 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.AltDeckColor,
 				Enum.Material.SmoothPlastic,
-				theme.BaseColor,
 				theme.AccentColor
 			)
 		elseif id == "HarvestFields" then
@@ -6038,7 +6296,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				nil,
 				nil,
 				nil,
@@ -6051,37 +6309,20 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			-- Enclosed Red Barn Tunnel Section (u = 0.44..0.58) with a SlideGate inside!
 			addSignatureSlide(zAt(0.51), laneW)
 			for _, uBarn in { 0.44, 0.49, 0.54, 0.58 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uBarn)), laneW * 0.5)
+				addTrackArch(zAt(uBarn), laneW)
 			end
 			addSignatureBoost(zAt(0.97), 14, 10)
 			-- West: Fast Rolling Pumpkin-Patch Coaster Hills (+9 * |sin(4*pi*u)|)
-			addCurvedRibbon(
-				biomeFolder,
-				tag .. "_WestPumpkinHills",
-				zRunA,
-				zRunB,
-				34,
-				10.5,
-				function(z)
-					return getSpineXY(z) + westOff(z)
-				end,
-				function(z)
-					local _, sy = getSpineXY(z)
-					local u = sideU(z)
-					return sy + 9.5 * math.abs(math.sin(u * math.pi * 3)) * math.sin(u * math.pi)
-				end,
-				theme.AltDeckColor,
-				Enum.Material.Grass,
-				theme.BaseColor,
-				nil
-			)
+			addSideRoad(tag .. "_WestPumpkinHills", 10.5, function(z)
+				return getSpineXY(z) + westOff(z)
+			end, function(z)
+				local _, sy = getSpineXY(z)
+				local u = sideU(z)
+				return sy + 9.5 * math.abs(math.sin(u * math.pi * 3)) * math.sin(u * math.pi)
+			end, theme.AltDeckColor, Enum.Material.Grass, nil, { "Block", "Jump", "Slide" })
 			-- East: Elevated Rustic Timber Hayloft Trestle Bridge (+10.5 studs)
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_EastHayloftTrestle",
-				zRunA,
-				zRunB,
-				42,
 				10,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
@@ -6093,8 +6334,8 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(168, 104, 52),
 				Enum.Material.WoodPlanks,
-				theme.BaseColor,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Slide", "Block", "Jump" }
 			)
 		elseif id == "PhantomHarbor" then
 			-- 9. PHANTOM HARBOR (M12-05): Continuous Ship-Deck Galleon Sprint (NO WallRun!) + 1 Clean Water-Gap Leap + High Mast Rigging Catwalk + Smuggler Pier!
@@ -6114,7 +6355,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.NeonRailColor,
 				nil,
 				nil,
@@ -6126,15 +6367,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureVault(zAt(0.53), laneW)
 			addSignatureBoost(zAt(0.88), 22, 11)
 			for _, uArch in { 0.12, 0.34, 0.54, 0.88 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: High Narrow Mast Rigging Catwalk (+13.5 studs)
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_WestRiggingWalk",
-				zRunA,
-				zRunB,
-				40,
 				8.5,
 				function(z)
 					return getSpineXY(z) + westOff(z)
@@ -6146,16 +6383,12 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(78, 60, 46),
 				Enum.Material.WoodPlanks,
-				nil,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Slide", "Jump", "Slide" }
 			)
 			-- East: Low Dockside Smuggler Pier (-5 studs) with Cargo Crate Vaults
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_EastSmugglerPier",
-				zRunA,
-				zRunB,
-				42,
 				11,
 				function(z)
 					return getSpineXY(z) + eastOff(z)
@@ -6167,19 +6400,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.AltDeckColor,
 				Enum.Material.WoodPlanks,
-				theme.BaseColor,
-				theme.AccentColor
+				theme.AccentColor,
+				{ "Block", "Jump", "Block" }
 			)
-			for _, uCrate in { 0.30, 0.62 } do
-				local cz = zAt(uCrate)
-				local cx, cy = getSpineXY(cz)
-				addVaultAtCF(
-					biomeFolder,
-					CFrame.new(cx + eastOff(cz), cy - 5 * math.sin(sideU(cz) * math.pi), cz),
-					9.5,
-					theme.VaultColor
-				)
-			end
 		else
 			-- 10. NUCLEAR WASTELAND: Collapsed Double-Decker Highway + Toxic Crater Hop + 2 Hazard SlideGates + Steel Overpass & Twin Pipelines!
 			local laneW = 15.5
@@ -6200,7 +6423,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				spineY,
 				theme.DeckColor,
 				theme.DeckMaterial,
-				theme.BaseColor,
+				true,
 				theme.AccentColor,
 				nil,
 				nil,
@@ -6211,15 +6434,11 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			addSignatureSlide(zAt(0.55), laneW)
 			addSignatureBoost(zAt(0.96), 16, 10)
 			for _, uArch in { 0.14, 0.44, 0.84 } do
-				addBiomeTrackArch(biomeFolder, theme, spineCF(zAt(uArch)), laneW * 0.5)
+				addTrackArch(zAt(uArch), laneW)
 			end
 			-- West: Elevated Steel Truss Industrial Overpass (+14 studs)
-			addCurvedRibbon(
-				biomeFolder,
+			addSideRoad(
 				tag .. "_WestSteelOverpass",
-				zRunA,
-				zRunB,
-				40,
 				10.5,
 				function(z)
 					return getSpineXY(z) + westOff(z)
@@ -6231,31 +6450,26 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				Color3.fromRGB(78, 84, 90),
 				Enum.Material.Metal,
-				nil,
-				SHARED_COLORS.SlideYellow
+				SHARED_COLORS.SlideYellow,
+				{ "Block", "Slide", "Jump" }
 			)
 			-- East: Twin Industrial Toxic Pipelines (6.5 studs) + Gridded Catch Deck
-			for _, bOff in { -4.8, 4.8 } do
-				addCurvedRibbon(
-					biomeFolder,
-					string.format("%s_EastPipe_%d", tag, if bOff < 0 then 1 else 2),
-					zRunA,
-					zRunB,
-					44,
-					6.5,
-					function(z)
-						return getSpineXY(z) + eastOff(z) + bOff
-					end,
-					function(z)
-						local _, sy = getSpineXY(z)
-						return sy + 2.0
-					end,
-					Color3.fromRGB(68, 76, 72),
-					Enum.Material.Metal,
-					nil,
-					theme.AccentColor
-				)
-			end
+			addTwinRoad(
+				tag .. "_EastPipe",
+				4.8,
+				6.5,
+				function(z)
+					return getSpineXY(z) + eastOff(z)
+				end,
+				function(z)
+					local _, sy = getSpineXY(z)
+					return sy + 2.0
+				end,
+				Color3.fromRGB(68, 76, 72),
+				Enum.Material.Metal,
+				-6.0,
+				{ "Jump", "Slide", "Jump", "Slide" }
+			)
 			addCurvedRibbon(
 				biomeFolder,
 				tag .. "_EastMaintenanceCatch",
@@ -6272,9 +6486,35 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 				end,
 				theme.BaseColor,
 				Enum.Material.DiamondPlate,
-				nil,
+				true,
 				nil
 			)
+		end
+
+		-- [M12-22] Set pieces along the main road, clear of every obstacle, arch, wall and jump
+		local propIndex = 0
+		for z = zRunA - 10, zRunB + 10, -28 do
+			local isClear = true
+			for _, gap in roadGaps do
+				isClear = isClear and (z < gap.MinZ - 4 or z > gap.MaxZ + 4)
+			end
+			for _, list in { slideCenters, vaultCenters, archCenters } do
+				for _, other in list do
+					isClear = isClear and math.abs(other - z) > 6
+				end
+			end
+			if isClear then
+				propIndex += 1
+				local side = if propIndex % 2 == 0 then 1 else -1
+				TrackDetailKit.AddRoadsideProp(
+					biomeFolder,
+					id,
+					spineCF(z),
+					MAIN_LANE_HALF[id] or 7.75,
+					side,
+					propIndex
+				)
+			end
 		end
 
 		-- [M12-20] Places where TrackHazardController may put a hazard: clear road with room to react
