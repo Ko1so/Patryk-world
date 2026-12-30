@@ -13,6 +13,7 @@ local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: Module
 local SeasonPassConfig = require(ConfigFolder:WaitForChild("SeasonPassConfig") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local RewardArt = require(script.Parent:WaitForChild("RewardArt") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
@@ -315,9 +316,8 @@ local function buyButton(
 	icon: string,
 	order: number
 ): UiKit.Button
-	local def = DevProductConfig.GetById(id)
 	local button = UiKit.Button(parent, {
-		Text = string.format("%s  %s", text, UiKit.Robux(if def then def.RobuxPrice else 0)),
+		Text = LivePrice.GetText(id, text),
 		Icon = icon,
 		IconSize = 38,
 		Tone = tone,
@@ -325,9 +325,10 @@ local function buyButton(
 		Order = order,
 		Max = 20,
 		OnActivated = function()
-			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(id)
+			LivePrice.Buy(id)
 		end,
 	})
+	LivePrice.Bind(button, id, { Tone = tone, Prefix = text })
 	-- The price stays on the same line as the name
 	button.Label.TextWrapped = false
 	return button

@@ -1,0 +1,4 @@
+M19-05 DONE
+- Heads 1.2-1.5 studs from the torso with 16 avatars, new rows, owed paid events in Pupu_SponsoredEvents_v1. Real DataStores not tested.
+- check.ps1 4/4 PASS. Joint Studio test 30.12.2026: no script errors, 9 stations react, all 8 plots reach the gate in 7.0-10.7 s.
+- Not tested: imported hero meshes, several players, a real phone or gamepad, real purchases.

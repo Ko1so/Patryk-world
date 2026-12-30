@@ -2,7 +2,8 @@
 -- [DEV 3] 24/7 live events (Order = 19.2).
 -- The hourly schedule is computed from Workspace:GetServerTimeNow(), so every server switches at the
 -- same moment and nothing can drift. Sponsored (Robux) and admin events run on this server only;
--- they take priority over the schedule and queue behind each other.
+-- they take priority over the schedule and queue behind each other. A paid event that a shutdown or
+-- a crash cut short is kept in a data store and goes on when its buyer joins a server again.
 -- Published state: Workspace attributes GlobalEventId ("" = none), GlobalEventEndsAt,
 -- GlobalEventLuckBonus, GlobalEventSponsor, NextGlobalEventId, NextGlobalEventAt, plus
 -- GameEventBus "GlobalEventChanged" (eventId?, endsAt).
@@ -10,7 +11,9 @@
 -- with LiveEventService's 90 second lobby events, so a running global event keeps them and hands them
 -- back when it ends.
 
+local DataStoreService = game:GetService("DataStoreService")
 local GroupService = game:GetService("GroupService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +25,7 @@ local GlobalEventConfig = require(ConfigFolder:WaitForChild("GlobalEventConfig")
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local AvatarStatue = require(script.Parent:WaitForChild("AvatarStatue") :: ModuleScript)
 local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
 local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local GamepassService = require(script.Parent:WaitForChild("GamepassService") :: ModuleScript)
@@ -36,15 +40,32 @@ type SponsoredEvent = {
 	SponsorName: string,
 	SponsorUserId: number?, -- shows this player's giant avatar
 	LuckBonus: number,
+	Seconds: number,
 	EndsAt: number?, -- set when it starts
+	OwedId: string?, -- paid events only: the entry in the owed store
+}
+
+-- One paid event that has not run to its end. BusyUntil: a server is (or was) running it until then.
+type OwedEvent = {
+	Id: string,
+	EventId: string,
+	Seconds: number,
+	BusyUntil: number,
 }
 
 local MAX_WAIT_SECONDS = 5
 local ADMIN_ACTION_COOLDOWN_SECONDS = 3
 local ADMIN_GROUP_RANK = 255
 local ADMIN_BOOST_SECONDS = 15 * 60
+local OWED_STORE_NAME = "Pupu_SponsoredEvents_v1"
+-- After the planned end; only then a crashed server's event may start somewhere else
+local OWED_MARGIN_SECONDS = 120
+local OWED_MIN_SECONDS = 30
+local SHUTDOWN_WAIT_SECONDS = 4
+local MAX_QUEUE_SECONDS = 30 * 60
 local AVATAR_SCALE = 12
-local AVATAR_POSITION = Vector3.new(0, 95, 108) -- above the Patrik monument on the central plaza
+-- Soles of the avatar, above the Patrik monument. Players run north, so it looks south at them.
+local AVATAR_STAND = CFrame.lookAt(Vector3.new(0, 60, 108), Vector3.new(0, 60, 200))
 local GOLD = Color3.fromRGB(255, 212, 54)
 
 local globalJanitor = Janitor.new()
@@ -58,6 +79,8 @@ local loopThread: thread? = nil
 local adminCache: { [Player]: boolean } = {}
 local lastAdminActionAt: { [Player]: number } = {}
 local heistAlertRemote: RemoteEvent? = nil
+local owedStore: DataStore? = nil
+local pendingOwedSaves = 0
 
 local GlobalEventScheduler = {
 	Order = 19.2,
@@ -83,29 +106,11 @@ local function clearAvatar()
 	end
 end
 
-local function loadAvatarModel(userId: number): Model?
-	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromUserIdAsync(userId)
-	end)
-	if ok and model then
-		return model
-	end
-	local player = Players:GetPlayerByUserId(userId)
-	local character = if player then player.Character else nil
-	if not character then
-		return nil
-	end
-	character.Archivable = true
-	local copy = character:Clone()
-	character.Archivable = false
-	return copy
-end
-
 local function showAvatar(userId: number)
 	clearAvatar()
 	local token = avatarToken
 	task.spawn(function()
-		local model = loadAvatarModel(userId)
+		local model = AvatarStatue.Create(userId)
 		if not model then
 			return
 		end
@@ -114,26 +119,76 @@ local function showAvatar(userId: number)
 			return
 		end
 		model.Name = "EventSponsorAvatar"
-		model:ScaleTo(AVATAR_SCALE)
+		AvatarStatue.StandOn(model, AVATAR_STAND, AVATAR_SCALE)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
-				item.Anchored = true
-				item.CanCollide = false
-				item.CanTouch = false
-				item.CanQuery = false
 				item.CastShadow = false
-			elseif item:IsA("LuaSourceContainer") or item:IsA("ForceField") then
-				item:Destroy()
-			elseif item:IsA("Humanoid") then
-				item.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			end
 		end
-		-- Unrotated models face -Z, the same way as the Patrik monument below
-		model:PivotTo(CFrame.new(AVATAR_POSITION))
-		model:SetAttribute("BaseY", AVATAR_POSITION.Y)
+		-- GlobalEventController hovers the pivot with its own rotation, so the pivot carries the turn
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+		model.PrimaryPart = root
+		root.PivotOffset = AVATAR_STAND.Rotation:Inverse()
+		model:SetAttribute("BaseY", root.Position.Y)
 		model.Parent = Workspace
 		activeAvatar = model
 	end)
+end
+
+local function readOwed(raw: unknown): { OwedEvent }
+	local list: { OwedEvent } = {}
+	if typeof(raw) ~= "table" then
+		return list
+	end
+	for _, item in raw :: { any } do
+		if
+			typeof(item) == "table"
+			and typeof(item.Id) == "string"
+			and typeof(item.EventId) == "string"
+			and typeof(item.Seconds) == "number"
+			and typeof(item.BusyUntil) == "number"
+		then
+			table.insert(list, item :: OwedEvent)
+		end
+	end
+	return list
+end
+
+-- entry = nil: the event ran to its end, nothing is owed any more
+local function saveOwed(userId: number, owedId: string, entry: OwedEvent?)
+	local store = owedStore
+	if not store then
+		return
+	end
+	pendingOwedSaves += 1
+	task.spawn(function()
+		local ok, err = pcall(function()
+			store:UpdateAsync("u_" .. tostring(userId), function(raw: unknown)
+				local list = readOwed(raw)
+				for index = #list, 1, -1 do
+					if list[index].Id == owedId then
+						table.remove(list, index)
+					end
+				end
+				if entry then
+					table.insert(list, entry)
+				end
+				return list
+			end)
+		end)
+		pendingOwedSaves -= 1
+		if not ok and not RunService:IsStudio() then
+			warn("[GlobalEventScheduler] Owed event not saved: " .. tostring(err))
+		end
+	end)
+end
+
+local function getQueueSeconds(now: number): number
+	local total = 0
+	for _, event in sponsoredQueue do
+		total += if event.EndsAt then math.max(0, event.EndsAt - now) else event.Seconds
+	end
+	return total
 end
 
 local function syncMutationEvent()
@@ -159,12 +214,15 @@ local function evaluate(now: number): (GlobalEventDef?, number, SponsoredEvent?)
 	while sponsoredQueue[1] do
 		local event = sponsoredQueue[1]
 		if event.EndsAt == nil then
-			event.EndsAt = now + GlobalEventConfig.SponsoredDurationSeconds
+			event.EndsAt = now + event.Seconds
 		end
 		if now < event.EndsAt :: number then
 			return event.Def, event.EndsAt :: number, event
 		end
 		table.remove(sponsoredQueue, 1)
+		if event.OwedId and event.SponsorUserId then
+			saveOwed(event.SponsorUserId, event.OwedId, nil)
+		end
 	end
 	local def, endsAt = GlobalEventConfig.GetScheduledAt(now)
 	return def, endsAt, nil
@@ -200,10 +258,11 @@ local function publish(): number
 		if def and sponsored then
 			announce(
 				string.format(
-					"%s THANK YOU %s! %s IS LIVE FOR EVERYONE (10 min)!",
+					"%s THANK YOU %s! %s IS LIVE FOR EVERYONE (%d min)!",
 					def.Icon,
 					string.upper(sponsored.SponsorName),
-					def.DisplayName
+					def.DisplayName,
+					math.max(1, math.round((endsAt - now) / 60))
 				),
 				sponsored.SponsorName,
 				GOLD
@@ -244,15 +303,17 @@ local function enqueue(event: SponsoredEvent)
 	task.defer(restartLoop)
 end
 
-function GlobalEventScheduler.TriggerSponsored(player: Player, eventId: string)
-	local def = GlobalEventConfig.GetById(eventId)
-	if not def then
-		return
-	end
-	if #sponsoredQueue > 0 then
+local function startPaidEvent(player: Player, def: GlobalEventDef, seconds: number, owedId: string)
+	local now = Workspace:GetServerTimeNow()
+	local wait = getQueueSeconds(now)
+	if wait > 0 then
 		DevProductService.Notify(
 			player,
-			string.format("%s is queued and starts right after the current event!", def.DisplayName),
+			string.format(
+				"%s is queued and starts in %d min!",
+				def.DisplayName,
+				math.max(1, math.ceil(wait / 60))
+			),
 			GOLD
 		)
 	end
@@ -261,7 +322,67 @@ function GlobalEventScheduler.TriggerSponsored(player: Player, eventId: string)
 		SponsorName = player.DisplayName,
 		SponsorUserId = player.UserId,
 		LuckBonus = def.LuckBonus,
+		Seconds = seconds,
+		OwedId = owedId,
 	})
+end
+
+function GlobalEventScheduler.TriggerSponsored(player: Player, eventId: string)
+	local def = GlobalEventConfig.GetById(eventId)
+	if not def then
+		return
+	end
+	local owedId = HttpService:GenerateGUID(false)
+	local seconds = GlobalEventConfig.SponsoredDurationSeconds
+	local now = Workspace:GetServerTimeNow()
+	saveOwed(player.UserId, owedId, {
+		Id = owedId,
+		EventId = eventId,
+		Seconds = seconds,
+		BusyUntil = now + getQueueSeconds(now) + seconds + OWED_MARGIN_SECONDS,
+	})
+	startPaidEvent(player, def, seconds, owedId)
+end
+
+-- Yields. Starts the paid events that an earlier server could not finish.
+local function resumeOwedEvents(player: Player)
+	local store = owedStore
+	if not store then
+		return
+	end
+	local key = "u_" .. tostring(player.UserId)
+	local ok, raw = pcall(function()
+		return store:GetAsync(key)
+	end)
+	if not ok or #readOwed(raw) == 0 then
+		return
+	end
+	local claimed: { OwedEvent } = {}
+	local saved = pcall(function()
+		store:UpdateAsync(key, function(current: unknown)
+			claimed = {}
+			local now = Workspace:GetServerTimeNow()
+			local busyUntil = now + getQueueSeconds(now) + OWED_MARGIN_SECONDS
+			local list = readOwed(current)
+			for _, entry in list do
+				if entry.BusyUntil < now then
+					busyUntil += entry.Seconds
+					entry.BusyUntil = busyUntil
+					table.insert(claimed, entry)
+				end
+			end
+			return if #claimed > 0 then list else nil
+		end)
+	end)
+	if not saved then
+		return
+	end
+	for _, entry in claimed do
+		local def = GlobalEventConfig.GetById(entry.EventId)
+		if def then
+			startPaidEvent(player, def, entry.Seconds, entry.Id)
+		end
+	end
 end
 
 local function isAdmin(player: Player): boolean
@@ -291,6 +412,7 @@ local ADMIN_ACTIONS: { [string]: (Player) -> () } = {
 			Def = def,
 			SponsorName = "the Pupupomppu team",
 			LuckBonus = def.LuckBonus * GlobalEventConfig.MegaLuckMultiplier,
+			Seconds = GlobalEventConfig.SponsoredDurationSeconds,
 		})
 		DevProductService.Notify(player, "Mega Meteor Shower started.", GOLD)
 	end,
@@ -300,6 +422,7 @@ local ADMIN_ACTIONS: { [string]: (Player) -> () } = {
 			Def = def,
 			SponsorName = "the Pupupomppu team",
 			LuckBonus = def.LuckBonus * GlobalEventConfig.MegaLuckMultiplier,
+			Seconds = GlobalEventConfig.SponsoredDurationSeconds,
 		})
 		DevProductService.Notify(player, "Mega Phonk Fever started.", GOLD)
 	end,
@@ -338,6 +461,10 @@ end
 
 function GlobalEventScheduler.Init()
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
+	local ok, store = pcall(function()
+		return DataStoreService:GetDataStore(OWED_STORE_NAME)
+	end)
+	owedStore = if ok then store else nil
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestEventAdminAction).OnServerEvent
 			:Connect(onAdminAction)
@@ -352,6 +479,13 @@ function GlobalEventScheduler.Init()
 		eventId: string
 	)
 		DevProductService.Register(id, {
+			CanBuy = function(): (boolean, string?)
+				local wait = getQueueSeconds(Workspace:GetServerTimeNow())
+				if wait < MAX_QUEUE_SECONDS then
+					return true, nil
+				end
+				return false, "The event queue is full. Try again in a few minutes!"
+			end,
 			Grant = function(): boolean
 				return true
 			end,
@@ -379,6 +513,7 @@ function GlobalEventScheduler.OnPlayerAdded(player: Player)
 			player:SetAttribute("IsEventAdmin", admin)
 		end
 	end)
+	task.spawn(resumeOwedEvents, player)
 end
 
 function GlobalEventScheduler.OnPlayerRemoving(player: Player)
@@ -393,6 +528,26 @@ function GlobalEventScheduler.OnShutdown()
 	end
 	clearAvatar()
 	globalJanitor:Cleanup()
+
+	local now = Workspace:GetServerTimeNow()
+	for _, event in sponsoredQueue do
+		local userId, owedId = event.SponsorUserId, event.OwedId
+		if userId and owedId then
+			local left = if event.EndsAt then event.EndsAt - now else event.Seconds
+			saveOwed(
+				userId,
+				owedId,
+				if left >= OWED_MIN_SECONDS
+					then { Id = owedId, EventId = event.Def.Id, Seconds = left, BusyUntil = 0 }
+					else nil
+			)
+		end
+	end
+	table.clear(sponsoredQueue)
+	local deadline = os.clock() + SHUTDOWN_WAIT_SECONDS
+	while pendingOwedSaves > 0 and os.clock() < deadline do
+		task.wait()
+	end
 end
 
 return table.freeze(GlobalEventScheduler)

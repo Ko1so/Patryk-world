@@ -3,29 +3,34 @@
 --   * Four new stations on the sightlines from spawn: Restock Shop, Overclock Breeder, Enchant
 --     Overclock and Forever Pack Stand, plus the Global Event Timer under the Mythic timer arch.
 --     The breeder keeps the RebirthPedestal tag and rebirth_pedestal model it was built with (M15-04).
+--     Everything stands where LobbyLayoutConfig says (M19).
 --   * Sculta model loader: put an imported .glb (same name as in assets/models) under
 --     ReplicatedStorage/Assets/Models or ServerStorage and it replaces the part-built look on the next
---     server start. Prompts, titles and collisions always stay on the part-built version.
+--     server start. Prompts and collisions always stay on the part-built version.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local LobbyLayoutConfig = require(
+	ReplicatedStorage:WaitForChild("Shared")
+		:WaitForChild("Config")
+		:WaitForChild("LobbyLayoutConfig") :: ModuleScript
+)
+
 type HeroModel = {
 	Station: string,
 	Asset: string,
 	Height: number,
-	Position: Vector3,
-	Facing: Vector3,
+	Offset: CFrame?, -- from the station's own place
 	OnlyPrefixes: { string }?, -- hide just these parts instead of the whole station
 }
 
 local PLAZA_NAME = "M11_ConversionPlaza"
-local PLAZA_CENTER = Vector3.new(0, 0, 98)
 -- The event timer hangs under the Mythic timer screen, between its pylons
 local TIMER_DROP = 8.1
-local TIMER_FALLBACK = CFrame.lookAt(Vector3.new(-78, 12.4, 18), Vector3.new(0, 12.4, 98))
+local TIMER_FALLBACK_HEIGHT = 12.4
 local TIMER_SIZE = Vector3.new(29.4, 5.4, 0.6)
 
 local NAVY = Color3.fromRGB(34, 40, 62)
@@ -39,79 +44,27 @@ local STONE_VIOLET = Color3.fromRGB(98, 78, 144)
 local PINK = Color3.fromRGB(255, 88, 168)
 local LIME = Color3.fromRGB(82, 255, 92)
 local WHITE = Color3.fromRGB(255, 255, 255)
+local INK = Color3.fromRGB(20, 18, 28)
+local LAMP_COLOR = Color3.fromRGB(255, 226, 178)
 
 local HERO_MODELS: { HeroModel } = {
-	{
-		Station = "StarterPackPedestal",
-		Asset = "starter_egg_pedestal",
-		Height = 5.2,
-		Position = Vector3.new(-32, 0, 76),
-		Facing = Vector3.new(0, 0, 108),
-	},
-	{
-		Station = "ServerBoostTotem",
-		Asset = "server_boost_totem",
-		Height = 22,
-		Position = Vector3.new(36, 0, 32),
-		Facing = PLAZA_CENTER,
-	},
+	{ Station = "StarterPackPedestal", Asset = "starter_egg_pedestal", Height = 5.2 },
+	{ Station = "ServerBoostTotem", Asset = "server_boost_totem", Height = 22 },
 	{
 		Station = "VipGoldenLounge",
 		Asset = "vip_golden_arch",
 		Height = 18.5,
-		Position = Vector3.new(93, 0, 108),
-		Facing = Vector3.new(0, 0, 108),
+		-- The arch is the lounge's front door
+		Offset = CFrame.new(0, 0, -19),
 		OnlyPrefixes = { "Arch", "Crown" },
 	},
-	{
-		Station = "PetFuseMachine",
-		Asset = "pet_fuse_machine",
-		Height = 17,
-		Position = Vector3.new(-112, 0, 98),
-		Facing = PLAZA_CENTER,
-	},
-	{
-		Station = "ChampionPodium",
-		Asset = "leaderboard_trophy_podium",
-		Height = 8.75,
-		Position = Vector3.new(0, 0, 148),
-		Facing = PLAZA_CENTER,
-	},
-	{
-		Station = "FreeRewardsChest",
-		Asset = "gift_chest_stand",
-		Height = 7.8,
-		Position = Vector3.new(-46, 0, 114),
-		Facing = Vector3.new(0, 0, 108),
-	},
-	{
-		Station = "RestockShopStation",
-		Asset = "restock_shop_stand",
-		Height = 13.2,
-		Position = Vector3.new(-36, 0, 32),
-		Facing = PLAZA_CENTER,
-	},
-	{
-		Station = "RebirthPedestal",
-		Asset = "rebirth_pedestal",
-		Height = 14.4,
-		Position = Vector3.new(78, 0, 142),
-		Facing = PLAZA_CENTER,
-	},
-	{
-		Station = "EnchantMachine",
-		Asset = "enchant_machine",
-		Height = 13.5,
-		Position = Vector3.new(-116, 0, 62),
-		Facing = PLAZA_CENTER,
-	},
-	{
-		Station = "ForeverPackStand",
-		Asset = "forever_pack_stand",
-		Height = 11.9,
-		Position = Vector3.new(46, 0, 114),
-		Facing = Vector3.new(0, 0, 108),
-	},
+	{ Station = "PetFuseMachine", Asset = "pet_fuse_machine", Height = 17 },
+	{ Station = "ChampionPodium", Asset = "leaderboard_trophy_podium", Height = 8.75 },
+	{ Station = "FreeRewardsChest", Asset = "gift_chest_stand", Height = 7.8 },
+	{ Station = "RestockShopStation", Asset = "restock_shop_stand", Height = 13.2 },
+	{ Station = "RebirthPedestal", Asset = "rebirth_pedestal", Height = 14.4 },
+	{ Station = "EnchantMachine", Asset = "enchant_machine", Height = 13.5 },
+	{ Station = "ForeverPackStand", Asset = "forever_pack_stand", Height = 11.9 },
 }
 
 -- Tops and offsets of the three steps in leaderboard_trophy_podium.glb at Height = 8.75
@@ -198,58 +151,24 @@ local function addRing(
 	end
 end
 
-local function addTitle(
-	anchor: BasePart,
-	height: number,
-	title: string,
-	subtitle: string,
-	color: Color3
-)
-	-- An upright attachment: billboard offsets turn with the part, and some anchors are lying cylinders
-	local mount = Instance.new("Attachment")
-	mount.Name = "TitleMount"
-	mount.Parent = anchor
-	mount.WorldCFrame = CFrame.new(anchor.Position + Vector3.new(0, height, 0))
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "LandmarkTitle"
-	billboard.Size = UDim2.fromScale(13, 3.8)
-	billboard.AlwaysOnTop = false
-	billboard.MaxDistance = 75
-	billboard.Parent = mount
-
-	local pill = Instance.new("Frame")
-	pill.Name = "Pill"
-	pill.Size = UDim2.fromScale(1, 1)
-	pill.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	pill.BackgroundTransparency = 0.22
-	pill.BorderSizePixel = 0
-	pill.Parent = billboard
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = pill
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = 2.0
-	stroke.Parent = pill
-
-	for index, text in { title, subtitle } do
-		local label = Instance.new("TextLabel")
-		label.Name = if index == 1 then "TitleLabel" else "SubLabel"
-		label.Size = UDim2.fromScale(0.92, if index == 1 then 0.54 else 0.34)
-		label.Position = UDim2.fromScale(0.04, if index == 1 then 0.04 else 0.60)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
-		label.Text = text
-		label.TextColor3 = if index == 1 then color else WHITE
-		label.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-		label.TextStrokeTransparency = 0.08
-		label.TextScaled = true
-		label.Parent = pill
-		local c = Instance.new("UITextSizeConstraint")
-		c.MinTextSize = 9
-		c.MaxTextSize = if index == 1 then 34 else 22
-		c.Parent = label
-	end
+local function addStallLamp(model: Model, cf: CFrame)
+	local spec = LobbyLayoutConfig.StallLamp
+	local lamp = addPart(
+		model,
+		"StallLamp",
+		Vector3.new(0.2, 0.2, 0.2),
+		cf * CFrame.new(0, spec.Height, -spec.Forward),
+		LAMP_COLOR
+	)
+	lamp.Transparency = 1
+	lamp.CanCollide = false
+	lamp.CanQuery = false
+	lamp.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Range = spec.Range
+	light.Brightness = spec.Brightness
+	light.Color = LAMP_COLOR
+	light.Parent = lamp
 end
 
 local function addPrompt(anchor: BasePart, name: string, action: string, object: string)
@@ -331,7 +250,7 @@ local function buildRestockShop(model: Model, cf: CFrame): BasePart
 	addPart(model, "ClockHand", Vector3.new(0.3, 1.4, 0.2), clock * CFrame.new(0, 0.5, -0.5), NAVY)
 	addPart(model, "ClockHand", Vector3.new(1, 0.3, 0.2), clock * CFrame.new(-0.4, 0, -0.5), NAVY)
 	addPrompt(counter, "RestockShopPrompt", "Open Restock Shop", "New stock every 5 minutes")
-	addTitle(counter, 13.4, "RESTOCK SHOP", "New stock every 5 min · Same in every server", CYAN)
+	addStallLamp(model, cf)
 	return deck
 end
 
@@ -364,7 +283,6 @@ local function buildRebirthPedestal(model: Model, cf: CFrame): BasePart
 		neon
 	)
 	addPrompt(top, "OverclockBreederPrompt", "Open Overclock Breeder", "Evolve pets up to 20x")
-	addTitle(top, 13.6, "⚡ OVERCLOCK BREEDER", "Evolve Pets up to 20x!", PURPLE)
 	return base
 end
 
@@ -443,7 +361,6 @@ local function buildEnchantMachine(model: Model, cf: CFrame): BasePart
 	addPart(model, "Console", Vector3.new(4.4, 2.5, 1.7), cf * CFrame.new(0, 2.7, -3.9), NAVY)
 	addPart(model, "Button", Vector3.new(1.4, 0.4, 1), cf * CFrame.new(0, 4.1, -3.9), LIME, neon)
 	addPrompt(bowl, "EnchantPrompt", "Open Enchant Lab", "Roll and overclock pet traits")
-	addTitle(bowl, 10.4, "✨ ENCHANT OVERCLOCK", "Upgrade Traits to Tier V!", MAGENTA)
 	return base
 end
 
@@ -484,7 +401,6 @@ local function buildForeverPackStand(model: Model, cf: CFrame): BasePart
 		Enum.PartType.Ball
 	)
 	addPrompt(box, "ForeverPackPrompt", "Open Forever Pack", "Free rewards every day")
-	addTitle(box, 9.6, "FOREVER PACK", "FREE rewards · Resets every day", GOLD)
 	return base
 end
 
@@ -501,7 +417,11 @@ local function getEventTimerCFrame(plaza: Instance): CFrame
 	local screen = if mythicBoard then mythicBoard:FindFirstChild("TimerScreen") else nil
 	return if screen and screen:IsA("BasePart")
 		then screen.CFrame * CFrame.new(0, -TIMER_DROP, 0)
-		else TIMER_FALLBACK
+		else LobbyLayoutConfig.GetCFrame("GlobalEventTimer") * CFrame.new(
+			0,
+			TIMER_FALLBACK_HEIGHT,
+			0
+		)
 end
 
 local function buildEventTimer(plaza: Instance)
@@ -543,11 +463,15 @@ local function buildEventTimer(plaza: Instance)
 			label.Size = UDim2.fromScale(0.96, row.Height)
 			label.Position = UDim2.fromScale(0.02, row.Y)
 			label.BackgroundTransparency = 1
-			label.Font = Enum.Font.FredokaOne
+			label.Font = Enum.Font.GothamBlack
 			label.Text = ""
 			label.TextColor3 = WHITE
 			label.TextScaled = true
 			label.Parent = surface
+			local outline = Instance.new("UIStroke")
+			outline.Color = INK
+			outline.Thickness = 3
+			outline.Parent = label
 		end
 		CollectionService:AddTag(panel, "GlobalEventBoard")
 	end
@@ -575,11 +499,13 @@ local function shouldHide(name: string, prefixes: { string }?): boolean
 end
 
 local function fitPodiumSteps(podium: Instance)
+	local origin = LobbyLayoutConfig.GetCFrame("ChampionPodium")
 	for rank, spec in PODIUM_STEPS do
 		local step = podium:FindFirstChild("PodiumStep_" .. tostring(rank))
 		if step and step:IsA("BasePart") then
 			step.Size = Vector3.new(step.Size.X, spec.Top, step.Size.Z)
-			step.CFrame = CFrame.new(spec.X, spec.Top / 2, step.Position.Z)
+			local depth = origin:PointToObjectSpace(step.Position).Z
+			step.CFrame = origin * CFrame.new(spec.X, spec.Top / 2, depth)
 			step:SetAttribute("StandTopY", spec.Top)
 		end
 	end
@@ -612,7 +538,9 @@ local function applyHeroModel(station: Instance, hero: HeroModel)
 	end
 	visual:ScaleTo(hero.Height / size.Y)
 	local box, scaledSize = visual:GetBoundingBox()
-	local target = CFrame.lookAt(hero.Position, hero.Facing) * CFrame.new(0, scaledSize.Y / 2, 0)
+	local target = LobbyLayoutConfig.GetCFrame(hero.Station)
+		* (hero.Offset or CFrame.identity)
+		* CFrame.new(0, scaledSize.Y / 2, 0)
 	visual:PivotTo(target * box:ToObjectSpace(visual:GetPivot()))
 
 	for _, item in station:GetDescendants() do
@@ -640,7 +568,7 @@ local function upgrade()
 		if builder then
 			local model = Instance.new("Model")
 			model.Name = hero.Station
-			model.PrimaryPart = builder(model, CFrame.lookAt(hero.Position, hero.Facing))
+			model.PrimaryPart = builder(model, LobbyLayoutConfig.GetCFrame(hero.Station))
 			model.Parent = plaza
 			CollectionService:AddTag(model, hero.Station)
 		end

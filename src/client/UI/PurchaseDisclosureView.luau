@@ -10,6 +10,7 @@ local PaidOddsConfig =
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
 
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local WindowKit = require(script.Parent:WaitForChild("WindowKit") :: ModuleScript)
@@ -112,7 +113,7 @@ local function buildSection(parent: Instance, section: PaidOddsConfig.OddsSectio
 	end
 end
 
-local function show(id: string, displayName: string, robuxPrice: number)
+local function show(id: string, displayName: string, _robuxPrice: number)
 	local parent = list
 	local disclosure = PaidOddsConfig.GetDisclosure(id)
 	if not window or not parent or not disclosure then
@@ -128,7 +129,7 @@ local function show(id: string, displayName: string, robuxPrice: number)
 	end
 	buildSentence(parent, PaidOddsConfig.RoundingNote, #disclosure.Sections + 1, 13)
 	if priceButton then
-		priceButton.SetText("CONTINUE  " .. UiKit.Robux(robuxPrice))
+		LivePrice.Show(priceButton, id, "Lime", "CONTINUE")
 	end
 	window.SetOpen(true)
 end
@@ -173,6 +174,11 @@ function PurchaseDisclosureView.Init()
 end
 
 function PurchaseDisclosureView.Start()
+	janitor:Add(LivePrice.Observe(function(changedId: string)
+		if pendingId == changedId and priceButton and window and window.IsOpen() then
+			LivePrice.Show(priceButton, changedId, "Lime", "CONTINUE")
+		end
+	end))
 	local remote = Remotes.WaitForEvent(Remotes.EventNames.PurchaseDisclosure, 10)
 	if remote then
 		janitor:Add(remote.OnClientEvent:Connect(function(payload: any)

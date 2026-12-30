@@ -1,0 +1,16 @@
+DONE M19-07 (Starter Pack, LivePrice & Purchase Flow) + Batch-1 sign/timer polish
+Branch: feat/m19-lobby-finish
+Checks:
+- scripts/check.ps1: 4/4 PASS (0 selene errors/warnings, 0 stylua diffs, rojo sourcemap OK, 0 luau-lsp syntax errors)
+- Isolated Studio playtest (m19-07-starter.rbxl): 0 server errors, 0 client errors
+- Visual QA: PC, iPhone 11 (895x413), Galaxy A06 (799x359) verified for StarterPackView + iPhone 11 50-stud sign & timer clearance verified
+Key changes:
+- Added src/client/UI/LivePrice.luau (live MarketplaceService:GetProductInfoAsync prices, regional pricing, live SAVE % calculation, coming-soon grey state on live servers when ID == 0, 0.6s double-click guard) and wired ShopWindow, ExclusiveShopView, GiftingView, PurchaseDisclosureView, ForeverPackView, SeasonPassView, DailyWheelView, StationStatusController.
+- Added src/client/UI/StarterPackView.luau (responsive 4-card WindowKit modal for StarterPack99 with all states: buy, checking, coming soon, owned, restricted -> Exclusive Pets).
+- Removed unsupported marketing claims ("75% OFF", "-75%", "BEST VALUE", "POPULAR", "2 rare eggs", hardcoded "SAVE 32%") and player-facing dev hint ("Link its GamePass ID").
+- Fixed LobbyConversionController showcase egg cycle (Brainrot + Festive only, prebuilt outside RenderStepped), FTUE prompt hide, owned -> Offers, restricted -> Exclusive Pets.
+- Fixed PolicyGateService (PaidRandomItemsChecked attribute, retry on press, separate checking vs restricted texts pointing to Exclusive Pets, 180s timeout refusal with Success = false).
+- Fixed DevProductService (Success = false on refusals, ID == 0 live check before odds disclosure, LifetimeRobuxSpent uses receiptInfo.CurrencySpent, startup warning for ID == 0 and duplicate IDs).
+- Fixed GamepassService (per-pass UserOwnsGamePassAsync retry with exponential backoff, player-safe coming soon refusal before disclosure).
+- Fixed HotStreakService (DevProductConfig.GetById instead of missing GetByKey, skip live offer when ProductId == 0).
+- Batch-1 leftovers: raised TIMER_LIFT (7 -> 12) in LobbyLayoutConfig so GEAR sign no longer blocks event timer bottom row; improved LobbySignService status pill size/contrast for iPhone 11 at 50 studs.

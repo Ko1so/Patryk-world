@@ -22,6 +22,7 @@ local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: Module
 local OverclockBreederUI = require(UIFolder:WaitForChild("OverclockBreederUI") :: ModuleScript)
 local OverclockEnchantUI = require(UIFolder:WaitForChild("OverclockEnchantUI") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
+local StarterPackView = require(UIFolder:WaitForChild("StarterPackView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 local WindowKit = require(UIFolder:WaitForChild("WindowKit") :: ModuleScript)
@@ -38,10 +39,17 @@ local PUBLIC_REMINDER_SECONDS = 15
 local localPlayer = Players.LocalPlayer
 local janitor = Janitor.new()
 local adminModal: MonetizationUi.Modal? = nil
+local offersWindow: WindowKit.Window? = nil
 
 local MonetizationDockController = {
 	Order = 72,
 }
+
+function MonetizationDockController.OpenOffers()
+	if offersWindow then
+		offersWindow.SetOpen(true)
+	end
+end
 
 type Offer = {
 	Text: string,
@@ -168,6 +176,7 @@ local function buildOffers()
 		Tone = "Gold",
 		Size = Vector2.new(720, 520),
 	})
+	offersWindow = window
 	janitor:Add(window.Gui)
 	local scroll = UiKit.Scroll(window.Content, UDim2.fromScale(1, 1))
 	UiKit.List(scroll, OFFER_GAP)
@@ -191,12 +200,9 @@ local function buildOffers()
 		Detail = "Brainrot egg, Festive egg, $2,500 and 15 min of 2x heat",
 		Icon = "Gift",
 		Tone = "Gold",
-		KeepOpen = true,
-		OnActivated = function()
-			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer("StarterPack99")
-		end,
+		OnActivated = StarterPackView.Open,
 	})
-	starter.Badge.Set("-75%")
+	starter.Badge.Set("1X", "Lime")
 	addOffer({
 		Text = "ROBUX SHOP",
 		Detail = "Passes, boosts and cash",
@@ -272,8 +278,11 @@ local function buildOffers()
 		pass.Badge.Set(if ready > 0 then tostring(ready) else nil)
 		local freePack = localPlayer:GetAttribute("ForeverPackFreeReady") == true
 		pack.Badge.Set(if freePack then "FREE" else nil, "Lime")
+		local restricted = localPlayer:GetAttribute("PaidRandomItemsChecked") == true
+			and localPlayer:GetAttribute("PaidRandomItemsRestricted") ~= false
 		admin.Instance.Visible = localPlayer:GetAttribute("IsEventAdmin") == true
 		starter.Instance.Visible = localPlayer:GetAttribute("StarterPackOwned") ~= true
+			and not restricted
 
 		-- The tile only calls for attention when something free is waiting
 		local waiting = ready + (if freePack then 1 else 0)
@@ -286,6 +295,8 @@ local function buildOffers()
 			"ForeverPackFreeReady",
 			"IsEventAdmin",
 			"StarterPackOwned",
+			"PaidRandomItemsRestricted",
+			"PaidRandomItemsChecked",
 		}
 	do
 		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh))

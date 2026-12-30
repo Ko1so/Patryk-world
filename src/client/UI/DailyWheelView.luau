@@ -23,14 +23,21 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 
+local LivePrice = require(script.Parent:WaitForChild("LivePrice") :: ModuleScript)
 local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
 local PrizeWheel = require(script.Parent:WaitForChild("PrizeWheel") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
-local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 type Sector = DailyRewards.WheelSectorDef
 type SpinState = "Idle" | "Waiting" | "Landing"
 type Piece = { Frame: Frame, Position: Vector2, Velocity: Vector2, Spin: number }
+type RobuxOffer = {
+	Cell: Frame,
+	Pack: RobuxPack,
+	Button: TextButton,
+	Label: TextLabel,
+	Tag: TextLabel?,
+}
 
 type Window = {
 	Gui: ScreenGui,
@@ -49,7 +56,7 @@ type Window = {
 	SpinLabel: TextLabel,
 	Offers: Frame,
 	PaidOffer: TextButton,
-	RobuxOffers: { Frame },
+	RobuxOffers: { RobuxOffer },
 	Confetti: { Piece },
 }
 
@@ -273,7 +280,21 @@ local function refresh()
 	local robuxAllowed = isPupuMode
 		and localPlayer:GetAttribute("PaidRandomItemsRestricted") == false
 	for _, offer in view.RobuxOffers do
-		offer.Visible = robuxAllowed
+		offer.Cell.Visible = robuxAllowed
+		if robuxAllowed then
+			local available = LivePrice.IsAvailable(offer.Pack.Id)
+			offer.Label.Text = offer.Pack.Text .. "\n" .. LivePrice.GetText(offer.Pack.Id)
+			paint(offer.Button, if available then offer.Pack.Tone else "Grey")
+			if offer.Tag then
+				local saving = if offer.Pack.Id == "ExtraSpin5"
+					then LivePrice.GetSaving("ExtraSpin5", "ExtraSpin1", 5)
+					else nil
+				offer.Tag.Visible = available and saving ~= nil
+				if saving then
+					offer.Tag.Text = string.format("SAVE %d%%", saving)
+				end
+			end
+		end
 	end
 
 	if os.clock() >= noteExpiresAt then
@@ -606,11 +627,11 @@ local function newOffer(
 	text: string,
 	tone: MonetizationUi.ButtonTone,
 	onActivated: () -> ()
-): (Frame, TextButton)
+): (Frame, TextButton, TextLabel)
 	local cell = newFrame(offers, "Offer", 3)
 	cell.LayoutOrder = order
 	cell.Size = UDim2.new(0, 60, 1, 0)
-	local button = MonetizationUi.Button(cell, {
+	local button, label = MonetizationUi.Button(cell, {
 		Text = text,
 		Tone = tone,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -618,10 +639,10 @@ local function newOffer(
 		Size = UDim2.fromScale(1, 1),
 		OnActivated = onActivated,
 	})
-	return cell, button
+	return cell, button, label
 end
 
-local function buildOffers(panel: Frame): (Frame, TextButton, { Frame })
+local function buildOffers(panel: Frame): (Frame, TextButton, { RobuxOffer })
 	local offers = newFrame(panel, "Offers", 6) -- the price tag overlaps the spin button
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
@@ -633,32 +654,41 @@ local function buildOffers(panel: Frame): (Frame, TextButton, { Frame })
 	local paidText = "+1 SPIN\n" .. formatBalance(DailyRewards.PaidSpinCost)
 	local _, paidOffer = newOffer(offers, 1, paidText, "Gold", pressPaidSpin)
 
-	local robuxOffers: { Frame } = {}
+	local robuxOffers: { RobuxOffer } = {}
 	for index, pack in ROBUX_PACKS do
 		local def = DevProductConfig.GetById(pack.Id)
 		if not def then
 			continue
 		end
-		local text = pack.Text .. "\n" .. UiKit.Robux(def.RobuxPrice)
-		local cell, button = newOffer(offers, 1 + index, text, pack.Tone, function()
-			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(pack.Id)
+		local text = pack.Text .. "\n" .. LivePrice.GetText(pack.Id)
+		local cell, button, label = newOffer(offers, 1 + index, text, pack.Tone, function()
+			LivePrice.Buy(pack.Id)
 		end)
-		table.insert(robuxOffers, cell)
+		local tag: TextLabel? = nil
 		if pack.ShowTag then
-			local tag = newLabel(button, 12, {
-				Text = def.ShortTag,
+			local createdTag = newLabel(button, 12, {
+				Text = "",
 				Size = UDim2.fromOffset(66, 17),
 				Position = UDim2.new(1, 8, 0, -12),
 				AnchorPoint = Vector2.new(1, 0),
 				Outline = 1.8,
 				ZIndex = 10,
 			})
-			tag.BackgroundTransparency = 0
-			tag.BackgroundColor3 = Theme.Palette.RedTop
-			tag.Rotation = 4
-			Theme.AddCorner(tag, 7)
-			Theme.AddBorderStroke(tag, INK, 2.4, 0)
+			createdTag.BackgroundTransparency = 0
+			createdTag.BackgroundColor3 = Theme.Palette.RedTop
+			createdTag.Rotation = 4
+			createdTag.Visible = false
+			Theme.AddCorner(createdTag, 7)
+			Theme.AddBorderStroke(createdTag, INK, 2.4, 0)
+			tag = createdTag
 		end
+		table.insert(robuxOffers, {
+			Cell = cell,
+			Pack = pack,
+			Button = button,
+			Label = label,
+			Tag = tag,
+		})
 	end
 	return offers, paidOffer, robuxOffers
 end
@@ -876,6 +906,7 @@ local function getWindow(): Window
 	janitor:Add(view.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		layoutWindow(view)
 	end))
+	janitor:Add(LivePrice.Observe(refresh))
 	for _, attribute in { "BonusWheelSpins", "PaidRandomItemsRestricted" } do
 		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end

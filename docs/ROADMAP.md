@@ -425,6 +425,17 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 
 Kuoriutumisen näkymät (`EggHatchOverlayController`, `PetEggHatchView`) uudistuvat tehtävässä `M18` (`iippana`).
 
+### Lobby valmiiksi (`M19`, Omistaja: `Ko1so` / DEV 1, haara `feat/m19-lobby-finish`)
+
+Jatko-ohje: `docs/M19_JATKO_GEMINI.md`. Pohjapiirros: `docs/LOBBY_LAYOUT.md`.
+
+| Aalto | Tehtävä | Tila | Kuvaus |
+|---|---|---|---|
+| **Aalto 81** | **`M19-01`…`M19-06`** | **DONE (mainissa)** | **Uusi lobby:** kaupat vasemmalla, petikoneet ja taulut oikealla, portti edessä. Kyltit näyttävät pelaajan oman tilan, Top 3 -patsaat seisovat portin päällä, ja pelaaja katsoo aloittaessa porttia. |
+| **Aalto 82** | **`M19-07`** | **DONE (mainissa)** | **Starter Pack, `LivePrice` & ostoputki:** uusi `LivePrice`-apuri live Robux -hinnoille ja live-säästöprosentille, oma `StarterPackView`-ikkuna (4 korttia, responsiivinen PC + puhelimet), rehelliset tekstit (pois `75% OFF` / `BEST VALUE` / `POPULAR`), jalusta kierrättää vain paketin kahta munaa, `HotStreakService` (`GetById`), `PolicyGateService` (`PaidRandomItemsChecked` + timeout-palaute), `DevProductService` (`CurrencySpent` + `Success = false` + ID-varoitus), `GamepassService` (omistushaun retry) sekä erän 1 `TIMER_LIFT` ja kylttien iPhone 11 -luettavuus. |
+| **Aalto 82** | **`M19-08`…`M19-22`** | **KESKEN** | **Loput lobbyn pisteet:** Boost, VIP, tapahtumat, onnenpyörä, Fuse, Patrik ja tehtävät, LEGS, GEAR, RESTOCK, INDEX, Overclock, Enchant, lahjat, Forever Pack ja oma tontti. |
+| **Aalto 83** | **`M19-23`** | **ODOTTAA** | Koko lobbyn testi, dokumentit ja merge mainiin. |
+
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
 
 **Käyttö tiimissä (`team_sync.py`):**
