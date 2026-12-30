@@ -870,7 +870,7 @@ local function buildSpaceLaunchPad(zone: Instance)
 	addPadSign(
 		padTop,
 		"SPACE JUMP LAUNCH PAD",
-		"Step On & Hit [SPACE] in the Green Zone to Blast Into Space!",
+		"Step On & Hit the Green Zone to Blast Into Space!",
 		PALETTE.BounceGold,
 		7.8
 	)
