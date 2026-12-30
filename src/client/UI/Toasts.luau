@@ -2,12 +2,14 @@
 -- M17-01: short messages in the middle of the screen, above every window. Pure helper (no Init/Start).
 -- Outlined text on a dark see-through plate: the newest line pops in at the bottom, older ones fade out.
 -- During a run the top centre belongs to the progress bar, so messages move to the top-left corner.
+-- News about others never covers a window: the latest one waits until the last window closes.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local WindowKit = require(script.Parent:WaitForChild("WindowKit") :: ModuleScript)
 
 type Line = {
 	Plate: Frame,
@@ -16,9 +18,13 @@ type Line = {
 	Stroke: UIStroke,
 	-- The text without its numbers: "Cabbage! +$35, 7 for Patrik" replaces the one that said 6
 	Kind: string,
+	Color: Color3?,
 	IsNews: boolean,
+	ShownAt: number,
 	Until: number,
 }
+
+type WaitingNews = { Text: string, Color: Color3?, Until: number }
 
 local MAX_LINES = 3
 local MAX_RUN_LINES = 2
@@ -27,6 +33,10 @@ local SHOW_SECONDS = 3.4
 local LONG_TEXT = 40
 local SECONDS_PER_EXTRA_LETTER = 0.045
 local FADE_SECONDS = 0.25
+-- News that has waited this long behind a window is too old to show
+local NEWS_WAIT_SECONDS = 30
+-- News that was on the screen this long has been read
+local NEWS_READ_SECONDS = 2
 local TEXT_SIZE = 24
 local NEWS_TEXT_SIZE = 19
 local RUN_TEXT_SIZE = 18
@@ -52,6 +62,8 @@ local stack: Frame? = nil
 local stackLayout: UIListLayout? = nil
 local lines: { Line } = {}
 local nextOrder = 0
+local isWindowOpen = false
+local waitingNews: WaitingNews? = nil
 
 local Toasts = {}
 
@@ -153,6 +165,7 @@ local function show(text: string, color: Color3?, isNews: boolean)
 	for _, line in lines do
 		if line.Kind == kind then
 			line.Label.Text = text
+			line.ShownAt = os.clock()
 			line.Until = os.clock() + shownFor
 			line.Scale.Scale = 1.12
 			TweenService:Create(line.Scale, POP_INFO, { Scale = 1 }):Play()
@@ -213,11 +226,37 @@ local function show(text: string, color: Color3?, isNews: boolean)
 		Scale = scale,
 		Stroke = stroke,
 		Kind = kind,
+		Color = color,
 		IsNews = isNews,
+		ShownAt = os.clock(),
 		Until = os.clock() + shownFor,
 	}
 	table.insert(lines, line)
 	keepUntilDone(line)
+end
+
+local function keepNews(text: string, color: Color3?)
+	waitingNews = { Text = text, Color = color, Until = os.clock() + NEWS_WAIT_SECONDS }
+end
+
+local function onWindowsChanged(isOpen: boolean)
+	isWindowOpen = isOpen
+	if isOpen then
+		for _, line in table.clone(lines) do
+			if line.IsNews then
+				if os.clock() - line.ShownAt < NEWS_READ_SECONDS then
+					keepNews(line.Label.Text, line.Color)
+				end
+				remove(line)
+			end
+		end
+		return
+	end
+	local news = waitingNews
+	waitingNews = nil
+	if news and os.clock() < news.Until and HudMode.Get() == "Lobby" then
+		show(news.Text, news.Color, true)
+	end
 end
 
 -- Something the player did or got
@@ -225,14 +264,20 @@ function Toasts.Show(text: string, color: Color3?)
 	show(text, color, false)
 end
 
--- What happens to others: smaller, and only the latest one stays
+-- What happens to others: smaller, only the latest one stays, and never on top of a window
 function Toasts.News(text: string, color: Color3?)
-	show(text, color, true)
+	if isWindowOpen then
+		keepNews(text, color)
+	else
+		show(text, color, true)
+	end
 end
 
 function Toasts.Error(text: string)
 	Toasts.Show(text, Theme.Tones.Red.Top)
 	Theme.PlayClick(0.7)
 end
+
+WindowKit.ObserveAnyOpen(onWindowsChanged)
 
 return table.freeze(Toasts)
