@@ -30,6 +30,8 @@ export type ItemSpec = {
 	Order: number,
 	Icon: string?,
 	IconSize: number?,
+	-- For icons that can be recoloured (Theme.TintIcon)
+	IconTint: Color3?,
 	-- Taller than one line for cards that must explain themselves
 	DetailHeight: number?,
 	OnActivated: () -> (),
@@ -96,13 +98,16 @@ function HubCards.Item(parent: Instance, spec: ItemSpec): ItemCard
 	local iconName = spec.Icon
 	if iconName then
 		local size = spec.IconSize or 78
-		Theme.CreateIcon(
+		local icon = Theme.CreateIcon(
 			art,
 			iconName,
 			UDim2.fromOffset(size, size),
 			UDim2.fromScale(0.5, 0.5),
 			Vector2.new(0.5, 0.5)
 		)
+		if spec.IconTint then
+			Theme.TintIcon(icon, iconName, spec.IconTint)
+		end
 	end
 	local name = UiKit.Text(card, {
 		Name = "ItemName",
@@ -165,8 +170,8 @@ function HubCards.Row(parent: Instance, spec: RowSpec): RowCard
 		local gradient = card:FindFirstChildOfClass("UIGradient") :: UIGradient
 		gradient.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, darker(spec.Accent, 0.3)),
-			ColorSequenceKeypoint.new(0.45, darker(spec.Accent, 0.78)),
-			ColorSequenceKeypoint.new(1, darker(spec.Accent, 0.78)),
+			ColorSequenceKeypoint.new(0.5, Theme.Tones.Navy.Top:Lerp(spec.Accent, 0.1)),
+			ColorSequenceKeypoint.new(1, Theme.Tones.Navy.Bottom),
 		})
 		gradient.Rotation = 0
 	end

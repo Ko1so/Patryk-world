@@ -123,7 +123,7 @@ local LIST: { SettingDef } = table.freeze({
 		Kind = "Toggle",
 		Default = true,
 		Label = "Patrik popups",
-		Detail = "His comments in the middle of the screen",
+		Detail = "His comments in the lobby",
 		Icon = "Bunny",
 	}),
 }) :: any

@@ -72,12 +72,14 @@ local function buildBoots(context: HubWindow.PageContext): HubWindow.Page
 				Equipped = profile ~= nil and profile.EquippedLegs == leg.Id,
 			}
 		end
+		local accent = Color3.fromHSV((FIRST_BOOT_HUE + (index - 1) / count) % 1, 0.75, 1)
 		local card: HubCards.ItemCard
 		card = HubCards.Item(grid, {
 			Name = leg.DisplayName,
 			Detail = string.format("%.2gx LUCK", leg.LuckMultiplier),
-			Accent = Color3.fromHSV((FIRST_BOOT_HUE + (index - 1) / count) % 1, 0.75, 1),
+			Accent = accent,
 			Icon = "Sneaker",
+			IconTint = accent,
 			Order = index,
 			OnActivated = function()
 				local action = HubCards.ShowOffer(card.Button, offer())
@@ -336,6 +338,7 @@ local function buildDances(context: HubWindow.PageContext): HubWindow.Page
 			Detail = dance.Tag,
 			Accent = dance.AccentColor,
 			Icon = "Music",
+			IconTint = dance.AccentColor,
 			Order = index,
 			OnActivated = function()
 				local action = HubCards.ShowOffer(card.Button, offer())

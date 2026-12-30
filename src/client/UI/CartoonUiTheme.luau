@@ -114,6 +114,11 @@ local ICON_SHEETS: { { Image: string, Names: { string } } } = {
 			"Hand",
 		},
 	},
+	{
+		-- Only the coloured part of an icon, in white: TintIcon draws it over the icon
+		Image = "rbxassetid://97666595252961",
+		Names = { "SneakerTint", "MusicTint" },
+	},
 }
 
 type IconPlace = { Image: string, Offset: Vector2 }
@@ -484,6 +489,24 @@ function CartoonUiTheme.CreateIcon(
 	CartoonUiTheme.SetIcon(image, icon)
 	image.Parent = parent
 	return image
+end
+
+-- Recolours the main part of an icon that has a "<name>Tint" picture; other icons stay as they are
+function CartoonUiTheme.TintIcon(image: ImageLabel, icon: string, color: Color3)
+	local tintName = icon .. "Tint"
+	if not iconPlaces[tintName] then
+		return
+	end
+	local tint = CartoonUiTheme.CreateIcon(
+		image,
+		tintName,
+		UDim2.fromScale(1, 1),
+		nil,
+		nil,
+		image.ZIndex + 1
+	)
+	tint.Name = "Tint"
+	tint.ImageColor3 = color
 end
 
 function CartoonUiTheme.CreateDarkModal(parent: Instance, name: string, size: UDim2): Frame

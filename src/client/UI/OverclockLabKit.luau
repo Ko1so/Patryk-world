@@ -88,7 +88,7 @@ local CONFIRM_SECONDS = 3
 local HINT_SECONDS = 4
 
 local TOUCH = 52 -- smallest comfortable touch target
-local GAP = 8
+local GAP = 10
 local ROW_HEIGHT = 64
 local ROW_PICTURE = 54
 local LEFT_SCALE = 0.36
@@ -196,7 +196,7 @@ function OverclockLabKit.CreatePicture(
 	holder.BackgroundTransparency = 1
 	holder.ZIndex = 6
 	holder.Parent = parent
-	local shown = ""
+	local shown: string? = nil
 	return function(pet: Pet?)
 		local key = if pet then pet.Uid .. pet.Name .. OverclockLabKit.GetEvolution(pet).Id else ""
 		if key == shown then
@@ -317,7 +317,7 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	local modal = MonetizationUi.CreateModal(
 		spec.GuiName,
 		spec.Title,
-		Vector2.new(860, 612),
+		Vector2.new(880, 640),
 		spec.Tone,
 		spec.DisplayOrder,
 		spec.HeaderHeight + GAP + FOOTER_HEIGHT,
@@ -435,8 +435,9 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	-- Cash slider
 	local slider = Instance.new("TextButton")
 	slider.Name = "CashSlider"
-	slider.Size = UDim2.new(1, -84, 0, TOUCH)
-	slider.Position = UDim2.fromOffset(4, y)
+	-- Half a knob of room at both ends
+	slider.Size = UDim2.new(1, -112, 0, TOUCH)
+	slider.Position = UDim2.fromOffset(16, y)
 	slider.BackgroundTransparency = 1
 	slider.Text = ""
 	slider.AutoButtonColor = false
@@ -1146,6 +1147,9 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 
 		local pet, quote = getQuote()
 		spec.RefreshHeader(pet)
+		if phase == "Result" and pet then
+			showScenePet(pet) -- the new look, as soon as the profile has it
+		end
 		local fuelCount = countSelected()
 		fuelTab.SetText(
 			if fuelCount > 0 then string.format("FUEL PETS (%d)", fuelCount) else "FUEL PETS"

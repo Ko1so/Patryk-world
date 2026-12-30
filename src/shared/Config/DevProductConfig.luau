@@ -257,7 +257,7 @@ local SPECIAL_LIST: { DevProductDef } = {
 		"Event",
 		399,
 		"Trigger 2x Phonk Fever (10m)",
-		"+100% Egg Luck and PhonkOvercharged mutations for the whole server!",
+		"+100% Egg Luck and Phonk Overcharged mutations for the whole server!",
 		VIOLET
 	),
 	special(
@@ -265,7 +265,7 @@ local SPECIAL_LIST: { DevProductDef } = {
 		"Event",
 		799,
 		"Trigger Kapustochka Meteor Shower (10m)",
-		"+200% Egg Luck and KapustochkaBlessed mutations for the whole server!",
+		"+200% Egg Luck and Kapustochka Blessed mutations for the whole server!",
 		EMERALD
 	),
 	special(

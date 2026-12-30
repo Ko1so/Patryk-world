@@ -23,7 +23,7 @@ local METEOR: GlobalEventDef = table.freeze({
 	StartMinute = 0,
 	DurationSeconds = 600,
 	LuckBonus = 2.0,
-	Summary = "+200% Egg Luck · KapustochkaBlessed mutations",
+	Summary = "+200% Egg Luck · Kapustochka Blessed mutations",
 	AccentColor = Color3.fromRGB(92, 240, 120),
 	SkyTint = Color3.fromRGB(214, 255, 196),
 })
@@ -35,7 +35,7 @@ local BRAINROT: GlobalEventDef = table.freeze({
 	StartMinute = 30,
 	DurationSeconds = 600,
 	LuckBonus = 1.0,
-	Summary = "+100% Egg Luck · PhonkOvercharged mutations",
+	Summary = "+100% Egg Luck · Phonk Overcharged mutations",
 	AccentColor = Color3.fromRGB(196, 92, 255),
 	SkyTint = Color3.fromRGB(232, 200, 255),
 })

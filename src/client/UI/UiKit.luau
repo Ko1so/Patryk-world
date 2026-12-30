@@ -587,6 +587,7 @@ function UiKit.Grid(
 	return frame
 end
 
+-- Put a UiKit.List inside: without a list the engine lets full-width children run under the scroll bar
 function UiKit.Scroll(parent: Instance, size: UDim2, position: UDim2?): ScrollingFrame
 	local scroller = Instance.new("ScrollingFrame")
 	scroller.Name = "Scroll"

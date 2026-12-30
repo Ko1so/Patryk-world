@@ -161,6 +161,7 @@ function PlaytimeGiftView.Init()
 	janitor:Add(created.Gui)
 	window = created
 	local scroll = UiKit.Scroll(created.Content, UDim2.fromScale(1, 1))
+	UiKit.List(scroll, CARD_GAP)
 	grid = UiKit.Grid(scroll, CARD_WIDTH, CARD_HEIGHT, CARD_GAP)
 	created.OnOpenChanged(function(open)
 		if open then

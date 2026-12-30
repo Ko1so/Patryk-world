@@ -170,6 +170,7 @@ local function buildOffers()
 	})
 	janitor:Add(window.Gui)
 	local scroll = UiKit.Scroll(window.Content, UDim2.fromScale(1, 1))
+	UiKit.List(scroll, OFFER_GAP)
 	local grid = UiKit.Grid(scroll, OFFER_MIN_WIDTH, OFFER_HEIGHT, OFFER_GAP)
 
 	local count = 0
