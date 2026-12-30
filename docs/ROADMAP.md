@@ -443,7 +443,7 @@ Rataa ei rakenneta uudelleen: nykyiseen tallennettuun rataan lisätään tarkoit
 | Aalto | Tehtävä | Tila | Kuvaus |
 |---|---|---|---|
 | **Aalto 84** | **`M20-01`** | **DONE (prototyyppi)** | **Puhtaat liikkeet & Ancient Ruinsin yläreitti:** jokainen virheettömästi ohitettu este näyttää sanan ja sarjan (`CLEAN JUMP! x3`), soittaa nousevan sävelen ja antaa flow'ta (`CleanMoveHud`). Väistetty jäniksen isku kertoo `HARE DODGED!`. Pomppulaatta heittää akveduktin yläkannelle (kaksi aukkoa, boostit, kaalirivi), ja alla kulkeva ehjä kansi ottaa kiinni ohi hypänneen. Jänis valitsee kerroksen pelaajan korkeuden mukaan. |
-| **Aalto 85** | **`M20-02`** | **ODOTTAA (hyväksyntä)** | Muut yhdeksän biomia: jokaiselle oma tunnusidea ja vahvempi loppu Gold Gaten jälkeen. |
+| **Aalto 85** | **`M20-02`** | **DONE** | **Oma yläreitti joka biomiin:** Deep Waters = kuplapomput saarelta toiselle, Nuclear = liukuputki, Shadow = seinäjuoksut vuorotellen, Paradise = jättipomppu ja pilviportaat, Hell = hyppy–liuku–hyppy, Forest = dinosauruksen selkä, Winter = pitkä jääliuku, Harbor = purjeseinät ja tynnyripomppu, Harvest = portti, aukko ja pomppu. Harvestin jälkeen vielä finaalireitti viimeiselle portille. Alla kulkee aina ehjä kansi. Pääradalle kahdeksan lisäestettä neljään viimeiseen biomiin. |
 | **Aalto 85** | **`M20-03`** | **ODOTTAA** | Portti selväksi valinnaksi (munan arvo nyt / seuraavalla portilla) ja oma ennätys näkyviin radalle. |
 
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
