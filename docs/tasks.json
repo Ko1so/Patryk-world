@@ -3431,7 +3431,7 @@
         "src/client/UI/WindowKit.luau",
         "src/client/UI/Hub/SettingsWindow.luau"
       ],
-      "spec": "In a run X dashes, B slides, R2 swings the bat and L2 drops a trap. On the dance pad X trains and hits the x2 circle. The HUD, the launch meter and the Controls list show the buttons of the connected gamepad. In the lobby X does not dash.",
+      "spec": "In a run X dashes, B slides, R2 swings the bat and L2 drops a trap. Y steals while the STEAL THE EGG card is up. On the dance pad X trains and hits the x2 circle. The HUD, the launch meter and the Controls list show the buttons of the connected gamepad. In the lobby X does not dash.",
       "acceptance": "Every button checked with Studio's Controller Emulator (generic and PS5); keyboard and iPhone 13 look and work as before; no errors from the game's scripts."
     }
   ]
