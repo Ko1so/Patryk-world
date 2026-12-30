@@ -76,7 +76,7 @@ Koordinaatit ovat (X, Z). Pohjoinen on −Z. Kääntö 0 = etupuoli etelään, +
 | `Shop_Gear` | (84, 56) | (−56.5, 14.5) | 0 |
 | `RestockShopStation` | (−36, 32) | (−74, 19) | 0 |
 | `Board_EggIndex` | (−86, 134) | (−91.5, 24) | 0 |
-| `GlobalMythicTimer`, `GlobalEventTimer` | (−78, 18) | (−66.5, 8), nosto 7 | 0 |
+| `GlobalMythicTimer`, `GlobalEventTimer` | (−78, 18) | (−66.5, 8), nosto 16 | 0 |
 | `PetFuseMachine` | (−112, 98) | (39, 11) | 0 |
 | `RebirthPedestal` (Overclock) | (78, 142) | (61, 17) | 0 |
 | `EnchantMachine` | (−116, 62) | (82, 22.5) | 0 |
@@ -95,7 +95,7 @@ Koordinaatit ovat (X, Z). Pohjoinen on −Z. Kääntö 0 = etupuoli etelään, +
 **Alustat:** aukion pisteet säde 10, BOOST 12, VIP 24.
 **Koristeet:** lyhdyt (±106,53), (±68,73), (±62,140); istutukset (±57,41), (±112,66), (±70,110), (±18,151). Vanhat polut, alustat, kylttitolpat ja viirit pois.
 **Kyltit:** yksi sana kojua kohti. Portin alateksti `HIGHER GATE = STRONGER PET!`. Tonttikyltti 7 studia ylemmäs, jotta portti näkyy sen alta.
-**Valot:** pieni lamppu kojujen katosten alle (kantama 13, kirkkaus 0,55).
+**Valot:** pieni lamppu kojujen sisällä (`ShopBoothService`).
 **Aloitussuunta:** pelaaja katsoo syntyessään porttia.
 **Länsiniitty** (−112, 127) jää vapaaksi tapahtumille.
 

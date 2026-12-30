@@ -20,7 +20,7 @@ function StationStatus.Get(station: string): Status?
 	return statuses[station]
 end
 
--- `station` is a key of LobbyLayoutConfig.Signs; nil hides the line
+-- `station` is a key of LobbyLayoutConfig.Signs or Boards; nil hides the line
 function StationStatus.Set(station: string, status: Status?)
 	local old = StationStatus.Get(station)
 	if old and status and old.Text == status.Text and old.Kind == status.Kind or old == status then

@@ -3859,6 +3859,28 @@
       "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
     },
     {
+      "id": "M19-24",
+      "title": "[DEV 1] Voxel Shop Booths: INDEX, RESTOCK, GEAR and LEGS",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 89,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/ShopBoothService.luau",
+        "src/server/Booths/VoxelKit.luau",
+        "src/server/Booths/BoothShell.luau",
+        "src/server/Booths/BoothIcons.luau",
+        "src/server/Booths/BoothProps.luau",
+        "src/client/Controllers/BoothVisualsController.luau"
+      ],
+      "spec": "Replace the four wooden stalls with voxel booths built from merged parts. Keep places, signs with live status, prompts and windows. No price, odds or reward changes.",
+      "acceptance": "At most 220 parts per booth, every prompt opens its window, smooth collisions, no script errors, checked on PC and phone sizes."
+    },
+    {
       "id": "M19-23",
       "title": "[DEV 1] Lobby Play-Through, Docs and Merge",
       "milestone": "M19",

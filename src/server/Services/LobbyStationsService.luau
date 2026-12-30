@@ -1,7 +1,8 @@
 --!strict
 -- [DEV 3] M12-03 plaza additions (Order = 14.2, right after LobbyPlazaUpgradeService).
---   * Four new stations on the sightlines from spawn: Restock Shop, Overclock Breeder, Enchant
---     Overclock and Forever Pack Stand, plus the Global Event Timer under the Mythic timer arch.
+--   * Three new stations on the sightlines from spawn: Overclock Breeder, Enchant Overclock and
+--     Forever Pack Stand, plus the Global Event Timer under the Mythic timer arch. The four shops are
+--     built by ShopBoothService.
 --     The breeder keeps the RebirthPedestal tag and rebirth_pedestal model it was built with (M15-04).
 --     Everything stands where LobbyLayoutConfig says (M19).
 --   * Sculta model loader: put an imported .glb (same name as in assets/models) under
@@ -36,7 +37,6 @@ local TIMER_SIZE = Vector3.new(29.4, 5.4, 0.6)
 local NAVY = Color3.fromRGB(34, 40, 62)
 local GOLD = Color3.fromRGB(255, 204, 48)
 local MARBLE = Color3.fromRGB(246, 244, 238)
-local WOOD = Color3.fromRGB(172, 108, 52)
 local CYAN = Color3.fromRGB(48, 216, 255)
 local MAGENTA = Color3.fromRGB(255, 92, 230)
 local PURPLE = Color3.fromRGB(168, 78, 255)
@@ -45,7 +45,6 @@ local PINK = Color3.fromRGB(255, 88, 168)
 local LIME = Color3.fromRGB(82, 255, 92)
 local WHITE = Color3.fromRGB(255, 255, 255)
 local INK = Color3.fromRGB(20, 18, 28)
-local LAMP_COLOR = Color3.fromRGB(255, 226, 178)
 
 local HERO_MODELS: { HeroModel } = {
 	{ Station = "StarterPackPedestal", Asset = "starter_egg_pedestal", Height = 5.2 },
@@ -61,7 +60,6 @@ local HERO_MODELS: { HeroModel } = {
 	{ Station = "PetFuseMachine", Asset = "pet_fuse_machine", Height = 17 },
 	{ Station = "ChampionPodium", Asset = "leaderboard_trophy_podium", Height = 8.75 },
 	{ Station = "FreeRewardsChest", Asset = "gift_chest_stand", Height = 7.8 },
-	{ Station = "RestockShopStation", Asset = "restock_shop_stand", Height = 13.2 },
 	{ Station = "RebirthPedestal", Asset = "rebirth_pedestal", Height = 14.4 },
 	{ Station = "EnchantMachine", Asset = "enchant_machine", Height = 13.5 },
 	{ Station = "ForeverPackStand", Asset = "forever_pack_stand", Height = 11.9 },
@@ -151,26 +149,6 @@ local function addRing(
 	end
 end
 
-local function addStallLamp(model: Model, cf: CFrame)
-	local spec = LobbyLayoutConfig.StallLamp
-	local lamp = addPart(
-		model,
-		"StallLamp",
-		Vector3.new(0.2, 0.2, 0.2),
-		cf * CFrame.new(0, spec.Height, -spec.Forward),
-		LAMP_COLOR
-	)
-	lamp.Transparency = 1
-	lamp.CanCollide = false
-	lamp.CanQuery = false
-	lamp.CastShadow = false
-	local light = Instance.new("PointLight")
-	light.Range = spec.Range
-	light.Brightness = spec.Brightness
-	light.Color = LAMP_COLOR
-	light.Parent = lamp
-end
-
 local function addPrompt(anchor: BasePart, name: string, action: string, object: string)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = name
@@ -180,78 +158,6 @@ local function addPrompt(anchor: BasePart, name: string, action: string, object:
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = anchor
-end
-
-local function buildRestockShop(model: Model, cf: CFrame): BasePart
-	local deck =
-		addPart(model, "Deck", Vector3.new(14, 0.9, 10.6), cf * CFrame.new(0, 0.45, 0), NAVY)
-	addPart(model, "DeckTrim", Vector3.new(13, 0.3, 9.6), cf * CFrame.new(0, 1.05, 0), GOLD)
-	local counter = addPart(
-		model,
-		"Counter",
-		Vector3.new(11, 3.3, 2.8),
-		cf * CFrame.new(0, 2.8, -1.9),
-		WOOD,
-		Enum.Material.Wood
-	)
-	addPart(model, "CounterTop", Vector3.new(12, 0.5, 3.5), cf * CFrame.new(0, 4.6, -1.9), MARBLE)
-	addPart(model, "BackWall", Vector3.new(11.8, 10.4, 0.7), cf * CFrame.new(0, 6.3, 3.3), NAVY)
-	addPart(model, "Shelf", Vector3.new(10.7, 0.35, 1.7), cf * CFrame.new(0, 6, 2.3), WOOD)
-	for index, color in { Color3.fromRGB(140, 216, 255), LIME, PINK } do
-		local offset = CFrame.new((index - 2) * 3.4, 7.1, 2.3)
-		addPart(
-			model,
-			"StockEgg",
-			Vector3.new(1.8, 1.8, 1.8),
-			cf * offset,
-			color,
-			nil,
-			Enum.PartType.Ball
-		)
-	end
-	for _, side in { -1, 1 } do
-		addPart(
-			model,
-			"Post",
-			Vector3.new(0.7, 8.8, 0.7),
-			cf * CFrame.new(side * 5.6, 5.5, -2.9),
-			GOLD
-		)
-	end
-	for index = 1, 6 do
-		addPart(
-			model,
-			"AwningStripe",
-			Vector3.new(2.15, 0.45, 8.6),
-			cf * CFrame.new((index - 3.5) * 2.15, 10.8, -0.4) * CFrame.Angles(math.rad(12), 0, 0),
-			if index % 2 == 0 then CYAN else WHITE
-		)
-	end
-	local clock = cf * CFrame.new(0, 11.1, -4.9)
-	local flat = CFrame.Angles(0, math.rad(90), 0)
-	addPart(
-		model,
-		"ClockRing",
-		Vector3.new(0.7, 4.2, 4.2),
-		clock * flat,
-		GOLD,
-		nil,
-		Enum.PartType.Cylinder
-	)
-	addPart(
-		model,
-		"ClockFace",
-		Vector3.new(0.8, 3.4, 3.4),
-		clock * flat,
-		WHITE,
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	addPart(model, "ClockHand", Vector3.new(0.3, 1.4, 0.2), clock * CFrame.new(0, 0.5, -0.5), NAVY)
-	addPart(model, "ClockHand", Vector3.new(1, 0.3, 0.2), clock * CFrame.new(-0.4, 0, -0.5), NAVY)
-	addPrompt(counter, "RestockShopPrompt", "Open Restock Shop", "New stock every 5 minutes")
-	addStallLamp(model, cf)
-	return deck
 end
 
 local function buildRebirthPedestal(model: Model, cf: CFrame): BasePart
@@ -405,7 +311,6 @@ local function buildForeverPackStand(model: Model, cf: CFrame): BasePart
 end
 
 local STATION_BUILDERS: { [string]: (Model, CFrame) -> BasePart } = {
-	RestockShopStation = buildRestockShop,
 	RebirthPedestal = buildRebirthPedestal,
 	EnchantMachine = buildEnchantMachine,
 	ForeverPackStand = buildForeverPackStand,
