@@ -1732,7 +1732,7 @@ function LobbyWorldBuilder.Build(worldRoot: Folder)
 		24,
 		PALETTE.AwningMint,
 		"LEGS SHOP",
-		"Bounce · Air Control · Luck (0% Run P2W)",
+		"100% Pure Egg Luck (0% Jump/Run P2W)",
 		"Open Legs Shop"
 	)
 	buildStripedMarketBooth(

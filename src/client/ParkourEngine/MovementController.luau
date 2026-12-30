@@ -83,11 +83,10 @@ local DROP_IN_ABORT_DISTANCE = 40 -- further off the path than this = the server
 -- Always looks down steeper than the ramp itself, otherwise the camera ends up inside it
 local DROP_IN_CAMERA_PITCH_BIAS = math.rad(-12)
 
-local VAULT_MIN_DURATION = 0.16
-local VAULT_MAX_DURATION = 0.5
-local VAULT_SPEED_BONUS = 6
-local VAULT_LOOKAHEAD_SECONDS = 0.16
-local VAULT_FOOT_CLEARANCE = 0.6
+local OBSTACLE_HIT_LOOKAHEAD = 0.055
+local OBSTACLE_STUMBLE_SECONDS = 0.42
+local OBSTACLE_SLOW_SECONDS = 1.35
+local OBSTACLE_CLEAR_MARGIN = 0.55
 local BOOST_COOLDOWN = 0.55
 local BOOST_SPEED_BONUS = 16
 local WALL_RUN_MAX_DURATION = 2.8
@@ -111,10 +110,8 @@ local MOMENTUM_BRAKE = 120
 local SLIDE_STEER_RATE = 2.8 -- rad/s
 local DASH_STEER_RATE = 2.0 -- rad/s
 
--- [M12-13] A missed SlideGate auto-ducks (slower, no Flow reward) instead of stopping the runner dead
-local AUTO_DUCK_SECONDS = 0.1
-local AUTO_DUCK_SPEED_MULT = 0.86
-local PASS_THROUGH_SECONDS = 0.45
+-- Obstacles stay passable briefly after a clean clear or stumble impact so runners never snag inside them
+local PASS_THROUGH_SECONDS = 0.65
 
 -- [M12-13] Ledge assist: clipping a platform edge lifts the runner onto it
 local LEDGE_ASSIST_MAX_HEIGHT = 4.5
@@ -212,7 +209,6 @@ local slideEndsAt = 0
 local lastSlideAt = -10
 local slideDir = Vector3.new(0, 0, -1)
 local slidePassedGate = false
-local slideIsAutoDuck = false
 
 local vaultEndsAt = 0
 local vaultDir = Vector3.new(0, 0, -1)
@@ -335,14 +331,20 @@ local function computeTargetRunSpeed(now: number): number
 	return math.min(GameConfig.MAX_SAFE_RUN_SPEED, speed)
 end
 
+-- Set by the server: Escape Artist Mastery Lv 10 makes the flow last longer
+local function getFlowSeconds(): number
+	local seconds = localPlayer:GetAttribute("FlowDurationSeconds")
+	return if typeof(seconds) == "number" then seconds else GameConfig.FlowDecayTime
+end
+
 local function bumpFlowCombo(now: number)
 	flowTier = math.min(3, flowTier + 1)
-	flowExpiresAt = now + GameConfig.FlowDecayTime
+	flowExpiresAt = now + getFlowSeconds()
 end
 
 local function refreshFlowTimer(now: number)
 	if flowTier > 1 then
-		flowExpiresAt = now + GameConfig.FlowDecayTime
+		flowExpiresAt = now + getFlowSeconds()
 	end
 end
 
@@ -499,7 +501,7 @@ local function enterDash(now: number)
 	SpeedVFX.TriggerDashBurst(root.Position, dashDir)
 end
 
-local function enterSlide(now: number, isAutoDuck: boolean?)
+local function enterSlide(now: number)
 	local hum = cachedHum
 	local root = cachedRoot
 	if not hum or not root or not canStartManeuver() then
@@ -513,7 +515,6 @@ local function enterSlide(now: number, isAutoDuck: boolean?)
 	state = "Slide"
 	slideEndsAt = now + SLIDE_DURATION
 	slidePassedGate = false
-	slideIsAutoDuck = isAutoDuck == true
 	wallSide = 0
 	wallNormal = Vector3.zero
 
@@ -527,15 +528,14 @@ local function enterSlide(now: number, isAutoDuck: boolean?)
 	hum.HipHeight = math.max(SLIDE_MIN_HIP_HEIGHT, origHipHeight - SLIDE_HIP_REDUCTION)
 
 	local inRun = isPlayerInRun(root)
-	local burstSpeed = if slideIsAutoDuck
-		then computeTargetRunSpeed(now) * AUTO_DUCK_SPEED_MULT
-		elseif inRun then computeTargetRunSpeed(now) + GameConfig.SlideBoost
+	local burstSpeed = if inRun
+		then computeTargetRunSpeed(now) + GameConfig.SlideBoost
 		else LOBBY_SLIDE_SPEED
 	local curVel = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity =
 		Vector3.new(slideDir.X * burstSpeed, math.min(curVel.Y, 0), slideDir.Z * burstSpeed)
 
-	if inRun and not slideIsAutoDuck then
+	if inRun then
 		-- Award Flow boost immediately if sliding beneath a SlideGate!
 		if SurfaceScanner.ScanSlideGate(root.Position, slideDir) ~= nil then
 			slidePassedGate = true
@@ -578,55 +578,68 @@ local function performWallKick(now: number)
 	bumpFlowCombo(now)
 end
 
--- Auto-vault: launches a ballistic hop that clears the block at any run speed.
--- Works from sprint, slide, dash and low jumps, so a hurdle never turns into a wall.
-local function tryVault(now: number, hum: Humanoid, root: BasePart, horizSpeed: number): boolean
-	if horizSpeed < 14 then
-		return false
-	end
-	local vel = root.AssemblyLinearVelocity
-	local dir = Vector3.new(vel.X, 0, vel.Z).Unit
-	local lookahead = math.max(5, horizSpeed * VAULT_LOOKAHEAD_SECONDS)
-	local hit = SurfaceScanner.ScanVault(root.Position, dir, lookahead)
-	if not hit or not hit.Instance:IsA("BasePart") then
-		return false
-	end
-	local block = hit.Instance
-	if passThroughUntil[block] ~= nil then
-		return false
-	end
-
-	local topY = block.Position.Y + block.Size.Y * 0.5
-	local footY = root.Position.Y - root.Size.Y * 0.5 - hum.HipHeight
-	local rise = topY + VAULT_FOOT_CLEARANCE - footY
-	passThrough(block, now)
-	if rise <= 0 and vel.Y > -20 then
-		return false -- the jump already clears it
-	end
-
+local function triggerObstacleHit(obstacle: BasePart, now: number, root: BasePart)
+	passThrough(obstacle, now)
 	restoreHipHeight()
-	local speed = math.max(horizSpeed, computeTargetRunSpeed(now) + VAULT_SPEED_BONUS)
-	local arrive = math.max(0.05, (hit.Distance - 0.5) / speed)
-	local leave = arrive + 5.5 / speed
-	local halfG = Workspace.Gravity * 0.5
-	local up = math.clamp(
-		math.max((rise + halfG * arrive * arrive) / arrive, (rise + halfG * leave * leave) / leave),
-		24,
-		58
-	)
-
-	state = "Vault"
-	vaultDir = dir
-	vaultSpeed = speed
-	vaultEndsAt = now + math.clamp(leave, VAULT_MIN_DURATION, VAULT_MAX_DURATION)
 	wallSide = 0
 	wallNormal = Vector3.zero
-	-- Freefall releases the hip spring; without it the Humanoid drags the hop back to the floor
-	hum:ChangeState(Enum.HumanoidStateType.Freefall)
-	root.AssemblyLinearVelocity = Vector3.new(dir.X * speed, up, dir.Z * speed)
-	carryMomentum(speed)
-	bumpFlowCombo(now)
-	return true
+	state = "Stumbled"
+	stumbleEndsAt = now + OBSTACLE_STUMBLE_SECONDS
+	hazardSlowUntil = math.max(hazardSlowUntil, now + OBSTACLE_SLOW_SECONDS)
+	momentumSpeed = 0
+	flowTier = math.max(1, flowTier - 1)
+	refreshFlowTimer(now)
+	local vel = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(vel.X * 0.35, math.max(vel.Y, 10), vel.Z * 0.35)
+	CameraEngine.TriggerShake(0.75, 0.24)
+end
+
+-- Real obstacle checks: spike walls (VaultBlock) require jumping over, laser gates (SlideGate)
+-- require sliding under. Hitting either triggers a Stumbled slow + Flow drop so chasers close in!
+local function checkObstacles(now: number, hum: Humanoid, root: BasePart, horizSpeed: number)
+	if horizSpeed < 10 then
+		return
+	end
+	local vel = root.AssemblyLinearVelocity
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	if flat.Magnitude < 1e-3 then
+		return
+	end
+	local dir = flat.Unit
+	local lookahead = math.max(2.6, horizSpeed * OBSTACLE_HIT_LOOKAHEAD)
+	local footY = root.Position.Y - root.Size.Y * 0.5 - hum.HipHeight
+
+	-- 1. Spike barricade (VaultBlock): clear by jumping over; running into spikes stumbles!
+	local vaultHit = SurfaceScanner.ScanVault(root.Position, dir, lookahead)
+	if vaultHit and vaultHit.Instance:IsA("BasePart") then
+		local block = vaultHit.Instance
+		if passThroughUntil[block] == nil then
+			local topY = block.Position.Y + block.Size.Y * 0.5
+			if footY >= topY - OBSTACLE_CLEAR_MARGIN then
+				passThrough(block, now)
+				bumpFlowCombo(now)
+			else
+				triggerObstacleHit(block, now, root)
+				return
+			end
+		end
+	end
+
+	-- 2. Overhead laser gate (SlideGate): must slide under! Standing/jumping into the bar stumbles!
+	if state ~= "Slide" then
+		local gateHit = SurfaceScanner.ScanSlideGate(root.Position, dir, lookahead)
+		if gateHit and gateHit.Instance:IsA("BasePart") then
+			local gate = gateHit.Instance
+			if passThroughUntil[gate] == nil then
+				local barBottomY = gate.Position.Y - gate.Size.Y * 0.5
+				local barTopY = gate.Position.Y + gate.Size.Y * 0.5
+				local headY = root.Position.Y + 2.2
+				if footY < barTopY and headY >= barBottomY then
+					triggerObstacleHit(gate, now, root)
+				end
+			end
+		end
+	end
 end
 
 local function tryLedgeAssist(now: number, hum: Humanoid, root: BasePart, horizSpeed: number)
@@ -639,7 +652,7 @@ local function tryLedgeAssist(now: number, hum: Humanoid, root: BasePart, horizS
 	local footY = root.Position.Y - root.Size.Y * 0.5 - hum.HipHeight
 	local shin = Vector3.new(root.Position.X, footY + 0.4, root.Position.Z)
 	local face = Workspace:Raycast(shin, dir * reach, ledgeParams)
-	if not face or math.abs(face.Normal.Y) > 0.5 then
+	if not face or math.abs(face.Normal.Y) > 0.5 or face.Instance.Name == "VaultBlock" then
 		return
 	end
 	-- Measure the real top surface just past the edge (works on sloped decks too)
@@ -977,10 +990,10 @@ local function onPreSimulation(dt: number)
 	end
 	isHeld = false
 
-	-- Expire Flow Combo if idle past FlowDecayTime
+	-- Expire Flow Combo if idle past the flow time
 	if flowTier > 1 and now >= flowExpiresAt then
 		flowTier -= 1
-		flowExpiresAt = if flowTier > 1 then now + GameConfig.FlowDecayTime else 0
+		flowExpiresAt = if flowTier > 1 then now + getFlowSeconds() else 0
 	end
 
 	-- 1. Active Cubic Bezier Arc (SkyDrop or ChaserInterceptLaunch)
@@ -1057,22 +1070,9 @@ local function onPreSimulation(dt: number)
 	end
 	wasGroundedLastFrame = grounded
 
-	-- [M12-13] Obstacle assists run before every other state, so no maneuver can crash into them
+	-- Real obstacle collision checks: jump over spikes (VaultBlock) & slide under lasers (SlideGate)
 	if inRun and state ~= "Stumbled" and state ~= "Vault" then
-		if not tryVault(now, hum, root, horizSpeed) and grounded and state ~= "Slide" then
-			local flat = Vector3.new(vel.X, 0, vel.Z)
-			if horizSpeed > 14 then
-				local gate = SurfaceScanner.ScanSlideGate(
-					root.Position,
-					flat,
-					math.max(2.5, horizSpeed * AUTO_DUCK_SECONDS)
-				)
-				if gate then
-					lastSlideAt = -10
-					enterSlide(now, true)
-				end
-			end
-		end
+		checkObstacles(now, hum, root, horizSpeed)
 	end
 
 	-- 2. Active Dash State (works seamlessly in BOTH Lobby & Escape Highway, zero HipHeight drop!)
@@ -1105,9 +1105,7 @@ local function onPreSimulation(dt: number)
 		end
 		if underGate and not slidePassedGate then
 			slidePassedGate = true
-			if not slideIsAutoDuck then
-				bumpFlowCombo(now)
-			end
+			bumpFlowCombo(now)
 		end
 
 		if
@@ -1119,9 +1117,7 @@ local function onPreSimulation(dt: number)
 			local bonus = if inRun
 				then GameConfig.SlideBoost
 				else (LOBBY_SLIDE_SPEED - LOBBY_WALK_SPEED)
-			local sSpeed = if slideIsAutoDuck
-				then baseSpd * AUTO_DUCK_SPEED_MULT
-				else baseSpd + bonus * remainRatio
+			local sSpeed = baseSpd + bonus * remainRatio
 			slideDir = steerToward(slideDir, hum, SLIDE_STEER_RATE * dt)
 			local yVel = if grounded then vel.Y else math.min(vel.Y, 0)
 			root.AssemblyLinearVelocity =
@@ -1419,7 +1415,7 @@ end
 function MovementController.GetTelemetry(): FlowTelemetry
 	local now = os.clock()
 	local decayAlpha = if flowTier > 1
-		then math.clamp((flowExpiresAt - now) / GameConfig.FlowDecayTime, 0, 1)
+		then math.clamp((flowExpiresAt - now) / getFlowSeconds(), 0, 1)
 		else 0
 	local root = cachedRoot
 	return {
@@ -1510,6 +1506,8 @@ function MovementController.Start()
 				if typeof(payload.Impulse) == "Vector3" and not activeArc and not dropInSlide then
 					pendingThrow = payload.Impulse
 				end
+			elseif payload.Kind == "CheckpointHazardHit" then
+				MovementController.ApplyHazardHit()
 			elseif payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
 				if dropInSlide then
 					cancelDropIn()

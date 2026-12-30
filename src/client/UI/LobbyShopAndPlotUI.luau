@@ -21,6 +21,7 @@ local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScri
 local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
@@ -108,6 +109,7 @@ local vipBadge: TextLabel? = nil
 local heatBadge: TextLabel? = nil
 local petsTile: LobbyDock.Tile? = nil
 local wheelTile: LobbyDock.Tile? = nil
+local RUN_BAR_HALF_WIDTH = 200 -- the run progress bar plus a gap
 local bannerFrame: Frame? = nil
 local bannerText: TextLabel? = nil
 local sideTabs: { [TabId]: SideTabEntry } = {}
@@ -202,10 +204,26 @@ local function clearListChildren(container: Instance)
 	end
 end
 
+-- The run's progress bar and mirror own the top centre, so during a run the banner is a small note
+-- in the empty top-left corner
+local function layoutBanner(banner: Frame): UDim2
+	if HudMode.Get() ~= "Run" then
+		banner.AnchorPoint = Vector2.new(0.5, 0)
+		banner.Size = UDim2.fromOffset(490, 50)
+		return UDim2.new(0.5, 0, 0, 16)
+	end
+	local screenWidth = if modalBackdrop then modalBackdrop.AbsoluteSize.X else 1280
+	banner.AnchorPoint = Vector2.zero
+	banner.Size = UDim2.fromOffset(math.clamp(screenWidth / 2 - RUN_BAR_HALF_WIDTH, 180, 300), 50)
+	return UDim2.fromOffset(14, 16)
+end
+
 local function showBanner(text: string, accent: Color3)
 	if not bannerFrame or not bannerText then
 		return
 	end
+	local home = layoutBanner(bannerFrame)
+	local hidden = UDim2.new(home.X.Scale, home.X.Offset, 0, -90)
 	bannerText.Text = text
 	bannerText.TextColor3 = Color3.fromRGB(255, 255, 255)
 	local stroke = bannerFrame:FindFirstChildOfClass("UIStroke")
@@ -213,12 +231,12 @@ local function showBanner(text: string, accent: Color3)
 		stroke.Color = accent
 	end
 	bannerFrame.Visible = true
-	bannerFrame.Position = UDim2.new(0.5, 0, 0, -90)
+	bannerFrame.Position = hidden
 
 	TweenService:Create(
 		bannerFrame,
 		TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Position = UDim2.new(0.5, 0, 0, 16) }
+		{ Position = home }
 	):Play()
 
 	task.delay(3.4, function()
@@ -226,7 +244,7 @@ local function showBanner(text: string, accent: Color3)
 			local outTween = TweenService:Create(
 				bannerFrame,
 				TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Position = UDim2.new(0.5, 0, 0, -90) }
+				{ Position = hidden }
 			)
 			outTween:Play()
 			outTween.Completed:Once(function()
@@ -907,9 +925,7 @@ local function rebuildTabContent()
 				if equipped then Theme.Palette.LimeTop else Theme.Palette.CyanTop
 			)
 			local statsLine = string.format(
-				"Bounce: %d · Air Control: %.2fx · Luck: %.2fx · 0%% Run-Speed P2W",
-				leg.BounceImpulse,
-				leg.AirControl,
+				"Egg Luck: %.2fx  ·  100%% Pure Luck (0%% Jump/Speed P2W)",
 				leg.LuckMultiplier
 			)
 			addCardText(card, leg.DisplayName, statsLine, Color3.fromRGB(145, 245, 255))
@@ -1481,6 +1497,8 @@ local function rebuildTabContent()
 		local boostedRate = math.floor(totalRate * getCashMultiplier())
 
 		local summaryCard = makeRowCard(scrollList, 78, Theme.Palette.PurpleTop)
+		local kapNormal = profile.KapustochkaNormal or 0
+		local kapGolden = profile.KapustochkaGolden or 0
 		addCardText(
 			summaryCard,
 			string.format(
@@ -1490,9 +1508,11 @@ local function rebuildTabContent()
 				formatCash(boostedRate)
 			),
 			string.format(
-				"Bag: %d / %d Pets · Enchant Odds: 24%% Magnet · 22%% FastHatch · 20%% Lucky · 18%% Heat · 16%% Heavy",
+				"Bag: %d / %d · 🥬 Kapustochka: %d · ✨ Golden: %d · Visit Plaza Overclock Labs for 20x Evolution & Tier V Enchants!",
 				#profile.Pets,
-				GameConfig.MaxPetInventory
+				GameConfig.MaxPetInventory,
+				kapNormal,
+				kapGolden
 			),
 			Color3.fromRGB(224, 178, 255)
 		)
@@ -1504,43 +1524,6 @@ local function rebuildTabContent()
 			if #profile.Pets > 0 then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
 			function()
 				Remotes.GetEvent(Remotes.EventNames.RequestEquipBestPets):FireServer()
-			end
-		)
-
-		-- M11-07: Quick Pet Golden (2.5x) & Rainbow (5.0x) Fuse Machine controls!
-		local fuseGoldCard = makeRowCard(scrollList, 72, Theme.Palette.GoldTop)
-		addCardText(
-			fuseGoldCard,
-			"GOLDEN FUSE (5x Pets -> 2.5x GOLDEN!)",
-			"Combines 5 standard pets of the same rarity into 1 super-charged GOLDEN Pet!",
-			Theme.Palette.GoldTop
-		)
-		makeActionButton(
-			fuseGoldCard,
-			"FUSE GOLD",
-			Theme.Palette.GoldTop,
-			Theme.Palette.GoldBottom,
-			Theme.Palette.OutlineGold,
-			function()
-				Remotes.GetEvent(Remotes.EventNames.RequestFusePets):FireServer("Golden")
-			end
-		)
-
-		local fuseRainCard = makeRowCard(scrollList, 72, Theme.Palette.PinkTop)
-		addCardText(
-			fuseRainCard,
-			"RAINBOW FUSE (5x Golden -> 5.0x PRISMATIC!)",
-			"Combines 5 GOLDEN pets of the same rarity into 1 dazzling PRISMATIC Pet!",
-			Theme.Palette.PinkTop
-		)
-		makeActionButton(
-			fuseRainCard,
-			"FUSE RAINBOW",
-			Theme.Palette.PinkTop,
-			Theme.Palette.PinkBottom,
-			Theme.Palette.OutlinePurple,
-			function()
-				Remotes.GetEvent(Remotes.EventNames.RequestFusePets):FireServer("Rainbow")
 			end
 		)
 
@@ -1605,31 +1588,96 @@ local function rebuildTabContent()
 				return a.Uid < b.Uid
 			end)
 
-			local rebirths = profile.Rebirths or 0
+			local activeBuddyUid = profile.ActiveBuddyPetId
+				or localPlayer:GetAttribute("ActiveBuddyPetId") :: string?
 			for _, pet in sortedPets do
 				local isEquipped = eqLookup[pet.Uid] == true
+				local isBuddy = activeBuddyUid == pet.Uid
 				local isLocked = pet.Locked == true
+				local petLevel = if typeof(pet.Level) == "number" and pet.Level >= 1
+					then math.clamp(math.floor(pet.Level), 1, 99)
+					else 1
+				local evoId =
+					OverclockConfig.InferEvolutionTier(pet.EvolutionTier, pet.FuseTier, pet.Name)
+				local evoDef = OverclockConfig.GetEvolutionDef(evoId)
 				local eggDef = EggConfig.GetByRarity(pet.Rarity)
-				local accent = if eggDef then eggDef.BeaconColor else Theme.Palette.CyanTop
-				local card = makeRowCard(scrollList, 92, accent)
+				local accent = if evoDef.Index >= 3
+					then evoDef.AccentColor
+					elseif eggDef then eggDef.BeaconColor
+					else Theme.Palette.CyanTop
+				local card = makeRowCard(scrollList, 128, accent)
 
-				local tags: { string } = {}
+				-- Title line: Lock + Level badge (★ Lv25+, 👑 Lv99) + Pet Name + EvolutionTier + WeightKg
+				local lvTag = if petLevel >= 99
+					then "👑 Lv.99 MAX"
+					elseif petLevel >= 25 then string.format("★ Lv.%d", petLevel)
+					else string.format("Lv.%d", petLevel)
+				local tags: { string } = { lvTag }
+				if evoDef.Index > 0 then
+					table.insert(
+						tags,
+						string.format(
+							"%s %.1fx",
+							string.upper(evoDef.DisplayName),
+							evoDef.Multiplier
+						)
+					)
+				else
+					table.insert(tags, "NORMAL 1.0x")
+				end
 				if pet.IsSecret then
 					table.insert(tags, "SECRET")
 				elseif pet.IsHuge then
 					table.insert(tags, "HUGE")
 				end
-				if typeof(pet.WeightKg) == "number" then
-					local wt = PetMutationConfig.GetWeightTier(pet.WeightKg)
-					table.insert(tags, string.format("%.1fkg %s", pet.WeightKg, wt.Label))
-				end
+				local weightKg = if typeof(pet.WeightKg) == "number" and pet.WeightKg > 0
+					then pet.WeightKg
+					else 2.5
+				local wt = PetMutationConfig.GetWeightTier(weightKg)
+				table.insert(tags, string.format("%.1fkg %s", weightKg, wt.Label))
 				local mutDef = PetMutationConfig.GetMutationDef(pet.Mutation)
 				if mutDef then
 					table.insert(tags, mutDef.ShortTag)
 				end
-				local traitDef = PetMutationConfig.GetTraitDef(pet.Trait)
-				local traitTag = if traitDef then " · ✨ " .. traitDef.DisplayName else ""
-				local metaStr = if #tags > 0 then " [" .. table.concat(tags, " · ") .. "]" else ""
+				local metaStr = " [" .. table.concat(tags, " · ") .. "]"
+
+				-- Resolve Enchant Slot 1 & Slot 2 (Slot 2 unlocks at Pet Lv 50)
+				local enchList = pet.Enchants
+				local slot1Text = "Slot 1: Empty"
+				if typeof(enchList) == "table" and enchList[1] then
+					local e1 = enchList[1]
+					local t1 = PetMutationConfig.GetTraitDef(e1.TraitId)
+					local t1Name = if t1 then t1.DisplayName else e1.TraitId
+					slot1Text = string.format(
+						"Slot 1: ✨ %s %s",
+						t1Name,
+						OverclockConfig.EnchantTierLabels[math.clamp(math.floor(e1.Tier or 1), 1, 5)]
+							or "I"
+					)
+				elseif pet.Trait then
+					local t1 = PetMutationConfig.GetTraitDef(pet.Trait)
+					slot1Text = "Slot 1: ✨ " .. (if t1 then t1.DisplayName else pet.Trait) .. " I"
+				end
+
+				local slot2Text = "🔒 Slot 2: Unlocks at Lv.50"
+				if petLevel >= 50 then
+					if typeof(enchList) == "table" and enchList[2] then
+						local e2 = enchList[2]
+						local t2 = PetMutationConfig.GetTraitDef(e2.TraitId)
+						local t2Name = if t2 then t2.DisplayName else e2.TraitId
+						slot2Text = string.format(
+							"Slot 2: ✨ %s %s",
+							t2Name,
+							OverclockConfig.EnchantTierLabels[math.clamp(
+								math.floor(e2.Tier or 1),
+								1,
+								5
+							)] or "I"
+						)
+					else
+						slot2Text = "Slot 2: Empty (Unlocked!)"
+					end
+				end
 
 				local effRate = pet.CashPerSec
 				if pet.IsHuge == true and bestNormalRate > 0 then
@@ -1643,8 +1691,8 @@ local function rebuildTabContent()
 				end
 
 				local tLbl = Instance.new("TextLabel")
-				tLbl.Size = UDim2.new(1, -264, 0, 26)
-				tLbl.Position = UDim2.fromOffset(22, 8)
+				tLbl.Size = UDim2.new(1, -36, 0, 24)
+				tLbl.Position = UDim2.fromOffset(20, 8)
 				tLbl.BackgroundTransparency = 1
 				tLbl.Font = Enum.Font.FredokaOne
 				tLbl.Text = (if isLocked then "🔒 " else "") .. pet.Name .. metaStr
@@ -1654,30 +1702,38 @@ local function rebuildTabContent()
 				tLbl.Parent = card
 				Theme.AddTextOutline(tLbl, 2.2, Theme.Palette.OutlineBlack)
 
+				local statusTag = if isBuddy
+					then "★ ACTIVE BUDDY (5x XP + 18m Magnet)"
+					elseif isEquipped then "Roaming in Safe Meadow"
+					else "In Inventory"
 				local dLbl = Instance.new("TextLabel")
-				dLbl.Size = UDim2.new(1, -264, 0, 46)
-				dLbl.Position = UDim2.fromOffset(22, 36)
+				dLbl.Size = UDim2.new(1, -36, 0, 34)
+				dLbl.Position = UDim2.fromOffset(20, 34)
 				dLbl.BackgroundTransparency = 1
 				dLbl.Font = Enum.Font.GothamBold
 				dLbl.Text = string.format(
-					"%s · +%s/s%s · %s",
+					"%s · +%s/s · %s\n%s  |  %s",
 					pet.Rarity,
 					formatCash(effRate),
-					traitTag,
-					if isEquipped then "Roaming in Safe Meadow!" else "In Inventory"
+					statusTag,
+					slot1Text,
+					slot2Text
 				)
-				dLbl.TextColor3 = Color3.fromRGB(218, 228, 242)
+				dLbl.TextColor3 = Color3.fromRGB(220, 232, 248)
 				dLbl.TextXAlignment = Enum.TextXAlignment.Left
 				dLbl.TextWrapped = true
 				dLbl.TextSize = 11
 				dLbl.Parent = card
 
 				local petUid = pet.Uid
-				-- Lock / Unlock protection button
+
+				-- Action strip (bottom row): Lock, Set Buddy, Feed XP, Equip — all >= 44px height!
+				local btnRowY = 74
+
+				-- 1. Lock / Unlock protection button
 				local lockBtn = Instance.new("TextButton")
-				lockBtn.Size = UDim2.fromOffset(40, 38)
-				lockBtn.AnchorPoint = Vector2.new(1, 0.5)
-				lockBtn.Position = UDim2.new(1, -198, 0.5, 0)
+				lockBtn.Size = UDim2.fromOffset(48, 44)
+				lockBtn.Position = UDim2.fromOffset(20, btnRowY)
 				lockBtn.Text = ""
 				lockBtn.ZIndex = 4
 				lockBtn.Parent = card
@@ -1702,44 +1758,84 @@ local function rebuildTabContent()
 					Remotes.GetEvent(Remotes.EventNames.RequestTogglePetLock):FireServer(petUid)
 				end)
 
-				-- Enchant Trait button
-				local enchCost = PetMutationConfig.GetEnchantCost(rebirths, pet.Rarity)
-				local canEnch = profile.Cash >= enchCost
-				local enchBtn = Instance.new("TextButton")
-				enchBtn.Size = UDim2.fromOffset(82, 38)
-				enchBtn.AnchorPoint = Vector2.new(1, 0.5)
-				enchBtn.Position = UDim2.new(1, -110, 0.5, 0)
-				enchBtn.Text = ""
-				enchBtn.ZIndex = 4
-				enchBtn.Parent = card
+				-- 2. Set / Unset 3D Active Buddy button
+				local buddyBtn = Instance.new("TextButton")
+				buddyBtn.Size = UDim2.fromOffset(112, 44)
+				buddyBtn.Position = UDim2.fromOffset(76, btnRowY)
+				buddyBtn.Text = ""
+				buddyBtn.ZIndex = 4
+				buddyBtn.Parent = card
 				Theme.StyleStudButton(
-					enchBtn,
-					if canEnch then Theme.Palette.PurpleTop else Color3.fromRGB(96, 106, 122),
-					if canEnch then Theme.Palette.PurpleBottom else Color3.fromRGB(64, 72, 86),
-					if canEnch then Theme.Palette.OutlinePurple else Theme.Palette.OutlineBlack,
+					buddyBtn,
+					if isBuddy then Theme.Palette.GoldTop else Theme.Palette.CyanTop,
+					if isBuddy then Theme.Palette.GoldBottom else Theme.Palette.CyanBottom,
+					if isBuddy then Theme.Palette.OutlineGold else Theme.Palette.OutlineCyan,
 					8,
 					0.45
 				)
-				local enchLbl = Instance.new("TextLabel")
-				enchLbl.Size = UDim2.new(1, -6, 1, -4)
-				enchLbl.Position = UDim2.fromOffset(3, 2)
-				enchLbl.BackgroundTransparency = 1
-				enchLbl.Font = Enum.Font.FredokaOne
-				enchLbl.Text = "✨ " .. formatCash(enchCost)
-				enchLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-				enchLbl.TextScaled = true
-				enchLbl.ZIndex = 7
-				enchLbl.Parent = enchBtn
-				Theme.AddTextOutline(enchLbl, 2.0, Theme.Palette.OutlineBlack)
-				enchBtn.Activated:Connect(function()
-					Remotes.GetEvent(Remotes.EventNames.RequestEnchantPet):FireServer(petUid)
+				local buddyLbl = Instance.new("TextLabel")
+				buddyLbl.Size = UDim2.new(1, -8, 1, -4)
+				buddyLbl.Position = UDim2.fromOffset(4, 2)
+				buddyLbl.BackgroundTransparency = 1
+				buddyLbl.Font = Enum.Font.FredokaOne
+				buddyLbl.Text = if isBuddy then "★ BUDDY" else "SET BUDDY"
+				buddyLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+				buddyLbl.TextScaled = true
+				buddyLbl.ZIndex = 7
+				buddyLbl.Parent = buddyBtn
+				Theme.AddTextOutline(buddyLbl, 2.0, Theme.Palette.OutlineBlack)
+				buddyBtn.Activated:Connect(function()
+					Remotes.GetEvent(Remotes.EventNames.SetActiveBuddy)
+						:FireServer(if isBuddy then nil else petUid)
 				end)
 
-				-- Equip / Unequip button
+				-- 3. Feed XP button (uses KapustochkaNormal first, or KapustochkaGolden if normal == 0)
+				local canFeedNormal = kapNormal > 0 and petLevel < 99
+				local canFeedGolden = kapGolden > 0
+				local canFeed = canFeedNormal or canFeedGolden
+				local feedKind = if canFeedNormal then "KapustochkaNormal" else "KapustochkaGolden"
+				local feedBtn = Instance.new("TextButton")
+				feedBtn.Size = UDim2.fromOffset(116, 44)
+				feedBtn.Position = UDim2.fromOffset(196, btnRowY)
+				feedBtn.Text = ""
+				feedBtn.ZIndex = 4
+				feedBtn.Parent = card
+				Theme.StyleStudButton(
+					feedBtn,
+					if canFeed then Theme.Palette.PurpleTop else Color3.fromRGB(96, 106, 122),
+					if canFeed then Theme.Palette.PurpleBottom else Color3.fromRGB(64, 72, 86),
+					if canFeed then Theme.Palette.OutlinePurple else Theme.Palette.OutlineBlack,
+					8,
+					0.45
+				)
+				local feedLbl = Instance.new("TextLabel")
+				feedLbl.Size = UDim2.new(1, -8, 1, -4)
+				feedLbl.Position = UDim2.fromOffset(4, 2)
+				feedLbl.BackgroundTransparency = 1
+				feedLbl.Font = Enum.Font.FredokaOne
+				feedLbl.Text = if canFeedNormal
+					then "🥬 FEED XP"
+					elseif canFeedGolden then "✨ GOLD XP"
+					elseif petLevel >= 99 then "MAX LV.99"
+					else "FEED XP (0)"
+				feedLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+				feedLbl.TextScaled = true
+				feedLbl.ZIndex = 7
+				feedLbl.Parent = feedBtn
+				Theme.AddTextOutline(feedLbl, 2.0, Theme.Palette.OutlineBlack)
+				feedBtn.Activated:Connect(function()
+					Remotes.GetEvent(Remotes.EventNames.FeedPetXP):FireServer({
+						PetUid = petUid,
+						Kind = feedKind,
+						Quantity = 1,
+					})
+				end)
+
+				-- 4. Equip / Unequip meadow slot button
 				local eqBtn = Instance.new("TextButton")
-				eqBtn.Size = UDim2.fromOffset(92, 38)
-				eqBtn.AnchorPoint = Vector2.new(1, 0.5)
-				eqBtn.Position = UDim2.new(1, -12, 0.5, 0)
+				eqBtn.Size = UDim2.fromOffset(108, 44)
+				eqBtn.AnchorPoint = Vector2.new(1, 0)
+				eqBtn.Position = UDim2.new(1, -14, 0, btnRowY)
 				eqBtn.Text = ""
 				eqBtn.ZIndex = 4
 				eqBtn.Parent = card

@@ -1,0 +1,8 @@
+DONE: M15-03 [DEV 1] Endless Space Jump Altitude, 5-Checkpoint Progressive Difficulty, Hot Streak, PvP Bounty, 12s Streak Restore & Buddy Magnet
+- Branch: feat/m15-dev1-altitude-difficulty-streak (PR #2 -> main)
+- Implemented HotStreakService (Order 25): extraction streak (+15% Weight/Mutation & +20% XP/stack, max 5x), 3+ Streak PvP Bounty (+Cash & 2x PvP XP with 60s anti-boost same-victim cooldown), 12s Robux Streak Restore across 5 deterministic tiers (29/49/99/199/399 R$) with 75s ProcessReceipt grace window and guaranteed fallback compensation (RestoreStreakFromReceipt supports both dot & colon calls).
+- Implemented Endless Space Jump (>2,600m uncapped apex from PlayerLevelService + JumpPower + Timing + SkyJumper Mastery; zero shoe altitude; logarithmic 2.6-6.2s ascent; +25% Weight / +20% Huge-Secret per +500m above 2,600m) + GameEventBus PerfectLaunch & DanceOverdriveHit in BounceAndEggService.
+- Implemented CheckpointDifficultyService (Order 35): zero-conflict dynamic 5-checkpoint difficulty (Silver..Mythic BulkMoveTo oscillating SlideGates, Gold..Mythic 0.8s-telegraphed environmental pulse pads, side-lane Golden Kapustochkas, live CurrentTrackSegment attributes; adapts dynamically to both 3,000m and 9,000m tracks).
+- Implemented Active Buddy 18-stud Kapustochka magnet + KapustochkaCollected GameEventBus emission in KapustochkaService.
+- Wired HotStreakService & Endless Deep Space metadata cleanly into ExtractionService and CombatAndStealService.
+- Verified: scripts/check.ps1 4/4 PASS (0 errors), rojo build PASS.

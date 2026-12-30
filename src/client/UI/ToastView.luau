@@ -8,6 +8,8 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local UIConfig = require(ConfigFolder:WaitForChild("UIConfig") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
 
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
+
 export type ToastViewInstance = {
 	Push: (self: ToastViewInstance, payload: Types.ToastPayload) -> (),
 	Clear: (self: ToastViewInstance) -> (),
@@ -31,7 +33,12 @@ type ToastViewInternal = ToastViewInstance & {
 	_activeToasts: { ActiveToast },
 	_layoutOrderCounter: number,
 	_destroyed: boolean,
+	_stopObserving: () -> (),
 }
+
+local LOBBY_POSITION = UDim2.new(0.5, 0, 0, 74)
+local RUN_POSITION = UDim2.fromOffset(14, 74)
+local RUN_SCALE = 0.7
 
 local TWEEN_IN_INFO = TweenInfo.new(
 	UIConfig.Layout.ToastTweenSeconds,
@@ -118,7 +125,7 @@ function ToastView.new(parent: Instance): ToastViewInstance
 	local container = Instance.new("Frame")
 	container.Name = "ToastStack"
 	container.AnchorPoint = Vector2.new(0.5, 0)
-	container.Position = UDim2.new(0.5, 0, 0, 74)
+	container.Position = LOBBY_POSITION
 	container.Size = UDim2.fromOffset(380, 190)
 	container.BackgroundTransparency = 1
 	container.BorderSizePixel = 0
@@ -133,11 +140,22 @@ function ToastView.new(parent: Instance): ToastViewInstance
 	listLayout.Padding = UDim.new(0, 8)
 	listLayout.Parent = container
 
+	local scale = Instance.new("UIScale")
+	scale.Parent = container
+
+	-- The run's progress bar and mirror own the top centre, so toasts shrink into the empty corner
+	local stopObserving = HudMode.Observe(function(mode)
+		local inRun = mode == "Run"
+		container.AnchorPoint = Vector2.new(if inRun then 0 else 0.5, 0)
+		container.Position = if inRun then RUN_POSITION else LOBBY_POSITION
+		scale.Scale = if inRun then RUN_SCALE else 1
+	end)
 	local self: ToastViewInternal = setmetatable({
 		_container = container,
 		_activeToasts = {},
 		_layoutOrderCounter = 0,
 		_destroyed = false,
+		_stopObserving = stopObserving,
 	}, ToastView) :: any
 
 	return self
@@ -304,6 +322,7 @@ function ToastView.Destroy(self: ToastViewInstance)
 		return
 	end
 	internal._destroyed = true
+	internal._stopObserving()
 	ToastView.Clear(self)
 	if internal._container.Parent ~= nil then
 		internal._container:Destroy()

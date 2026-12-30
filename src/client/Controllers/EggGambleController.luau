@@ -176,7 +176,6 @@ local HIDDEN_HUD_NAMES = {
 	"PupupomppuLobbyGui",
 	"PupuFlowHud",
 	"PupuHeistHud",
-	"PupuPlaytimeGiftsGui",
 	"PupuFTUEHud",
 	"TachyonParkourHud",
 	"PatrykFlowMeter",
@@ -540,7 +539,9 @@ local function stepAscent(s: Session, center: Vector3, now: number, dt: number)
 
 	s.Ascent.Step(center, progress, now, dt)
 	if ascentView then
-		ascentView.SetAltitude(center.Y, s.BiomeColor)
+		-- Endless jumps fly to MaxVisualApexY but count up to their real height
+		local heightScale = math.max(1, s.Info.ApexY / SkyBiomeConfig.MaxVisualApexY)
+		ascentView.SetAltitude(center.Y * heightScale, s.BiomeColor)
 		-- The climb is fastest at liftoff and slows into the apex, and so do the lines
 		ascentView.StepSpeedLines((1 - progress) ^ 0.7, s.BiomeColor, dt)
 	end
@@ -969,7 +970,11 @@ function EggGambleController.Begin(info: GambleInfo)
 	local janitor = Janitor.new()
 	local stage = EggGambleStage.new()
 	janitor:Add(stage.Destroy)
-	local ascent = SkyAscentStage.new(info.StartPos, info.ColumnCenter, info.ApexY)
+	local ascent = SkyAscentStage.new(
+		info.StartPos,
+		info.ColumnCenter,
+		math.min(info.ApexY, SkyBiomeConfig.MaxVisualApexY)
+	)
 	janitor:Add(ascent.Destroy)
 	local biomeColor = SkyBiomeConfig.GetBiomeForAltitude(info.StartPos.Y).AccentColor
 

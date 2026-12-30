@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local UIConfig = require(ConfigFolder:WaitForChild("UIConfig") :: ModuleScript)
+local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
@@ -191,6 +192,10 @@ end
 local PatrikMemeBannerView = {}
 
 function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
+	-- A joke must not cover the track in the middle of a run (the pickup toast tells the reward)
+	if HudMode.Get() ~= "Lobby" then
+		return
+	end
 	ensureGui()
 	local banner = bannerFrame
 	local scale = bannerScale

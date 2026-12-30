@@ -24,6 +24,8 @@ local ClientRoot = script.Parent.Parent
 local ControllersFolder = ClientRoot:WaitForChild("Controllers")
 local DailyHubController =
 	require(ControllersFolder:WaitForChild("DailyHubController") :: ModuleScript)
+local StationPromptController =
+	require(ControllersFolder:WaitForChild("StationPromptController") :: ModuleScript)
 local UIFolder = ClientRoot:WaitForChild("UI")
 local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
@@ -68,37 +70,25 @@ local function rebuildShowcaseEgg(rarity: EggRarity)
 		Anchored = true,
 		AllowTouch = false,
 		IsCarried = false,
-		IncludeGlow = true,
+		IncludeGlow = false, -- its light would tint the whole plaza
 	})
 	built.Model.Parent = anchor.Parent
 	showcaseModel = built.Model
 	showcaseSubParts = built.SubParts
 end
 
+-- The pedestal's parts stream in after the pedestal itself, and can stream out and back in later
 local function bindStarterPedestal(pedestal: Instance)
-	local anchor = pedestal:FindFirstChild("ShowcaseAnchor")
-	if anchor and anchor:IsA("BasePart") then
-		showcaseAnchor = anchor
-		lastCycleAt = os.clock()
-		rebuildShowcaseEgg(SHOWCASE_CYCLE[1])
-
-		local prompt = anchor:FindFirstChild("StarterPackPrompt")
-		if prompt and prompt:IsA("ProximityPrompt") then
-			globalJanitor:Add(prompt.Triggered:Connect(function()
-				Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct)
-					:FireServer("StarterPack99")
-			end))
+	local function useAnchor(child: Instance)
+		if child.Name == "ShowcaseAnchor" and child:IsA("BasePart") then
+			showcaseAnchor = child
+			lastCycleAt = os.clock()
+			rebuildShowcaseEgg(SHOWCASE_CYCLE[showcaseIdx])
 		end
 	end
-end
-
-local function bindDailySpinStand(stand: Instance)
-	local wheel = stand:FindFirstChild("WheelDisc")
-	local prompt = if wheel then wheel:FindFirstChild("DailySpinPrompt") else nil
-	if prompt and prompt:IsA("ProximityPrompt") then
-		globalJanitor:Add(prompt.Triggered:Connect(function()
-			DailyHubController.OpenWheel()
-		end))
+	globalJanitor:Add(pedestal.ChildAdded:Connect(useAnchor))
+	for _, child in pedestal:GetChildren() do
+		useAnchor(child)
 	end
 end
 
@@ -150,12 +140,10 @@ function LobbyConversionController.Start()
 		CollectionService:GetInstanceAddedSignal("StarterPackPedestal"):Connect(bindStarterPedestal)
 	)
 
-	for _, stand in CollectionService:GetTagged("DailySpinStand") do
-		bindDailySpinStand(stand)
-	end
-	globalJanitor:Add(
-		CollectionService:GetInstanceAddedSignal("DailySpinStand"):Connect(bindDailySpinStand)
-	)
+	StationPromptController.Bind("DailySpinStand", DailyHubController.OpenWheel)
+	StationPromptController.Bind("StarterPackPedestal", function()
+		Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer("StarterPack99")
+	end)
 
 	local boostRemote = Remotes.WaitForEvent(Remotes.EventNames.ServerBoostSync, 10)
 	if boostRemote then

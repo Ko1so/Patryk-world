@@ -50,7 +50,6 @@ local EventNames = table.freeze({
 	PowerTrained = "Pupu_PowerTrained",
 	SkyLaunchApproved = "Pupu_SkyLaunchApproved",
 	RequestClaimApexEgg = "Pupu_RequestClaimApexEgg",
-	RequestEmptyReturn = "Pupu_RequestEmptyReturn",
 	RequestInterceptLaunch = "Pupu_RequestInterceptLaunch",
 	RequestPickupEgg = "Pupu_RequestPickupEgg",
 	RequestUseTool = "Pupu_RequestUseTool",
@@ -102,6 +101,16 @@ local EventNames = table.freeze({
 	SeasonPassSync = "Pupu_SeasonPassSync",
 	RequestClaimSeasonTier = "Pupu_RequestClaimSeasonTier",
 	RequestEventAdminAction = "Pupu_RequestEventAdminAction",
+
+	-- [M15 DEV 1] Hot Streak Restore (12s offer, prompt request, dismiss)
+	StreakRestoreOfferEvent = "StreakRestoreOfferEvent",
+	RequestStreakRestorePrompt = "RequestStreakRestorePrompt",
+	DismissStreakRestore = "DismissStreakRestore",
+
+	-- [M15 DEV 3] Active Buddy 3D follower & Bounty visual sync
+	SetActiveBuddy = "SetActiveBuddy",
+	ActiveBuddySyncEvent = "ActiveBuddySyncEvent",
+	BountyStateSyncEvent = "BountyStateSyncEvent",
 })
 
 local UnreliableEventNames = table.freeze({
@@ -117,7 +126,6 @@ local CollectionTags = table.freeze({
 	BouncePad = "BouncePad",
 	LegTrainingPad = "LegTrainingPad",
 	PlotTrainingPad = "PlotTrainingPad",
-	EmptyReturnPad = "EmptyReturnPad",
 	ChaserInterceptPad = "ChaserInterceptPad",
 	WallRun = "WallRun",
 	SlideGate = "SlideGate",

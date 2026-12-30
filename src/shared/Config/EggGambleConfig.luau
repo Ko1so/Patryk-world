@@ -31,7 +31,7 @@ local function level(
 	flashAlpha: number,
 	rayStuds: number
 ): RevealLevel
-	local entry: RevealLevel = {
+	return {
 		OneIn = oneIn,
 		RevealSeconds = seconds.Reveal,
 		HoldSeconds = seconds.Hold,
@@ -43,8 +43,6 @@ local function level(
 		FlashAlpha = flashAlpha,
 		RayStuds = rayStuds,
 	}
-	table.freeze(entry)
-	return entry
 end
 
 -- Every level keeps what the one before it had and adds something:
@@ -64,6 +62,9 @@ local REVEAL_LEVELS: { RevealLevel } = {
 	level(1e12, { Reveal = 5.4, Hold = 1.2, Break = 2.4, Climb = 5.5 }, 3.4, 11, 170, 0.9, 48),
 	level(1e13, { Reveal = 8, Hold = 1.4, Break = 5, Climb = 6.5 }, 3.8, 12, 200, 1, 56),
 }
+for _, entry in REVEAL_LEVELS do
+	table.freeze(entry)
+end
 
 local EggGambleConfig = {
 	CarouselSlots = 10,

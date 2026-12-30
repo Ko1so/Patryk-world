@@ -3063,10 +3063,63 @@
         "src/server/Services/LobbyLeaderboardService.luau",
         "src/server/Services/AnalyticsTelemetryService.luau",
         "src/client/Controllers/ActiveBuddyController.luau",
-        "src/client/Controllers/BountyVisualController.luau"
+        "src/client/Controllers/BountyVisualController.luau",
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/UI/OverclockLabKit.luau",
+        "src/client/UI/OverclockBreederUI.luau",
+        "src/client/UI/OverclockEnchantUI.luau",
+        "src/client/UI/MasteryUI.luau"
       ],
       "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 4). Branch: feat/m15-dev3-buddy-overclock-ui-monetization (PR #3). Implement 60 FPS zero-physics 3D Active Buddy shoulder follower (SetActiveBuddy + ActiveBuddySyncEvent), DarkMatter/CosmicPrismatic/Lv99 Crown VFX in PetVisualBuilder and BountyVisualController (<=24 HighlightBudgetManager cap, zero raw Highlights), repurpose rebirth_pedestal.glb into OVERCLOCK BREEDER LAB and remove Rebirth UI, add 5 deterministic Streak Restore DevProducts (29/49/99/199/399 R$) wired idempotently into DevProductService ProcessReceipt, build CartoonUiTheme UIScale UIs (OverclockBreederUI, OverclockEnchantUI, StreakRestorePopupUI, PlayerLevelHudUI, MasteryUI, PetCardUI updates), and add M15 custom telemetry events.",
       "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; Active Buddy renders at 60 FPS across Lobby/Space/Track with zero collisions; active Highlights <= 24; rebirth_pedestal opens Overclock Breeder; Studio Streak Restore ProcessReceipt is idempotent; desktop & mobile UI screenshots clean."
+    },
+    {
+      "id": "M15-05",
+      "title": "[DEV 1] New Prize Wheel, Working Lobby Station Prompts & No More Return Pads",
+      "milestone": "M15",
+      "wave": 74,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 120,
+      "depends_on": [
+        "M15-04"
+      ],
+      "files": [
+        "src/client/Controllers/StationPromptController.luau",
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/UI/PrizeWheel.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/UI/MonetizationUi.luau",
+        "src/client/UI/PlaytimeGiftView.luau",
+        "src/shared/Data/DailyRewards.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/shared/Config/GameConfig.luau",
+        "src/server/Services/BounceAndEggService.luau",
+        "tools/Builders/LaunchTerraceBuilder.luau"
+      ],
+      "spec": "Pressing E did nothing on 7 Lobby stations because StreamingEnabled delivers a station's Model before its prompt. Open station windows from ProximityPromptService through StationPromptController.Bind(tag, open). Rebuild the daily prize wheel UI for desktop, tablet and phone, landscape and portrait. Remove the RETURN TO LOBBY pads, their walkways and the code behind them.",
+      "acceptance": "check.ps1 4/4 PASS; E opens the right window at every Lobby station with StreamingEnabled; the wheel stops on the sector the server chose, and free, bonus and Cash spins work; screenshots of desktop, iPad, iPhone and a 360 px high Android phone are clean; no RETURN TO LOBBY pads in the place."
+    },
+    {
+      "id": "M15-06",
+      "title": "[DEV 1] Two Missing Mastery Perks: Longer Flow (Escape Artist Lv 10) & Clutch Thief Title (Egg Thief Lv 50)",
+      "milestone": "M15",
+      "wave": 75,
+      "lane": "C",
+      "priority": 97,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M15-04"
+      ],
+      "files": [
+        "src/shared/Config/MasteryConfig.luau",
+        "src/server/Services/MasteryService.luau",
+        "src/server/Services/AchievementAndTitleService.luau",
+        "src/client/ParkourEngine/MovementController.luau"
+      ],
+      "spec": "MasteryService sets the player attribute FlowDurationSeconds (3.2, or 3.4 from Escape Artist Lv 10) and the client MovementController uses it for every flow timer. AchievementAndTitleService unlocks MasteryClutchThief [CLUTCH THIEF] at Egg Thief Lv 50 when MasteryLevelUp fires or the player joins. The title for the first steal keeps the saved id ClutchThief and is shown as [EGG YOINKER].",
+      "acceptance": "check.ps1 4/4 PASS; the measured flow time is 3.2 s below Lv 10 and 3.4 s from Lv 10; the title unlocks at Lv 50, not at 49, and pays its Cash bonus once."
     },
     {
       "id": "M16-01",

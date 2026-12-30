@@ -1,0 +1,5 @@
+M15-04 DONE (Active Buddy, M15 visuals, Streak Restore and the Overclock and Mastery screens)
+- Part 1, on main since 3fdf313: 5 Streak Restore DevProducts with idempotent ProcessReceipt, StreakRestorePopupUI, BountyVisualController, PlayerLevelHudUI, the 3D ActiveBuddyService/ActiveBuddyController, DarkMatter/CosmicPrismatic/Lv 99 Crown effects in PetVisualBuilder, the M15 pet card and the M15 telemetry events.
+- Part 2, merged as 85ea2e0: OverclockBreederUI, OverclockEnchantUI and MasteryUI. Details and tests are in M15-04-part2.txt.
+- The two Mastery perks that part 2 listed as missing are done in M15-06.
+- Not tested: several players, a real phone, gamepad, a real DataStore. The Robux product ids are still placeholders.

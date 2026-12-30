@@ -3,7 +3,6 @@
 -- Pack, Exclusive, Starter Pack, Gift, Invite and the event admin panel. Also the private-server
 -- notice and the plaza stations. Hidden during runs and the tutorial (LobbyDock).
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
@@ -21,8 +20,12 @@ local HudMode = require(UIFolder:WaitForChild("HudMode") :: ModuleScript)
 local LobbyDock = require(UIFolder:WaitForChild("LobbyDock") :: ModuleScript)
 local LobbyShopAndPlotUI = require(UIFolder:WaitForChild("LobbyShopAndPlotUI") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
+local OverclockBreederUI = require(UIFolder:WaitForChild("OverclockBreederUI") :: ModuleScript)
+local OverclockEnchantUI = require(UIFolder:WaitForChild("OverclockEnchantUI") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local StationPromptController =
+	require(script.Parent:WaitForChild("StationPromptController") :: ModuleScript)
 
 local PRIVATE_SERVER_TEXT = "4+ player public servers: +100% PvP Luck & 5x Prismatic!"
 local OFFER_COLUMNS = 2
@@ -273,21 +276,6 @@ local function buildPrivateServerPill()
 	refresh()
 end
 
-local function bindStation(tag: string, open: () -> ())
-	local function bind(station: Instance)
-		local prompt = station:FindFirstChildWhichIsA("ProximityPrompt", true)
-		if prompt then
-			janitor:Add(prompt.Triggered:Connect(function()
-				open()
-			end))
-		end
-	end
-	for _, station in CollectionService:GetTagged(tag) do
-		bind(station)
-	end
-	janitor:Add(CollectionService:GetInstanceAddedSignal(tag):Connect(bind))
-end
-
 function MonetizationDockController.Init()
 	buildOffers()
 	buildPrivateServerPill()
@@ -299,16 +287,12 @@ function MonetizationDockController.Init()
 end
 
 function MonetizationDockController.Start()
-	bindStation("ForeverPackStand", ForeverPackView.Open)
-	bindStation("RestockShopStation", function()
+	StationPromptController.Bind("ForeverPackStand", ForeverPackView.Open)
+	StationPromptController.Bind("RestockShopStation", function()
 		LobbyShopAndPlotUI.OpenTab("Restock")
 	end)
-	bindStation("RebirthPedestal", function()
-		LobbyShopAndPlotUI.OpenTab("Level")
-	end)
-	bindStation("EnchantMachine", function()
-		LobbyShopAndPlotUI.OpenTab("Pets")
-	end)
+	StationPromptController.Bind("RebirthPedestal", OverclockBreederUI.Open)
+	StationPromptController.Bind("EnchantMachine", OverclockEnchantUI.Open)
 end
 
 function MonetizationDockController.Cleanup()

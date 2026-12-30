@@ -2,6 +2,8 @@
 -- M15-02: 4 F2P Mastery Trees (Lv 1-50, 0% P2W).
 -- Shared config used by MasteryService on the server and MasteryUI on the client.
 
+local GameConfig = require(script.Parent:WaitForChild("GameConfig") :: ModuleScript)
+
 export type MasteryId = "SkyJumper" | "EscapeArtist" | "EggThief" | "MasterBreeder"
 
 export type MasteryMilestone = {
@@ -38,7 +40,6 @@ export type EggThiefBonuses = {
 	InterceptCooldownSeconds: number,
 	BountyCashMult: number,
 	PvpXpMult: number,
-	HasClutchTitle: boolean,
 }
 
 export type BreederBonuses = {
@@ -51,6 +52,7 @@ export type BreederBonuses = {
 }
 
 local MAX_LEVEL = 50
+local EXTENDED_FLOW_SECONDS = 3.4 -- Escape Artist Lv 10; the base is GameConfig.FlowDecayTime
 
 local ORDER: { MasteryId } = table.freeze({
 	"SkyJumper",
@@ -94,7 +96,11 @@ local TREES: { [MasteryId]: MasteryTreeDef } = table.freeze({
 			table.freeze({
 				Level = 10,
 				Title = "Extended Flow",
-				Description = "Tachyon Flow lasts 3.4s (up from 2.6s)",
+				Description = string.format(
+					"Tachyon Flow lasts %.1fs (up from %.1fs)",
+					EXTENDED_FLOW_SECONDS,
+					GameConfig.FlowDecayTime
+				),
 			}),
 			table.freeze({
 				Level = 25,
@@ -175,7 +181,6 @@ local MasteryConfig = {
 	Order = ORDER,
 	Trees = TREES,
 	XPRewards = XP_REWARDS,
-	ClutchTitle = "Clutch Thief",
 }
 
 function MasteryConfig.IsValidId(id: unknown): boolean
@@ -228,7 +233,7 @@ function MasteryConfig.GetEscapeArtistBonuses(level: number): EscapeArtistBonuse
 	local lv = math.clamp(math.floor(level), 1, MAX_LEVEL)
 	return {
 		Level = lv,
-		FlowDurationSeconds = if lv >= 10 then 3.4 else 2.6,
+		FlowDurationSeconds = if lv >= 10 then EXTENDED_FLOW_SECONDS else GameConfig.FlowDecayTime,
 		HeatDurationMult = if lv >= 25 then 1.25 else 1.0,
 		ExtractionXpMult = if lv >= 50 then 1.15 else 1.0,
 	}
@@ -241,7 +246,6 @@ function MasteryConfig.GetEggThiefBonuses(level: number): EggThiefBonuses
 		InterceptCooldownSeconds = if lv >= 10 then 4.5 else 6.0,
 		BountyCashMult = if lv >= 25 then 1.50 else 1.0,
 		PvpXpMult = if lv >= 50 then 1.20 else 1.0,
-		HasClutchTitle = lv >= 50,
 	}
 end
 

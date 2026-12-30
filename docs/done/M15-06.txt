@@ -1,0 +1,7 @@
+M15-06 DONE (the two missing Mastery perks)
+- Escape Artist Lv 10: Tachyon Flow lasts 3.4 s. MasteryService sets the player attribute FlowDurationSeconds when the player joins and when the tree levels up. MovementController uses it for every flow timer and for the HUD bar.
+- The perk text used to promise 2.6 s -> 3.4 s, but the base flow time has been 3.2 s since M12-13. The base was not lowered, so the perk adds 0.2 s. The text on the Mastery screen now comes from the real values.
+- Egg Thief Lv 50: new title MasteryClutchThief, [CLUTCH THIEF], +$25,000. The old code saved a title id that no title had, so nothing was unlocked.
+- The title for the first steal had the same name. It keeps its saved id (ClutchThief) and is now shown as [EGG YOINKER].
+- Tested in Studio, one player: the flow timer measured on the client was 3.200 s at Lv 1 and 3.400 s at Lv 10; the title unlocked at Lv 50 and not at 49, showed above the head, and paid once.
+- Not tested: loading a saved Lv 10 or Lv 50 profile from a real DataStore.

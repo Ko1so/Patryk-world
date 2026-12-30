@@ -4,6 +4,7 @@
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -68,6 +69,7 @@ local TONES: { [string]: { Color3 } } = {
 }
 
 local openModal: Modal? = nil
+local playerListHiders: { [ScreenGui]: boolean } = {}
 
 local MonetizationUi = {}
 
@@ -181,6 +183,13 @@ function MonetizationUi.Clear(container: Instance)
 			child:Destroy()
 		end
 	end
+end
+
+-- Roblox draws its player list above every ScreenGui, where it would cover the right side of a wide
+-- window (and its close button). Windows hide the list for as long as they are open.
+function MonetizationUi.SetPlayerListHidden(gui: ScreenGui, hidden: boolean)
+	playerListHiders[gui] = if hidden then true else nil
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, next(playerListHiders) == nil)
 end
 
 function MonetizationUi.FormatTime(seconds: number): string
@@ -317,6 +326,7 @@ function MonetizationUi.CreateModal(
 		isOpen = open
 		openModal = if open then modal else nil
 		gui.Enabled = open
+		MonetizationUi.SetPlayerListHidden(gui, open)
 		if open then
 			local target = fitWindow()
 			bodyScroller.CanvasPosition = Vector2.zero
@@ -355,8 +365,17 @@ function MonetizationUi.CreateModal(
 			setOpen(false)
 		end,
 	})
-	scrim.Activated:Connect(function()
-		setOpen(false)
+	scrim.Activated:Connect(function(input: InputObject)
+		-- Clicks on empty parts of the window fall through to the scrim and must not close it
+		local offset = Vector2.new(input.Position.X, input.Position.Y) - frame.AbsolutePosition
+		local windowSize = frame.AbsoluteSize
+		local inside = offset.X >= 0
+			and offset.Y >= 0
+			and offset.X <= windowSize.X
+			and offset.Y <= windowSize.Y
+		if not inside then
+			setOpen(false)
+		end
 	end)
 
 	local camera = Workspace.CurrentCamera

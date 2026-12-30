@@ -1,7 +1,8 @@
 --!strict
 -- [DEV 2] M12-02: Revived AchievementAndTitleService (Order = 37) on PlotAndEconomyService Cash!
--- Speedrun-for-Pets Achievements & Overhead Titles: First Heist, Clutch Thief, Mythic Runner,
--- Titanic Breeder, Ascended & Golden Patrik! Persisted in profile.UnlockedTitles/EquippedTitle.
+-- Speedrun-for-Pets Achievements & Overhead Titles: First Heist, Egg Yoinker, Mythic Runner,
+-- Titanic Breeder, Ascended, Index Legend & Clutch Thief (Egg Thief Mastery Lv 50)!
+-- Persisted in profile.UnlockedTitles/EquippedTitle.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig")
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
+local MasteryService = require(script.Parent:WaitForChild("MasteryService") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
@@ -40,8 +42,8 @@ local TITLE_DEFS: { SpeedrunTitleDef } = table.freeze({
 		UnlockQuote = "First egg secured. The heist begins.",
 	}),
 	table.freeze({
-		Id = "ClutchThief",
-		TitleText = "[CLUTCH THIEF]",
+		Id = "ClutchThief", -- saved id from before M15-06, do not rename
+		TitleText = "[EGG YOINKER]",
 		Description = "Steal 1 Sky Egg from a rival in PvP",
 		GoalCount = 1,
 		RewardCash = 2500,
@@ -83,6 +85,15 @@ local TITLE_DEFS: { SpeedrunTitleDef } = table.freeze({
 		RewardCash = 4000,
 		Color = Color3.fromRGB(255, 234, 112),
 		UnlockQuote = "Pet collector supreme.",
+	}),
+	table.freeze({
+		Id = "MasteryClutchThief",
+		TitleText = "[CLUTCH THIEF]",
+		Description = "Reach Egg Thief Mastery Lv 50",
+		GoalCount = 50,
+		RewardCash = 25000,
+		Color = Color3.fromRGB(255, 72, 96),
+		UnlockQuote = "*slow nod* They never saw you.",
 	}),
 })
 
@@ -142,6 +153,8 @@ local function computeProgress(player: Player, id: string): number
 		return if (profile.Rebirths or 0) > 0 then 25 else profile.PlayerLevel or 1
 	elseif id == "IndexLegend" then
 		return PlotAndEconomyService.GetDiscoveredIndexCount(player)
+	elseif id == "MasteryClutchThief" then
+		return MasteryService.GetLevel(player, "EggThief")
 	end
 	return 0
 end
@@ -345,6 +358,7 @@ function AchievementAndTitleService.Start()
 			pcall(bus.Connect, "HeistExtracted", evalPlayer)
 			pcall(bus.Connect, "PetHatched", evalPlayer)
 			pcall(bus.Connect, "EggStolen", evalPlayer)
+			pcall(bus.Connect, "MasteryLevelUp", evalPlayer)
 		end
 	end
 end

@@ -1,0 +1,9 @@
+M15-05 DONE (Daily Prize Wheel, lobby stations and the removed return pads)
+- Fixed: pressing E did nothing at 7 of 10 lobby stations (Daily Wheel, Starter Pack, Forever Pack, Restock, Overclock Breeder, Enchant, Free Rewards chest). With StreamingEnabled the tagged model reaches the client before its ProximityPrompt, so the prompt was never connected. StationPromptController now listens to ProximityPromptService.PromptTriggered and finds the station by its tag.
+- New prize wheel window: PrizeWheel (8 sectors, spin that lands on the server's result, skip) and DailyWheelView (free spin, $250 Cash spin, Robux bonus spins, odds list, countdown). The prize is still rolled on the server.
+- Fixed: the Free Playtime Gifts window was empty for everyone. It now uses MonetizationUi.CreateModal and fits phones.
+- Fixed: Roblox's player list covered the X button. It is hidden while a MonetizationUi window or the wheel is open.
+- Fixed: the Starter Pack showcase egg never appeared, for the same streaming reason. Its light is off, because it tinted the plaza.
+- Removed: the "return to lobby" pads in the lobby, with their walkway, remote (RequestEmptyReturn), tag (EmptyReturnPad) and server handler. They are also deleted from the Team Create place, because Rojo does not sync Workspace.
+- Tested in Studio, one player: free, Cash and bonus spins, jackpot, skip, closing, a server that does not answer, a region without paid random items, the mode without Workspace.World. Screens checked on simulated iPhone 7, iPhone 11, Galaxy A06, Galaxy S25, iPad 9, Tab A8, 1366x768 and 1080p.
+- Not tested: several players, a real phone, gamepad, a real DataStore, real Robux purchases.

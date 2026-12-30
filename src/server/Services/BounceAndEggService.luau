@@ -1,7 +1,7 @@
 --!strict
 -- Lane B (HYPPY Server): BounceAndEggService (Order = 26)
--- Zero-Trust validation for BouncePads (leg-upgrade impulse + timing bonus), EmptyReturnPads
--- (non-carriers only), ChaserInterceptPads (non-carriers + 4s cooldown + AntiCheat window),
+-- Zero-Trust validation for BouncePads (leg-upgrade impulse + timing bonus),
+-- ChaserInterceptPads (non-carriers + 4s cooldown + AntiCheat window),
 -- SkyRings egg spawning (Common/Rare/Epic/Legendary/Mythic) + Lobby Global Mythic Timer sync,
 -- and atomic egg pickup with non-collidable back-welded egg + sky beacon + DropInInvuln + ThreatDirector alert.
 
@@ -52,6 +52,9 @@ type PendingSkyLaunch = {
 	LuckyUpgrade: boolean,
 	BiomeName: string,
 	Stage: number,
+	EndlessDeepSpaceTiers: number,
+	EndlessWeightBonusMult: number,
+	EndlessHugeSecretMult: number,
 	Claimed: boolean,
 }
 
@@ -184,6 +187,13 @@ local EPIC_PLUS_RARITIES: { [string]: boolean } = {
 }
 
 local function isEpicPlusRarity(rarity: string): boolean
+	local isAtLeast = (EggConfig :: any).IsAtLeast
+	if typeof(isAtLeast) == "function" then
+		local ok, res = pcall(isAtLeast, rarity, "Epic")
+		if ok and typeof(res) == "boolean" then
+			return res
+		end
+	end
 	return EPIC_PLUS_RARITIES[rarity] == true
 end
 
@@ -213,7 +223,114 @@ local function getMythicEndGateZ(): number
 			end
 		end
 	end
-	return GameConfig.WorldCoordinates.DropInStart.Z - GameConfig.TRACK_LENGTH_STUDS
+	local world = Workspace:FindFirstChild("World")
+	local track = if world then world:FindFirstChild("EscapeTrack") else nil
+	local rawLen = if track then track:GetAttribute("TrackTotalLengthStuds") else nil
+	local trackLen = if typeof(rawLen) == "number" and rawLen > 0
+		then rawLen
+		else GameConfig.TRACK_LENGTH_STUDS
+	return GameConfig.WorldCoordinates.DropInStart.Z - trackLen
+end
+
+-- [M15 DEV 1] Dynamic EggThief Mastery Lv 10 Intercept cooldown (6.0s -> 4.5s)
+local function getInterceptCooldownFor(player: Player): number
+	local masterySvc = getOptionalService("MasteryService")
+	if masterySvc and typeof(masterySvc.GetLevel) == "function" then
+		local ok, lvl = pcall(masterySvc.GetLevel, player, "EggThief")
+		if ok and typeof(lvl) == "number" and lvl >= 10 then
+			return 4.5
+		end
+	end
+	return GameConfig.InterceptPersonalCooldownSeconds
+end
+
+-- [M15 DEV 1] Query DEV 2 PlayerLevelService jump bonuses (graceful fallback before PR #1 merges)
+local function getPlayerLevelJumpBonus(player: Player): (number, number)
+	local levelSvc = getOptionalService("PlayerLevelService")
+	if levelSvc and typeof(levelSvc.GetLevelJumpBonus) == "function" then
+		local ok, bonus = pcall(levelSvc.GetLevelJumpBonus, player)
+		if not ok or typeof(bonus) ~= "table" then
+			ok, bonus = pcall(levelSvc.GetLevelJumpBonus, levelSvc, player)
+		end
+		if ok and typeof(bonus) == "table" then
+			local flat = if typeof(bonus.AltitudeFlatBonus) == "number"
+				then math.max(0, bonus.AltitudeFlatBonus)
+				else 0
+			local mult = if typeof(bonus.JumpPowerMultiplier) == "number"
+				then math.max(1.0, bonus.JumpPowerMultiplier)
+				else 1.0
+			return flat, mult
+		end
+	end
+	local rawLevel = player:GetAttribute("PlayerLevel")
+	local lvl = if typeof(rawLevel) == "number" and rawLevel >= 1 then math.floor(rawLevel) else 1
+	return (lvl - 1) * 42, 1.0 + (lvl - 1) * 0.045
+end
+
+-- [M15 DEV 1] Query DEV 2 SkyJumper Mastery level (Lv 10 Perfect window, Lv 25 +20% Apex, Lv 50 +10% +1 Rarity)
+local function getSkyJumperLevel(player: Player): number
+	local masterySvc = getOptionalService("MasteryService")
+	if masterySvc and typeof(masterySvc.GetLevel) == "function" then
+		local ok, lvl = pcall(masterySvc.GetLevel, player, "SkyJumper")
+		if ok and typeof(lvl) == "number" then
+			return math.max(0, math.floor(lvl))
+		end
+	end
+	return 0
+end
+
+-- [M15 DEV 1] Uncapped Endless Space Jump altitude & logarithmic 2.6s..6.2s flight duration (NO shoe altitude!)
+local function computeEndlessSpaceApex(
+	player: Player,
+	jumpPower: number,
+	timingMult: number,
+	skyJumperLevel: number
+): (number, number, number, number, number)
+	local levelAltBonus, levelPowerMult = getPlayerLevelJumpBonus(player)
+	local skyJumperApexMult = if skyJumperLevel >= 25 then 1.20 else 1.0
+	local effectivePower = math.max(1, jumpPower) * levelPowerMult
+	local powerTerm = 28 * (effectivePower ^ 0.62)
+	local rawHeight = (90 + levelAltBonus + powerTerm)
+		* math.clamp(timingMult, 0.85, 1.45)
+		* skyJumperApexMult
+	local targetApexY = math.max(115, math.floor(rawHeight + 0.5))
+
+	-- Logarithmic flight duration: snappy 2.6s..6.2s even at 10,000m+ Endless Deep Space!
+	local logNorm = math.clamp(math.log10(math.max(100, targetApexY) / 100) / 2.7, 0, 1)
+	local minDur = GameConfig.EndlessMinAscentDuration
+	local maxDur = GameConfig.EndlessMaxAscentDuration
+	local duration = math.clamp(minDur + logNorm * (maxDur - minDur), minDur, maxDur)
+
+	-- Endless Deep Space bonuses for every +500m beyond the last Sky Biome (M16-01 SkyBiomeConfig.EndlessStartY or 2,600m)
+	local rawEndlessStart = (SkyBiomeConfig :: any).EndlessStartY
+	local endlessThresholdY = if typeof(rawEndlessStart) == "number"
+			and rawEndlessStart > 0
+		then rawEndlessStart
+		else GameConfig.EndlessSpaceThresholdY
+	local extraTiers = if targetApexY > endlessThresholdY
+		then math.floor(
+			(targetApexY - endlessThresholdY) / GameConfig.EndlessDeepSpaceTierStepStuds
+		)
+		else 0
+	local weightBonus = math.min(
+		extraTiers * GameConfig.EndlessWeightBonusPerTier,
+		GameConfig.EndlessMaxWeightBonus
+	)
+	local endlessWeightMult = 1.0 + weightBonus
+	local endlessHugeSecretMult = math.min(
+		1.0 + extraTiers * GameConfig.EndlessHugeSecretBonusPerTier,
+		GameConfig.EndlessMaxHugeSecretMult
+	)
+
+	return targetApexY, duration, extraTiers, endlessWeightMult, endlessHugeSecretMult
+end
+
+local function upgradeRarityOneStep(rarity: EggRarity): EggRarity
+	local idx = table.find(EggConfig.Order, rarity)
+	if idx and idx < #EggConfig.Order then
+		return EggConfig.Order[idx + 1]
+	end
+	return rarity
 end
 
 local function getDancePartyInfo(player: Player): (number, number)
@@ -328,9 +445,7 @@ local function broadcastInterceptAlertFor(carrier: Player, rarity: EggRarity)
 		if carriedEggs[other] ~= nil or other:GetAttribute("IsInFTUE") == true then
 			continue
 		end
-		if
-			(now - (lastLiveInterceptAt[other] or 0)) < GameConfig.InterceptPersonalCooldownSeconds
-		then
+		if (now - (lastLiveInterceptAt[other] or 0)) < getInterceptCooldownFor(other) then
 			continue
 		end
 		local otherRoot = getCharacterRoot(other)
@@ -839,7 +954,26 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 		return false
 	end
 
+	local preProfile = PlotAndEconomyService.GetProfile(player)
+	local prevBestAltitude = if preProfile then preProfile.BestAltitude else 0
 	PlotAndEconomyService.RecordBestAltitude(player, launch.TargetApexY)
+	if launch.EndlessDeepSpaceTiers >= 1 and launch.TargetApexY > prevBestAltitude then
+		local eventBus = getOptionalService("GameEventBus")
+		if eventBus and typeof(eventBus.Fire) == "function" then
+			pcall(
+				eventBus.Fire,
+				"EndlessAltitudeRecord",
+				player,
+				math.floor(launch.TargetApexY + 0.5),
+				launch.EndlessDeepSpaceTiers
+			)
+		end
+	end
+
+	-- [M15 DEV 1] Store Endless Deep Space run bonuses on player for ExtractionService -> Hatching!
+	player:SetAttribute("ActiveRunEndlessTiers", launch.EndlessDeepSpaceTiers)
+	player:SetAttribute("ActiveRunEndlessWeightMult", launch.EndlessWeightBonusMult)
+	player:SetAttribute("ActiveRunEndlessHugeSecretMult", launch.EndlessHugeSecretMult)
 
 	local eggId = string.format("Apex_%d_%d", player.UserId, launch.LaunchId)
 	local assigned = BounceAndEggService.AssignCarriedEgg(player, eggId, launch.RewardRarity, false)
@@ -933,11 +1067,17 @@ local function handleDanceBoostClick(player: Player)
 			Combo = nextCombo,
 		})
 	end
+
+	-- [M15 DEV 1] Notify GameEventBus for DEV 2 PlayerLevelService & SkyJumper Mastery XP!
+	local eventBus = getOptionalService("GameEventBus")
+	if eventBus and typeof(eventBus.Fire) == "function" then
+		pcall(eventBus.Fire, "DanceOverdriveHit", player, nextCombo)
+	end
 end
 
 local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
-	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
+	-- [M15] Shoes are 100% Pure Egg Luck: always use neutral base rep gain (Dance Pad + Pets + Level drive jump power!)
 	local petCount = if profile then #profile.EquippedPetUids else 0
 	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
@@ -953,7 +1093,8 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 		updatePadPartySign(session.Pad, totalDancers, partyBonusFrac)
 	end
 
-	local rawGain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
+	local rawGain =
+		SkyBiomeConfig.GetGainPerRep(LegUpgradeConfig.DefaultId, petCount, onGymPad, padLevel)
 	local gain = math.max(
 		1,
 		math.floor(
@@ -1137,22 +1278,69 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		else 0.6
 	local legsDef = getPlayerLegsDef(player)
 	local jumpPower = PlotAndEconomyService.GetJumpPower(player)
+	local skyJumperLevel = getSkyJumperLevel(player)
+
+	-- [M15 DEV 1] SkyJumper Lv 10 widens the PERFECT timing window by +15% (0.88 -> 0.84)
 	local timingLabel, timingMult = SkyBiomeConfig.EvaluateTiming(alpha)
-	local targetApexY = SkyBiomeConfig.ComputeApexAltitude(jumpPower, legsDef.Id, timingMult)
-	local duration = SkyBiomeConfig.ComputeAscentDuration(targetApexY)
+	if skyJumperLevel >= 10 and timingLabel ~= "PERFECT!" and alpha >= 0.84 then
+		timingLabel = "PERFECT!"
+		timingMult = 1.35
+	end
+
+	-- [M15 DEV 1] Uncapped Endless Space Jump altitude (Player Level + JumpPower + Timing + SkyJumper; NO shoe altitude!)
+	local targetApexY, duration, endlessTiers, endlessWeightMult, endlessHugeSecretMult =
+		computeEndlessSpaceApex(player, jumpPower, timingMult, skyJumperLevel)
+
 	local serverLuckUntil = Workspace:GetAttribute("ServerLuckBoostUntil")
 	local serverLuckMult = if typeof(serverLuckUntil) == "number"
 			and serverLuckUntil > os.time()
 		then 2.0
 		else 1.0
+	local hotStreakSvc = getOptionalService("HotStreakService")
+	local streakLuckMult = 1.0
+	if hotStreakSvc and typeof(hotStreakSvc.GetStreakMultipliers) == "function" then
+		local ok, mults = pcall(hotStreakSvc.GetStreakMultipliers, player)
+		if ok and typeof(mults) == "table" and typeof(mults.WeightMutationLuckMult) == "number" then
+			streakLuckMult = mults.WeightMutationLuckMult
+		end
+	end
+	-- Shoes are 100% Pure Egg Luck!
 	local effectiveLuck = (legsDef.LuckMultiplier + GamepassService.GetLuckBonus(player))
 		* serverLuckMult
+		* streakLuckMult
 	local rewardRarity, luckyUpgrade, biome, stage =
 		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
 	local upgradeChance = SkyBiomeConfig.GetUpgradeChance(biome, stage, effectiveLuck)
+	local baseRarity = biome.RewardRarity
+	local upgradeRarity = biome.UpgradeRarity
+
+	-- Endless Deep Space (>EndlessStartY) guarantees top-tier egg + bonus Weight/Huge-Secret multipliers!
+	local topRarity = EggConfig.Order[#EggConfig.Order] or "Cosmic"
+	if endlessTiers >= 1 then
+		rewardRarity = topRarity
+		luckyUpgrade = true
+		-- The egg is certain here, so the reveal must not show "1 IN X" odds for it
+		baseRarity = topRarity
+		upgradeRarity = nil
+		upgradeChance = 0
+	end
+	-- SkyJumper Lv 50: +10% chance for +1 Egg Rarity sky upgrade!
+	if skyJumperLevel >= 50 and rewardRarity ~= topRarity and launchRng:NextNumber() < 0.10 then
+		rewardRarity = upgradeRarityOneStep(rewardRarity)
+		luckyUpgrade = true
+	end
+
+	-- Fire GameEventBus "PerfectLaunch" for DEV 2 SkyJumper Mastery XP!
+	if timingLabel == "PERFECT!" then
+		local eventBus = getOptionalService("GameEventBus")
+		if eventBus and typeof(eventBus.Fire) == "function" then
+			pcall(eventBus.Fire, "PerfectLaunch", player, targetApexY)
+		end
+	end
+
 	-- The client may skip the egg gamble cinematic; the server only needs its full length
 	local climbSteps, rollChance =
-		SkyBiomeConfig.GetRollResult(biome.RewardRarity, rewardRarity, upgradeChance)
+		SkyBiomeConfig.GetRollResult(baseRarity, rewardRarity, upgradeChance)
 	local apexHoldSeconds =
 		EggGambleConfig.GetApexHoldSeconds(upgradeChance, climbSteps, rollChance)
 
@@ -1166,8 +1354,13 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		ReadyAt = now + duration * 0.85,
 		RewardRarity = rewardRarity,
 		LuckyUpgrade = luckyUpgrade,
-		BiomeName = biome.DisplayName,
+		BiomeName = if endlessTiers >= 1
+			then string.format("Endless Deep Space +%d", endlessTiers)
+			else biome.DisplayName,
 		Stage = stage,
+		EndlessDeepSpaceTiers = endlessTiers,
+		EndlessWeightBonusMult = endlessWeightMult,
+		EndlessHugeSecretMult = endlessHugeSecretMult,
 		Claimed = false,
 	}
 
@@ -1194,13 +1387,16 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 			TimingLabel = timingLabel,
 			TimingMultiplier = timingMult,
 			JumpPower = jumpPower,
-			BiomeName = biome.DisplayName,
+			BiomeName = activeSkyLaunches[player].BiomeName,
 			Stage = stage,
 			RewardRarity = rewardRarity,
 			LuckyUpgrade = luckyUpgrade,
-			BaseRarity = biome.RewardRarity,
-			UpgradeRarity = biome.UpgradeRarity,
+			BaseRarity = baseRarity,
+			UpgradeRarity = upgradeRarity,
 			UpgradeChance = upgradeChance,
+			EndlessDeepSpaceTiers = endlessTiers,
+			EndlessWeightBonusMult = endlessWeightMult,
+			EndlessHugeSecretMult = endlessHugeSecretMult,
 		})
 	end
 
@@ -1210,29 +1406,6 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 			completeApexEggClaim(player, myLaunchId)
 		end
 	end)
-end
-
-local function handleEmptyReturnRequest(player: Player)
-	-- Strictly reject carriers! Only empty players can use EmptyReturnPad
-	if carriedEggs[player] ~= nil then
-		return
-	end
-	local root = getCharacterRoot(player)
-	if not root then
-		return
-	end
-	local pad = findNearestTaggedPad(Remotes.Tags.EmptyReturnPad, root.Position, PAD_MAX_DIST_STUDS)
-	if not pad then
-		return
-	end
-
-	local homeCf = PlotAndEconomyService.GetPlotSpawnCFrame(player)
-	if homeCf and player.Character then
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-		player.Character:PivotTo(homeCf)
-	end
-	CollisionService.SetPlayerSafeZone(player)
 end
 
 local function handleInterceptRequest(player: Player)
@@ -1307,7 +1480,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 	then
 		return
 	end
-	if (now - (lastLiveInterceptAt[player] or 0)) < GameConfig.InterceptPersonalCooldownSeconds then
+	if (now - (lastLiveInterceptAt[player] or 0)) < getInterceptCooldownFor(player) then
 		return
 	end
 	local requesterRoot = getCharacterRoot(player)
@@ -1460,7 +1633,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 	end
 end
 
-local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | "PlotTraining")
+local function bindPadTouch(inst: Instance, kind: "Intercept" | "PlotTraining")
 	if not inst:IsA("BasePart") or padJanitors[inst] then
 		return
 	end
@@ -1476,9 +1649,7 @@ local function bindPadTouch(inst: Instance, kind: "EmptyReturn" | "Intercept" | 
 		if not player then
 			return
 		end
-		if kind == "EmptyReturn" then
-			handleEmptyReturnRequest(player)
-		elseif kind == "PlotTraining" then
+		if kind == "PlotTraining" then
 			tryStartDanceTraining(player, inst)
 		else
 			handleInterceptRequest(player)
@@ -1516,7 +1687,6 @@ function BounceAndEggService.Init()
 	local reqStopTrain = Remotes.GetEvent(Remotes.EventNames.RequestStopTraining)
 	local reqDanceBoost = Remotes.GetEvent(Remotes.EventNames.RequestDanceBoostClick)
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
-	local reqReturn = Remotes.GetEvent(Remotes.EventNames.RequestEmptyReturn)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
 	local reqLiveIntercept = Remotes.GetEvent(Remotes.EventNames.RequestIntercept)
 	local reqPickup = Remotes.GetEvent(Remotes.EventNames.RequestPickupEgg)
@@ -1544,9 +1714,6 @@ function BounceAndEggService.Init()
 			completeApexEggClaim(player, math.floor(launchId :: number))
 		end
 	end))
-	globalJanitor:Add(reqReturn.OnServerEvent:Connect(function(player: Player)
-		handleEmptyReturnRequest(player)
-	end))
 	globalJanitor:Add(reqIntercept.OnServerEvent:Connect(function(player: Player)
 		handleInterceptRequest(player)
 	end))
@@ -1566,9 +1733,6 @@ function BounceAndEggService.Init()
 end
 
 function BounceAndEggService.Start()
-	for _, inst in CollectionService:GetTagged(Remotes.Tags.EmptyReturnPad) do
-		bindPadTouch(inst, "EmptyReturn")
-	end
 	for _, inst in CollectionService:GetTagged(Remotes.Tags.ChaserInterceptPad) do
 		bindPadTouch(inst, "Intercept")
 	end
@@ -1623,14 +1787,6 @@ function BounceAndEggService.Start()
 			end
 		end
 	end))
-	globalJanitor:Add(
-		CollectionService:GetInstanceAddedSignal(Remotes.Tags.EmptyReturnPad):Connect(function(inst)
-			bindPadTouch(inst, "EmptyReturn")
-		end)
-	)
-	globalJanitor:Add(
-		CollectionService:GetInstanceRemovedSignal(Remotes.Tags.EmptyReturnPad):Connect(unbindPad)
-	)
 	globalJanitor:Add(
 		CollectionService:GetInstanceAddedSignal(Remotes.Tags.ChaserInterceptPad)
 			:Connect(function(inst)

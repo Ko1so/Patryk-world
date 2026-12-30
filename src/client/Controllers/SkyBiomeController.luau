@@ -1401,7 +1401,10 @@ local function onPreSimulation()
 
 	local curX = launch.StartPos.X + (launch.ColumnCenter.X - launch.StartPos.X) * horizontalAlpha
 	local curZ = launch.StartPos.Z + (launch.ColumnCenter.Z - launch.StartPos.Z) * horizontalAlpha
-	local curY = launch.StartPos.Y + (launch.TargetApexY - launch.StartPos.Y) * easedY
+	-- Endless jumps have no height limit, but the character never flies so far up that rendering and
+	-- physics lose their precision. The HUD still counts up to the real height.
+	local flownApexY = math.min(launch.TargetApexY, SkyBiomeConfig.MaxVisualApexY)
+	local curY = launch.StartPos.Y + (flownApexY - launch.StartPos.Y) * easedY
 
 	-- Heroic rocket-bunny upward climb pose transitioning into celebratory flip at apex!
 	local spinAngle = if t < 0.82 then t * math.pi * 2.5 else (t - 0.82) * math.pi * 14
@@ -1504,7 +1507,8 @@ function SkyBiomeController.GetLaunchTelemetry(): ActiveLaunchTelemetry
 		return {
 			IsLaunching = true,
 			IsAtApex = launch.ApexHoldEndsAt ~= nil,
-			CurrentAltitude = curY,
+			CurrentAltitude = curY
+				* math.max(1, launch.TargetApexY / SkyBiomeConfig.MaxVisualApexY),
 			TargetApexY = launch.TargetApexY,
 			ProgressAlpha = prog,
 			TimingLabel = launch.TimingLabel,

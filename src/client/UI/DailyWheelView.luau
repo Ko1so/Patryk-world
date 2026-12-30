@@ -1,19 +1,128 @@
 --!strict
--- Modern 2026 Glassmorphic Daily Wheel View (M10-07).
--- Automatically displays Pupupomppu rewards (Cash, Jump Power, 2x Heat, Rare/Epic/Legendary Eggs)
--- when Workspace.World is present, and legacy rewards otherwise.
+-- [DEV 1] M15-05: The prize wheel window. PrizeWheel draws and animates the wheel; this module lays
+-- the window out for the screen, starts spins and reacts to the prize.
+--
+-- The server pays the prize before the wheel knows where to stop. That is why the scrim is almost
+-- opaque (it hides the HUD) and the balance in the window stands still until the prize is shown.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local DataFolder = Shared:WaitForChild("Data")
-local DailyRewards = require(DataFolder:WaitForChild("DailyRewards") :: ModuleScript)
+local ConfigFolder = Shared:WaitForChild("Config")
+local UtilsFolder = Shared:WaitForChild("Utils")
+local DailyRewards =
+	require(Shared:WaitForChild("Data"):WaitForChild("DailyRewards") :: ModuleScript)
+local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
+local EggModelFactory = require(UtilsFolder:WaitForChild("EggModelFactory") :: ModuleScript)
+local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
+local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
+
+local MonetizationUi = require(script.Parent:WaitForChild("MonetizationUi") :: ModuleScript)
+local PrizeWheel = require(script.Parent:WaitForChild("PrizeWheel") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
-local CONFETTI_COUNT = 20
+type Sector = DailyRewards.WheelSectorDef
+type SpinState = "Idle" | "Waiting" | "Landing"
+type Tone = { Fill: ColorSequence, Outline: Color3 }
+type Piece = { Frame: Frame, Position: Vector2, Velocity: Vector2, Spin: number }
+
+type Window = {
+	Gui: ScreenGui,
+	Frame: Frame,
+	Scale: UIScale,
+	Rays: ImageLabel,
+	Wheel: PrizeWheel.PrizeWheel,
+	Panel: Frame,
+	HeaderContent: Frame,
+	Quote: TextLabel,
+	Balance: TextLabel,
+	Odds: Frame,
+	OddsGrid: UIGridLayout,
+	RowStrokes: { UIStroke },
+	SpinButton: TextButton,
+	SpinLabel: TextLabel,
+	Offers: Frame,
+	PaidOffer: TextButton,
+	RobuxOffers: { Frame },
+	Confetti: { Piece },
+}
+
+local SPIN_INTERVAL = 1.9 -- the server silently drops requests that arrive within 1.5 s
+local RESPONSE_TIMEOUT = 5
+local NOTE_SECONDS = 8
+
+local LANDSCAPE_SIZE = Vector2.new(1060, 580)
+local PORTRAIT_SIZE = Vector2.new(520, 900)
+local MAX_SCALE = 1.4
+local MARGIN = 8
+local PADDING = 14
+local GAP = 8
+local ROW_GAP = 5
+local TOUCH = 52 -- smallest comfortable touch target
+local HEADER_HEIGHT = 60
+local MIN_CONTROLS_HEIGHT = 235
+local MAX_CONTROLS_HEIGHT = 340
+local STACKED_CONTROLS_HEIGHT = 205 -- below this the spin button and the offers share a row
+local WHEEL_ASPECT = 1.03 -- the pointer and the ribbon stick out a little
+
+local WHITE = Color3.fromRGB(255, 255, 255)
+local INK = Theme.Palette.OutlineBlack
+local GOLD = Theme.Palette.GoldTop
+local LIME_TONE: Tone = {
+	Fill = ColorSequence.new(Theme.Palette.LimeTop, Theme.Palette.LimeBottom),
+	Outline = Theme.Palette.OutlineGreen,
+}
+local GOLD_TONE: Tone = {
+	Fill = ColorSequence.new(Theme.Palette.GoldTop, Theme.Palette.GoldBottom),
+	Outline = Theme.Palette.OutlineGold,
+}
+local GREY_TONE: Tone = {
+	Fill = ColorSequence.new(Color3.fromRGB(102, 112, 128), Color3.fromRGB(68, 76, 90)),
+	Outline = INK,
+}
+
+local PATRIK_IDLE = "Spin. Or don't."
+local PATRIK_WAITING = "..."
+local PATRIK_JACKPOT = "*blank stare* ...Respect."
+local PATRIK_REACTIONS: { [string]: string } = {
+	JumpPower = "Legs. Good.",
+	Heat = "Warm.",
+	Egg = "*ear twitch* Egg.",
+}
+
+-- Prizes that deserve a pile of icons instead of one
+local PILE_AMOUNTS: { [string]: number } = { Cash = 1000, Coins = 400, JumpPower = 75 }
+local ICON_BY_KIND: { [string]: string } = {
+	Cash = Theme.Assets.CashStack,
+	Coins = Theme.Assets.CashStack,
+	JumpPower = Theme.Assets.Sneaker,
+	Turbo = Theme.Assets.StarWheel,
+}
+local ICON_BY_CATEGORY: { [string]: string } = {
+	Pet = Theme.Assets.PetBunny,
+	Shoe = Theme.Assets.Sneaker,
+	Weapon = Theme.Assets.GearBat,
+}
+
+type RobuxPack = {
+	Id: DevProductConfig.DevProductId,
+	Text: string,
+	Tone: MonetizationUi.ButtonTone,
+	ShowTag: boolean,
+}
+local ROBUX_PACKS: { RobuxPack } = {
+	{ Id = "ExtraSpin1", Text = "+1 SPIN", Tone = "Cyan", ShowTag = false },
+	{ Id = "ExtraSpin5", Text = "+5 SPINS", Tone = "Purple", ShowTag = true },
+}
+
+local CONFETTI_COUNT = 44
+local CONFETTI_SECONDS = 2.2
 local CONFETTI_COLORS = {
 	Color3.fromRGB(255, 212, 62),
 	Color3.fromRGB(64, 224, 255),
@@ -22,437 +131,787 @@ local CONFETTI_COLORS = {
 	Color3.fromRGB(186, 104, 255),
 }
 
+local localPlayer = Players.LocalPlayer
 local rng = Random.new()
+local janitor = Janitor.new()
 
-local screenGui: ScreenGui? = nil
-local cardScale: UIScale? = nil
-local wheelRotor: Frame? = nil
-local freeBtn: TextButton? = nil
-local paidBtn: TextButton? = nil
-local resultLabel: TextLabel? = nil
-local resultStroke: UIStroke? = nil
-local confettiContainer: Frame? = nil
-local confettiPieces: { Frame } = {}
-local connections: { RBXScriptConnection } = {}
-
+local window: Window? = nil
+local stepConnection: RBXScriptConnection? = nil
+local tickSound: Sound? = nil
+local winSound: Sound? = nil
 local onSpinCallback: ((usePaidSpin: boolean) -> ())? = nil
 local onCloseCallback: (() -> ())? = nil
-local isSpinning = false
+
 local isPupuMode = false
-local lastNextFreeAt = 0
-local currentRotation = 0
-local activeTween: Tween? = nil
-
-local function formatCountdown(remainingSeconds: number): string
-	local sec = math.max(0, math.floor(remainingSeconds))
-	local h = math.floor(sec / 3600)
-	local m = math.floor((sec % 3600) / 60)
-	local s = sec % 60
-	return string.format("%02d:%02d:%02d", h, m, s)
-end
-
-local function makeCorner(parent: GuiObject, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
-local function makeStroke(
-	parent: GuiObject,
-	color: Color3,
-	thickness: number,
-	transparency: number?
-): UIStroke
-	local st = Instance.new("UIStroke")
-	st.Color = color
-	st.Thickness = thickness
-	st.Transparency = transparency or 0
-	st.Parent = parent
-	return st
-end
-
-local function addGradient(parent: GuiObject, topColor: Color3, bottomColor: Color3, rot: number?)
-	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new(topColor, bottomColor)
-	grad.Rotation = rot or 90
-	grad.Parent = parent
-end
-
-local function getPaidSpinLabel(): string
-	if isPupuMode then
-		return string.format("EXTRA SPIN ($%d)", DailyRewards.PaidSpinCost)
-	end
-	return string.format("EXTRA SPIN (%d)", DailyRewards.PaidSpinCost)
-end
-
-local function setStudButtonTone(btn: TextButton, topCol: Color3, botCol: Color3)
-	btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	local grad = btn:FindFirstChildOfClass("UIGradient")
-	if grad then
-		grad.Color = ColorSequence.new(topCol, botCol)
-	end
-end
-
--- [DEV 3] Spins from Robux packs; the server uses one when the free spin is on cooldown
-local function getBonusSpins(): number
-	local spins = Players.LocalPlayer:GetAttribute("BonusWheelSpins")
-	return if typeof(spins) == "number" then spins else 0
-end
-
-local function updateButtons()
-	local fBtn = freeBtn
-	local pBtn = paidBtn
-	if not fBtn or not pBtn then
-		return
-	end
-
-	local remaining = lastNextFreeAt - os.time()
-	if isSpinning then
-		fBtn.Active = false
-		fBtn.Text = "SPINNING..."
-		setStudButtonTone(fBtn, Color3.fromRGB(108, 118, 134), Color3.fromRGB(72, 80, 94))
-		pBtn.Active = false
-		pBtn.Text = "GOOD LUCK!"
-		setStudButtonTone(pBtn, Color3.fromRGB(108, 118, 134), Color3.fromRGB(72, 80, 94))
-	elseif remaining > 0 and getBonusSpins() > 0 then
-		fBtn.Active = true
-		fBtn.Text = string.format("BONUS SPIN (%d LEFT)", getBonusSpins())
-		setStudButtonTone(fBtn, Theme.Palette.LimeTop, Theme.Palette.LimeBottom)
-		pBtn.Active = true
-		pBtn.Text = getPaidSpinLabel()
-		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
-	elseif remaining > 0 then
-		fBtn.Active = false
-		fBtn.Text = "FREE IN " .. formatCountdown(remaining)
-		setStudButtonTone(fBtn, Color3.fromRGB(102, 112, 128), Color3.fromRGB(68, 76, 90))
-		pBtn.Active = true
-		pBtn.Text = getPaidSpinLabel()
-		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
-	else
-		fBtn.Active = true
-		fBtn.Text = "FREE SPIN!"
-		setStudButtonTone(fBtn, Theme.Palette.LimeTop, Theme.Palette.LimeBottom)
-		pBtn.Active = true
-		pBtn.Text = getPaidSpinLabel()
-		setStudButtonTone(pBtn, Theme.Palette.GoldTop, Theme.Palette.GoldBottom)
-	end
-end
-
-local function playConfettiBurst()
-	if not confettiContainer then
-		return
-	end
-	for i = 1, #confettiPieces do
-		local piece = confettiPieces[i]
-		piece.Visible = true
-		piece.Position = UDim2.fromScale(0.5, 0.44)
-		piece.Rotation = rng:NextNumber(0, 360)
-		piece.BackgroundTransparency = 0
-
-		local targetX = 0.5 + rng:NextNumber(-0.44, 0.44)
-		local targetY = 0.44 + rng:NextNumber(-0.36, 0.44)
-		local tween = TweenService:Create(
-			piece,
-			TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{
-				Position = UDim2.fromScale(targetX, targetY),
-				Rotation = piece.Rotation + rng:NextNumber(-260, 260),
-				BackgroundTransparency = 1,
-			}
-		)
-		tween:Play()
-	end
-end
+local spinState: SpinState = "Idle"
+local nextFreeAt = 0
+local lastRequestAt = 0
+local noteExpiresAt = 0
+local shownBalance = 0
+local confettiLeft = 0
 
 local DailyWheelView = {}
 
-function DailyWheelView.Init()
-	if screenGui then
+-- Player state
+
+local function getBonusSpins(): number
+	local spins = localPlayer:GetAttribute("BonusWheelSpins")
+	return if isPupuMode and typeof(spins) == "number" then spins else 0
+end
+
+local function hasSpinLeft(): boolean
+	return os.time() >= nextFreeAt or getBonusSpins() > 0
+end
+
+local function getBalance(): number
+	local stats = localPlayer:FindFirstChild("leaderstats")
+	local stat = stats and stats:FindFirstChild(if isPupuMode then "Cash" else "Coins")
+	return if stat and stat:IsA("IntValue") then stat.Value else 0
+end
+
+local function formatBalance(amount: number): string
+	return if isPupuMode
+		then PetMutationConfig.FormatCash(amount)
+		else string.format("%d Coins", amount)
+end
+
+local function formatCountdown(seconds: number): string
+	return string.format("%02d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
+end
+
+-- "JACKPOT: Legendary Egg!" -> "Legendary Egg", true
+local function parseLabel(label: string): (string, boolean)
+	local name, jackpots = string.gsub(label, "^JACKPOT: ", "")
+	return (string.gsub(name, "!$", "")), jackpots > 0
+end
+
+-- Feedback
+
+local function newSound(id: string, volume: number): Sound
+	local sound = Instance.new("Sound")
+	sound.Name = "PrizeWheelSound"
+	sound.SoundId = id
+	sound.Volume = volume
+	sound.Parent = SoundService
+	return janitor:Add(sound)
+end
+
+local function playSound(sound: Sound?, speed: number)
+	if sound and localPlayer:GetAttribute("SfxMuted") ~= true then
+		sound.PlaybackSpeed = speed
+		sound:Play()
+	end
+end
+
+local function setQuote(view: Window, line: string)
+	view.Quote.Text = string.format('<font color="#FFE98A">Patrik:</font> "%s"', line)
+end
+
+local function showNote(view: Window, text: string, color: Color3)
+	view.Wheel.Ribbon.Text = text
+	view.Wheel.Ribbon.TextColor3 = color
+	noteExpiresAt = os.clock() + NOTE_SECONDS
+end
+
+local function highlightRow(view: Window, winner: number?)
+	for index, stroke in view.RowStrokes do
+		stroke.Color = if index == winner then GOLD else INK
+	end
+end
+
+local function burstConfetti(view: Window)
+	local center = view.Wheel.Frame.Position
+	for _, piece in view.Confetti do
+		local angle = rng:NextNumber(0, 2 * math.pi)
+		local speed = rng:NextNumber(240, 900)
+		piece.Position = Vector2.new(center.X.Offset, center.Y.Offset)
+		piece.Velocity = Vector2.new(math.cos(angle), math.sin(angle)) * speed - Vector2.new(0, 280)
+		piece.Spin = rng:NextNumber(-540, 540)
+		piece.Frame.Visible = true
+	end
+	confettiLeft = CONFETTI_SECONDS
+end
+
+local function stepConfetti(view: Window, deltaTime: number)
+	if confettiLeft <= 0 then
 		return
 	end
+	confettiLeft -= deltaTime
+	local drag = math.exp(-1.5 * deltaTime)
+	for _, piece in view.Confetti do
+		piece.Velocity = piece.Velocity * drag + Vector2.new(0, 900 * deltaTime)
+		piece.Position += piece.Velocity * deltaTime
+		piece.Frame.Position = UDim2.fromOffset(piece.Position.X, piece.Position.Y)
+		piece.Frame.Rotation += piece.Spin * deltaTime
+		piece.Frame.BackgroundTransparency = math.clamp(1 - confettiLeft / 0.6, 0, 1)
+		piece.Frame.Visible = confettiLeft > 0
+	end
+end
 
-	isPupuMode = Workspace:FindFirstChild("World") ~= nil
+local function paint(button: TextButton, tone: Tone)
+	local gradient = button:FindFirstChildOfClass("UIGradient")
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	if gradient and stroke then
+		gradient.Color = tone.Fill
+		stroke.Color = tone.Outline
+	end
+end
 
-	local player = Players.LocalPlayer
-	local playerGui = player:WaitForChild("PlayerGui")
+local function refresh()
+	local view = window
+	if not view then
+		return
+	end
+	local idle = spinState == "Idle"
+	local wait = nextFreeAt - os.time()
+	local bonusSpins = getBonusSpins()
+	local ready = idle and hasSpinLeft()
 
+	view.SpinLabel.Text = if not idle
+		then "SPINNING..."
+		elseif wait <= 0 then "FREE SPIN!"
+		elseif bonusSpins > 0 then string.format("BONUS SPIN (%d LEFT)", bonusSpins)
+		else "NEXT FREE SPIN " .. formatCountdown(wait)
+	paint(view.SpinButton, if ready then LIME_TONE else GREY_TONE)
+	view.Wheel.SetHubGlow(ready)
+	view.Wheel.HubLabel.Text = if spinState == "Landing" then "SKIP" else "SPIN"
+
+	local canBuy = idle and not hasSpinLeft() and getBalance() >= DailyRewards.PaidSpinCost
+	paint(view.PaidOffer, if canBuy then GOLD_TONE else GREY_TONE)
+	-- The server refuses these for players whose region restricts paid random items
+	local robuxAllowed = isPupuMode
+		and localPlayer:GetAttribute("PaidRandomItemsRestricted") == false
+	for _, offer in view.RobuxOffers do
+		offer.Visible = robuxAllowed
+	end
+
+	if os.clock() >= noteExpiresAt then
+		view.Wheel.Ribbon.TextColor3 = WHITE
+		view.Wheel.Ribbon.Text = if not idle
+			then "GOOD LUCK!"
+			elseif wait <= 0 then "FREE SPIN READY!"
+			elseif bonusSpins > 0 then "BONUS SPIN READY!"
+			else "SPIN TO WIN!"
+	end
+end
+
+-- Spinning
+
+local function requestSpin(view: Window, usePaidSpin: boolean)
+	spinState = "Waiting"
+	noteExpiresAt = 0
+	if usePaidSpin then
+		shownBalance -= DailyRewards.PaidSpinCost
+		view.Balance.Text = formatBalance(shownBalance)
+	end
+	highlightRow(view, nil)
+	setQuote(view, PATRIK_WAITING)
+	view.Wheel.Start()
+	refresh()
+
+	local waitSeconds = math.max(0, lastRequestAt + SPIN_INTERVAL - os.clock())
+	lastRequestAt = os.clock() + waitSeconds
+	task.delay(waitSeconds, function()
+		if onSpinCallback then
+			onSpinCallback(usePaidSpin)
+		end
+	end)
+end
+
+local function failSpin(view: Window, message: string)
+	if spinState == "Waiting" then
+		spinState = "Idle"
+		view.Wheel.Brake()
+		setQuote(view, PATRIK_IDLE)
+	end
+	showNote(view, message, GOLD)
+	refresh()
+end
+
+local function onPrizeShown(view: Window, sector: Sector, rewardLabel: string, isJackpot: boolean)
+	spinState = "Idle"
+	-- Legacy worlds say in the label what happened to an item the player already owned
+	local note = if not isPupuMode
+		then rewardLabel
+		elseif sector.Kind == "Egg" then "SENT TO YOUR PLOT!"
+		elseif sector.Kind == "Heat" then string.format(
+			"ON FOR %d MINUTES!",
+			sector.Amount // 60
+		)
+		else "ALL YOURS!"
+	showNote(view, note, WHITE)
+	setQuote(
+		view,
+		if isJackpot then PATRIK_JACKPOT else PATRIK_REACTIONS[sector.Kind] or "Adequate."
+	)
+	highlightRow(view, sector.Index)
+	burstConfetti(view)
+	playSound(winSound, if isJackpot then 0.85 else 1.25)
+	refresh()
+end
+
+local function pressSpin()
+	local view = window
+	if not view then
+		return
+	end
+	if spinState == "Landing" then
+		view.Wheel.Finish()
+	elseif spinState == "Idle" and hasSpinLeft() then
+		requestSpin(view, false)
+	elseif spinState == "Idle" then
+		view.Wheel.HidePrize()
+		showNote(view, "NO FREE SPINS LEFT", GOLD)
+	end
+end
+
+local function pressPaidSpin()
+	local view = window
+	if not view or spinState ~= "Idle" then
+		return
+	end
+	if hasSpinLeft() then
+		showNote(view, "YOU STILL HAVE A SPIN!", GOLD)
+	elseif getBalance() < DailyRewards.PaidSpinCost then
+		showNote(view, "YOU NEED " .. formatBalance(DailyRewards.PaidSpinCost), GOLD)
+	else
+		requestSpin(view, true)
+	end
+end
+
+-- The first press during a landing skips to the prize, so nobody misses what they won.
+local function pressClose()
+	local view = window
+	if view and spinState == "Landing" then
+		view.Wheel.Finish()
+	elseif spinState == "Idle" then
+		DailyWheelView.Close()
+		if onCloseCallback then
+			onCloseCallback()
+		end
+	end
+end
+
+local function step(deltaTime: number)
+	local view = window
+	if not view then
+		return
+	end
+	view.Wheel.Step(deltaTime)
+	view.Rays.Rotation = (view.Rays.Rotation + 8 * deltaTime) % 360
+	stepConfetti(view, deltaTime)
+
+	if spinState == "Waiting" and os.clock() > lastRequestAt + RESPONSE_TIMEOUT then
+		failSpin(view, "NO ANSWER. TRY AGAIN")
+	end
+	local balance = getBalance()
+	if spinState == "Idle" and shownBalance ~= balance then
+		shownBalance += (balance - shownBalance) * (1 - math.exp(-9 * deltaTime))
+		if math.abs(balance - shownBalance) < 1 then
+			shownBalance = balance
+		end
+		view.Balance.Text = formatBalance(shownBalance)
+	end
+end
+
+-- Building
+
+local function newFrame(parent: Instance, name: string, zIndex: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.ZIndex = zIndex
+	frame.Parent = parent
+	return frame
+end
+
+local function newImage(parent: Instance, image: string, size: number, position: UDim2): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = position
+	label.Size = UDim2.fromScale(size, size)
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.Parent = parent
+	return label
+end
+
+-- TextScaled label with a ceiling
+local function newLabel(
+	parent: Instance,
+	maxTextSize: number,
+	props: MonetizationUi.LabelProps
+): TextLabel
+	local label = MonetizationUi.Label(parent, props)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maxTextSize
+	limit.Parent = label
+	return label
+end
+
+local function buildEggIcon(holder: Frame, rarity: string)
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Size = UDim2.fromScale(1, 1)
+	viewport.BackgroundTransparency = 1
+	viewport.Ambient = Color3.fromRGB(215, 225, 240)
+	viewport.LightColor = Color3.fromRGB(255, 252, 245)
+	viewport.LightDirection = Vector3.new(-0.5, -1, -1)
+	viewport.Parent = holder
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 36
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.4, 6.4), Vector3.new(0, 0.2, 0))
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	local egg = EggModelFactory.BuildEggModel(rarity :: any, {
+		Scale = 0.98,
+		CFrame = CFrame.Angles(0, math.rad(18), 0),
+		Anchored = true,
+		AllowTouch = false,
+		IncludeGlow = false,
+	})
+	egg.Model.Parent = viewport
+end
+
+local function buildIcon(holder: Frame, sector: Sector)
+	if sector.Kind == "Egg" and sector.EggRarity then
+		buildEggIcon(holder, sector.EggRarity)
+		return
+	elseif sector.Kind == "Heat" then
+		MonetizationUi.Label(holder, { Text = "🔥", Size = UDim2.fromScale(1, 1), Outline = 0 })
+		return
+	end
+	local image = if sector.Category
+		then ICON_BY_CATEGORY[sector.Category]
+		else ICON_BY_KIND[sector.Kind]
+	local pileAmount = PILE_AMOUNTS[sector.Kind]
+	if pileAmount and sector.Amount >= pileAmount then
+		newImage(holder, image, 0.7, UDim2.fromScale(0.5, 0.26))
+		newImage(holder, image, 0.7, UDim2.fromScale(0.22, 0.66))
+		newImage(holder, image, 0.7, UDim2.fromScale(0.78, 0.66))
+	else
+		newImage(holder, image, 1, UDim2.fromScale(0.5, 0.5))
+	end
+end
+
+local function buildWheel(parent: Instance, sectors: { Sector }): PrizeWheel.PrizeWheel
+	local slices: { PrizeWheel.Slice } = {}
+	for index, sector in sectors do
+		slices[index] = {
+			Color = sector.Color,
+			Text = sector.ShortLabel,
+			BuildIcon = function(holder: Frame)
+				buildIcon(holder, sector)
+			end,
+		}
+	end
+	local wheel = PrizeWheel.new(parent, slices, function()
+		playSound(tickSound, rng:NextNumber(0.95, 1.1))
+	end)
+	wheel.Hub.Activated:Connect(pressSpin)
+	return wheel
+end
+
+local function buildHeader(panel: Frame): (Frame, TextLabel, TextLabel)
+	local band = newFrame(panel, "Header", 2)
+	band.Size = UDim2.new(1, 0, 0, HEADER_HEIGHT)
+	band.BackgroundTransparency = 0
+	Theme.AddCorner(band, 14)
+	Theme.AddGradient(band, Theme.Palette.GoldTop, Theme.Palette.GoldBottom, 90)
+	Theme.AddBorderStroke(band, INK, 4, 0)
+	Theme.AddStudSurface(band, 14, 0.5, 22, true)
+
+	local content = newFrame(panel, "HeaderContent", 5)
+	newLabel(content, 34, {
+		Text = "PRIZE WHEEL",
+		Size = UDim2.new(1, -200, 0, 34),
+		Position = UDim2.fromOffset(0, 4),
+		AlignX = Enum.TextXAlignment.Left,
+		Outline = 3.4,
+	})
+	local quote = newLabel(content, 17, {
+		Text = "",
+		Size = UDim2.new(1, -200, 0, 18),
+		Position = UDim2.fromOffset(0, 37),
+		AlignX = Enum.TextXAlignment.Left,
+		Outline = 2.4,
+	})
+	quote.RichText = true
+
+	local chip = newFrame(content, "Balance", 5)
+	chip.AnchorPoint = Vector2.new(1, 0.5)
+	chip.Position = UDim2.new(1, -TOUCH - 10, 0.5, 0)
+	chip.Size = UDim2.fromOffset(126, 38)
+	chip.BackgroundTransparency = 0.1
+	chip.BackgroundColor3 = Theme.Palette.ModalBg
+	Theme.AddCorner(chip, 19)
+	Theme.AddBorderStroke(chip, INK, 3, 0)
+	local icon = newImage(chip, Theme.Assets.CashStack, 1, UDim2.new(0, 20, 0.5, 0))
+	icon.Size = UDim2.fromOffset(38, 38)
+	icon.ZIndex = 6
+	local balance = newLabel(chip, 21, {
+		Text = "",
+		Size = UDim2.new(1, -50, 1, -8),
+		Position = UDim2.fromOffset(40, 4),
+		Color = Theme.Palette.CashNeonGreen,
+	})
+
+	MonetizationUi.Button(content, {
+		Text = "X",
+		Tone = "Red",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(TOUCH, TOUCH),
+		OnActivated = pressClose,
+	})
+	return content, quote, balance
+end
+
+local function buildOdds(panel: Frame, sectors: { Sector }): (Frame, UIGridLayout, { UIStroke })
+	local odds = newFrame(panel, "Odds", 3)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellPadding = UDim2.fromOffset(ROW_GAP, ROW_GAP)
+	grid.FillDirectionMaxCells = 2
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = odds
+
+	local totalWeight = 0
+	for _, sector in sectors do
+		totalWeight += sector.Weight
+	end
+	local strokes: { UIStroke } = {}
+	for index, sector in sectors do
+		local row = newFrame(odds, sector.Id, 3)
+		row.LayoutOrder = index
+		row.BackgroundTransparency = 0
+		row.BackgroundColor3 = Theme.Palette.CardBgTop
+		Theme.AddCorner(row, 8)
+		strokes[index] = Theme.AddBorderStroke(row, INK, 2.6, 0)
+
+		local swatch = newFrame(row, "Swatch", 4)
+		swatch.Position = UDim2.fromOffset(6, 5)
+		swatch.Size = UDim2.new(0, 9, 1, -10)
+		swatch.BackgroundTransparency = 0
+		swatch.BackgroundColor3 = sector.Color
+		Theme.AddCorner(swatch, 4)
+		newLabel(row, 20, {
+			Text = (parseLabel(sector.Label)),
+			Size = UDim2.new(1, -66, 1, -4),
+			Position = UDim2.fromOffset(20, 2),
+			AlignX = Enum.TextXAlignment.Left,
+		})
+		newLabel(row, 20, {
+			Text = string.format("%g%%", sector.Weight / totalWeight * 100),
+			Size = UDim2.new(0, 38, 1, -4),
+			Position = UDim2.new(1, -44, 0, 2),
+			AlignX = Enum.TextXAlignment.Right,
+			Color = GOLD,
+		})
+	end
+	return odds, grid, strokes
+end
+
+-- The list lays out the cells, so a button can grow from its middle on hover without moving others.
+local function newOffer(
+	offers: Frame,
+	order: number,
+	text: string,
+	tone: MonetizationUi.ButtonTone,
+	onActivated: () -> ()
+): (Frame, TextButton)
+	local cell = newFrame(offers, "Offer", 3)
+	cell.LayoutOrder = order
+	cell.Size = UDim2.new(0, 60, 1, 0)
+	local button = MonetizationUi.Button(cell, {
+		Text = text,
+		Tone = tone,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		OnActivated = onActivated,
+	})
+	return cell, button
+end
+
+local function buildOffers(panel: Frame): (Frame, TextButton, { Frame })
+	local offers = newFrame(panel, "Offers", 6) -- the price tag overlaps the spin button
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalFlex = Enum.UIFlexAlignment.Fill
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 12)
+	list.Parent = offers
+
+	local paidText = "+1 SPIN\n" .. formatBalance(DailyRewards.PaidSpinCost)
+	local _, paidOffer = newOffer(offers, 1, paidText, "Gold", pressPaidSpin)
+
+	local robuxOffers: { Frame } = {}
+	for index, pack in ROBUX_PACKS do
+		local def = DevProductConfig.GetById(pack.Id)
+		if not def then
+			continue
+		end
+		local text = string.format("%s\nR$ %d", pack.Text, def.RobuxPrice)
+		local cell, button = newOffer(offers, 1 + index, text, pack.Tone, function()
+			Remotes.GetEvent(Remotes.EventNames.RequestPromptDevProduct):FireServer(pack.Id)
+		end)
+		table.insert(robuxOffers, cell)
+		if pack.ShowTag then
+			local tag = newLabel(button, 12, {
+				Text = def.ShortTag,
+				Size = UDim2.fromOffset(66, 17),
+				Position = UDim2.new(1, 8, 0, -12),
+				AnchorPoint = Vector2.new(1, 0),
+				Outline = 1.8,
+				ZIndex = 10,
+			})
+			tag.BackgroundTransparency = 0
+			tag.BackgroundColor3 = Theme.Palette.RedTop
+			tag.Rotation = 4
+			Theme.AddCorner(tag, 7)
+			Theme.AddBorderStroke(tag, INK, 2.4, 0)
+		end
+	end
+	return offers, paidOffer, robuxOffers
+end
+
+local function buildConfetti(parent: Instance): { Piece }
+	local pieces: { Piece } = {}
+	for index = 1, CONFETTI_COUNT do
+		local frame = newFrame(parent, "Confetti", 9)
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Size = UDim2.fromOffset(if index % 2 == 0 then 8 else 12, 14)
+		frame.BackgroundColor3 = CONFETTI_COLORS[index % #CONFETTI_COLORS + 1]
+		frame.Visible = false
+		Theme.AddCorner(frame, 3)
+		pieces[index] = {
+			Frame = frame,
+			Position = Vector2.zero,
+			Velocity = Vector2.zero,
+			Spin = 0,
+		}
+	end
+	return pieces
+end
+
+-- Clicks on empty parts of the window reach the scrim too, and must not close anything.
+local function isInsideWindow(view: Window, point: Vector2): boolean
+	for _, area in { view.Panel, view.Wheel.Frame } :: { GuiObject } do
+		local offset = point - area.AbsolutePosition
+		local size = area.AbsoluteSize
+		if offset.X >= 0 and offset.Y >= 0 and offset.X <= size.X and offset.Y <= size.Y then
+			return true
+		end
+	end
+	return false
+end
+
+local function buildWindow(): Window
+	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PatrykDailyWheelGui"
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 18
+	gui.DisplayOrder = 28 -- above the HUD, below purchase windows
 	gui.Enabled = false
-	gui.Parent = playerGui
-	screenGui = gui
+	janitor:Add(gui)
 
-	local backdrop = Instance.new("TextButton")
-	backdrop.Name = "Backdrop"
-	backdrop.Size = UDim2.fromScale(1, 1)
-	backdrop.BackgroundColor3 = Color3.fromRGB(6, 10, 20)
-	backdrop.BackgroundTransparency = 0.42
-	backdrop.BorderSizePixel = 0
-	backdrop.Text = ""
-	backdrop.AutoButtonColor = false
-	backdrop.Parent = gui
-	table.insert(
-		connections,
-		backdrop.Activated:Connect(function()
-			if not isSpinning then
-				DailyWheelView.Close()
-				if onCloseCallback then
-					onCloseCallback()
-				end
-			end
-		end)
-	)
+	local scrim = Instance.new("TextButton")
+	scrim.Name = "Scrim"
+	-- Oversized so the dimming also covers the safe-area margins
+	scrim.AnchorPoint = Vector2.new(0.5, 0.5)
+	scrim.Position = UDim2.fromScale(0.5, 0.5)
+	scrim.Size = UDim2.fromScale(1.5, 1.5)
+	scrim.BackgroundColor3 = Color3.fromRGB(10, 8, 26)
+	scrim.BackgroundTransparency = 0.06
+	scrim.Text = ""
+	scrim.AutoButtonColor = false
+	scrim.Parent = gui
 
-	local card = Theme.CreateDarkModal(gui, "WheelCard", UDim2.fromOffset(476, 548))
-	card.ZIndex = 2
-
+	local frame = newFrame(gui, "Window", 2)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
 	local scale = Instance.new("UIScale")
-	scale.Scale = 1
-	scale.Parent = card
-	cardScale = scale
+	scale.Parent = frame
 
-	-- Studded diagonal-striped golden Wheel header + chunky red X close button
-	Theme.CreateStudHeader(
-		card,
-		"Daily Wheel",
-		Theme.Palette.GoldTop,
-		Theme.Palette.GoldBottom,
-		function()
-			DailyWheelView.Close()
-			if onCloseCallback then
-				onCloseCallback()
-			end
+	local rays = newImage(frame, Theme.Assets.SunburstRays, 1, UDim2.new())
+	rays.ImageColor3 = GOLD
+	rays.ImageTransparency = 0.55
+
+	local panel = Theme.CreateDarkModal(frame, "Panel", UDim2.new())
+	panel.AnchorPoint = Vector2.zero
+	panel.ZIndex = 2
+	local headerContent, quote, balance = buildHeader(panel)
+	local odds, oddsGrid, rowStrokes = buildOdds(panel, sectors)
+	local spinButton, spinLabel = MonetizationUi.Button(panel, {
+		Text = "",
+		Tone = "Lime",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.new(),
+		OnActivated = pressSpin,
+	})
+	local spinTextLimit = spinLabel:FindFirstChildOfClass("UITextSizeConstraint")
+	if spinTextLimit then
+		spinTextLimit.MaxTextSize = 34
+	end
+	local offers, paidOffer, robuxOffers = buildOffers(panel)
+
+	local view: Window = {
+		Gui = gui,
+		Frame = frame,
+		Scale = scale,
+		Rays = rays,
+		Wheel = buildWheel(frame, sectors),
+		Panel = panel,
+		HeaderContent = headerContent,
+		Quote = quote,
+		Balance = balance,
+		Odds = odds,
+		OddsGrid = oddsGrid,
+		RowStrokes = rowStrokes,
+		SpinButton = spinButton,
+		SpinLabel = spinLabel,
+		Offers = offers,
+		PaidOffer = paidOffer,
+		RobuxOffers = robuxOffers,
+		Confetti = buildConfetti(frame),
+	}
+	scrim.Activated:Connect(function(input: InputObject)
+		if not isInsideWindow(view, Vector2.new(input.Position.X, input.Position.Y)) then
+			pressClose()
 		end
-	)
+	end)
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	return view
+end
 
-	-- Wheel area
-	local wheelBox = Instance.new("Frame")
-	wheelBox.Name = "WheelArea"
-	wheelBox.AnchorPoint = Vector2.new(0.5, 0)
-	wheelBox.Position = UDim2.new(0.5, 0, 0, 72)
-	wheelBox.Size = UDim2.fromOffset(312, 312)
-	wheelBox.BackgroundTransparency = 1
-	wheelBox.ZIndex = 3
-	wheelBox.Parent = card
+-- Layout
 
-	local outerGlow = Instance.new("Frame")
-	outerGlow.Name = "OuterHalo"
-	outerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-	outerGlow.Position = UDim2.fromScale(0.5, 0.5)
-	outerGlow.Size = UDim2.fromOffset(304, 304)
-	outerGlow.BackgroundColor3 = Color3.fromRGB(34, 40, 52)
-	outerGlow.BorderSizePixel = 0
-	outerGlow.ZIndex = 3
-	outerGlow.Parent = wheelBox
-	makeCorner(outerGlow, 152)
-	Theme.AddBorderStroke(outerGlow, Theme.Palette.OutlineBlack, 4.5, 0)
+local function place(object: GuiObject, x: number, y: number, width: number, height: number)
+	local anchor = object.AnchorPoint
+	object.Position = UDim2.fromOffset(x + width * anchor.X, y + height * anchor.Y)
+	object.Size = UDim2.fromOffset(width, height)
+end
 
-	local rotor = Instance.new("Frame")
-	rotor.Name = "WheelRotor"
-	rotor.AnchorPoint = Vector2.new(0.5, 0.5)
-	rotor.Position = UDim2.fromScale(0.5, 0.5)
-	rotor.Size = UDim2.fromOffset(286, 286)
-	rotor.BackgroundColor3 = Color3.fromRGB(26, 31, 42)
-	rotor.BorderSizePixel = 0
-	rotor.ZIndex = 4
-	rotor.Parent = wheelBox
-	makeCorner(rotor, 143)
-	Theme.AddBorderStroke(rotor, Theme.Palette.GoldTop, 3.6, 0)
-	wheelRotor = rotor
-
-	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
-	local sectorStep = 360 / math.max(1, #sectors)
-	for i, sector in sectors do
-		local deg = (i - 1) * sectorStep
-		local rad = math.rad(deg - 90)
-		local r = 97
-		local cx = 143 + math.cos(rad) * r
-		local cy = 143 + math.sin(rad) * r
-
-		local badge = Instance.new("Frame")
-		badge.Name = "Sector_" .. tostring(sector.Index)
-		badge.AnchorPoint = Vector2.new(0.5, 0.5)
-		badge.Position = UDim2.fromOffset(cx, cy)
-		badge.Size = UDim2.fromOffset(78, 50)
-		badge.Rotation = deg
-		badge.BackgroundColor3 = sector.Color
-		badge.BorderSizePixel = 0
-		badge.Parent = rotor
-		makeCorner(badge, 12)
-		makeStroke(badge, Color3.fromRGB(16, 22, 36), 2.2)
-		addGradient(badge, Color3.fromRGB(255, 255, 255), Color3.fromRGB(218, 226, 240), 90)
-
-		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, -8, 1, -6)
-		lbl.Position = UDim2.fromOffset(4, 3)
-		lbl.BackgroundTransparency = 1
-		lbl.Font = Enum.Font.FredokaOne
-		lbl.Text = sector.Label
-		lbl.TextColor3 = Color3.fromRGB(14, 18, 28)
-		lbl.TextWrapped = true
-		lbl.TextScaled = true
-		lbl.Parent = badge
+-- Odds on top, then the big spin button and the offers.
+local function layoutControls(view: Window, x: number, y: number, width: number, height: number)
+	local offerHeight = math.clamp(height * 0.16, TOUCH, 70)
+	local spinHeight = math.clamp(height * 0.18, TOUCH, 80)
+	local gap = math.clamp(height * 0.035, GAP, 16)
+	local offersTop = y + height - offerHeight
+	local oddsHeight = height - offerHeight - gap
+	if height >= STACKED_CONTROLS_HEIGHT then
+		oddsHeight -= spinHeight + gap
+		place(view.SpinButton, x, offersTop - gap - spinHeight, width, spinHeight)
+		place(view.Offers, x, offersTop, width, offerHeight)
+	else
+		oddsHeight -= ROW_GAP -- the price tag sticks out above the offers
+		local spinWidth = width * 0.38
+		place(view.SpinButton, x, offersTop, spinWidth, offerHeight)
+		place(view.Offers, x + spinWidth + gap, offersTop, width - spinWidth - gap, offerHeight)
 	end
 
-	local centerHub = Instance.new("Frame")
-	centerHub.Name = "CenterHub"
-	centerHub.AnchorPoint = Vector2.new(0.5, 0.5)
-	centerHub.Position = UDim2.fromScale(0.5, 0.5)
-	centerHub.Size = UDim2.fromOffset(62, 62)
-	centerHub.BackgroundColor3 = Color3.fromRGB(255, 212, 66)
-	centerHub.BorderSizePixel = 0
-	centerHub.ZIndex = 4
-	centerHub.Parent = rotor
-	makeCorner(centerHub, 31)
-	makeStroke(centerHub, Color3.fromRGB(18, 24, 38), 3.5)
-	addGradient(centerHub, Color3.fromRGB(255, 236, 125), Color3.fromRGB(242, 162, 32), 90)
+	local rows = math.ceil(#view.RowStrokes / 2)
+	local rowHeight = math.min(54, (oddsHeight + ROW_GAP) / rows - ROW_GAP)
+	place(view.Odds, x, y, width, rows * (rowHeight + ROW_GAP) - ROW_GAP)
+	view.OddsGrid.CellSize = UDim2.fromOffset((width - ROW_GAP) // 2, rowHeight)
+end
 
-	local hubLbl = Instance.new("TextLabel")
-	hubLbl.Size = UDim2.fromScale(1, 1)
-	hubLbl.BackgroundTransparency = 1
-	hubLbl.Font = Enum.Font.FredokaOne
-	hubLbl.Text = "SPIN"
-	hubLbl.TextColor3 = Color3.fromRGB(20, 24, 36)
-	hubLbl.TextSize = 17
-	hubLbl.ZIndex = 5
-	hubLbl.Parent = centerHub
+-- Fits the window to the screen and returns its scale. Phones keep a scale of 1 so buttons stay
+-- thumb-sized: there the wheel and the rows shrink instead.
+local function layoutWindow(view: Window): number
+	local available = view.Gui.AbsoluteSize
+	local portrait = available.X < available.Y * 1.15
+	local design = if portrait then PORTRAIT_SIZE else LANDSCAPE_SIZE
+	local scale = math.clamp(math.min(available.X / design.X, available.Y / design.Y), 1, MAX_SCALE)
+	local width = math.min(design.X, available.X / scale - 2 * MARGIN)
+	local height = math.min(design.Y, available.Y / scale - 2 * MARGIN)
 
-	-- Fixed top pointer
-	local pointer = Instance.new("TextLabel")
-	pointer.Name = "TopPointer"
-	pointer.AnchorPoint = Vector2.new(0.5, 0)
-	pointer.Position = UDim2.new(0.5, 0, 0, -10)
-	pointer.Size = UDim2.fromOffset(42, 34)
-	pointer.BackgroundTransparency = 1
-	pointer.Font = Enum.Font.FredokaOne
-	pointer.Text = "▼"
-	pointer.TextColor3 = Color3.fromRGB(255, 76, 102)
-	pointer.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
-	pointer.TextStrokeTransparency = 0.2
-	pointer.TextSize = 32
-	pointer.ZIndex = 6
-	pointer.Parent = wheelBox
-
-	-- Result pill banner
-	local resLbl = Instance.new("TextLabel")
-	resLbl.Name = "ResultLabel"
-	resLbl.Size = UDim2.new(1, -36, 0, 42)
-	resLbl.Position = UDim2.fromOffset(18, 396)
-	resLbl.BackgroundColor3 = Color3.fromRGB(34, 40, 52)
-	resLbl.BorderSizePixel = 0
-	resLbl.Font = Enum.Font.FredokaOne
-	resLbl.Text = "Spin for Cash, Jump Power, 2x Heat & Eggs!"
-	resLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	resLbl.TextSize = 16
-	resLbl.ZIndex = 4
-	resLbl.Parent = card
-	makeCorner(resLbl, 10)
-	resultStroke = Theme.AddBorderStroke(resLbl, Theme.Palette.OutlineBlack, 3.0, 0)
-	Theme.AddTextOutline(resLbl, 2.2, Theme.Palette.OutlineBlack)
-	resultLabel = resLbl
-
-	-- Action buttons (Studded Cartoon Simulator Style!)
-	local freeButton = Instance.new("TextButton")
-	freeButton.Name = "FreeSpinButton"
-	freeButton.Size = UDim2.new(0.5, -24, 0, 56)
-	freeButton.Position = UDim2.new(0, 18, 1, -74)
-	freeButton.Font = Enum.Font.FredokaOne
-	freeButton.Text = "FREE SPIN!"
-	freeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-	freeButton.TextSize = 21
-	freeButton.ZIndex = 4
-	freeButton.Parent = card
-	Theme.StyleStudButton(
-		freeButton,
-		Theme.Palette.LimeTop,
-		Theme.Palette.LimeBottom,
-		Theme.Palette.OutlineGreen,
-		11,
-		0.45
-	)
-	Theme.AddTextOutline(freeButton, 3.0, Theme.Palette.OutlineBlack)
-	freeBtn = freeButton
-
-	table.insert(
-		connections,
-		freeButton.Activated:Connect(function()
-			if isSpinning then
-				return
-			end
-			if os.time() < lastNextFreeAt and getBonusSpins() <= 0 then
-				return
-			end
-			if onSpinCallback then
-				onSpinCallback(false)
-			end
-		end)
-	)
-
-	local paidButton = Instance.new("TextButton")
-	paidButton.Name = "PaidSpinButton"
-	paidButton.Size = UDim2.new(0.5, -24, 0, 56)
-	paidButton.Position = UDim2.new(0.5, 6, 1, -74)
-	paidButton.Font = Enum.Font.FredokaOne
-	paidButton.Text = getPaidSpinLabel()
-	paidButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-	paidButton.TextSize = 19
-	paidButton.ZIndex = 4
-	paidButton.Parent = card
-	Theme.StyleStudButton(
-		paidButton,
-		Theme.Palette.GoldTop,
-		Theme.Palette.GoldBottom,
-		Theme.Palette.OutlineGold,
-		11,
-		0.45
-	)
-	Theme.AddTextOutline(paidButton, 3.0, Theme.Palette.OutlineBlack)
-	paidBtn = paidButton
-
-	table.insert(
-		connections,
-		paidButton.Activated:Connect(function()
-			if isSpinning then
-				return
-			end
-			if onSpinCallback then
-				onSpinCallback(true)
-			end
-		end)
-	)
-
-	table.insert(
-		connections,
-		Players.LocalPlayer:GetAttributeChangedSignal("BonusWheelSpins"):Connect(updateButtons)
-	)
-
-	-- Pre-allocated confetti layer
-	local cLayer = Instance.new("Frame")
-	cLayer.Name = "ConfettiLayer"
-	cLayer.Size = UDim2.fromScale(1, 1)
-	cLayer.BackgroundTransparency = 1
-	cLayer.ZIndex = 10
-	cLayer.Parent = card
-	confettiContainer = cLayer
-
-	table.clear(confettiPieces)
-	for i = 1, CONFETTI_COUNT do
-		local piece = Instance.new("Frame")
-		piece.Name = "Confetti_" .. tostring(i)
-		piece.AnchorPoint = Vector2.new(0.5, 0.5)
-		piece.Size = UDim2.fromOffset(10, 10)
-		piece.BackgroundColor3 = CONFETTI_COLORS[((i - 1) % #CONFETTI_COLORS) + 1]
-		piece.BorderSizePixel = 0
-		piece.Visible = false
-		piece.ZIndex = 11
-		piece.Parent = cLayer
-		makeCorner(piece, 3)
-		table.insert(confettiPieces, piece)
+	local diameter: number
+	local wheelPosition: UDim2
+	local inset = PADDING
+	if portrait then
+		local wheelSpace = height - HEADER_HEIGHT - MIN_CONTROLS_HEIGHT - 2 * GAP - PADDING
+		diameter = math.min(width - 2 * MARGIN, wheelSpace / WHEEL_ASPECT)
+		local controlsTop = HEADER_HEIGHT + 2 * GAP + diameter * WHEEL_ASPECT
+		height = math.min(height, controlsTop + MAX_CONTROLS_HEIGHT + PADDING)
+		wheelPosition = UDim2.fromOffset(width / 2, (HEADER_HEIGHT + controlsTop) / 2)
+		place(view.Panel, 0, 0, width, height)
+		layoutControls(
+			view,
+			PADDING,
+			controlsTop,
+			width - 2 * PADDING,
+			height - controlsTop - PADDING
+		)
+	else
+		-- The wheel hangs over the left edge of the panel
+		diameter = math.min(height / WHEEL_ASPECT, width * 0.5)
+		wheelPosition = UDim2.fromOffset(diameter / 2, height / 2)
+		local panelLeft = diameter * 0.6
+		local panelWidth = width - panelLeft
+		local panelHeight = math.max(height * 0.92, math.min(height, 380))
+		inset = diameter - panelLeft + 18
+		place(view.Panel, panelLeft, (height - panelHeight) / 2, panelWidth, panelHeight)
+		local controlsTop = HEADER_HEIGHT + PADDING
+		layoutControls(
+			view,
+			inset,
+			controlsTop,
+			panelWidth - inset - PADDING,
+			panelHeight - controlsTop - PADDING
+		)
 	end
+
+	view.Frame.Size = UDim2.fromOffset(width, height)
+	view.HeaderContent.Position = UDim2.fromOffset(inset, 0)
+	view.HeaderContent.Size = UDim2.new(1, -inset - 5, 0, HEADER_HEIGHT)
+	view.Wheel.SetDiameter(diameter)
+	view.Wheel.Frame.Position = wheelPosition
+	view.Rays.Position = wheelPosition
+	view.Rays.Size = UDim2.fromOffset(diameter * 2, diameter * 2)
+	view.Scale.Scale = scale
+	return scale
+end
+
+local function getWindow(): Window
+	if window then
+		return window
+	end
+	tickSound = newSound("rbxasset://sounds/volume_slider.ogg", 0.5)
+	winSound = newSound("rbxasset://sounds/impact_explosion_03.mp3", 0.5)
+	local view = buildWindow()
+	window = view
+
+	janitor:Add(view.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		layoutWindow(view)
+	end))
+	for _, attribute in { "BonusWheelSpins", "PaidRandomItemsRestricted" } do
+		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh))
+	end
+	janitor:Add(localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(function()
+		if localPlayer:GetAttribute("InRunZone") == true then
+			DailyWheelView.Close()
+		end
+	end))
+	if isPupuMode then
+		-- Answers to the Robux offers; the HUD's own banner is behind the scrim
+		local notice = Remotes.GetEvent(Remotes.EventNames.DevProductNotice)
+		janitor:Add(notice.OnClientEvent:Connect(function(payload: unknown)
+			local message = if typeof(payload) == "table" then (payload :: any).Message else nil
+			if typeof(message) == "string" and spinState == "Idle" then
+				showNote(view, message, WHITE)
+			end
+		end))
+	end
+	return view
+end
+
+-- Public API
+
+function DailyWheelView.Init()
+	isPupuMode = Workspace:FindFirstChild("World") ~= nil
 end
 
 function DailyWheelView.SetCallbacks(onSpin: (boolean) -> (), onClose: () -> ())
@@ -461,44 +920,58 @@ function DailyWheelView.SetCallbacks(onSpin: (boolean) -> (), onClose: () -> ())
 end
 
 function DailyWheelView.UpdateCooldown(nextFreeSpinAt: number)
-	lastNextFreeAt = nextFreeSpinAt
-	updateButtons()
+	nextFreeAt = nextFreeSpinAt
+	refresh()
 end
 
 function DailyWheelView.ShowError(message: string)
-	if resultLabel then
-		resultLabel.Text = message
-		resultLabel.TextColor3 = Color3.fromRGB(255, 118, 128)
-	end
-	if resultStroke then
-		resultStroke.Color = Color3.fromRGB(255, 92, 108)
-	end
-end
-
-function DailyWheelView.Open(nextFreeSpinAt: number)
-	lastNextFreeAt = nextFreeSpinAt
-	updateButtons()
-	if screenGui then
-		screenGui.Enabled = true
-	end
-	if cardScale then
-		cardScale.Scale = 0.9
-		TweenService:Create(
-			cardScale,
-			TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Scale = 1 }
-		):Play()
-	end
-end
-
-function DailyWheelView.Close()
-	if screenGui then
-		screenGui.Enabled = false
+	if window then
+		failSpin(window, message)
 	end
 end
 
 function DailyWheelView.IsOpen(): boolean
-	return screenGui ~= nil and screenGui.Enabled
+	return window ~= nil and window.Gui.Enabled
+end
+
+function DailyWheelView.Open(nextFreeSpinAt: number)
+	nextFreeAt = nextFreeSpinAt
+	if DailyWheelView.IsOpen() then
+		refresh()
+		return
+	end
+	local view = getWindow()
+	-- A spin that was still running when the window closed simply continues
+	if spinState == "Idle" then
+		view.Wheel.HidePrize()
+		highlightRow(view, nil)
+		setQuote(view, PATRIK_IDLE)
+		noteExpiresAt = 0
+		shownBalance = getBalance()
+		view.Balance.Text = formatBalance(shownBalance)
+	end
+	view.Gui.Enabled = true
+	MonetizationUi.SetPlayerListHidden(view.Gui, true)
+	local scale = layoutWindow(view)
+	view.Scale.Scale = scale * 0.85
+	TweenService:Create(
+		view.Scale,
+		TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = scale }
+	):Play()
+	refresh()
+	stepConnection = RunService.PreRender:Connect(step)
+end
+
+function DailyWheelView.Close()
+	if stepConnection then
+		stepConnection:Disconnect()
+		stepConnection = nil
+	end
+	if window then
+		window.Gui.Enabled = false
+		MonetizationUi.SetPlayerListHidden(window.Gui, false)
+	end
 end
 
 function DailyWheelView.PlaySpinResult(
@@ -506,89 +979,30 @@ function DailyWheelView.PlaySpinResult(
 	rewardLabel: string,
 	nextFreeSpinAt: number
 )
-	lastNextFreeAt = nextFreeSpinAt
-	local rotor = wheelRotor
-	if not rotor then
+	nextFreeAt = nextFreeSpinAt
+	local view = window
+	local sector = DailyRewards.GetActiveWheelSectors(isPupuMode)[sectorIndex]
+	if not view or not sector then
 		return
 	end
-
-	if activeTween then
-		activeTween:Cancel()
-		activeTween = nil
-	end
-
-	isSpinning = true
-	updateButtons()
-	if resultLabel then
-		resultLabel.Text = "Spinning the wheel..."
-		resultLabel.TextColor3 = Color3.fromRGB(255, 224, 90)
-	end
-	if resultStroke then
-		resultStroke.Color = Color3.fromRGB(255, 214, 70)
-	end
-
-	local sectors = DailyRewards.GetActiveWheelSectors(isPupuMode)
-	local sectorCount = math.max(1, #sectors)
-	local step = 360 / sectorCount
-	local clampedIndex = math.clamp(math.floor(sectorIndex), 1, sectorCount)
-	local targetMod = (360 - ((clampedIndex - 1) * step)) % 360
-	local currentMod = currentRotation % 360
-	local delta = (targetMod - currentMod) % 360
-	local finalRotation = currentRotation + 1440 + delta
-
-	local tween = TweenService:Create(
-		rotor,
-		TweenInfo.new(4.0, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Rotation = finalRotation }
-	)
-	activeTween = tween
-
-	tween.Completed:Once(function(playbackState: Enum.PlaybackState)
-		if activeTween == tween then
-			activeTween = nil
-		end
-		currentRotation = finalRotation % 360
-		rotor.Rotation = currentRotation
-		isSpinning = false
-		updateButtons()
-
-		if playbackState == Enum.PlaybackState.Completed then
-			if resultLabel then
-				resultLabel.Text = "WON: " .. rewardLabel .. "!"
-				resultLabel.TextColor3 = Color3.fromRGB(82, 248, 145)
-			end
-			if resultStroke then
-				resultStroke.Color = Color3.fromRGB(72, 238, 136)
-			end
-			playConfettiBurst()
-		end
-	end)
-
-	tween:Play()
+	local name, isJackpot = parseLabel(sector.Label)
+	spinState = "Landing"
+	view.Wheel.LandOn({
+		Index = sectorIndex,
+		Title = if isJackpot then "JACKPOT!" else "YOU WON",
+		Text = name,
+		OnShown = function()
+			onPrizeShown(view, sector, rewardLabel, isJackpot)
+		end,
+	})
+	refresh()
 end
 
 function DailyWheelView.Destroy()
-	for _, conn in connections do
-		conn:Disconnect()
-	end
-	table.clear(connections)
-	if activeTween then
-		activeTween:Cancel()
-		activeTween = nil
-	end
-	if screenGui then
-		screenGui:Destroy()
-		screenGui = nil
-	end
-	table.clear(confettiPieces)
-	cardScale = nil
-	wheelRotor = nil
-	freeBtn = nil
-	paidBtn = nil
-	resultLabel = nil
-	resultStroke = nil
-	confettiContainer = nil
-	isSpinning = false
+	DailyWheelView.Close()
+	janitor:Cleanup()
+	window = nil
+	spinState = "Idle"
 end
 
 return DailyWheelView
