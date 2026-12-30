@@ -20,7 +20,8 @@
     "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara 520x240 laakso-Lobby, X-aidatut Ranch-tontit, raitakatoskaupat & Simulator HUD (Kaista A)",
     "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)",
     "M16": "Space Egg Expansion: new sky areas, eggs, pets and reveal animations",
-    "M17": "New UI for the whole game: one stud cartoon look, settings, every window and the run HUD"
+    "M17": "New UI for the whole game: one stud cartoon look, settings, every window and the run HUD",
+    "M19": "Lobby finished: new layout, station signs, and every shop, machine and activity complete"
   },
   "tasks": [
     {
@@ -3433,6 +3434,445 @@
       ],
       "spec": "In a run X dashes, B slides, R2 swings the bat and L2 drops a trap. Y steals while the STEAL THE EGG card is up. On the dance pad X trains and hits the x2 circle. The HUD, the launch meter and the Controls list show the buttons of the connected gamepad. In the lobby X does not dash.",
       "acceptance": "Every button checked with Studio's Controller Emulator (generic and PS5); keyboard and iPhone 13 look and work as before; no errors from the game's scripts."
+    },
+    {
+      "id": "M19-01",
+      "title": "[DEV 1] Lobby Layout Plan and One Table for Every Place",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M17-06"
+      ],
+      "files": [
+        "src/shared/Config/LobbyLayoutConfig.luau",
+        "docs/LOBBY_LAYOUT.md"
+      ],
+      "spec": "Left you buy, right you upgrade, straight ahead you launch. Every place in the lobby is in LobbyLayoutConfig.",
+      "acceptance": "The table matches the approved map."
+    },
+    {
+      "id": "M19-02",
+      "title": "[DEV 1] The Plaza Builds the New Layout",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-01"
+      ],
+      "files": [
+        "src/server/Services/LobbyPlazaUpgradeService.luau"
+      ],
+      "spec": "Stations, paths, pads, boards and the champion podium on the gate come from LobbyLayoutConfig.",
+      "acceptance": "Every station stands at its config place; prompts work; no more parts than before."
+    },
+    {
+      "id": "M19-03",
+      "title": "[DEV 1] The Saved World Moves to the New Layout",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 96,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-01"
+      ],
+      "files": [
+        "src/server/Services/LobbyLayoutService.luau",
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "The server moves the saved booths, timer board and plot signs once at start. The builder builds the same result.",
+      "acceptance": "A second start changes nothing."
+    },
+    {
+      "id": "M19-04",
+      "title": "[DEV 1] One-Word Station Signs With Live Status",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 95,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-01"
+      ],
+      "files": [
+        "src/server/Services/LobbySignService.luau",
+        "src/server/Services/LobbyStationsService.luau",
+        "src/client/Controllers/StationStatusController.luau",
+        "src/client/UI/StationStatus.luau"
+      ],
+      "spec": "Every station has one big word and a line that tells each player what waits there.",
+      "acceptance": "Texts match the player's real state."
+    },
+    {
+      "id": "M19-05",
+      "title": "[DEV 1] Whole Champion Statues, New Leaderboards and Paid Events That Survive a Shutdown",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 94,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-01"
+      ],
+      "files": [
+        "src/server/Services/AvatarStatue.luau",
+        "src/server/Services/LobbyLeaderboardService.luau",
+        "src/server/Services/GlobalEventScheduler.luau"
+      ],
+      "spec": "Statues and the sponsor avatar keep their heads. Rows have a headshot, name and value.",
+      "acceptance": "Head within 2 studs of the torso for R6 and R15."
+    },
+    {
+      "id": "M19-06",
+      "title": "[DEV 1] Start Facing the Gate and a Tutorial Line Along the Paths",
+      "milestone": "M19",
+      "wave": 81,
+      "lane": "A",
+      "priority": 93,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-01"
+      ],
+      "files": [
+        "src/server/Services/FTUEService.luau",
+        "src/client/Controllers/FTUEController.luau",
+        "src/client/Controllers/HomeCameraController.luau",
+        "src/client/UI/LobbyGuideRibbon.luau"
+      ],
+      "spec": "Character and camera face the launch gate after every teleport home. The tutorial follows the paved paths.",
+      "acceptance": "Camera angle to the gate 0 degrees on all 8 plots."
+    },
+    {
+      "id": "M19-07",
+      "title": "[DEV 1] Finish: Starter Pack and Purchases",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 92,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/client/Controllers/LobbyConversionController.luau",
+        "src/client/UI/StarterPackView.luau",
+        "src/client/UI/PurchaseDisclosureView.luau",
+        "src/server/Services/PolicyGateService.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-08",
+      "title": "[DEV 1] Finish: Server Boost Totem",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 91,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/ServerBoostService.luau",
+        "src/server/Services/DevProductService.luau",
+        "src/client/UI/ServerBoostView.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-09",
+      "title": "[DEV 1] Finish: VIP Lounge and Passes",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 90,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/VipLoungeService.luau",
+        "src/client/UI/VipLoungeView.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-10",
+      "title": "[DEV 1] Finish: Events and Timer Boards",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 89,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/LiveEventService.luau",
+        "src/client/Controllers/GlobalEventController.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-11",
+      "title": "[DEV 1] Finish: Prize Wheel",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 88,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/DailyWheelService.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/Controllers/DailyHubController.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-12",
+      "title": "[DEV 1] Finish: Fuse Machine (after M18)",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 87,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/PetFuseService.luau",
+        "src/client/UI/Hub/FuseWindow.luau",
+        "src/shared/Config/FuseConfig.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-13",
+      "title": "[DEV 1] Finish: Patrik, Quests, Codes and Titles",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 86,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/DailyQuestService.luau",
+        "src/client/UI/Hub/QuestsWindow.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-14",
+      "title": "[DEV 1] Finish: LEGS Shop",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 85,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/client/UI/Hub/ShopWindow.luau",
+        "src/shared/Config/LegUpgradeConfig.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-15",
+      "title": "[DEV 1] Finish: GEAR Shop",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 84,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/client/UI/Hub/ShopWindow.luau",
+        "src/shared/Config/ToolConfig.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-16",
+      "title": "[DEV 1] Finish: RESTOCK Shop",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 83,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/RestockShopService.luau",
+        "src/client/UI/Hub/ShopWindow.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-17",
+      "title": "[DEV 1] Finish: INDEX and Pets Window",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 82,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/client/UI/Hub/IndexWindow.luau",
+        "src/client/UI/Hub/PetsWindow.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-18",
+      "title": "[DEV 1] Finish: Overclock Breeder",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 81,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/OverclockBreederService.luau",
+        "src/client/UI/OverclockBreederUI.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-19",
+      "title": "[DEV 1] Finish: Enchant Lab",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 80,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/PetEnchantService.luau",
+        "src/client/UI/OverclockEnchantUI.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-20",
+      "title": "[DEV 1] Finish: Free Gifts",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 79,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/PlaytimeGiftService.luau",
+        "src/client/UI/PlaytimeGiftView.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-21",
+      "title": "[DEV 1] Finish: Forever Pack and Heist Pass",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 78,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/ForeverPackService.luau",
+        "src/client/UI/ForeverPackView.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-22",
+      "title": "[DEV 1] Finish: Everything on the Player's Plot",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 77,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-06"
+      ],
+      "files": [
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/client/UI/Hub/HomeWindow.luau"
+      ],
+      "spec": "See docs/M19_JATKO_GEMINI.md. Fix the bugs found, then finish the window, button states and feedback. No price, odds or reward changes.",
+      "acceptance": "Every button checked in every state on PC, phone and gamepad; no script errors."
+    },
+    {
+      "id": "M19-23",
+      "title": "[DEV 1] Lobby Play-Through, Docs and Merge",
+      "milestone": "M19",
+      "wave": 83,
+      "lane": "A",
+      "priority": 76,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-07",
+        "M19-08",
+        "M19-09",
+        "M19-10",
+        "M19-11",
+        "M19-12",
+        "M19-13",
+        "M19-14",
+        "M19-15",
+        "M19-16",
+        "M19-17",
+        "M19-18",
+        "M19-19",
+        "M19-20",
+        "M19-21",
+        "M19-22"
+      ],
+      "files": [
+        "docs/ROADMAP.md",
+        "docs/CONTRACTS.md",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Play the whole lobby once more, then merge feat/m19-lobby-finish to main.",
+      "acceptance": "Three quality gates pass; DONE message in Discord."
     }
   ]
 }

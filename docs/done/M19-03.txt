@@ -1,0 +1,4 @@
+M19-03 DONE
+- The server moves the saved lobby; a second start changed 0 instances. Launch sign names no key.
+- check.ps1 4/4 PASS. Joint Studio test 30.12.2026: no script errors, 9 stations react, all 8 plots reach the gate in 7.0-10.7 s.
+- Not tested: imported hero meshes, several players, a real phone or gamepad, real purchases.

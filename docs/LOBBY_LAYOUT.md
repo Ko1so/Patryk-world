@@ -1,6 +1,6 @@
 # Lobbyn uusi pohjapiirros (ehdotus)
 
-**Tila:** ehdotus, ei vielä rakennettu peliin. Kokeiltu erillisessä testipaikassa 30.12.2026.
+**Tila:** rakennettu haarassa `feat/m19-lobby-finish` 30.12.2026 (M19-01…06).
 **Koskee:** Safe Home Valley -lobby (520×240). Hinnat, palkinnot ja säännöt eivät muutu.
 
 ## Idea

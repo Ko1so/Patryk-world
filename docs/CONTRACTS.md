@@ -142,6 +142,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ### 3.1 DataStore Names
 - **Player Profiles:** `PlotAndEconomyService` (`PupupomppuProfile`, key `player_<UserId>`).
 - **Ordered Leaderboards (`LobbyLeaderboardService`):** `Pupu_LB_Richest_v1`, `Pupu_LB_Altitude_v1`, `Pupu_LB_Supporters_v1` (automatic live-server fallback in Studio when API access is disabled).
+- **Paid Events Not Run to the End (`GlobalEventScheduler`, `M19-05`):** `Pupu_SponsoredEvents_v1`, key `u_<UserId>`: `{ { Id, EventId, Seconds, BusyUntil } }`. Goes on when the buyer joins again.
 - **Gift Inbox (`GiftingService`):** `Pupupomppu_GiftInbox_v1`, key `User_<UserId>`: `{ [purchaseId]: { ProductKey, FromName, SentAt } }`. Works for offline recipients; claimed on join.
 - **DevProduct Receipts:** Idempotent `ProcessedReceipts: { [string]: boolean }` stored inside player profile (`DevProductService`).
 
@@ -177,7 +178,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ## 4. Workspace Tags, Collision Groups & World Coordinates
 
 ### 4.1 `CollectionService` Tags (`Remotes.Tags`)
-`OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
+`StationSign` (`M19-04`, attribute `Station`), `OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
 
 `[DEV 3]` plaza stations, built at runtime by `LobbyStationsService`: `RestockShopStation`, `RebirthPedestal`, `EnchantMachine`, `ForeverPackStand`, and `GlobalEventBoard` (event countdown panels). If an imported model with the matching GLB name exists in `ReplicatedStorage/Assets/Models` or `ServerStorage`, it replaces the part-built look. Since `M15-04` the prompt on `RebirthPedestal` opens `OverclockBreederUI` and the one on `EnchantMachine` opens `OverclockEnchantUI` (bound in `MonetizationDockController`); the tag names stay for compatibility.
 
