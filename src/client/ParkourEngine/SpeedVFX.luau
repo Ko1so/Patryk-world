@@ -1,14 +1,13 @@
 --!strict
 -- Lane C (JUOKSU Client): SpeedVFX (Order = 53)
 -- Pooled, ZERO hot-path allocation speed & parkour VFX:
---   - Radial Wind Speed Lines (> 48 studs/s) using pre-allocated UI Frame pool
+--   - Wind rushing past a fast runner (WindParticles), and a ring of air behind every dash
 --   - Slide Sparks attached once per character (ParticleEmitter toggled cleanly)
 --   - 3x Flow Aura (neon Trail + glowing aura ParticleEmitter + PointLight toggled on FlowTier >= 3)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -18,33 +17,29 @@ local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: Module
 local SettingsController = require(
 	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
 )
+local WindParticles =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("WindParticles") :: ModuleScript)
 
 type ParkourState = PupupomppuTypes.ParkourState
 
-type WindLineEntry = {
-	Frame: Frame,
-	AngleRad: number,
-	Phase: number,
-	Speed: number,
-	BaseLength: number,
-}
-
-local WIND_LINE_POOL_SIZE = 16
--- [DEV 1] Zero-allocation radial speedlines kick in cleanly past 72 studs/s during Hyper Speed Escalation!
-local WIND_SPEED_THRESHOLD = 72
-local WIND_MAX_SPEED = 98
-local DASH_RING_POOL_SIZE = 3
-local HIDDEN_RING_CF = CFrame.new(0, -10000, 0)
-local DASH_RING_TWEEN = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- A breeze from a brisk run, a storm at top speed
+local WIND_START_SPEED = 22
+local WIND_FULL_SPEED = 96
+local WIND_COLOR = Color3.fromRGB(245, 250, 255)
+local WIND_FLOW_COLOR = Color3.fromRGB(150, 255, 230)
+local WIND_TURBO_TO = Color3.fromRGB(120, 238, 255)
+local WIND_TURBO_FROM = Color3.fromRGB(255, 222, 110)
 
 local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 local charJanitor = Janitor.new()
 
-local windGui: ScreenGui? = nil
-local windLines: { WindLineEntry } = {}
-local dashRings: { Part } = {}
-local dashRingCursor = 1
+local wind: WindParticles.WindParticles? = nil
+local currentRoot: BasePart? = nil
+local lastRootPosition: Vector3? = nil
+local dashHolder: Part? = nil
+local dashRing: ParticleEmitter? = nil
+local dashAir: ParticleEmitter? = nil
 
 local slideSparks: ParticleEmitter? = nil
 local flowAuraEmitter: ParticleEmitter? = nil
@@ -53,57 +48,12 @@ local flowLight: PointLight? = nil
 
 local activeInPupu = false
 local curState: ParkourState = "Lobby"
-local curSpeed = 0
 local curFlowTier = 1
 local initialized = false
 
-local function buildWindLinePool()
-	if windGui then
-		return
-	end
-	local pg = localPlayer:WaitForChild("PlayerGui")
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "PupuSpeedLinesVFX"
-	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside a phone's notch
-	gui.DisplayOrder = 4
-	gui.Parent = pg
-	windGui = gui
-	globalJanitor:Add(gui)
-
-	for i = 1, WIND_LINE_POOL_SIZE do
-		local angle = ((i - 1) / WIND_LINE_POOL_SIZE) * math.pi * 2
-		local line = Instance.new("Frame")
-		line.Name = "WindLine_" .. tostring(i)
-		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.Size = UDim2.fromOffset(110, 2)
-		line.BackgroundColor3 = Color3.fromRGB(235, 250, 255)
-		line.BackgroundTransparency = 1
-		line.BorderSizePixel = 0
-		line.Rotation = math.deg(angle)
-		line.Visible = false
-		line.Parent = gui
-
-		local grad = Instance.new("UIGradient")
-		grad.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.15),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		grad.Parent = line
-
-		table.insert(windLines, {
-			Frame = line,
-			AngleRad = angle,
-			Phase = (i * 0.37) % 1,
-			Speed = 2.4 + (i % 4) * 0.45,
-			BaseLength = 95 + (i % 3) * 35,
-		})
-	end
-end
-
 local function attachCharacterVfx(character: Model)
 	charJanitor:Cleanup()
+	currentRoot = nil
 	slideSparks = nil
 	flowAuraEmitter = nil
 	flowTrail = nil
@@ -113,6 +63,8 @@ local function attachCharacterVfx(character: Model)
 	if not root or not root:IsA("BasePart") then
 		return
 	end
+
+	currentRoot = root
 
 	-- 1. Slide Sparks attachment at foot level (reused, never re-created!)
 	local footAtt = Instance.new("Attachment")
@@ -201,39 +153,43 @@ local function attachCharacterVfx(character: Model)
 	charJanitor:Add(light)
 end
 
-local function updateVfx(dt: number)
-	local showWind = activeInPupu
-		and curState ~= "Lobby"
-		and curSpeed > WIND_SPEED_THRESHOLD
-		and SettingsController.AllowsSpeedEffects()
-	local intensity = if showWind
-		then math.clamp(
-			(curSpeed - WIND_SPEED_THRESHOLD) / (WIND_MAX_SPEED - WIND_SPEED_THRESHOLD),
-			0.15,
-			1.0
-		)
-		else 0
-
-	for _, entry in windLines do
-		if not showWind then
-			if entry.Frame.Visible then
-				entry.Frame.Visible = false
-			end
-			continue
-		end
-
-		entry.Phase = (entry.Phase + dt * entry.Speed * (0.7 + intensity * 0.9)) % 1
-		local radius = 0.34 + entry.Phase * 0.28
-		local cx = 0.5 + math.cos(entry.AngleRad) * radius
-		local cy = 0.5 + math.sin(entry.AngleRad) * radius
-		entry.Frame.Position = UDim2.fromScale(cx, cy)
-		entry.Frame.Size = UDim2.fromOffset(entry.BaseLength * (0.65 + intensity * 0.8), 2)
-		entry.Frame.BackgroundTransparency = math.clamp(0.92 - intensity * 0.58, 0.25, 0.96)
-		entry.Frame.BackgroundColor3 = if curFlowTier >= 3
-			then Color3.fromRGB(120, 255, 225)
-			else Color3.fromRGB(235, 248, 255)
-		entry.Frame.Visible = true
+local function stepWind(dt: number)
+	if not wind then
+		return
 	end
+	local root = currentRoot
+	local travel = Vector3.zero
+	local strength = 0
+	local turbo = localPlayer:GetAttribute("TurboActive") == true
+	if root and root.Parent and SettingsController.AllowsSpeedEffects() then
+		-- A jump does not bend the wind, only the long drop onto the track does. The drop moves the
+		-- character by CFrame with no velocity, so there the speed comes from the distance covered.
+		if curState == "SkyDrop" then
+			travel = (root.Position - (lastRootPosition or root.Position)) / math.max(dt, 1e-3)
+		else
+			travel = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		end
+		strength = math.clamp(
+			(travel.Magnitude - WIND_START_SPEED) / (WIND_FULL_SPEED - WIND_START_SPEED),
+			0,
+			1
+		)
+		if turbo then
+			strength = math.max(strength, 0.85)
+		end
+	end
+	lastRootPosition = if root then root.Position else nil
+	local from, to = WIND_COLOR, WIND_COLOR
+	if turbo then
+		from, to = WIND_TURBO_FROM, WIND_TURBO_TO
+	elseif curFlowTier >= 3 then
+		from, to = WIND_COLOR, WIND_FLOW_COLOR
+	end
+	wind.Step(strength, travel, from, to, dt)
+end
+
+local function updateVfx(dt: number)
+	stepWind(dt)
 
 	-- Toggle Slide Sparks (zero allocations!)
 	local isSliding = activeInPupu and curState == "Slide"
@@ -254,31 +210,53 @@ local function updateVfx(dt: number)
 	end
 end
 
-local function buildDashRingPool()
-	local folder = Instance.new("Folder")
-	folder.Name = "PupuDashRingPool"
-	folder.Parent = Workspace
-	globalJanitor:Add(folder)
+-- One invisible holder in the world: a dash moves it and lets out a ring and a puff of air
+local function buildDashAir()
+	local holder = Instance.new("Part")
+	holder.Name = "PupuDashAir"
+	holder.Size = Vector3.one
+	holder.Transparency = 1
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanTouch = false
+	holder.CanQuery = false
+	holder.CFrame = CFrame.identity
+	holder.Parent = Workspace
+	globalJanitor:Add(holder)
+	dashHolder = holder
 
-	table.clear(dashRings)
-	for i = 1, DASH_RING_POOL_SIZE do
-		local ring = Instance.new("Part")
-		ring.Name = "DashRing_" .. tostring(i)
-		ring.Shape = Enum.PartType.Cylinder
-		ring.Anchored = true
-		ring.CanCollide = false
-		ring.CanTouch = false
-		ring.CanQuery = false
-		ring.CastShadow = false
-		ring.Material = Enum.Material.Neon
-		ring.Color = Color3.fromRGB(64, 232, 255)
-		ring.Size = Vector3.new(0.35, 3.2, 3.2)
-		ring.Transparency = 1
-		ring.CFrame = HIDDEN_RING_CF
-		ring.Parent = folder
-		dashRings[i] = ring
-	end
-	dashRingCursor = 1
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = holder
+
+	local ring = Instance.new("ParticleEmitter")
+	ring.Name = "DashRing"
+	ring.Enabled = false
+	ring.Texture = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
+	ring.EmissionDirection = Enum.NormalId.Back
+	ring.Speed = NumberRange.new(3)
+	ring.Lifetime = NumberRange.new(0.32)
+	ring.Size = NumberSequence.new(2.5, 10)
+	ring.Transparency = NumberSequence.new(0, 1)
+	ring.Color = ColorSequence.new(Color3.fromRGB(225, 248, 255))
+	ring.Parent = attachment
+	dashRing = ring
+
+	local air = Instance.new("ParticleEmitter")
+	air.Name = "DashAir"
+	air.Enabled = false
+	air.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	air.EmissionDirection = Enum.NormalId.Back
+	air.Speed = NumberRange.new(8, 20)
+	air.SpreadAngle = Vector2.new(38, 38)
+	air.Drag = 5
+	air.Lifetime = NumberRange.new(0.25, 0.45)
+	air.Rotation = NumberRange.new(0, 360)
+	air.Size = NumberSequence.new(0.8, 2.6)
+	air.Transparency = NumberSequence.new(0.55, 1)
+	air.Color = ColorSequence.new(Color3.fromRGB(240, 250, 255))
+	air.LightEmission = 0.2
+	air.Parent = attachment
+	dashAir = air
 end
 
 local SpeedVFX = {
@@ -286,42 +264,19 @@ local SpeedVFX = {
 }
 
 function SpeedVFX.TriggerDashBurst(origin: Vector3, direction: Vector3)
-	if #dashRings == 0 then
+	if not dashHolder or not dashRing or not dashAir then
 		return
 	end
-	local ring = dashRings[dashRingCursor]
-	dashRingCursor = (dashRingCursor % #dashRings) + 1
-
 	local flatDir = Vector3.new(direction.X, 0, direction.Z)
-	local dir = if flatDir.Magnitude > 1e-3 then flatDir.Unit else Vector3.new(0, 0, -1)
-	local lookCf = CFrame.lookAt(origin - dir * 1.2, origin + dir * 4)
-	-- Align Cylinder X-axis with dash direction so the sonic ring opens cleanly behind the runner!
-	ring.CFrame = lookCf * CFrame.Angles(0, math.rad(90), 0)
-	ring.Size = Vector3.new(0.35, 3.0, 3.0)
-	ring.Transparency = 0.15
-
-	local tw = TweenService:Create(
-		ring,
-		DASH_RING_TWEEN,
-		{ Size = Vector3.new(0.18, 9.2, 9.2), Transparency = 1 }
-	)
-	tw.Completed:Once(function()
-		if ring.Transparency >= 0.98 then
-			ring.CFrame = HIDDEN_RING_CF
-		end
-	end)
-	tw:Play()
+	local dir = if flatDir.Magnitude > 1e-3 then flatDir.Unit else -Vector3.zAxis
+	dashHolder.CFrame = CFrame.lookAlong(origin - dir * 1.2, dir)
+	dashRing:Emit(3) -- one alone is too faint
+	dashAir:Emit(9)
 end
 
-function SpeedVFX.SetTelemetry(
-	inPupuMode: boolean,
-	state: ParkourState,
-	speed: number,
-	flowTier: number
-)
+function SpeedVFX.SetTelemetry(inPupuMode: boolean, state: ParkourState, flowTier: number)
 	activeInPupu = inPupuMode
 	curState = state
-	curSpeed = speed
 	curFlowTier = flowTier
 end
 
@@ -330,14 +285,17 @@ function SpeedVFX.Init()
 		return
 	end
 	initialized = true
-	buildWindLinePool()
-	buildDashRingPool()
+	local built = WindParticles.new()
+	globalJanitor:Add(built)
+	wind = built
+	buildDashAir()
 end
 
 function SpeedVFX.Start()
 	globalJanitor:Add(localPlayer.CharacterAdded:Connect(attachCharacterVfx))
 	globalJanitor:Add(localPlayer.CharacterRemoving:Connect(function()
 		charJanitor:Cleanup()
+		currentRoot = nil
 		slideSparks = nil
 		flowAuraEmitter = nil
 		flowTrail = nil
@@ -353,8 +311,11 @@ end
 function SpeedVFX.Cleanup()
 	globalJanitor:Cleanup()
 	charJanitor:Cleanup()
-	table.clear(windLines)
-	table.clear(dashRings)
+	wind = nil
+	currentRoot = nil
+	dashHolder = nil
+	dashRing = nil
+	dashAir = nil
 end
 
 return table.freeze(SpeedVFX)

@@ -1,6 +1,6 @@
 --!strict
 -- M12-12: 2D layer for the climb of the Space-Launch (no Init/Start: built by EggGambleController).
--- Huge rolling altitude counter, launch grade, biome stamp and speed lines at the screen edges.
+-- Huge rolling altitude counter, launch grade, biome stamp and the wind that rushes down past the egg.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -9,18 +9,16 @@ local SettingsController = require(
 	script.Parent.Parent:WaitForChild("Controllers"):WaitForChild("SettingsController") :: ModuleScript
 )
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local WindParticles = require(script.Parent:WaitForChild("WindParticles") :: ModuleScript)
 
 export type SkyAscentView = {
 	Begin: (timing: string, multiplier: number, color: Color3) -> (),
 	SetAltitude: (studs: number, color: Color3) -> (),
 	StampBiome: (name: string, color: Color3) -> (),
-	StepSpeedLines: (strength: number, color: Color3, dt: number) -> (),
+	StepWind: (strength: number, color: Color3, dt: number) -> (),
 	Hide: () -> (),
 	Destroy: () -> (),
 }
-
-local LINE_COUNT = 26
-local LINE_SHUFFLE_SECONDS = 0.045
 
 local SkyAscentView = {}
 
@@ -72,13 +70,7 @@ function SkyAscentView.new(): SkyAscentView
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local rng = Random.new()
 
-	local lineGui = Instance.new("ScreenGui")
-	lineGui.Name = "PupuAscentLines"
-	lineGui.ResetOnSpawn = false
-	lineGui.ScreenInsets = Enum.ScreenInsets.None
-	lineGui.DisplayOrder = 15
-	lineGui.Enabled = false
-	lineGui.Parent = playerGui
+	local wind = WindParticles.new()
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PupuAscentHud"
@@ -87,20 +79,6 @@ function SkyAscentView.new(): SkyAscentView
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = 18
 	gui.Parent = playerGui
-
-	local lines: { Frame } = {}
-	for i = 1, LINE_COUNT do
-		local line = Instance.new("Frame")
-		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.BorderSizePixel = 0
-		line.BackgroundTransparency = 1
-		line.Parent = lineGui
-		-- Solid at the screen edge, gone toward the middle
-		local gradient = Instance.new("UIGradient")
-		gradient.Transparency = NumberSequence.new(0, 1)
-		gradient.Parent = line
-		lines[i] = line
-	end
 
 	local altitude, altitudeScale =
 		makeLabel(gui, "Altitude", UDim2.fromScale(0.5, 0.13), UDim2.fromScale(0.8, 0.17), 112, 6)
@@ -112,7 +90,6 @@ function SkyAscentView.new(): SkyAscentView
 		makeLabel(gui, "Biome", UDim2.fromScale(0.5, 0.33), UDim2.fromScale(0.86, 0.13), 72, 5)
 
 	local token = 0
-	local shuffleClock = 0
 	local lastShown = -1
 	local lastHundred = 0
 
@@ -171,39 +148,15 @@ function SkyAscentView.new(): SkyAscentView
 		end)
 	end
 
-	function view.StepSpeedLines(strength: number, color: Color3, dt: number)
-		local shown = strength > 0.05 and SettingsController.AllowsSpeedEffects()
-		lineGui.Enabled = shown
-		if not shown then
-			return
-		end
-		shuffleClock += dt
-		if shuffleClock < LINE_SHUFFLE_SECONDS then
-			return
-		end
-		shuffleClock = 0
-		local screen = lineGui.AbsoluteSize
-		local half = screen / 2
-		local reach = half.Magnitude
-		for i, line in lines do
-			local angle = (i + rng:NextNumber(-0.5, 0.5)) / LINE_COUNT * math.pi * 2
-			local length = reach * rng:NextNumber(0.2, 0.34) * (0.6 + 0.4 * strength)
-			local distance = reach * rng:NextNumber(0.86, 1.02)
-			-- The line's local +X must point at the centre, so rotate by the opposite direction
-			line.Position = UDim2.fromOffset(
-				half.X + math.cos(angle) * distance,
-				half.Y + math.sin(angle) * distance
-			)
-			line.Size = UDim2.fromOffset(length, rng:NextNumber(3, 9))
-			line.Rotation = math.deg(angle) + 180
-			line.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0.35, 0.9))
-			line.BackgroundTransparency = 1 - 0.75 * strength
-		end
+	function view.StepWind(strength: number, color: Color3, dt: number)
+		local shown = if SettingsController.AllowsSpeedEffects() then strength else 0
+		local tint = color:Lerp(Color3.new(1, 1, 1), 0.45)
+		wind.Step(shown, Vector3.yAxis, Color3.new(1, 1, 1), tint, dt)
 	end
 
 	function view.Hide()
 		token += 1
-		lineGui.Enabled = false
+		wind.Step(0, Vector3.zero, Color3.new(1, 1, 1), Color3.new(1, 1, 1), 1)
 		altitude.Visible = false
 		unit.Visible = false
 		timingLabel.Visible = false
@@ -211,7 +164,7 @@ function SkyAscentView.new(): SkyAscentView
 	end
 
 	function view.Destroy()
-		lineGui:Destroy()
+		wind.Destroy()
 		gui:Destroy()
 	end
 

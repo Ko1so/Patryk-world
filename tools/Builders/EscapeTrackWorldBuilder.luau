@@ -15,7 +15,9 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local LiquidMaterialPass = require(script.Parent.LiquidMaterialPass)
 local TrackDetailKit = require(script.Parent.TrackDetailKit)
+local TrackMaterialPass = require(script.Parent.TrackMaterialPass)
 
 local START_Z = -125
 local DROPIN_LEN = 88 -- Z = -125 .. -213 (Y = 95 -> 22)
@@ -6646,6 +6648,10 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		wp:SetAttribute("SpeedMult", speedMult)
 		wp:SetAttribute("FloorY", sy)
 	end
+
+	-- 4. Everything above marks its accents as Neon: give them their real materials
+	TrackMaterialPass.Run(trackFolder)
+	LiquidMaterialPass.Run(trackFolder)
 end
 
 return table.freeze(EscapeTrackWorldBuilder)

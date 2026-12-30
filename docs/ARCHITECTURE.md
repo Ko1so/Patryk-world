@@ -194,7 +194,8 @@ Sprintti 4 laajentaa arkkitehtuuria **nollakonflikteilla** uusina auto-loadattui
   - `LeaderboardService.luau` (`Order = 48`): `OrderedDataStore` Top-10 Speedrun & Boss Rush -listat (`RequestLeaderboards` / `LeaderboardsUpdated`) Studio-fallbackilla
   - `PvpSpecialGadgetsService.luau` (`Order = 37`): **Koukku (`GrappleHook`)** ja **Paikanvaihto (`PositionSwap`)** (`RequestSpecialGadget` / `SpecialGadgetVfx`)
 - **Kaista B (Client Controllers & UI):**
-  - `SpeedLinesAndJuiceController.luau` (`Order = 66`) + `SpeedLinesView.luau` + `DamageNumberView.luau` (dynaamiset juoksu-vauhtiviivat, kenkätrailit/partikkelit, floating damage-numerot, kevyt camera shake)
+  - `SpeedLinesAndJuiceController.luau` (`Order = 66`) + `DamageNumberView.luau` (kenkätrailit/partikkelit, floating damage-numerot, kevyt camera shake)
+  - `UI/WindParticles.luau` (juoksun ja avaruushypyn tuuli hiukkasina; käyttäjät `ParkourEngine/SpeedVFX.luau` ja `UI/SkyAscentView.luau`)
   - `DailyHubController.luau` (`Order = 67`) + `DailyWheelView.luau` + `DailyQuestView.luau`
   - `LeaderboardController.luau` (`Order = 68`) + `LeaderboardView.luau`
 - **Kaista C (World 3 & 3D):**

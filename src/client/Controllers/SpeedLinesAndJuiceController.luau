@@ -1,4 +1,5 @@
 --!strict
+-- Foot dust, shoe trail, bursts and damage numbers. The wind around a fast runner is in SpeedVFX.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -14,8 +15,6 @@ local ShoesData = require(DataFolder:WaitForChild("Shoes") :: ModuleScript)
 local ClientRoot = script.Parent.Parent
 local UIFolder = ClientRoot:WaitForChild("UI")
 local DamageNumberView = require(UIFolder:WaitForChild("DamageNumberView") :: ModuleScript)
-local SpeedLinesView = require(UIFolder:WaitForChild("SpeedLinesView") :: ModuleScript)
-local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
 type BurstAnchor = {
 	Part: BasePart,
@@ -23,8 +22,6 @@ type BurstAnchor = {
 }
 
 local BURST_POOL_SIZE = 8
-local SPEED_LINES_START_STUDS = 22
-local SPEED_LINES_FULL_STUDS = 48
 local BOUNCE_DEBOUNCE_SECONDS = 0.32
 local DEFAULT_BOUNCE_VELOCITY = 85
 
@@ -326,23 +323,10 @@ local function onRenderStepped(dt: number)
 	local root = currentRoot
 	local hum = currentHumanoid
 	local isTurbo = localPlayer:GetAttribute("TurboActive") == true
-	local intensity = 0
 
 	if root and root.Parent and hum and hum.Parent then
 		local vel = root.AssemblyLinearVelocity
 		local horizSpeed = math.sqrt(vel.X * vel.X + vel.Z * vel.Z)
-
-		if horizSpeed > SPEED_LINES_START_STUDS then
-			intensity = math.clamp(
-				(horizSpeed - SPEED_LINES_START_STUDS)
-					/ (SPEED_LINES_FULL_STUDS - SPEED_LINES_START_STUDS),
-				0,
-				1
-			)
-		end
-		if isTurbo then
-			intensity = math.max(intensity, 0.85)
-		end
 
 		-- Foot dust only when moving quickly on ground
 		if footDustEmitter then
@@ -374,11 +358,6 @@ local function onRenderStepped(dt: number)
 			hum.CameraOffset = Vector3.zero
 		end
 	end
-
-	if not SettingsController.AllowsSpeedEffects() then
-		intensity = 0
-	end
-	SpeedLinesView.Update(intensity, dt, isTurbo)
 end
 
 local SpeedLinesAndJuiceController = {
@@ -386,7 +365,6 @@ local SpeedLinesAndJuiceController = {
 }
 
 function SpeedLinesAndJuiceController.Init()
-	SpeedLinesView.Init()
 	DamageNumberView.Init()
 	initBurstPool()
 end
@@ -595,7 +573,6 @@ function SpeedLinesAndJuiceController.Cleanup()
 		conn:Disconnect()
 		sonicRampConnections[inst] = nil
 	end
-	SpeedLinesView.Destroy()
 	DamageNumberView.Destroy()
 	if burstFolder then
 		burstFolder:Destroy()
