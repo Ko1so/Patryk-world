@@ -243,7 +243,7 @@ local function saveRawProfile(userId: number, profile: Types.PlayerProfile): boo
 end
 
 local function updateLeaderstats(player: Player, profile: Types.PlayerProfile)
-	-- In Pupupomppu mode (Workspace.World present), PlotAndEconomyService owns real Cash/BestJump/Rebirths leaderstats!
+	-- In Pupupomppu mode (Workspace.World present), PlotAndEconomyService owns real Cash/BestJump/Level leaderstats!
 	if workspace:FindFirstChild("World") then
 		return
 	end

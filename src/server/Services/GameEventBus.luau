@@ -8,6 +8,8 @@
 --   "EggStolen"          -> (thief: Player, victim: Player, eggRarity: string, distanceToGate: number, isClutch: boolean)
 --   "PetHatched"         -> (player: Player, petRecord: any)
 --   "GlobalEventChanged" -> (eventId: string?, endsAt: number)
+--   "PlayerLevelUp"      -> (player: Player, newLevel: number, jumpPowerMultiplier: number)
+--   "DailyQuestClaimed"  -> (player: Player, questId: string)
 
 export type EventHandler = (...any) -> ()
 

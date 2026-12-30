@@ -1,7 +1,7 @@
 --!strict
 -- [DEV 2] M12-02: Revived AchievementAndTitleService (Order = 37) on PlotAndEconomyService Cash!
 -- Speedrun-for-Pets Achievements & Overhead Titles: First Heist, Clutch Thief, Mythic Runner,
--- Titanic Breeder, Rebirth Master & Golden Patrik! Persisted in profile.UnlockedTitles/EquippedTitle.
+-- Titanic Breeder, Ascended & Golden Patrik! Persisted in profile.UnlockedTitles/EquippedTitle.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,10 +66,10 @@ local TITLE_DEFS: { SpeedrunTitleDef } = table.freeze({
 		UnlockQuote = "Massive unit. Ground is shaking.",
 	}),
 	table.freeze({
-		Id = "RebirthMaster",
-		TitleText = "[REBIRTH MASTER]",
-		Description = "Ascend to Rebirth #1 or higher",
-		GoalCount = 1,
+		Id = "RebirthMaster", -- saved id from before M15-02, do not rename
+		TitleText = "[ASCENDED]",
+		Description = "Reach Player Level 25",
+		GoalCount = 25,
 		RewardCash = 7500,
 		Color = Color3.fromRGB(64, 224, 255),
 		UnlockQuote = "*slow blink* Ascended. Faster now.",
@@ -137,7 +137,8 @@ local function computeProgress(player: Player, id: string): number
 		end
 		return 0
 	elseif id == "RebirthMaster" then
-		return profile.Rebirths or 0
+		-- Anyone who had rebirthed already earned this title
+		return if (profile.Rebirths or 0) > 0 then 25 else profile.PlayerLevel or 1
 	elseif id == "IndexLegend" then
 		return PlotAndEconomyService.GetDiscoveredIndexCount(player)
 	end
@@ -343,7 +344,6 @@ function AchievementAndTitleService.Start()
 			pcall(bus.Connect, "HeistExtracted", evalPlayer)
 			pcall(bus.Connect, "PetHatched", evalPlayer)
 			pcall(bus.Connect, "EggStolen", evalPlayer)
-			pcall(bus.Connect, "PlayerRebirthed", evalPlayer)
 		end
 	end
 end
@@ -367,7 +367,7 @@ function AchievementAndTitleService.OnPlayerAdded(player: Player)
 		)
 		table.insert(
 			conns,
-			player:GetAttributeChangedSignal("RebirthCount"):Connect(function()
+			player:GetAttributeChangedSignal("PlayerLevel"):Connect(function()
 				AchievementAndTitleService.Evaluate(player)
 			end)
 		)

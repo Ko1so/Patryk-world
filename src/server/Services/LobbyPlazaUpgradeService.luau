@@ -3687,7 +3687,7 @@ local function buildThemeParkPolish(parent: Instance, plazaCenter: Vector3)
 		{
 			Pos = Vector3.new(46, 0, 88),
 			Yaw = -68,
-			Text = "VIP LOUNGE & REBIRTH ->",
+			Text = "VIP LOUNGE & LEVELS ->",
 			Accent = PALETTE.GoldGlow,
 		},
 		{

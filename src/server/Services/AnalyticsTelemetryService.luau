@@ -116,7 +116,7 @@ local function snapshotOf(profile: PupupomppuProfile): { [string]: number }
 		Dance = countKeys(profile.OwnedDances),
 		DancePad = profile.DancePadLevel,
 		PetSlot = profile.MaxEquippedPets,
-		Rebirth = profile.Rebirths or 0,
+		IncubatorSlot = profile.UnlockedIncubators or 0,
 	}
 end
 

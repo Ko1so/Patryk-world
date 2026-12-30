@@ -50,7 +50,9 @@ All active remotes are created server-side under `ReplicatedStorage.Remotes` via
 | `ClutchStealVFX` | `Pupu_ClutchStealVFX` | S → C | `< 160m` gate or Mythic/Cosmic steal FOV/shake/deadpan Patrik clip effect |
 | `FTUEStateSync` | `Pupu_FTUEStateSync` | S → C | Guided 60s 3-step FTUE state + 3D floor Beam target position |
 | `RequestBuyRestockItem` / `RestockShopSync` | `Pupu_RequestBuyRestockItem` / `Pupu_RestockShopSync` | C ↔ S | Deterministic 5-min global restock shop (`GetServerTimeNow`) |
-| `RequestRebirth` / `RebirthResult` | `Pupu_RequestRebirth` / `Pupu_RebirthResult` | C ↔ S | Exponential Rebirth (`50k * 4.5^(N-1)`) & incubator expansion (3 → 6) |
+| `RequestRebirth` / `RebirthResult` | `Pupu_RequestRebirth` / `Pupu_RebirthResult` | C ↔ S | Retired in M15-02. Always answers `Success = false` |
+| `BuyIncubatorSlot` | `Pupu_BuyIncubatorSlot` | C → S | `(slotIndex)`: must be the next locked slot (4-6, `GameConfig.IncubatorSlotCosts`) |
+| `ProgressionNotice` | `Pupu_ProgressionNotice` | S → C | `{ Kind = "LevelUp" or "IncubatorSlot", Message, Level?, Success?, AccentColor? }` |
 | `RequestEnchantPet` / `EnchantPetResult` | `Pupu_RequestEnchantPet` / `Pupu_EnchantPetResult` | C ↔ S | Pet Trait/Enchant cash sink |
 | `RequestTogglePetLock` | `Pupu_RequestTogglePetLock` | C → S | Lock/unlock pet against accidental fusing |
 | `RequestClaimIndexMilestone` / `IndexMilestoneResult` | `Pupu_RequestClaimIndexMilestone` / `Pupu_IndexMilestoneResult` | C ↔ S | Egg Index permanent milestone rewards (`15 / 30 / 45 / 64`) |
@@ -91,6 +93,8 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | Topic | Payload Signature | Emitter | Subscribers |
 |---|---|---|---|
 | `"HeistExtracted"` | `(player: Player, eggRarity: string, gateTier: number, remainingShields: number, activeEventId: string?)` | `ExtractionService` (DEV 1) | `PlotAndEconomyService` / `DailyQuestService` / `AchievementAndTitleService` (DEV 2), `SeasonPassService` / `AnalyticsTelemetryService` (DEV 3) |
+| `"PlayerLevelUp"` | `(player: Player, newLevel: number, jumpPowerMultiplier: number)` | `PlayerLevelService` (M15-02) | `AchievementAndTitleService` reads the `PlayerLevel` attribute instead |
+| `"DailyQuestClaimed"` | `(player: Player, questId: string)` | `DailyQuestService` | `PlayerLevelService` |
 | `"EggStolen"` | `(thief: Player, victim: Player, eggRarity: string, distanceToGate: number, isClutch: boolean)` | `CombatAndStealService` (DEV 1) | `DailyQuestService` / `AchievementAndTitleService` (DEV 2), `SeasonPassService` / `AnalyticsTelemetryService` (DEV 3) |
 | `"PetHatched"` | `(player: Player, petRecord: HatchedPetRecord)` | `PlotAndEconomyService` (DEV 2) | `SeasonPassService` / `AnalyticsTelemetryService` / `PetVisualBuilder` (DEV 3) |
 | `"GlobalEventChanged"` | `(eventId: string?, endsAt: number)` | `GlobalEventScheduler` (DEV 3) | `LiveEventService` / `PlotAndEconomyService` (DEV 2), `ExtractionService` (DEV 1), `AnalyticsTelemetryService` (DEV 3) |
@@ -131,7 +135,8 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 
 ### 3.3 `PupupomppuProfile` Key Extension Fields
 - `[DEV 1]`: `FTUECompleted: boolean?` (auto-migrated `true` for existing players with `>= 1` pet, `Cash > 150`, or `BestAltitude > 0`)
-- `[DEV 2]`: `Rebirths`, `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`
+- `[M15 DEV 2]`: `PlayerLevel` (1-100), `PlayerXP`, `UnlockedIncubators` (3-6), `LegacyRebirthMigrated`. Player attributes for UI: `PlayerLevel`, `PlayerXP`, `PlayerXPToNext` (0 at max). Small XP gains update only the attributes, not `ProfileSync`. Other services call `PlayerLevelService.GetLevel` and `GetLevelJumpBonus`; `AddXP(player, amount)` is server-only.
+- `[DEV 2]`: `Rebirths` (frozen, only old saves have more than 0), `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`
 - `[DEV 3]`: `ProcessedReceipts`, `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`, `PendingGiftTargets` (`{ [giftProductId]: { UserId, Name } }`), `PersonalLuckUntil` (unix time)
 
 ---

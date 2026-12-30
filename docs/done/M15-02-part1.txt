@@ -1,0 +1,11 @@
+M15-02 PART 1 DONE (the task itself is still open)
+- Rebirth is gone. Progress never resets. Old Rebirth requests only get a message.
+- Old saves are converted once on load: level 1 + 5 per Rebirth, +50,000 Cash per Rebirth, opened incubators kept. Their permanent Cash multiplier and plot tier are also kept, because the plan alone would have taken them away.
+- Player Level 1-100 with XP from runs, steals, hatches, daily quests, lettuces and dancing. Values: PlayerLevelConfig.
+- A run pays 180 XP x gate instead of the planned 60, because the track is three times longer than when the plan was written. Dancing pays at most every 5 seconds, so auto-clickers cannot farm levels.
+- Incubators 4-6 are bought with Cash ($150K, $3.5M, $50M). They have no pedestal on the plot, only the Home menu, as before.
+- The Rebirth tab, pedestal and sign now show Player Level. The title Rebirth Master is now Ascended (level 25 or any old Rebirth).
+- The higher Space Jump starts to work when M15-03 is merged: BounceAndEggService reads GetLevelJumpBonus there. Lettuce, dance and streak XP also need M15-03.
+- Tested in Studio, one player on PC: 18 made-up saves (old, broken, reloaded), an old save through the real leave and join functions twice, XP from every event, level-ups, buying slots with wrong, repeated and too expensive requests, a real Bronze Gate claim, hatching in slots 1 and 4, both menus. No new script errors.
+- Not tested: a real DataStore (Studio has no API access), several players, phone, gamepad, leveling pace with real players.
+- Before publishing: test one old save with a real DataStore, and restart all servers with the update. An old server would drop the new level fields when it saves.
