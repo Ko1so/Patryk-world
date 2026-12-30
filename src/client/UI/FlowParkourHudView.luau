@@ -61,6 +61,7 @@ local localPlayer = Players.LocalPlayer
 local globalJanitor = Janitor.new()
 
 local screenGui: ScreenGui? = nil
+local gateSlide: HudMode.Slide? = nil
 local gatePop: UIScale? = nil
 local gateLabel: TextLabel? = nil
 local gateDistance: TextLabel? = nil
@@ -218,9 +219,9 @@ local function buildGateBar(gui: ScreenGui): UIScale
 		table.insert(gateDots, { Frame = dot, Distance = tier.DistanceStuds, Color = tier.Color })
 	end
 	gateFace = UiKit.Headshot(track, localPlayer.UserId, FACE_SIZE)
-	HudMode.CreateSlide(bar, UDim2.fromOffset(0, -140), function(mode)
+	gateSlide = HudMode.CreateSlide(bar, UDim2.fromOffset(0, -140), function(mode)
 		return mode == "Run"
-	end)
+	end, false)
 	return fitScale
 end
 
@@ -382,12 +383,18 @@ local function buildHud()
 end
 
 local function updateGateBar(position: Vector3)
+	local hasEgg = localPlayer:GetAttribute("CarriedEggRarity") ~= nil
+	if gateSlide then
+		-- The launch terrace is part of the run zone, but the race to a gate starts with the egg.
+		-- Thieves land on the track without one and still need to know where they are.
+		gateSlide.SetWanted(hasEgg or position.Z < GameConfig.WorldCoordinates.DropInStart.Z)
+	end
 	local distance, label, multiplier, color = getNextAheadPortalInfo(position)
 	local total = GameConfig.WorldCoordinates.TrackTotalLengthStuds
 	local ran = math.clamp(GameConfig.WorldCoordinates.DropInStart.Z - position.Z, 0, total)
 	if gateLabel then
 		local shortName = string.gsub(label, " %b()", "")
-		gateLabel.Text = if HudMode.IsInTutorial()
+		gateLabel.Text = if hasEgg and HudMode.IsInTutorial()
 			then "RUN TO THE " .. shortName .. "!"
 			else string.format("%s  %.4gx", shortName, multiplier)
 		gateLabel.TextColor3 = color:Lerp(WHITE, 0.2)
@@ -486,6 +493,13 @@ end
 
 local function updateHud()
 	if HudMode.Get() ~= "Run" then
+		-- The next run starts without the last run's gate and egg on the screen
+		if gateSlide then
+			gateSlide.SetWanted(false)
+		end
+		if eggSlide then
+			eggSlide.SetWanted(false)
+		end
 		return
 	end
 	local telemetry = MovementController.GetTelemetry()
