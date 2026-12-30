@@ -1,0 +1,341 @@
+================================================================================
+SPEEDRUN FOR PETS! (PUPUPOMPPU / PATRIK WORLD — REWOL STUDIO)
+PELIN TÄMÄNHETKINEN EDISTYMINEN JA TOIMINTAKUVAUS
+================================================================================
+Päivitetty: 30.12.2026
+Git main -tila: commit 6904360 (M1..M14-06 mergetty ja check.ps1 4/4 PASS)
+Pelin kieli: 100 % englanti (säilyttäen meemisanat "Patrik" ja "Kapustochka")
+Alustat: Roblox PC + Mobiili (60 FPS budjetti, server-auktoritatiivinen)
+
+================================================================================
+1. LYHYT TILANNEKATSAUS — MISSÄ PELI ON NYT?
+================================================================================
+Peli on edennyt konseptista ja prototyypistä lähes täysimittaiseen,
+julkaisuvalmiuden kynnyksellä olevaan tuotantoversioon. Koko ydinpelilooppi,
+3 000 studin 10-biominen pakorata, Safe Home -lobby, 64 pettiä, mutaatiot,
+Rebirth-endgame, PvP-ryöstö, Live-Eventit ja eettinen monetisaatiomoottori
+on rakennettu ja kytketty toimimaan yhteen.
+
+Tiimin ja haaran tilanne juuri nyt:
+- VALMIS JA MAINISSA (commit 6904360):
+  Kaikki virstanpylväät M1–M11, M12-00..M12-11, M13-01..M13-05 ja M14-01..M14-06.
+  (Kaikki 4 staattista laatuporttia vihreällä: selene, stylua, rojo sourcemap,
+  luau-lsp analyze = 0 virhettä.)
+- VALMIS PR:SSÄ ODOTTAMASSA MERGEÄ (iippana, haara feat/space-launch-egg-gamble):
+  M12-08 (Egg Gamble) + M12-12: animoitu Nightmare Hare -3D-jahtaajahirviö
+  ennakkoiskulla, kiinnijäämisen nappaamisanimaatio ja munan syönti +
+  avaruusnousun rakettiliekki, komeetat, porttirenkaat ja musta munasiluetti.
+- TYÖN ALLA JUURI NYT (Tappaja567):
+  M12-13 (radan liikeflow, vain yksi aktiivinen liikeohjain, slide/vault/wallrun-
+  vauhdin säilyminen, pehmeämpi kamera) ja M12-14 (radan saumojen ja esterytmin
+  silotus).
+- TEAM CREATE / ROJO -SYNKKA:
+  Tappaja567 toimii Rojo-hostina. M13 on jo synkattu live-Studioon; M14
+  (commit 6904360) synkkaa Studioon heti kun Tappaja567 ajaa "git pull".
+
+================================================================================
+2. MITEN PELI TOIMII PELAAJAN SILMIN (YDINLOOPPI ALUSTA LOPPUUN)
+================================================================================
+
+[VAIHE 0] 60 SEKUNNIN OHJATTU ENSIKOKEMUS (FTUE)
+- Kun uusi pelaaja liittyy peliin (eikä hänellä ole aiempaa tallennusta),
+  FTUEService ja FTUEController käynnistävät 3-vaiheisen tutoriaalin:
+  1) STEP 1/3 (LAUNCH): Maassa kulkeva kultainen 3D-Beam ohjaa pelaajan oman
+     tontin edestä Pohjoisportin läpi kultaiselle Space Jump Launch Padille.
+  2) STEP 2/3 (ESCAPE): Pelaajalla on 100 % PvP-suoja (kukaan ei voi lyödä
+     tai ryöstää, eikä hänestä lähde Intercept-hälytystä). Perään lähtee vain
+     yksi hidas ja dramaattinen AI-vartija (0.78x nopeus). Jos pelaaja putoaa
+     radalta, hänet pelastetaan edelliselle turvalliselle pisteelle munan kanssa.
+     Tavoite on juosta 600 m päähän Bronze Gatelle.
+  3) STEP 3/3 (HATCH): Portti teleporttaa kotiin ja kultainen Beam ohjaa
+     hautomo #1:een. Ensimmäisen munan kuoriutumisaika on vain 3 sekuntia.
+     Kuoriutumisen jälkeen pelaaja saa +$150 bonuksen ja vapautuu normaaliin
+     peliin.
+- Tutoriaalin aikana häiritsevät popupit (Starter Pack, Wheel, Playtime Gifts,
+  yläpalkin Global Event -ajastin) pysyvät automaattisesti piilossa.
+
+[VAIHE 1] 100 % TURVALLINEN SAFE HOME VALLEY -LOBBY & OMA TONTTI
+- Lobby on avara 520 x 240 studin ruutunurminen aurinkolaakso (X = -260..+260,
+  Z = 0..+240), jossa on 8 omaa 56 x 56 studin Ranch-tonttia (Plot_1..8).
+- Kotitontti on 100 % turvallinen: kukaan muu pelaaja ei voi koskea toisen
+  tontin muniin, rahakirstuun tai petteihin.
+- Omalta tontilta löytyvät:
+  * PetEnclosure: Keskitetty aidattu niittykehä, jossa pelaajan varustamat
+    3D-petit harhailevat ja hyppivät 60 FPS vauhdilla.
+  * EggIncubator_1..3 (+ paikat 4..6 aukeavat Rebirthillä R1/R3/R5):
+    Etuaidan edessä olevat Sci-Fi Bio-Pod -hautomot. Kun muna kuoriutuu,
+    pyörähtää käyntiin 3D-munankuoriutumisanimaatio; jos petti on uusi, se
+    näkyy ensin mustana siluettina ("???"), pyörähtää 360 astetta ja paljastuu
+    täysvärisenä 3D-mallina.
+  * CashCollector: Etuvasemmalla oleva rahakirstu (8 min varastokatto +
+    2x Heat Multiplier 5 minuutiksi jokaisesta radalla käynnistä).
+  * PlotTrainingPad (Lv 1–6 päivitettävä Arcade/DJ-tanssipadi):
+    Astuessa hahmo alkaa tanssia ja treenaa Jump Poweria automaattisesti.
+    Padilla ilmestyy 2.15–3.35 s välein kiiltävä "x2"-pop-up-klikkauskohde ->
+    osuma käynnistää 4.5 s Super Saiyan Blue 2x Overdrive -tilan (siniset
+    liekit, salamakipinät, 1.85x tanssinopeus, bassotärähdys, combo-ketju).
+    Jos useampi pelaaja tanssii yhdessä, käynnistyy Social Phonk Party
+    (+15 % / tanssija, max +75 %). Padilta poistutaan isosta punaisesta STOP-
+    napista. Käytettävissä 5 ostettavaa tanssia (mm. Golden Wind Groove,
+    Kapustochka Shuffle, Hyper Windmill, Cosmic Moonwalk).
+- Keskusaukiolla (Central Plaza) seisoo ikoninen deadpan-Patrik-jänis
+  kultaisella lavallaan (taustalla kanoninen slaavilainen sohva + Kapustochka-
+  tyyny), jolle voi palauttaa radalta kerättyjä salaatteja (Kapustochka).
+- Aukion ympärillä ja kivipolkujen varrella ovat kaikki kaupat ja maamerkit:
+  Starter Pack -jalusta, Daily Wheel, Forever Pack, Free Playtime Gifts -arkku,
+  Legs Shop, Gear/Trails Shop, Egg Index, 5 min Restock Shop, Pet Fuse Machine,
+  Pet Enchant Machine, Rebirth Pedestal, VIP Golden Lounge, Server Boost Totem
+  sekä 3 jättimäistä Top-3 Avatar -tulostaulua (TOP RICHEST, TOP ALTITUDE,
+  TOP SUPPORTERS).
+
+[VAIHE 2] JUMP-INTO-SPACE SKY HEIST (MUNAN HAKU AVARUUDESTA)
+- Pohjoisrajalla (Z = 5) kohoaa suuri "SPACE HEIST & EGG RUN!" -pääporttikaari
+  ja lattiachevronit, jotka johtavat yksisuuntaisen rajaviivan (Z = 0) yli
+  hyppyalueelle.
+- Rajaviivalla on läpinäkyvä OneWayReturnWall: pelaaja pääsee juoksemaan yli
+  hyppyalueelle, muttei takaisin Safe Zoneen viivan yli. Jos pelaajalla EI ole
+  munaa, hän pääsee takaisin kotiin sinisiltä EmptyReturnPad-alustoilta.
+- Hyppyalueen keskellä on iso kultainen Space Jump Launch Pad. Pelaaja ajoittaa
+  hyppymittarin (PERFECT = 1.35x kerroin) ja laukaisee itsensä kohti avaruutta
+  oman Jump Powerinsa ja Jänisjalkojensa (BounceImpulse, AirControl, Luck)
+  voimalla.
+- Nousun aikana maailma ja valaistus vaihtuvat livenä 8 taivas-/avaruusbiomin
+  läpi (Sunny Meadow -> ... -> The Multiverse).
+- Mitä korkeammalle pääset, sitä harvinaisemman munan saat (9 yksilöllistä
+  3D-munamallia: Common, Rare, Festive, Epic, Brainrot, Legendary, Creator,
+  Mythic, Cosmic).
+- Munan saatuaan hahmo lentää Sky-Drop-kaaressa suoraan 3 000 studin pakoradan
+  alkuun (Drop-In-ramppi), muna sylissään rinnan edessä ("Steal an Egg"
+  -kantoasento), 1–2 suojakilpeä päällä ja 1.5 s aloitusimmuniteetilla.
+
+[VAIHE 3] 3 000 M HYPER-GAUNTLET -PAKORATA & PUSH-YOUR-LUCK EXTRACTION
+- Pakorata on tiivis, 40–45 sekunnin mittainen 3 000 studin (Z = -125..-3 125)
+  vauhtirata, joka koostuu 10 satunnaistetusta 300 m teemabiomista (biomi
+  vaihtuu 4–5 s välein):
+  1) Winter (jäätikkörata, jättilumiukko, jääputoukset, hirsimökit)
+  2) Prehistoric Forest (dinokylkiluut, pitkäkaulainen dino, tulivuori)
+  3) Deep Waters (syvänmeren korallihauta, kraken, aarrearkku)
+  4) Hell (laavaloikat, sarvipäinen demoniportti, laavaputoukset)
+  5) Ancient Ruins (ziggurat-portaat, aurinkopyramidi, kivipäät)
+  6) Mythical Paradise (marmoripromenadi, taivaspalatsi kupoleineen & sakuroineen)
+  7) Shadow Realm (murtuva tyhjiö, silmäportaali, goottitornit, lonkerot)
+  8) Harvest Fields (heinäpaalit & latotunneli, punainen lato, tuulimylly)
+  9) Phantom Harbor (laivankansihypyt, kummituslaiva, majakka)
+  10) Nuclear Wasteland (romahtanut ylikulkutie, kolmisilmäinen lima, reaktori)
+- Esteet ja parkour-kontrollit:
+  * Auto-Sprint + 15.5–16.5 studin pääkaista, Coyote Time (0.14 s) ja Jump
+    Input Buffering (0.14 s) tekevät pelaamisesta sujuvaa myös mobiililla.
+  * DASH [Q] (etukeno syöksy + shokkiaalto), SLIDE [C / Ctrl] (matala liuku
+    3-laseristen SlideGate-porttien ali), hyppy metallipiikkisten VaultBlock-
+    barrikadien yli, 3D neon-vihreät >>> Boost-raidat sekä pakolliset
+    panssaroidut >>> WallRun-kuilut (11 kpl, Phantom Harbor ilman WallRunia).
+  * Hyper Speed Escalation nostaa juoksunopeutta porttivyöhykkeittäin:
+    1.00x (0–600m) -> 1.10x -> 1.22x -> 1.34x -> 1.46x (katto 98 stud/s),
+    dynaaminen FOV (70–86) ja vauhtiviivat yli 72 stud/s nopeudessa.
+  * Radalla spawnaa myös kerättäviä 3D-salaatteja (Kapustochka + Golden Lettuce).
+- 5-tasoinen Push-Your-Luck Extraction (portti joka 600 m välein):
+  Pelaaja voi paeta kotiin turvaan minkä tahansa portin läpi — mitä pidemmälle
+  uskaltaa juosta, sitä paremman petin muna tuottaa:
+  * Tier 1 BRONZE GATE  (  600 m): 1.00x Cash/s, +0 Rarity, 1.00x Heat
+  * Tier 2 SILVER GATE  (1 200 m): 1.50x Silver Pet, +0 Rarity, 1.25x Heat
+  * Tier 3 GOLD GATE    (1 800 m): 2.25x Golden Pet, +1 Rarity, 1.50x Heat
+  * Tier 4 DIAMOND GATE (2 400 m): 3.50x Diamond Pet, +1 Rarity, 1.75x Heat
+  * Tier 5 MYTHIC GATE  (3 000 m): 5.00x Prismatic Pet, +2 Rarity, 2.00x Heat
+    (Täysi 5x Mythic-palkinto vaatii julkisen 4+ pelaajan serverin; privaatilla/
+    pienellä serverillä Tier 5 maksaa Tier 4 -kertoimen väärinkäytön estämiseksi.)
+- Jokaisen portin edessä on 22 studin NoCampZone (jahtaaja ilman munaa ei voi
+  jäädä kyttäämään portille yli 3 sekuntia).
+
+[VAIHE 4] STEAL-AN-EGG PvP, INTERCEPT ALERT! & CFRAME-AI
+- Epäsymmetrinen tasapaino:
+  * Munan kantaja on hieman hitaampi suoralla (46 vs. 52 stud/s), joten hänen
+    on ketjutettava Flow-liikkeitä (WallRun, Slide, Boost, Dash) pysyäkseen
+    edellä (max 70 vs. 72 stud/s).
+  * Jänisjalat ja Robux EIVÄT koskaan anna lisänopeutta pakoradalle (0 % P2W).
+- Taistelutyökalut (server-validoitu):
+  * CarrotBat [F]: Sivuttainen knockback + -1 kilpi (kantama 11 stud, CD 1 s).
+  * StickyCabbage [G]: Maahan heitettävä kaaliansa (35 % hidastus 2.5 s, max 3).
+- Kun kilvet loppuvat:
+  * Pelaajan isku pudottaa munan radalle turvallisesti FloorY + 3 korkeudelle
+    (ei koskaan rotkoon). 0.45 s viiveen jälkeen kuka tahansa InRun-pelaaja
+    voi ryöstää munan itselleen saaden uudet kilvet ja serverikuulutuksen.
+  * Alle 160 m päässä portista tai Mythic/Cosmic-munan ryöstö laukaisee
+    ClutchStealVFX:n (FOV-isku, ruuduntärähdys, Phonk-bassdrop + deadpan
+    Patrik -popup).
+- Live PvP "INTERCEPT ALERT!":
+  * Kun joku nappaa tai ryöstää Epic+ munan, muille kelpoisille pelaajille
+    ilmestyy 4.5 s pulssiva banneri "[STEAL <RARITY> EGG!]".
+  * Klikkaamalla serveri validoi tilan (ei NoCampZonessa, ei viimeisellä 180 m
+    ennen Mythic Gatea, 6 s CD) ja teleporttaa jahtaajan 65–110 stud kantajan
+    eteen 0.55 s asettumisviiveellä.
+- Fysiikkavapaa CFrame-AI (ThreatDirectorService + AIGuardRenderer):
+  * Ei käytä raskasta Humanoidia tai PathfindingServiceä, vaan kulkee 136
+    synkatun waypointin kautta.
+  * Skaalautuu pelaajamäärän mukaan: 1–2 pelaajaa = 1–3 vartijaa, 3–6 pelaajaa
+    = 1 vartija Epic+ munille, 7+ pelaajaa = 0 vartijaa (puhdas PvP).
+  * Anti-spawn-kill: spawnaa 65 stud taaemmaksi 3.2 s viiveellä ja kiihtyy
+    pehmeästi. (iippanan PR M12-12 korvaa perusvartijan animoidulla Nightmare
+    Hare -hirviöllä!)
+
+[VAIHE 5] KERÄILY, SYVYYS, ENDGAME & TALOUS
+- 64 yksilöllistä 3D-pettiä (mm. Brainrot, YouTuber/Streamer, Joulu, Cosmic,
+  Patrik-teema) omilla 3D-varusteillaan (PetVisualBuilder).
+- Varasto & slotit: 4 -> 12 equip-slottia Cashilla (+4 Gamepassilla), max 96
+  pettiä inventaariossa.
+- Shop Lock + 5 min Global Restock Shop:
+  * Common, Rare ja Festive -munat ostettavissa suoraan (Fusion-syöttö), mutta
+    Epic..Cosmic -munat ovat 100 % SKY HEIST ONLY.
+  * Kaikille servereille UTC-synkattu 5 min Global Restock Shop myy rajoitetun
+    erän kulutustavaroita (StickyCabbagePack, LuckElixir5m, ExtraShieldPotion,
+    LaunchEspresso5m), Fusion-munia ja alennettuja Traileja.
+- Syvä Pet-rakenne (PetMutationConfig, PetFuseService, PetEnchantService):
+  * Paino (WeightKg 1–100 kg): Standard 1.0x -> Heavy 1.25x -> Giant 1.75x ->
+    TITANIC 3.0x (skaalaa myös 3D-kokoa).
+  * 4 Heist/Event-mutaatiota: Radioactive (3x), PhonkOvercharged (5x),
+    VoidTouched (8x), KapustochkaBlessed (12x) — näkyvät 3D-auroina ilman uusia
+    Highlighteja.
+  * Huge (3.5x koko, dynaaminen 1.5x parhaan normipetin tulo) & Secret (4x).
+  * Pet Fuse Machine: 5x Normal -> Golden (2.5x), 5x Golden -> Rainbow (5.0x).
+    Sisältää Pet Lock -suojan vahinkofuusioiden estämiseksi.
+  * Pet Enchant Machine (Cash Sink): 5 passiivista Traittia (MagnetCash,
+    LuckyAura, FastHatch, HeatExtender, HeavyWeight).
+- Eksponentiaalinen Rebirth (RebirthService):
+  * Hinta 50 000 * 4.5^(N-1). Nollaa Cash/JumpPower/DancePad/OwnedLegs, mutta
+    säilyttää 100 % petit, slotit, Gamepassit, Indexin, koodit ja tittelit.
+  * Palkinnot: +50 % Cash, +25 % Jump Apex, avaa 4./5./6. hautomon (R1/R3/R5)
+    ja päivittää tontin ulkoasun (Meadow -> StoneRanch -> GoldenFence ->
+    PatrikMansion).
+- Metapeli & Retention:
+  * 18 elävää moniväriliukuista 3D-trailia (CosmeticTrailController).
+  * Egg Index -välitavoitepalkinnot (15 / 30 / 45 / 64 löydettyä pettiä).
+  * Daily Quests, Daily Wheel, 12-vaiheinen Playtime Gifts (1–90 min),
+    Promo Codes (PATRIK, KAPUSTOCHKA, SPEEDRUN, REWOL), Achievements & Titles.
+
+[VAIHE 6] MONETISAATIO, LIVE-OPS & SOSIAALISUUS
+- Eettinen periaate: ei koskaan juoksunopeutta tai PvP-kuolemattomuutta
+  Robuxilla.
+- Paid Random Items -yhteensopivuus (PolicyGateService + PaidOddsConfig):
+  * Näyttää numeeriset % -todennäköisyydet ennen maksua kaikille satunnaisille
+    tai onnea muuttaville Robux-tuotteille.
+  * Rajoitettujen alueiden pelaajat näkevät vain kiinteäsisältöiset bundlet.
+- Idempotentti ProcessReceipt (DevProductService + MonetizationProfileService):
+  * Kuitti ja palkinto tallennetaan samassa DataStore-kirjoituksessa -> 0
+    tuplatoimituksia, 0 kadonneita ostoksia.
+- Tuotteet & passit:
+  * 6 Gamepassia: VIP, 2x Cash, 2x Jump Power, Super Lucky, +4 Pet Slots,
+    2x Fast Hatch & Auto-Collect.
+  * Dev Productit: Starter Pack (60 s viivästetty tarjous, ei 0 s spämmiä),
+    2x Server Luck 15m, 2x Server Cash 15m, Extra Spins, Instant Hatch All,
+    Exclusive Egg Pack, Event Triggerit (399 / 799 R$).
+  * Robux Gifting (GiftingService): lahjoittaminen myös offline-pelaajille
+    postilaatikon kautta.
+  * Forever Pack: 8-portainen päivittäinen ketju (nollautuu UTC-keskiyöllä).
+  * Patrik's Heist Pass: 30-tasoinen Season Pass (Free + Premium -rata),
+    joka kerää XP:tä GameEventBusin kautta (HeistExtracted, EggStolen,
+    PetHatched).
+  * VIP Golden Lounge: näkyvä kultakaari keskusaukiolla, 15 min VIP-arkku ja
+    3x VIP Golden DJ Dance Stage.
+  * Social Server Boost Totem: koko serverin 15 min 2x Luck / 2x Cash +
+    ilotulitus ja kuulutus.
+- Globaalit 30 min Live-Eventit (GlobalEventScheduler + LiveEventService):
+  * UTC-synkatut eventit kaikilla servereillä: :00–:10 Kapustochka Meteor
+    Shower (+200 % Luck), :30–:40 Brainrot Invasion (+100 % Luck).
+  * Pelaaja voi laukaista eventin Robuxilla -> 12x sponsoriavatar ilmestyy
+    leijumaan plazan ylle.
+- Friend Boost & Julkinen serveri:
+  * +10 % Cash & Luck per kaveri samalla serverillä (max +50 %).
+  * 4+ pelaajan julkisella serverillä +100 % Luck ja täysi 5x Mythic Gate.
+
+================================================================================
+3. VISUAALIT, VALAISTUS, ÄÄNET & 3D-TUOTANTOPUTKI
+================================================================================
+- "Vibrant Stylized" -valaistus (M13):
+  * VisualAtmosphereService asettaa perusvalaistuksen (Brightness 2.0,
+    Exposure -0.12, ClockTime 13.8, StylizedBloom Threshold 1.25 jotta valkoinen
+    kivi ei pala puhki, ColorCorrection, Atmosphere, SunRays).
+  * VisualAtmosphereController käyttää 3-tasoista prioriteettipinoa:
+    1) SpaceBiomeOverride (Space Jump) > 2) ActiveLiveEvent (2.5 s Tween) >
+    3) LobbyDefault — eivät koskaan taistele keskenään.
+- Visuaalinen hygienia & UI (M13 + M14):
+  * BillboardGui-standardi: AlwaysOnTop = false staattisilla kylteillä,
+    stud-pohjainen skaalaus, MaxDistance 75 / 32 / 26.
+  * HighlightBudgetManager pitää aktiiviset Highlightit tiukasti <= 24
+    (Robloxin kova raja on 31): Prio 1 FTUE, Prio 2 lähin interaktio (<12 m),
+    Prio 3 lähimmät Huge/Secret/Mutated flex-petit.
+  * Studded Cartoon Simulator -UI (CartoonUiTheme), oikeat leaderstatsit
+    (Cash, BestJump, Rebirths), responsiivinen UIScale-vasen dock ja
+    CoreUISafeInsets-yläbannerit.
+  * Lobbyn Sky Vista: painottomat leijuvat pilvisaaret, kultaiset korkeusrenkaat
+    ja kaukainen kuu Space Jump Padin yllä (Y = 180..900, CanCollide = false).
+- Ääniraita (M10-24, M10-25):
+  * 8 virallisesti lisensoitua Roblox-musiikkiraitaa (Lo-Fi Lobby, 50/50 Drift
+    Phonk / Brazilian Funk -pakorata, 5 tanssipadibiisiä) dynaamisella
+    crossfadella ja [M] Music -kytkimellä.
+- Sculta + Blender 3D -putki:
+  * assets/models/-kansiossa on 30 validoitua .glb-mallia (mm. lobbyn 10
+    maamerkkiä: starter_egg_pedestal, server_boost_totem, vip_golden_arch,
+    pet_fuse_machine, leaderboard_trophy_podium, gift_chest_stand,
+    daily_wheel_stand, enchant_machine, forever_pack_stand, rebirth_pedestal,
+    restock_shop_stand sekä Patrik/petit/esineet).
+
+================================================================================
+4. TEKNINEN ARKKITEHTUURI & LAADUNVALVONTA
+================================================================================
+Koodipohjan laajuus (src/):
+- Server-palvelut (src/server/Services/): 56 moduulia (mm. PlotAndEconomyService,
+  BounceAndEggService, ExtractionService, CombatAndStealService,
+  ThreatDirectorService, AntiCheatService, CollisionService, FTUEService,
+  LobbyPlazaUpgradeService, LobbyStationsService, VisualAtmosphereService,
+  RestockShopService, RebirthService, PetFuseService, PetEnchantService,
+  DevProductService, MonetizationProfileService, PolicyGateService,
+  GiftingService, ForeverPackService, SeasonPassService, ServerBoostService,
+  VipLoungeService, FriendBoostService, GlobalEventScheduler,
+  AnalyticsTelemetryService, GameEventBus).
+- Client-kontrollerit (src/client/Controllers/): 34 moduulia + 4 ParkourEngine-
+  moduulia (MovementController, SurfaceScanner, CameraEngine, SpeedVFX) +
+  AIGuardRenderer + ZoneVisibilityController.
+- Client-UI (src/client/UI/): 30 moduulia.
+- Jaetut konfiguraatiot (src/shared/Config/): 19 moduulia + Remotes + Types.
+
+Tietoturva & laatu:
+- 100 % --!strict Luau, Zero Client Trust kaikissa ostoksissa, teleportissa,
+  taistelussa ja tallennuksessa.
+- Tallennus: DataStoreService:UpdateAsync + retry-backoff + BindToClose +
+  loadFailedPlayers-suoja (epäonnistunut lataus ei koskaan ylikirjoita dataa).
+- Automaattinen 4-portainen CI-skripti (scripts/check.ps1 & check.sh):
+  1) selene src/ tools/
+  2) stylua --check src/ tools/
+  3) rojo sourcemap default.project.json
+  4) luau-lsp analyze (Roblox globalTypes)
+- PostToolUse-hook tarkistaa jokaisen .luau-muokkauksen automaattisesti.
+- Discord TeamSync (team_sync.py) pitää 3 kehittäjän varaukset ja valmiit
+  tehtävät synkassa ilman merge-konflikteja.
+
+================================================================================
+5. MITÄ ON VIELÄ JÄLJELLÄ ENNEN JULKAISUA (REHELLINEN CHECKLISTA)
+================================================================================
+1. Synkkaus & aktiivisten haarojen yhdistäminen:
+   - Tappaja567 ajaa "git pull", jotta M14-01..M14-06 (commit 6904360) näkyy
+     livenä Team Create -Studiossa.
+   - iippanan PR (feat/space-launch-egg-gamble: M12-08 + M12-12 Nightmare Hare
+     & Space Ascent VFX) katselmoidaan ja mergetään mainiin.
+   - Tappaja567:n M12-13 (radan liikeflow) ja M12-14 (radan saumat) valmiiksi
+     ja mainiin.
+2. Roblox Creator Dashboard -kytkennät (Monetisaatio):
+   - DevProductConfig.luau- ja GamepassConfig.luau-tiedostoissa olevat
+     placeholder-ID:t (0) pitää luoda Roblox Creator Dashboardissa ja syöttää
+     oikeat numerot koodiin ennen julkista julkaisua.
+3. 3D-mallien tuonti Studioon:
+   - 10 uutta Sculta .glb-lobby-maamerkkiä (assets/models/*.glb) tuodaan
+     Roblox Studion 3D Importerilla ReplicatedStorage/Assets/Models-kansioon
+     (LobbyStationsService korvaa niillä automaattisesti placeholder-osat).
+4. Live-QA ennen lanseerausta:
+   - Mobiilitesti oikealla puhelimella (etenkin uusien ~8 000 osan biomiseinien
+     FPS, kosketusnapit ja HUD-skaalaus).
+   - 2–4 pelaajan oikea moninpelitesti (Intercept PvP, munan ryöstö, Gifting,
+     Friend Boost, julkisen 4+ pelaajan serverin Mythic Gate -sääntö).
+   - Live DataStore + oikean ProcessReceipt-oston end-to-end-testi julkaistussa
+     testi-placessa.
+   - Äänitasapainon tarkistus korvalla (musiikki, Bassdrop, tanssi-overdrive).
+================================================================================
+

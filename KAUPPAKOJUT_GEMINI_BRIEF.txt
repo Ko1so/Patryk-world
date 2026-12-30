@@ -1,0 +1,50 @@
+SPEEDRUN FOR PETS! — LOBBYN 4 KAUPPAKOJUA (Suunnittelubriefi Geminille)
+=======================================================================
+
+Pelin tyyli:
+- Kirkas, värikäs ja muhkea Roblox Cartoon Simulator -tyyli (tyyliin Pet Simulator 99 / Grow a Garden / Steal a Brainrot).
+- Paksut selkeät muodot, pyöristetyt reunat, karkkivärit ja neon-yksityiskohdat — EI realistista puuta tai synkkiä tekstuureja.
+- Kaikki 4 kojua seisovat vierekkäin lobbyn vasemmalla puolella kaarevassa rivissä (väli n. 18 studia, yhden kojun koko n. leveys 13–14 stud, syvyys 8–9 stud, korkeus katoksen alle n. 11–12 stud).
+- Jätä katon etureunaan selkeä paikka pelin omalle kyltille (INDEX / RESTOCK / GEAR / LEGS), äläkä tuki etutiskiä — pelaaja seisoo kojun edessä ja avaa valikon.
+
+-----------------------------------------------------------------------
+1. INDEX (Violetti teema — #9E64FF)
+-----------------------------------------------------------------------
+Mitä tekee pelissä:
+- Koko pelin Pet & Egg Index -kokoelmakirja ja palkintopiste (19 erilaista munaa ja 124 kerättävää pettiä perusmunista avaruus- ja meemimuniin).
+- Pelaajat tarkistavat täältä löytämänsä petit, todennäköisyydet ja lunastavat pysyviä virstanpylväspalkintoja (15 / 30 / 45 / 64 / 90 / 124 pettiä).
+Visuaalisia ideoita parempaan malliin:
+- Mini-museo / keräilijän jalokivikoju: violetti-kultainen katos, lasivitriini tai jalusta tiskillä jossa loistaa muutama tyylitelty muna, avoin hehkuva kokoelmakirja/tietotaulu ja pokaalihylly taustalla.
+
+-----------------------------------------------------------------------
+2. RESTOCK (Syaani/Sininen teema — #28A0FF)
+-----------------------------------------------------------------------
+Mitä tekee pelissä:
+- 5 minuutin välein koko maailmassa samanaikaisesti vaihtuva erikoiskauppa (Grow a Garden -tyylinen rajattu varasto).
+- Myy vaihtuvia taikajuomia ja boosteja (Luck Elixir, Extra Shield Potion, Launch Espresso), harvinaisia munia sekä alennustraileja.
+Visuaalisia ideoita parempaan malliin:
+- Vilkas apteekki-/erikoisvarastokioski: sinivalkoinen katos, näyttävä pyöreä ajastinkello katon etuosassa, hehkuvat hyllyt täynnä värikkäitä taikajuomapulloja, kilpi-eliksirejä, espresso-kuppeja ja lukittuja mysteerilaatikoita.
+
+-----------------------------------------------------------------------
+3. GEAR (Keltainen/Kulta teema — #FFD23C)
+-----------------------------------------------------------------------
+Mitä tekee pelissä:
+- PvP-takaa-ajovarusteiden ja kosmeettisten juoksutrailien kauppa.
+- Myy Carrot Bat -porkkanamailaa (munien ryöstöön ja kilpien rikkomiseen), Sticky Cabbage -kaaliansoja (hidastaa karkaajia) sekä 18 erilaista hehkuvaa juoksutrail-efektiä (Candy Cane, 24K Gold, RGB Streamer, Kapustochka jne.).
+Visuaalisia ideoita parempaan malliin:
+- Vauhdikas varuste- ja tyylipaja: keltamusta/keltavalkoinen katos, seinätelineessä jättimäinen tyylitelty porkkanamaila ja hehkuva kaaliansa, tiskillä värikkäitä neon-energia- ja trail-kanistereita/rullia.
+
+-----------------------------------------------------------------------
+4. LEGS (Turkoosi/Mintunvihreä teema — #2EBE96)
+-----------------------------------------------------------------------
+Mitä tekee pelissä:
+- Jäniskenkä- ja onnentassukauppa (15 tasoa: Starter Bunny Paws -> Clover Step Paws -> Emerald Luck Boots -> Volt Luck Runners -> Sigma Luck Sneakers -> Cosmic-kengät).
+- Antaa 100 % puhdasta Egg Luck -onnea harvinaisempien munien, mutaatioiden, Huge- ja Secret-pettien saamiseen avaruushypyissä.
+Visuaalisia ideoita parempaan malliin:
+- Hype-lenkkarikauppa (sneaker boutique) neliapila- ja onniteemalla: turkoosivalkoinen katos, valaistu kenkähylly jossa tyyliteltyjä hohtavia lenkkareita/jänistassuja, pieni kultainen neliapila-/onnenmerkki ja neon-reunukset.
+
+-----------------------------------------------------------------------
+Lyhyt ohje kuvien/mallien luontiin Geminille:
+-----------------------------------------------------------------------
+"Suunnittele näiden 4 puukojun tilalle 4 yhtenäiseen Roblox cartoon simulator -tyyliin sopivaa, paljon yksityiskohtaisempaa ja houkuttelevampaa 3D-kauppakoju-konseptia (INDEX, RESTOCK, GEAR, LEGS). Pidä sama värikoodaus (violetti, sininen, keltainen, turkoosi), selkeät 3D-teemaesineet kunkin kojun sisällä ja tiskillä, yhtenäinen mittakaava rivissä, sekä puhdas tila yläkyltille."
+

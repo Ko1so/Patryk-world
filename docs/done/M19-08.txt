@@ -13,3 +13,4 @@ Key changes:
 - Updated src/client/Controllers/LobbyConversionController.luau: bound ServerBoostTotem -> ServerBoostView.Open, added radiant 220-stud vertical sky-pillar beams, counter-rotating neon orbit rings, floating/pulsing apex crystal, rising sparks, and activation floor shockwave (LowDetail-aware); ServerBoostPill reads Workspace attributes directly with per-boost sponsors.
 - Updated src/client/UI/Hub/HubState.luau, LobbyShopAndPlotUI.luau, PlotAndEconomyService.luau, StationStatusController.luau: 2x Server Cash reflected in live HUD Cash/s & CASH multiplier badge + plot summaries, collector displays "2x SERVER CASH (mm:ss)" cleanly, and totem sign shows "FOR EVERYONE" when idle or "2x LUCK & CASH" when both active.
 - Updated src/server/Services/GiftingService.luau: queued claimInbox rerun if a second gift arrives while locked and added recipient notification when full pet storage delays gift delivery.
+
