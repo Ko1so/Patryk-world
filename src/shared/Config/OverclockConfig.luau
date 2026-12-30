@@ -86,6 +86,16 @@ local RARITY_FUEL_SCALE: { [string]: number } = table.freeze({
 	Creator = 18.0,
 	Mythic = 32.0,
 	Cosmic = 60.0,
+	Stellar = 100.0,
+	Glacial = 165.0,
+	Toxic = 270.0,
+	Neon = 440.0,
+	Infernal = 720.0,
+	Abyssal = 1150.0,
+	Chrono = 1850.0,
+	Void = 3000.0,
+	Divine = 4800.0,
+	Patrik = 8000.0,
 })
 
 local SACRIFICE_PET_FUEL: { [string]: number } = table.freeze({
@@ -98,6 +108,16 @@ local SACRIFICE_PET_FUEL: { [string]: number } = table.freeze({
 	Creator = 1100,
 	Mythic = 1750,
 	Cosmic = 2500,
+	Stellar = 3800,
+	Glacial = 5600,
+	Toxic = 8200,
+	Neon = 12000,
+	Infernal = 17500,
+	Abyssal = 25500,
+	Chrono = 37000,
+	Void = 54000,
+	Divine = 78000,
+	Patrik = 115000,
 })
 
 local ENCHANT_TIER_FUEL: { number } = table.freeze({
