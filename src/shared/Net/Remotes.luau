@@ -107,6 +107,11 @@ local EventNames = table.freeze({
 	StreakRestoreOfferEvent = "StreakRestoreOfferEvent",
 	RequestStreakRestorePrompt = "RequestStreakRestorePrompt",
 	DismissStreakRestore = "DismissStreakRestore",
+
+	-- [M15 DEV 3] Active Buddy 3D follower & Bounty visual sync
+	SetActiveBuddy = "SetActiveBuddy",
+	ActiveBuddySyncEvent = "ActiveBuddySyncEvent",
+	BountyStateSyncEvent = "BountyStateSyncEvent",
 })
 
 local UnreliableEventNames = table.freeze({

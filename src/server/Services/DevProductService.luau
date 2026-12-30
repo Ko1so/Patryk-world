@@ -349,11 +349,62 @@ local function registerExclusiveEggs()
 	end
 end
 
+local STREAK_RESTORE_IDS: { DevProductId } = table.freeze({
+	"StreakRestore_T1" :: DevProductId,
+	"StreakRestore_T2" :: DevProductId,
+	"StreakRestore_T3" :: DevProductId,
+	"StreakRestore_T4" :: DevProductId,
+	"StreakRestore_T5" :: DevProductId,
+})
+
+local function registerStreakRestoreProducts()
+	for _, id in STREAK_RESTORE_IDS do
+		DevProductService.Register(id, {
+			Grant = function(
+				player: Player,
+				profile: PupupomppuProfile,
+				def: DevProductDef
+			): boolean
+				local hotStreakInst = script.Parent:FindFirstChild("HotStreakService")
+				if hotStreakInst and hotStreakInst:IsA("ModuleScript") then
+					local okReq, hotStreakSvc = pcall(require, hotStreakInst)
+					if
+						okReq
+						and typeof(hotStreakSvc) == "table"
+						and typeof((hotStreakSvc :: any).RestoreStreakFromReceipt) == "function"
+					then
+						local okCall, restored = pcall(
+							(hotStreakSvc :: any).RestoreStreakFromReceipt,
+							hotStreakSvc,
+							player,
+							def.Id
+						)
+						if okCall and restored == true then
+							return true
+						end
+					end
+				end
+				-- Graceful fallback if HotStreakService is not yet merged: never drop a paid receipt!
+				local nowUnix = os.time()
+				local baseUntil = if typeof(profile.PersonalLuckUntil) == "number"
+						and profile.PersonalLuckUntil > nowUnix
+					then profile.PersonalLuckUntil
+					else nowUnix
+				profile.PersonalLuckUntil = baseUntil + 15 * 60
+				PlotAndEconomyService.AddCash(player, 5000)
+				MonetizationProfileService.Sync(player)
+				return true
+			end,
+		})
+	end
+end
+
 function DevProductService.Init()
 	noticeRemote = Remotes.GetEvent(Remotes.EventNames.DevProductNotice)
 
 	registerRewardProducts()
 	registerExclusiveEggs()
+	registerStreakRestoreProducts()
 	DevProductService.Register("InstantHatchAll", {
 		CanBuy = function(player: Player): (boolean, string?)
 			local profile = PlotAndEconomyService.GetProfile(player)

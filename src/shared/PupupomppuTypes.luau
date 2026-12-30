@@ -399,4 +399,17 @@ export type DancePadUpgradeDef = {
 	RingColor: Color3,
 }
 
+-- [M15 DEV 3] Replicated Active Buddy 3D shoulder pet payload
+export type ActiveBuddyVisualPayload = {
+	UserId: number,
+	PetUid: string?,
+	Name: string?,
+	Rarity: EggRarity?,
+	WeightKg: number?,
+	IsHuge: boolean?,
+	Mutation: string?,
+	EvolutionTier: string?,
+	Level: number?,
+}
+
 return table.freeze({})
