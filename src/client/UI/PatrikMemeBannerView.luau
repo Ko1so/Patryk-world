@@ -12,6 +12,7 @@ local SettingsController = require(
 )
 local HudMode = require(script.Parent:WaitForChild("HudMode") :: ModuleScript)
 local Theme = require(script.Parent:WaitForChild("CartoonUiTheme") :: ModuleScript)
+local Toasts = require(script.Parent:WaitForChild("Toasts") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 
 export type MemeBannerOptions = {
@@ -40,7 +41,7 @@ local DEFAULT_CAPTIONS = {
 }
 local DEFAULT_QUOTE = "Patrik remains completely unbothered."
 
-local CARD_SIZE = Vector2.new(410, 78)
+local CARD_SIZE = Vector2.new(410, 88)
 -- Below the toasts
 local TOP = 176
 local LOW_SCREEN_TOP = 118
@@ -49,6 +50,9 @@ local POP_IN_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirect
 local POP_OUT_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 local FLASH_OUT_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local HOLD_SECONDS = 2.4
+-- Longer quotes stay a little longer
+local LONG_QUOTE = 30
+local SECONDS_PER_EXTRA_LETTER = 0.045
 local MIN_TRIGGER_INTERVAL = 0.65
 local MAX_FLASH = 0.3
 local DEFAULT_FLASH = 0.14
@@ -125,8 +129,8 @@ local function build(): Banner
 	local quote = UiKit.Text(card, {
 		Name = "Quote",
 		Text = "",
-		Size = UDim2.new(1, -100, 0, 24),
-		Position = UDim2.fromOffset(86, 43),
+		Size = UDim2.new(1, -100, 0, 38),
+		Position = UDim2.fromOffset(86, 42),
 		Body = true,
 		Color = Theme.Palette.TextSoft,
 		AlignX = Enum.TextXAlignment.Left,
@@ -154,7 +158,8 @@ local function build(): Banner
 	return view
 end
 
-function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
+-- Returns false when the card stays away
+function PatrikMemeBannerView.Show(opts: MemeBannerOptions): boolean
 	-- A joke must not cover the track in the middle of a run (the pickup toast tells the reward)
 	local now = os.clock()
 	if
@@ -162,7 +167,7 @@ function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
 		or not SettingsController.Get("MemePopups")
 		or now - lastShownAt < MIN_TRIGGER_INTERVAL
 	then
-		return
+		return false
 	end
 	lastShownAt = now
 	shownId += 1
@@ -189,7 +194,8 @@ function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
 		TweenService:Create(view.Flash, FLASH_OUT_INFO, { BackgroundTransparency = 1 }):Play()
 	end
 
-	task.delay(HOLD_SECONDS, function()
+	local extraLetters = math.max(0, #view.Quote.Text - LONG_QUOTE)
+	task.delay(HOLD_SECONDS + extraLetters * SECONDS_PER_EXTRA_LETTER, function()
 		if id ~= shownId then
 			return
 		end
@@ -201,6 +207,7 @@ function PatrikMemeBannerView.Show(opts: MemeBannerOptions)
 		end)
 		leaving:Play()
 	end)
+	return true
 end
 
 function PatrikMemeBannerView.HandleRemotePayload(raw: unknown)
@@ -217,12 +224,17 @@ function PatrikMemeBannerView.HandleRemotePayload(raw: unknown)
 		text = DEFAULT_CAPTIONS[captionIndex]
 	end
 	local kind = if typeof(data.Kind) == "string" then data.Kind else ""
-	PatrikMemeBannerView.Show({
+	local accent = KIND_COLORS[kind] or LIME
+	local shown = PatrikMemeBannerView.Show({
 		BannerText = text :: string,
 		Quote = if typeof(data.Quote) == "string" then data.Quote else nil,
-		AccentColor = KIND_COLORS[kind] or LIME,
+		AccentColor = accent,
 		FlashStrength = if STRONG_KINDS[kind] then STRONG_FLASH else DEFAULT_FLASH,
 	})
+	-- News the player must not miss (a reward), for those who turned Patrik's cards off
+	if not shown and typeof(data.Fallback) == "string" then
+		Toasts.Show(data.Fallback, accent)
+	end
 end
 
 function PatrikMemeBannerView.Start()

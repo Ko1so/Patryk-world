@@ -7,8 +7,6 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local NetFolder = Shared:WaitForChild("Net")
-local PupuRemotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local RemotesFolder = Shared:WaitForChild("Remotes")
 local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 local Types = require(Shared:WaitForChild("Types") :: ModuleScript)
@@ -740,7 +738,6 @@ local function bindPupupomppuCenterPatrik()
 
 	CollectionService:AddTag(mon, "PatrikNpc")
 
-	local noticeRemote = PupuRemotes.GetEvent(PupuRemotes.EventNames.GamepassNotice)
 	local memeEvent = Registry.GetOrCreateEvent("PatrikMemeEvent")
 	local accentColor = Color3.fromRGB(95, 255, 130)
 	local lineIndex = 0
@@ -805,7 +802,7 @@ local function bindPupupomppuCenterPatrik()
 
 		popupIndex = (popupIndex % #MEME_POPUPS) + 1
 		local chosenPopup = MEME_POPUPS[popupIndex]
-		local bannerText: string
+		local quote: string
 
 		if turnedIn > 0 then
 			local cashReward = turnedIn * PUPU_CASH_PER_LETTUCE
@@ -819,8 +816,8 @@ local function bindPupupomppuCenterPatrik()
 				end
 			end
 			chosenPopup = string.format("ACCEPTABLE! (+%d LETTUCE)", turnedIn)
-			bannerText = string.format(
-				'Patrik: "*slow blink* ...Acceptable kapustochka." (+$%d Cash, +%d Jump Power!)',
+			quote = string.format(
+				'"*slow blink* ...Acceptable kapustochka." (+$%d Cash, +%d Jump Power!)',
 				cashReward,
 				powerReward
 			)
@@ -829,25 +826,22 @@ local function bindPupupomppuCenterPatrik()
 			if plotSvc and typeof(plotSvc.AddCash) == "function" then
 				pcall(plotSvc.AddCash, player, PUPU_WELCOME_CASH)
 			end
-			bannerText = string.format(
-				'Patrik: "*ear twitch* ...Bring lettuce from the run track." (+$%d Cash)',
+			quote = string.format(
+				'"*ear twitch* ...Bring lettuce from the run track." (+$%d Cash)',
 				PUPU_WELCOME_CASH
 			)
 		else
 			lineIndex = (lineIndex % #PUPU_PATRIK_LINES) + 1
-			bannerText = string.format('Patrik: "%s"', PUPU_PATRIK_LINES[lineIndex])
+			quote = string.format('"%s"', PUPU_PATRIK_LINES[lineIndex])
 		end
 
 		spawnFloatingPopup(anchorPart.Position + Vector3.new(0, 10.5, 0), chosenPopup, accentColor)
-		noticeRemote:FireClient(player, {
-			Message = bannerText,
-			AccentColor = accentColor,
-		})
 		memeEvent:FireClient(player, {
 			Kind = "PatrikInteract",
 			WorldId = "PupupomppuValley",
 			BannerText = chosenPopup,
-			Quote = bannerText,
+			Quote = quote,
+			Fallback = "Patrik: " .. quote,
 		})
 	end)
 
