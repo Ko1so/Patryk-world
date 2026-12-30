@@ -400,7 +400,7 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 
 | Aalto | Tehtävä | Omistaja / Kaista | Tila | Kuvaus & keskeiset tiedostot |
 |---|---|---|---|---|
-| **Aalto 72** | **`M16-01`** | **`iippana` (DEV 3)** | **VALMIS HAARASSA, EI MAINISSA** (`feat/m16-space-egg-expansion`) | **10 uutta taivasaluetta, 10 munaa ja 60 pettiä:** alueet 3 200–75 000 studia (Stellar → Patrik), kaikki yhdessä tiedostossa `SpaceEggConfig`. Muna voi nousta usean harvinaisuuden verran, ja todennäköisyydet näkyvät muodossa "1 IN N". Hypyn, paljastuksen ja kuoriutumisen animaatiot kasvavat harvinaisuuden mukaan (`EggGambleController`, `EggSpectacleStage`, `SkyAscentStage`, `EggHatchOverlayController`). |
+| **Aalto 72** | **`M16-01`** | **`iippana` (DEV 3)** | **DONE** | **10 uutta taivasaluetta, 10 munaa ja 60 pettiä:** alueet 3 200–75 000 studia (Stellar → Patrik), kaikki yhdessä tiedostossa `SpaceEggConfig`. Muna voi nousta usean harvinaisuuden verran, ja todennäköisyydet näkyvät muodossa "1 IN N". Hypyn, paljastuksen ja kuoriutumisen animaatiot kasvavat harvinaisuuden mukaan (`EggGambleController`, `EggSpectacleStage`, `SkyAscentStage`, `EggHatchOverlayController`). |
 | **Aalto 73** | **`M16-02`** | **`iippana` (DEV 3)** | **ODOTTAA LATAUSLUPAA** | **50 mallin vienti Robloxiin:** mallit ovat valmiina (`assets/sculta/space`, `assets/models/space/packs`). Ennen vientiä peli näyttää uudelleen väritetyt vanhat mallit (`SpaceModels`). |
 
 > **Pysyvä tiimisääntö:** Jokainen agentti päivittää aina uudet ominaisuudet ja ad-hoc-muutokset suoraan tiedostoihin `docs/ROADMAP.md`, `docs/tasks.json`, `docs/PUPUPOMPPU_SPEC.md` ja `docs/done/<TASK_ID>.txt` ennen mergeä `main`-haaraan!
