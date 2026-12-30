@@ -83,7 +83,10 @@ local openWindow: Window? = nil
 local cashLabels: { TextLabel } = {}
 local cashText = "$0"
 local blur: BlurEffect? = nil
+-- Every open window, also the ones that are not made here (the prize wheel)
 local playerListHiders: { [ScreenGui]: boolean } = {}
+local isAnyOpen = false
+local anyOpenCallbacks: { (isOpen: boolean) -> () } = {}
 
 local WindowKit = {}
 
@@ -105,11 +108,31 @@ local function setBlur(on: boolean)
 	}):Play()
 end
 
+local function refreshAnyOpen()
+	local open = next(playerListHiders) ~= nil
+	if open == isAnyOpen then
+		return
+	end
+	isAnyOpen = open
+	for _, callback in anyOpenCallbacks do
+		callback(open)
+	end
+end
+
+-- Runs now, when the first window opens and when the last one closes. One window replacing another
+-- does not count as closing.
+function WindowKit.ObserveAnyOpen(callback: (isOpen: boolean) -> ())
+	table.insert(anyOpenCallbacks, callback)
+	callback(isAnyOpen)
+end
+
 -- Roblox draws its player list above every ScreenGui, where it would cover the right side of a wide
 -- window (and its close button). Windows hide the list for as long as they are open.
 function WindowKit.SetPlayerListHidden(gui: ScreenGui, hidden: boolean)
 	playerListHiders[gui] = if hidden then true else nil
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, next(playerListHiders) == nil)
+	-- Deferred: the next window opens right after the last one closed
+	task.defer(refreshAnyOpen)
 end
 
 -- The money shown in the header of every shop window
@@ -469,6 +492,7 @@ function WindowKit.Create(spec: WindowSpec): Window
 				setBlur(false)
 			end
 			playerListHiders[gui] = nil
+			task.defer(refreshAnyOpen)
 		end)
 	end
 	return window
