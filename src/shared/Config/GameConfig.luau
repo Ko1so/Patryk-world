@@ -64,7 +64,8 @@ local GameConfig = {
 	-- [M12-18] The hares get angrier after every gate. Entry 1 = before Bronze, 5 = after Diamond.
 	-- SpeedCap is in studs/s before the waypoint's own SpeedMult. SprintSpeed is the final burst
 	-- once a hare is within AIGuardDirectChaseRange: below the runner's own speed it only breathes
-	-- down their neck, above it the runner must dash. Pack is limited by the AIGuardPack* values.
+	-- down their neck, above it the runner must dash. A dodged hare stumbles for MissStagger seconds.
+	-- Pack is limited by the AIGuardPack* values.
 	AIGuardRage = table.freeze({
 		table.freeze({
 			Speed = 1.0,
@@ -72,6 +73,7 @@ local GameConfig = {
 			SprintSpeed = 0,
 			Pack = 1,
 			AttackCooldown = 1.25,
+			MissStagger = 1.6,
 			Cue = "",
 		}),
 		table.freeze({
@@ -80,6 +82,7 @@ local GameConfig = {
 			SprintSpeed = 0,
 			Pack = 1,
 			AttackCooldown = 1.25,
+			MissStagger = 1.4,
 			Cue = "THE HARE IS ANGRY!",
 		}),
 		table.freeze({
@@ -88,6 +91,7 @@ local GameConfig = {
 			SprintSpeed = 92,
 			Pack = 2,
 			AttackCooldown = 1.15,
+			MissStagger = 1.2,
 			Cue = "THE HARES ARE ANGRIER!",
 		}),
 		table.freeze({
@@ -96,6 +100,7 @@ local GameConfig = {
 			SprintSpeed = 102,
 			Pack = 3,
 			AttackCooldown = 1.0,
+			MissStagger = 1.0,
 			Cue = "THE HARES ARE FURIOUS!",
 		}),
 		table.freeze({
@@ -104,6 +109,7 @@ local GameConfig = {
 			SprintSpeed = 112,
 			Pack = 3,
 			AttackCooldown = 0.9,
+			MissStagger = 0.8,
 			Cue = "NIGHTMARE RAGE!",
 		}),
 	}),
@@ -154,19 +160,19 @@ local GameConfig = {
 		SkyRingCenter = Vector3.new(0, 0, -45),
 		DropInStart = Vector3.new(0, 95, -125),
 		DropInRampEnd = Vector3.new(0, 22, -213), -- matches DropInRamp in EscapeTrackWorldBuilder
-		TrackTotalLengthStuds = 3000,
-		WaypointCount = 136,
+		TrackTotalLengthStuds = 9000,
+		WaypointCount = 408,
 		Sector3FallbackCFrame = CFrame.new(0, 26, -1350),
 	}),
 
-	-- Push-your-luck tiered Extraction Portals spaced every 600 studs across the 3,000-stud Hyper-Gauntlet!
+	-- Push-your-luck tiered Extraction Portals spaced every 1,800 studs across the 9,000-stud Hyper-Gauntlet!
 	ExtractionPortalTiers = table.freeze({
 		table.freeze({
 			Tier = 1,
 			Name = "ExtractionPortal_Tier1_Bronze",
 			Label = "BRONZE GATE",
 			BiomeName = "CASTLE MEADOWS",
-			DistanceStuds = 600,
+			DistanceStuds = 1800,
 			QualityMultiplier = 1.0,
 			RarityBoost = 0,
 			TierPrefix = "",
@@ -179,7 +185,7 @@ local GameConfig = {
 			Name = "ExtractionPortal_Tier2_Silver",
 			Label = "SILVER GATE",
 			BiomeName = "METRO ROOFTOPS",
-			DistanceStuds = 1200,
+			DistanceStuds = 3600,
 			QualityMultiplier = 1.5,
 			RarityBoost = 0,
 			TierPrefix = "Silver ",
@@ -192,7 +198,7 @@ local GameConfig = {
 			Name = "ExtractionPortal_Tier3_Gold",
 			Label = "GOLD GATE",
 			BiomeName = "DESERT CANYON",
-			DistanceStuds = 1800,
+			DistanceStuds = 5400,
 			QualityMultiplier = 2.25,
 			RarityBoost = 1,
 			TierPrefix = "Golden ",
@@ -205,7 +211,7 @@ local GameConfig = {
 			Name = "ExtractionPortal_Tier4_Diamond",
 			Label = "DIAMOND GATE",
 			BiomeName = "VOLCANIC CITADEL",
-			DistanceStuds = 2400,
+			DistanceStuds = 7200,
 			QualityMultiplier = 3.5,
 			RarityBoost = 1,
 			TierPrefix = "Diamond ",
@@ -218,7 +224,7 @@ local GameConfig = {
 			Name = "ExtractionPortal_Tier5_Mythic",
 			Label = "MYTHIC END GATE",
 			BiomeName = "CYBER OVERDRIVE",
-			DistanceStuds = 3000,
+			DistanceStuds = 9000,
 			QualityMultiplier = 5.0,
 			RarityBoost = 2,
 			TierPrefix = "Prismatic ",
@@ -262,9 +268,9 @@ local GameConfig = {
 
 	-- [DEV 1] Speedrun for Pets! Hyper-Gauntlet, Mobile Parkour, Intercept PvP, Social Dance & FTUE Constants
 	GAME_TITLE = "Speedrun for Pets!",
-	TRACK_LENGTH_STUDS = 3000,
-	GATE_INTERVAL_STUDS = 600,
-	BIOME_LENGTH_STUDS = 300,
+	TRACK_LENGTH_STUDS = 9000,
+	GATE_INTERVAL_STUDS = 1800,
+	BIOME_LENGTH_STUDS = 900,
 	MAX_SAFE_RUN_SPEED = 98,
 	HyperSpeedZoneMultipliers = table.freeze({ 1.00, 1.10, 1.22, 1.34, 1.46 }),
 	CoyoteTimeSeconds = 0.14,

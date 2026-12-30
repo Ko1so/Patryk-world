@@ -76,6 +76,9 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 - **`CombatFeedback` kind `HareRage` (M12-18):** `Level` (1-4 = gates passed), `Cue` (text). Sent once per level and run when the carrier passes a gate.
 - **Player attribute `HareCalmGates`** (server-set number, optional, default `0`): hook for pets and upgrades. The hares' rage starts that many gates later. `ThreatDirectorService` only reads it.
 - **`ThreatDirectorService.IsTutorialRun(player, pos)`**: true while `IsInFTUE` and before the Bronze Gate. Only then does the chaser spare the egg. PvP protection still follows `IsInFTUE`.
+- **Tag `TrackHazardPoint` (M12-20):** invisible parts on clear road, attributes `Order`, `Biome`, `Slot` (7-10). `TrackHazardController` rolls a hazard on them for each egg run (`HazardConfig`). Do not place other obstacles or traps within about 40 studs of one.
+- **`MovementController.ApplyHazardHit()`** (client): the only way a hazard slows the runner. It costs one flow tier and ignores hits during `HitImmunitySeconds`. Hazards are client-side only, so the server must not trust or reward them.
+- **`GameConfig.AIGuardRage[n].MissStagger`:** seconds a hare stumbles after a dodged or missed strike.
 - **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.
 - **RemoteFunction:** `Pupu_RequestInitialState` (initial client hydration).
 
@@ -149,7 +152,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - **Safe Home Lobby:** `X = -260 .. +260`, `Z = 0 .. +240`, `BorderZ = 0`, `RunEntryZ = -2`, `8` plots (`56×56`, gap `16`, `PlotRowZ = 128`).
 - **Launch Terrace (`BorderAndJumpZone`, `M15-01`):** `X = -150 .. +150`, `Z = -85 .. 0`, no wall at `BorderZ`. `BouncePad (0, -45)`, `EmptyReturnPad (±105, -18)`, `ChaserInterceptPad (±76, -68)`. River canyon `Z = -125 .. -85`, floor `Y = -36`, not solid: a fall is caught at `VoidFallY`.
 - **Sky Jump Column:** `SkyRingCenter = (0, 0, -45)`.
-- **3,000-Stud Hyper-Gauntlet:** `DropInStart = (0, 95, -125)`, `DropInRampEnd = (0, 22, -213)`, `TRACK_LENGTH_STUDS = 3000`, `BIOME_LENGTH_STUDS = 300` (10 randomized biomes), `GATE_INTERVAL_STUDS = 600` (5 Extraction Gates: Bronze `600m` `1.0x`, Silver `1200m` `1.5x`, Gold `1800m` `2.25x +1R`, Diamond `2400m` `3.5x +1R`, Mythic `3000m` `5.0x +2R`), `WaypointCount = 136`, `MAX_SAFE_RUN_SPEED = 98`.
+- **9,000-Stud Hyper-Gauntlet (`M12-19`):** `DropInStart = (0, 95, -125)`, `DropInRampEnd = (0, 22, -213)`, `TRACK_LENGTH_STUDS = 9000`, `BIOME_LENGTH_STUDS = 900` (10 randomized biomes), `GATE_INTERVAL_STUDS = 1800` (5 Extraction Gates: Bronze `1800m` `1.0x`, Silver `3600m` `1.5x`, Gold `5400m` `2.25x +1R`, Diamond `7200m` `3.5x +1R`, Mythic `9000m` `5.0x +2R`), `WaypointCount = 408`, `MAX_SAFE_RUN_SPEED = 98`.
 
 ---
 

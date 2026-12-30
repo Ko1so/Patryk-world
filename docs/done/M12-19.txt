@@ -1,0 +1,8 @@
+M12-19 DONE
+- Every biome is 900 studs instead of 300, the track is 9,000 studs, and the gates are 1,800 studs apart. 408 waypoints.
+- A biome has three parts: normal, reversed order and mirrored sides, so it does not repeat itself exactly.
+- Slide gates are moved away from jump and wall landings. The HUD and the first-run texts read gate distances from GameConfig.
+- The track in the Winners place is already rebuilt (seed 461261). If the builder is changed, GameConfig must match it.
+- Tested in Studio, one player on PC: a full-track autopilot run in 108 s without falls, a real launch from the lobby pad, the first-run flow to Bronze (about 25 s) and claiming the egg at the Bronze Gate.
+- Not tested: claiming at the other gates, phone, gamepad, several players.
+- Known: in the first run the slow hare was about 560 studs behind at Bronze, so a new player hardly sees it before that.

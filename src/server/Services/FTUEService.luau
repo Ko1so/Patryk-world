@@ -2,7 +2,7 @@
 -- [DEV 1] Zero-Friction 60-Second Guided FTUE Service (Order = 36)
 -- Guides brand-new players through their first dopamine loop in < 60 seconds:
 --   STEP 1 (LAUNCH): Golden Space Jump Pad -> Launch into Space!
---   STEP 2 (ESCAPE): 100% PvP-protected run + 1 slow dramatic AI guard (0.78x) + Void-Fall safety -> BRONZE GATE (600m)!
+--   STEP 2 (ESCAPE): 100% PvP-protected run + 1 slow dramatic AI guard (0.78x) + Void-Fall safety -> BRONZE GATE (1,800m)!
 --   STEP 3 (HATCH):  3-second first incubator hatch override -> First Pet roaming in Safe Meadow + $150 bonus!
 -- Auto-migrates existing players (>=1 pet OR Cash > 150 OR BestAltitude > 0) to FTUECompleted = true!
 -- Disconnect-safe: seamlessly resumes at LAUNCH or HATCH if a player rejoins mid-tutorial.

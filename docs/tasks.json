@@ -2703,6 +2703,61 @@
       "acceptance": "check 4/4 PASS; autopilot without dodging is caught near Gold; with dodging it gets past Diamond; first-run egg is safe before Bronze and can be lost after it."
     },
     {
+      "id": "M12-19",
+      "title": "Long Biomes: 900 Studs Each, 9,000-Stud Track",
+      "milestone": "M12",
+      "wave": 70,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M12-17",
+        "M12-18"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "src/shared/Config/GameConfig.luau",
+        "src/client/Controllers/FTUEController.luau",
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/server/Services/FTUEService.luau",
+        "docs/CONTRACTS.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Every biome has three 300-stud parts (normal, reversed, mirrored). Gates every 1,800 studs, 408 waypoints. Gate distances in the UI come from GameConfig. Slide gates move away from jump and wall landings.",
+      "acceptance": "check 4/4 PASS; full-track autopilot without falls; real launch, first-run flow and Bronze extraction work."
+    },
+    {
+      "id": "M12-20",
+      "title": "Biome Hazards After Gold & Hare Path Fix",
+      "milestone": "M12",
+      "wave": 71,
+      "lane": "C",
+      "priority": 94,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M12-18",
+        "M12-19"
+      ],
+      "files": [
+        "src/shared/Config/HazardConfig.luau",
+        "src/client/Controllers/TrackHazardController.luau",
+        "src/client/UI/TrackHazardView.luau",
+        "src/client/Controllers/ChaserScareController.luau",
+        "src/client/ParkourEngine/MovementController.luau",
+        "src/server/Services/ThreatDirectorService.luau",
+        "src/shared/Config/GameConfig.luau",
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "docs/CONTRACTS.md",
+        "docs/ROADMAP.md",
+        "docs/tasks.json",
+        "docs/PUPUPOMPPU_SPEC.md"
+      ],
+      "spec": "Logs, avalanches, cannonballs, hay bales and low bars on the four biomes after Gold, with a 1.9 s warning. A hit slows the runner. A dodged hare stumbles, then rejoins the path ahead of it instead of running back to its old node.",
+      "acceptance": "check 4/4 PASS; every hazard can be dodged; hits slow the runner and let the hares catch up; no new script errors."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",
