@@ -1,7 +1,8 @@
 --!strict
 -- [DEV 3] M12-03 plaza additions (Order = 14.2, right after LobbyPlazaUpgradeService).
---   * Four new stations on the sightlines from spawn: Restock Shop, Rebirth Pedestal, Pet Enchant
---     Machine and Forever Pack Stand, plus the Global Event Timer under the Mythic timer arch.
+--   * Four new stations on the sightlines from spawn: Restock Shop, Overclock Breeder, Enchant
+--     Overclock and Forever Pack Stand, plus the Global Event Timer under the Mythic timer arch.
+--     The breeder keeps the RebirthPedestal tag and rebirth_pedestal model it was built with (M15-04).
 --   * Sculta model loader: put an imported .glb (same name as in assets/models) under
 --     ReplicatedStorage/Assets/Models or ServerStorage and it replaces the part-built look on the next
 --     server start. Prompts, titles and collisions always stay on the part-built version.
@@ -362,8 +363,8 @@ local function buildRebirthPedestal(model: Model, cf: CFrame): BasePart
 		CYAN,
 		neon
 	)
-	addPrompt(top, "RebirthPrompt", "Open Levels", "Your level and incubators")
-	addTitle(top, 13.6, "PLAYER LEVEL", "Level up · Jump higher", PURPLE)
+	addPrompt(top, "OverclockBreederPrompt", "Open Overclock Breeder", "Evolve pets up to 20x")
+	addTitle(top, 13.6, "⚡ OVERCLOCK BREEDER", "Evolve Pets up to 20x!", PURPLE)
 	return base
 end
 
@@ -441,8 +442,8 @@ local function buildEnchantMachine(model: Model, cf: CFrame): BasePart
 	end
 	addPart(model, "Console", Vector3.new(4.4, 2.5, 1.7), cf * CFrame.new(0, 2.7, -3.9), NAVY)
 	addPart(model, "Button", Vector3.new(1.4, 0.4, 1), cf * CFrame.new(0, 4.1, -3.9), LIME, neon)
-	addPrompt(bowl, "EnchantPrompt", "Enchant a Pet", "Pick a pet, roll a new trait")
-	addTitle(bowl, 10.4, "PET ENCHANTS", "Roll a trait: Magnet · Luck · Fast Hatch", MAGENTA)
+	addPrompt(bowl, "EnchantPrompt", "Open Enchant Lab", "Roll and overclock pet traits")
+	addTitle(bowl, 10.4, "✨ ENCHANT OVERCLOCK", "Upgrade Traits to Tier V!", MAGENTA)
 	return base
 end
 

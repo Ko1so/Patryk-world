@@ -3063,7 +3063,12 @@
         "src/server/Services/LobbyLeaderboardService.luau",
         "src/server/Services/AnalyticsTelemetryService.luau",
         "src/client/Controllers/ActiveBuddyController.luau",
-        "src/client/Controllers/BountyVisualController.luau"
+        "src/client/Controllers/BountyVisualController.luau",
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/UI/OverclockLabKit.luau",
+        "src/client/UI/OverclockBreederUI.luau",
+        "src/client/UI/OverclockEnchantUI.luau",
+        "src/client/UI/MasteryUI.luau"
       ],
       "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 4). Branch: feat/m15-dev3-buddy-overclock-ui-monetization (PR #3). Implement 60 FPS zero-physics 3D Active Buddy shoulder follower (SetActiveBuddy + ActiveBuddySyncEvent), DarkMatter/CosmicPrismatic/Lv99 Crown VFX in PetVisualBuilder and BountyVisualController (<=24 HighlightBudgetManager cap, zero raw Highlights), repurpose rebirth_pedestal.glb into OVERCLOCK BREEDER LAB and remove Rebirth UI, add 5 deterministic Streak Restore DevProducts (29/49/99/199/399 R$) wired idempotently into DevProductService ProcessReceipt, build CartoonUiTheme UIScale UIs (OverclockBreederUI, OverclockEnchantUI, StreakRestorePopupUI, PlayerLevelHudUI, MasteryUI, PetCardUI updates), and add M15 custom telemetry events.",
       "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; Active Buddy renders at 60 FPS across Lobby/Space/Track with zero collisions; active Highlights <= 24; rebirth_pedestal opens Overclock Breeder; Studio Streak Restore ProcessReceipt is idempotent; desktop & mobile UI screenshots clean."

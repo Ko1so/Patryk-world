@@ -1,0 +1,8 @@
+M15-04 PART 2 DONE (Overclock Breeder, Enchant Overclock and Mastery screens)
+- Branch: feat/m15-dev3-overclock-mastery-ui
+- New: OverclockBreederUI, OverclockEnchantUI (Slot 1, Slot 2 at Pet Lv 50) and MasteryUI (4 trees, Lv 1-50). OverclockLabKit is the shared window of both labs.
+- The two Lobby stations open the labs. The binding is in MonetizationDockController; LobbyStationsService has the new prompts and signs. Mastery opens from the Master Breeder button inside both labs.
+- The request is sent when the 2.5 s charge ends. Cancelling costs nothing, and nothing is sent if the odds got worse meanwhile. Burning a rare pet or replacing an upgraded trait needs a second tap.
+- Checked: check.ps1 4/4 PASS, rojo build PASS, strict type check with resolved requires (0 findings in the new files), and 45 scripted checks of the screens against a mocked Roblox API outside Studio.
+- Not tested: Studio playtest, screenshots, phone, real server round trips.
+- Known gap, not from this branch: two Mastery perks shown on the screen have no code behind them yet. Escape Artist Lv 10 (Flow 3.4 s) and the Egg Thief Lv 50 title (the Clutch Thief title comes from total steals).

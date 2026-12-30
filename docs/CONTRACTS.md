@@ -172,7 +172,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 ### 4.1 `CollectionService` Tags (`Remotes.Tags`)
 `OneWayWall`, `BouncePad`, `LegTrainingPad`, `PlotTrainingPad`, `EmptyReturnPad`, `ChaserInterceptPad`, `WallRun`, `SlideGate`, `VaultBlock`, `BoostRamp`, `NoCampZone`, `ExtractionPortal`, `EggSpawnAnchor`, `Shop_Legs`, `Shop_Gear`, `Board_EggIndex`.
 
-`[DEV 3]` plaza stations, built at runtime by `LobbyStationsService`: `RestockShopStation`, `RebirthPedestal`, `EnchantMachine`, `ForeverPackStand`, and `GlobalEventBoard` (event countdown panels). If an imported model with the matching GLB name exists in `ReplicatedStorage/Assets/Models` or `ServerStorage`, it replaces the part-built look.
+`[DEV 3]` plaza stations, built at runtime by `LobbyStationsService`: `RestockShopStation`, `RebirthPedestal`, `EnchantMachine`, `ForeverPackStand`, and `GlobalEventBoard` (event countdown panels). If an imported model with the matching GLB name exists in `ReplicatedStorage/Assets/Models` or `ServerStorage`, it replaces the part-built look. Since `M15-04` the prompt on `RebirthPedestal` opens `OverclockBreederUI` and the one on `EnchantMachine` opens `OverclockEnchantUI` (bound in `MonetizationDockController`); the tag names stay for compatibility.
 
 ### 4.2 `PhysicsService` Collision Groups (`Remotes.CollisionGroups`)
 - `SafeZone`, `InRun`, `OneWayReturnWall`, `AIGuard`, `DroppedEgg`

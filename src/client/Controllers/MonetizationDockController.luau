@@ -19,6 +19,8 @@ local ForeverPackView = require(UIFolder:WaitForChild("ForeverPackView") :: Modu
 local GiftingView = require(UIFolder:WaitForChild("GiftingView") :: ModuleScript)
 local LobbyShopAndPlotUI = require(UIFolder:WaitForChild("LobbyShopAndPlotUI") :: ModuleScript)
 local MonetizationUi = require(UIFolder:WaitForChild("MonetizationUi") :: ModuleScript)
+local OverclockBreederUI = require(UIFolder:WaitForChild("OverclockBreederUI") :: ModuleScript)
+local OverclockEnchantUI = require(UIFolder:WaitForChild("OverclockEnchantUI") :: ModuleScript)
 local SeasonPassView = require(UIFolder:WaitForChild("SeasonPassView") :: ModuleScript)
 local Theme = require(UIFolder:WaitForChild("CartoonUiTheme") :: ModuleScript)
 
@@ -302,12 +304,8 @@ function MonetizationDockController.Start()
 	bindStation("RestockShopStation", function()
 		LobbyShopAndPlotUI.OpenTab("Restock")
 	end)
-	bindStation("RebirthPedestal", function()
-		LobbyShopAndPlotUI.OpenTab("Level")
-	end)
-	bindStation("EnchantMachine", function()
-		LobbyShopAndPlotUI.OpenTab("Pets")
-	end)
+	bindStation("RebirthPedestal", OverclockBreederUI.Open)
+	bindStation("EnchantMachine", OverclockEnchantUI.Open)
 end
 
 function MonetizationDockController.Cleanup()
