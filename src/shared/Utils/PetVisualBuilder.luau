@@ -39,6 +39,8 @@ export type BuiltPetModel = {
 	AccentColor: Color3,
 	TierColor: Color3?,
 	Scale: number,
+	IsCosmicPrismatic: boolean?,
+	PrismaticParts: { BasePart }?,
 }
 
 -- [DEV 3] Aura pieces orbit the pet: CFrame = root * Angles(0, clock * SpinSpeed, 0) * Offset
@@ -166,8 +168,14 @@ local MAX_SCALED_WEIGHT_KG = 100
 
 local function detectTierPrefix(rawName: string): (string?, Color3?, string)
 	local petName = string.gsub(rawName, "^[Hh][Uu][Gg][Ee] ", "") -- "HUGE " (heist) or "Huge " (exclusive)
-	if string.sub(petName, 1, 10) == "Prismatic " then
+	if string.sub(petName, 1, 17) == "Cosmic Prismatic " then
+		return "CosmicPrismatic", Color3.fromRGB(72, 245, 255), string.sub(petName, 18)
+	elseif string.sub(petName, 1, 12) == "Dark Matter " then
+		return "DarkMatter", Color3.fromRGB(142, 62, 255), string.sub(petName, 13)
+	elseif string.sub(petName, 1, 10) == "Prismatic " then
 		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 11)
+	elseif string.sub(petName, 1, 8) == "Rainbow " then
+		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 9)
 	elseif string.sub(petName, 1, 8) == "Diamond " then
 		return "Diamond", Color3.fromRGB(115, 235, 255), string.sub(petName, 9)
 	elseif string.sub(petName, 1, 7) == "Golden " then
@@ -188,6 +196,8 @@ local TIER_FINISHES: { [string]: { Color: Color3, Material: Enum.Material } } = 
 	Silver = { Color = Color3.fromRGB(214, 224, 238), Material = Enum.Material.Metal },
 	Diamond = { Color = Color3.fromRGB(115, 235, 255), Material = Enum.Material.Glass },
 	Prismatic = { Color = Color3.fromRGB(255, 110, 248), Material = Enum.Material.Neon },
+	DarkMatter = { Color = Color3.fromRGB(24, 10, 44), Material = Enum.Material.Neon },
+	CosmicPrismatic = { Color = Color3.fromRGB(72, 245, 255), Material = Enum.Material.Neon },
 }
 -- PlotPetMeadowController hangs the name tag this far (times scale) above "Head"
 local TAG_ABOVE_HEAD = 2.65
@@ -195,6 +205,165 @@ local TAG_ABOVE_MODEL = 0.8
 local PREVIEW_MAX_SIZE = Vector3.new(5.4, 4.1, 5.4)
 
 local PetVisualBuilder = {}
+
+-- [M15 DEV 3] Zero-Highlight DarkMatter (10x), CosmicPrismatic (20x) & Lv 99 Ascended Crown VFX.
+-- All extra geometry is anchored, non-colliding, and registered in built.Parts for single BulkMoveTo.
+local function applyEvolutionAndCrownVFX(
+	built: BuiltPetModel,
+	evolutionTier: string?,
+	level: number?
+)
+	local s = built.Scale
+	local model = built.Model
+	local body = built.Body
+
+	-- Find Head offset inside built.Parts so Lv 99 Crown aligns cleanly on both bunny & space-mesh pets
+	local headOffset = CFrame.new(0, 2.35 * s, -0.55 * s)
+	for _, sub in built.Parts do
+		if sub.Part == built.Head then
+			headOffset = sub.Offset
+			break
+		end
+	end
+
+	local function attachSubPart(
+		name: string,
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		mat: Enum.Material,
+		shape: Enum.PartType?
+	): Part
+		local p = makePart(model, name, size, color, mat, shape)
+		p.CFrame = offset
+		table.insert(built.Parts, { Part = p, Offset = offset })
+		table.insert(built.SavedLooks, { Part = p, Color = color, Material = mat })
+		return p
+	end
+
+	if evolutionTier == "DarkMatter" then
+		local dmColor = Color3.fromRGB(24, 10, 44)
+		body.Color = dmColor
+		body.Material = Enum.Material.Neon
+		built.TierColor = Color3.fromRGB(142, 62, 255)
+		for _, look in built.SavedLooks do
+			if look.Part == body then
+				look.Color = dmColor
+				look.Material = Enum.Material.Neon
+				break
+			end
+		end
+
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "DarkMatterPlasma"
+		pe.Color = ColorSequence.new(Color3.fromRGB(122, 36, 224), Color3.fromRGB(16, 4, 30))
+		pe.Size = NumberSequence.new(0.34 * s, 0)
+		pe.Lifetime = NumberRange.new(0.55, 0.95)
+		pe.Rate = 12
+		pe.Speed = NumberRange.new(1.2, 2.8)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.LightEmission = 0.65
+		pe.Parent = body
+
+		local light = Instance.new("PointLight")
+		light.Name = "DarkMatterGlow"
+		light.Color = Color3.fromRGB(128, 44, 238)
+		light.Range = math.min(12, 6.5 * s)
+		light.Brightness = 1.25
+		light.Shadows = false
+		light.Parent = body
+	elseif evolutionTier == "CosmicPrismatic" then
+		body.Material = Enum.Material.Neon
+		built.TierColor = Color3.fromRGB(72, 245, 255)
+		built.IsCosmicPrismatic = true
+		local prismaticParts: { BasePart } = { body }
+
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "CosmicPrismaticShards"
+		pe.Color = ColorSequence.new(Color3.fromRGB(255, 224, 72), Color3.fromRGB(68, 240, 255))
+		pe.Size = NumberSequence.new(0.38 * s, 0)
+		pe.Lifetime = NumberRange.new(0.55, 1.05)
+		pe.Rate = 16
+		pe.Speed = NumberRange.new(1.6, 3.4)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.LightEmission = 0.95
+		pe.Parent = body
+
+		-- Flanking gold-cyan floating prism diamonds (zero Highlight!)
+		local bodyPos = Vector3.new(0, 1.45 * s, 0)
+		for _, sub in built.Parts do
+			if sub.Part == body then
+				bodyPos = sub.Offset.Position
+				break
+			end
+		end
+		for _, side in { -1, 1 } do
+			local shard = attachSubPart(
+				if side < 0 then "CosmicShardL" else "CosmicShardR",
+				Vector3.new(0.32, 0.56, 0.32) * s,
+				CFrame.new(bodyPos + Vector3.new(side * 1.55 * s, 0.75 * s, 0))
+					* CFrame.Angles(math.rad(35), math.rad(45), math.rad(side * 22)),
+				if side < 0 then Color3.fromRGB(255, 224, 72) else Color3.fromRGB(68, 240, 255),
+				Enum.Material.Neon,
+				Enum.PartType.Block
+			)
+			table.insert(prismaticParts, shard)
+		end
+
+		built.PrismaticParts = prismaticParts
+	end
+
+	-- Lv 99 Ascended Golden 3D Crown (zero raw Highlights!)
+	if typeof(level) == "number" and level >= 99 then
+		local crownBaseY = 1.02 * s
+		local goldCol = Color3.fromRGB(255, 214, 48)
+		local gemCol = Color3.fromRGB(72, 245, 255)
+		local crownOrigin = CFrame.new(headOffset.Position + Vector3.new(0, crownBaseY, 0))
+
+		attachSubPart(
+			"Lv99CrownBand",
+			Vector3.new(0.28 * s, 0.96 * s, 0.96 * s),
+			crownOrigin * CFrame.Angles(0, 0, math.rad(90)),
+			goldCol,
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+		for idx = 0, 2 do
+			local ang = idx * (math.pi * 2 / 3)
+			local spOffset = crownOrigin
+				* CFrame.new(math.cos(ang) * 0.34 * s, 0.24 * s, math.sin(ang) * 0.34 * s)
+			attachSubPart(
+				"Lv99CrownSpike_" .. tostring(idx + 1),
+				Vector3.new(0.18 * s, 0.36 * s, 0.18 * s),
+				spOffset,
+				goldCol,
+				Enum.Material.Neon,
+				Enum.PartType.Block
+			)
+		end
+		attachSubPart(
+			"Lv99CrownGem",
+			Vector3.one * (0.26 * s),
+			crownOrigin * CFrame.new(0, 0.22 * s, -0.46 * s),
+			gemCol,
+			Enum.Material.Neon,
+			Enum.PartType.Ball
+		)
+	end
+end
+
+function PetVisualBuilder.StepPrismaticColor(parts: { BasePart }?, now: number, phase: number)
+	if not parts then
+		return
+	end
+	for i = 1, #parts do
+		local p = parts[i]
+		if p.Parent then
+			local hue = (now * 0.38 + phase + (i - 1) * 0.22) % 1
+			p.Color = Color3.fromHSV(hue, 0.78, 1.0)
+		end
+	end
+end
 
 local function buildSpacePet(
 	model: Model,
@@ -307,11 +476,24 @@ function PetVisualBuilder.Build(
 		YShift: number?,
 		WeightKg: number?,
 		IsHuge: boolean?,
+		EvolutionTier: string?,
+		Level: number?,
 	}?
 ): BuiltPetModel
 	local opts = options or ({} :: any)
 	local pal = RARITY_PALETTE[rarity] or RARITY_PALETTE.Common
 	local tierPrefix, tierColor, baseName = detectTierPrefix(petName)
+	local effectiveEvolution: string? = opts.EvolutionTier
+	if not effectiveEvolution then
+		if tierPrefix == "DarkMatter" or tierPrefix == "CosmicPrismatic" then
+			effectiveEvolution = tierPrefix
+		end
+	elseif effectiveEvolution == "DarkMatter" or effectiveEvolution == "CosmicPrismatic" then
+		tierPrefix = effectiveEvolution
+		tierColor = if effectiveEvolution == "CosmicPrismatic"
+			then Color3.fromRGB(72, 245, 255)
+			else Color3.fromRGB(142, 62, 255)
+	end
 	-- Every offset below is measured from the ground (y = 0), so scaling never sinks a pet
 	local s = opts.ScaleOverride or PetVisualBuilder.GetPetScale(rarity, opts.WeightKg, opts.IsHuge)
 	local yShift = opts.YShift or 0
@@ -459,6 +641,7 @@ function PetVisualBuilder.Build(
 		then buildSpacePet(model, spacePet, pal, tierPrefix, tierColor, s, yShift)
 		else nil
 	if meshPet then
+		applyEvolutionAndCrownVFX(meshPet, effectiveEvolution, opts.Level)
 		return meshPet
 	end
 
@@ -906,7 +1089,7 @@ function PetVisualBuilder.Build(
 		end
 	end
 
-	return {
+	local builtResult: BuiltPetModel = {
 		Model = model,
 		Body = body,
 		Head = head,
@@ -916,6 +1099,8 @@ function PetVisualBuilder.Build(
 		TierColor = tierColor,
 		Scale = s,
 	}
+	applyEvolutionAndCrownVFX(builtResult, effectiveEvolution, opts.Level)
+	return builtResult
 end
 
 type AuraStyle = {

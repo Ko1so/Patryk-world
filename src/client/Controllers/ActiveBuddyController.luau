@@ -31,13 +31,10 @@ type BuddyEntry = {
 	AuraModel: Model?,
 	Parts: { PetVisualBuilder.PetSubPart },
 	AuraParts: { PetVisualBuilder.AuraSubPart },
-	CrownPart: Part?,
-	CrownOffset: CFrame?,
 	CurrentCFrame: CFrame,
 	InitializedPos: boolean,
 	Phase: number,
-	IsCosmicPrismatic: boolean,
-	PrismaticBody: Part?,
+	PrismaticParts: { BasePart }?,
 }
 
 local MAX_SHOULDER_SCALE = 1.75
@@ -86,46 +83,7 @@ local function destroyBuddy(userId: number)
 	if existing.AuraModel and existing.AuraModel.Parent then
 		existing.AuraModel:Destroy()
 	end
-	if existing.CrownPart and existing.CrownPart.Parent then
-		existing.CrownPart:Destroy()
-	end
 	buddiesByUserId[userId] = nil
-end
-
-local function applyEvolutionFlair(
-	built: PetVisualBuilder.BuiltPetModel,
-	evolutionTier: string?,
-	scale: number
-): boolean
-	if evolutionTier == "DarkMatter" then
-		built.Body.Color = Color3.fromRGB(26, 12, 46)
-		built.Body.Material = Enum.Material.Neon
-		local pe = Instance.new("ParticleEmitter")
-		pe.Name = "DarkMatterPlasma"
-		pe.Color = ColorSequence.new(Color3.fromRGB(92, 26, 168), Color3.fromRGB(18, 6, 32))
-		pe.Size = NumberSequence.new(0.32 * scale, 0)
-		pe.Lifetime = NumberRange.new(0.5, 0.9)
-		pe.Rate = 12
-		pe.Speed = NumberRange.new(1.2, 2.8)
-		pe.SpreadAngle = Vector2.new(180, 180)
-		pe.LightEmission = 0.65
-		pe.Parent = built.Body
-		return false
-	elseif evolutionTier == "CosmicPrismatic" then
-		built.Body.Material = Enum.Material.Neon
-		local pe = Instance.new("ParticleEmitter")
-		pe.Name = "CosmicPrismaticShards"
-		pe.Color = ColorSequence.new(Color3.fromRGB(255, 224, 72), Color3.fromRGB(68, 240, 255))
-		pe.Size = NumberSequence.new(0.36 * scale, 0)
-		pe.Lifetime = NumberRange.new(0.55, 1.0)
-		pe.Rate = 16
-		pe.Speed = NumberRange.new(1.6, 3.4)
-		pe.SpreadAngle = Vector2.new(180, 180)
-		pe.LightEmission = 0.95
-		pe.Parent = built.Body
-		return true
-	end
-	return false
 end
 
 local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
@@ -141,15 +99,16 @@ local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 		PetVisualBuilder.GetPetScale(payload.Rarity, payload.WeightKg, payload.IsHuge)
 	local shoulderScale = math.clamp(naturalScale * 0.62, 0.58, MAX_SHOULDER_SCALE)
 
+	-- PetVisualBuilder owns DarkMatter (10x), CosmicPrismatic (20x) & Lv 99 Ascended Crown VFX (0 raw Highlights)
 	local built = PetVisualBuilder.Build(folder, payload.Name, payload.Rarity, {
 		ModelName = string.format("ActiveBuddy_%d", userId),
 		ScaleOverride = shoulderScale,
 		WeightKg = payload.WeightKg,
 		IsHuge = payload.IsHuge,
+		EvolutionTier = payload.EvolutionTier,
+		Level = payload.Level,
 	})
 	sanitizeNoPhysics(built.Model)
-
-	local isPrismatic = applyEvolutionFlair(built, payload.EvolutionTier, shoulderScale)
 
 	local auraModel: Model? = nil
 	local auraParts: { PetVisualBuilder.AuraSubPart } = {}
@@ -161,27 +120,6 @@ local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 		end
 	end
 
-	-- Lv 99 Ascended Golden Crown (zero Highlight!)
-	local crownPart: Part? = nil
-	local crownOffset: CFrame? = nil
-	if typeof(payload.Level) == "number" and payload.Level >= 99 then
-		local crown = Instance.new("Part")
-		crown.Name = "Lv99AscendedCrown"
-		crown.Shape = Enum.PartType.Cylinder
-		crown.Size = Vector3.new(0.42 * shoulderScale, 1.15 * shoulderScale, 1.15 * shoulderScale)
-		crown.Color = Color3.fromRGB(255, 218, 56)
-		crown.Material = Enum.Material.Neon
-		crown.Anchored = true
-		crown.CanCollide = false
-		crown.CanTouch = false
-		crown.CanQuery = false
-		crown.CastShadow = false
-		crown.Parent = built.Model
-		crownPart = crown
-		crownOffset = CFrame.new(0, 3.35 * shoulderScale, -0.45 * shoulderScale)
-			* CFrame.Angles(0, 0, math.rad(90))
-	end
-
 	buddiesByUserId[userId] = {
 		UserId = userId,
 		Payload = payload,
@@ -189,13 +127,10 @@ local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 		AuraModel = auraModel,
 		Parts = built.Parts,
 		AuraParts = auraParts,
-		CrownPart = crownPart,
-		CrownOffset = crownOffset,
 		CurrentCFrame = CFrame.new(0, -500, 0),
 		InitializedPos = false,
 		Phase = (userId % 31) * 0.37,
-		IsCosmicPrismatic = isPrismatic,
-		PrismaticBody = if isPrismatic then built.Body else nil,
+		PrismaticParts = built.PrismaticParts,
 	}
 end
 
@@ -226,9 +161,8 @@ local function stepBuddies(dt: number)
 			entry.CurrentCFrame = entry.CurrentCFrame:Lerp(targetCf, alpha)
 		end
 
-		if entry.IsCosmicPrismatic and entry.PrismaticBody and entry.PrismaticBody.Parent then
-			local hue = (now * 0.35 + entry.Phase) % 1
-			entry.PrismaticBody.Color = Color3.fromHSV(hue, 0.78, 1.0)
+		if entry.PrismaticParts then
+			PetVisualBuilder.StepPrismaticColor(entry.PrismaticParts, now, entry.Phase)
 		end
 
 		local baseCf = entry.CurrentCFrame
@@ -250,12 +184,6 @@ local function stepBuddies(dt: number)
 					* CFrame.Angles(0, now * a.SpinSpeed, 0)
 					* a.Offset
 			end
-		end
-
-		if entry.CrownPart and entry.CrownOffset and entry.CrownPart.Parent then
-			writeCount += 1
-			partsScratch[writeCount] = entry.CrownPart
-			cframesScratch[writeCount] = baseCf * entry.CrownOffset
 		end
 	end
 

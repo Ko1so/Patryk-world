@@ -36,6 +36,7 @@ type RoamingPet = {
 	Parts: { PetSubPart },
 	AuraModel: Model?,
 	AuraParts: { AuraSubPart },
+	PrismaticParts: { BasePart }?,
 	LookKey: string,
 	Scale: number,
 	Center: Vector3,
@@ -68,14 +69,16 @@ local initialized = false
 local moveParts: { BasePart } = {}
 local moveFrames: { CFrame } = {}
 
--- Rebuild a pet when anything visible about it changes (enchant, fuse, mutation)
+-- Rebuild a pet when anything visible about it changes (enchant, fuse, evolution, level, mutation)
 local function getLookKey(record: HatchedPetRecord): string
 	return string.format(
-		"%s|%d|%s|%s|%d",
+		"%s|%d|%s|%s|%s|%d|%d",
 		record.Name,
 		record.WeightKg or 0,
 		record.Mutation or "",
+		record.EvolutionTier or "",
 		tostring(record.IsHuge == true),
+		record.Level or 1,
 		record.CashPerSec
 	)
 end
@@ -110,16 +113,23 @@ end
 local function buildStylizedBunnyPet(
 	parent: Instance,
 	record: HatchedPetRecord
-): (Model, { PetSubPart }, number)
+): (Model, { PetSubPart }, number, { BasePart }?)
 	local built = PetVisualBuilder.Build(parent, record.Name, record.Rarity, {
 		ModelName = "RoamingPet_" .. record.Uid,
 		WeightKg = record.WeightKg,
 		IsHuge = record.IsHuge,
+		EvolutionTier = record.EvolutionTier,
+		Level = record.Level,
 	})
 	local s = built.Scale
 
-	-- Tag Flex Pets (Huge, Secret, or Mutated) for HighlightBudgetManager Priority 3!
-	local isFlexPet = record.IsHuge == true or record.IsSecret == true or record.Mutation ~= nil
+	-- Tag Flex Pets (Huge, Secret, Mutated, DarkMatter/CosmicPrismatic, or Lv99) for HighlightBudgetManager <= 24!
+	local isFlexPet = record.IsHuge == true
+		or record.IsSecret == true
+		or record.Mutation ~= nil
+		or record.EvolutionTier == "DarkMatter"
+		or record.EvolutionTier == "CosmicPrismatic"
+		or (typeof(record.Level) == "number" and record.Level >= 99)
 	local eggDef = EggConfig.GetByRarity(record.Rarity)
 	local tagAccent = built.TierColor
 		or (if eggDef then eggDef.BeaconColor else Color3.fromRGB(255, 255, 255))
@@ -169,12 +179,20 @@ local function buildStylizedBunnyPet(
 	stroke.Thickness = 1.6
 	stroke.Parent = pill
 
+	local petLv = if typeof(record.Level) == "number" and record.Level >= 1
+		then math.floor(record.Level)
+		else 1
+	local lvBadge = if petLv >= 99
+		then " 👑Lv99"
+		elseif petLv >= 25 then string.format(" ★Lv%d", petLv)
+		elseif petLv > 1 then string.format(" Lv%d", petLv)
+		else ""
 	local nLbl = Instance.new("TextLabel")
 	nLbl.Size = UDim2.fromScale(0.92, 0.54)
 	nLbl.Position = UDim2.fromScale(0.04, 0.04)
 	nLbl.BackgroundTransparency = 1
 	nLbl.Font = Enum.Font.FredokaOne
-	nLbl.Text = record.Name
+	nLbl.Text = record.Name .. lvBadge
 	nLbl.TextColor3 = tagAccent
 	nLbl.TextStrokeColor3 = Color3.fromRGB(16, 20, 28)
 	nLbl.TextStrokeTransparency = 0.12
@@ -203,7 +221,7 @@ local function buildStylizedBunnyPet(
 	rConstraint.MaxTextSize = 20
 	rConstraint.Parent = rLbl
 
-	return built.Model, built.Parts, s
+	return built.Model, built.Parts, s, built.PrismaticParts
 end
 
 local function randomPointInDisk(radius: number): Vector2
@@ -259,7 +277,8 @@ local function syncMeadowPets(plots: { PlotSummary })
 				existing = nil
 			end
 			if existing == nil then
-				local model, parts, scale = buildStylizedBunnyPet(petsContainer :: Instance, rec)
+				local model, parts, scale, prismaticParts =
+					buildStylizedBunnyPet(petsContainer :: Instance, rec)
 				local auraModel: Model? = nil
 				local auraParts: { AuraSubPart } = {}
 				if rec.Mutation then
@@ -284,6 +303,7 @@ local function syncMeadowPets(plots: { PlotSummary })
 					Parts = parts,
 					AuraModel = auraModel,
 					AuraParts = auraParts,
+					PrismaticParts = prismaticParts,
 					LookKey = lookKey,
 					Scale = scale,
 					Center = center,
@@ -353,6 +373,10 @@ local function stepRoamingPets(dt: number)
 		else
 			-- Gentle cute idle breathing bob while resting in the meadow
 			hopY = (0.5 + 0.5 * math.sin(now * 3.4 + pet.Seed)) * 0.14
+		end
+
+		if pet.PrismaticParts then
+			PetVisualBuilder.StepPrismaticColor(pet.PrismaticParts, now, pet.Seed)
 		end
 
 		local worldPos =
