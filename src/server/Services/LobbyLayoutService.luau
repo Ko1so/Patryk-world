@@ -7,8 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local LobbyLayoutConfig =
-	require(Shared:WaitForChild("Config"):WaitForChild("LobbyLayoutConfig") :: ModuleScript)
+local ConfigFolder = Shared:WaitForChild("Config")
+local LobbyLayoutConfig = require(ConfigFolder:WaitForChild("LobbyLayoutConfig") :: ModuleScript)
 
 local VERSION_ATTRIBUTE = "LayoutVersion"
 local BOOTHS = table.freeze({ "Shop_Legs", "Shop_Gear", "Board_EggIndex" })
