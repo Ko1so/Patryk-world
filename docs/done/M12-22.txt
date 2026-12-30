@@ -1,0 +1,11 @@
+M12-22 DONE (detailed, grounded track and obstacles on the side routes)
+- Nothing on the track floats any more. A check for loose parts found hundreds before; now only the moon of the Shadow Realm and the bubbles of the Deep Waters are left on purpose.
+- Supports in each biome's own style: twin-legged piers under the main road, masts under side roads, stepped towers under pads, colonnades under plazas, pylons with cross bracing behind every WallRun wall, brackets under arches and slide gates.
+- Every biome has its own arch details and three roadside set pieces (coral, braziers, skulls, mushrooms, pumpkins, lanterns, crystals...).
+- Side routes have obstacles in every biome: up to three per 300 studs, at least 50 studs apart. Jump over orange, slide under yellow, or steer around. No WallRuns on side routes. On twin roads the obstacles alternate, so one road is always open.
+- Pads: every second pad has a low block on one side. A runner in the middle always fits past it.
+- Rivers in Deep Waters, Shadow Realm, Nuclear Wasteland and Phantom Harbor are dimmer, so the road stands out.
+- New module tools/Builders/TrackDetailKit.luau. Pack it next to EscapeTrackWorldBuilder when you rebuild the track.
+- Rebuilt in the Winners place with seed 461261: 52,701 parts (34,191 before), 60 fps in Studio on PC.
+- Tested in Studio, one player, automatic runner: the whole main road without a fall caused by the track, and 12 side routes to the end. check.sh 4/4 PASS.
+- Not tested: a real phone, several players.

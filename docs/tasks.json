@@ -2777,6 +2777,24 @@
       "acceptance": "check.sh 4/4 PASS; in a tutorial run the hare is within 60 studs from about 550 studs to the Bronze Gate without striking a moving runner; standing still still triggers the harmless tutorial strike; the Bronze Gate claims the egg with the hare close behind."
     },
     {
+      "id": "M12-22",
+      "title": "[TRACK] Detailed Grounded Track and Obstacles on the Side Routes",
+      "milestone": "M12",
+      "wave": 78,
+      "lane": "C",
+      "priority": 96,
+      "estimated_minutes": 180,
+      "depends_on": [
+        "M12-21"
+      ],
+      "files": [
+        "tools/Builders/EscapeTrackWorldBuilder.luau",
+        "tools/Builders/TrackDetailKit.luau"
+      ],
+      "spec": "TrackDetailKit gives each biome a style (supports, arch details, three roadside set pieces). Every road, arch, gate and WallRun wall is carried down to the world floor. Side routes get jump, slide and steer obstacles (never WallRuns): at most one per SIDE_OBSTACLE_STUDS, alternating on twin roads; every second pad has a block that leaves the middle free.",
+      "acceptance": "check.sh 4/4 PASS; no visible part of the track is unconnected to the ground except the Shadow Realm moon and Deep Waters bubbles; every biome has side-route obstacles and each side route can be finished; 60 fps in Studio."
+    },
+    {
       "id": "M13-01",
       "title": "[DEV 1] Vibrant Stylized Lighting, Idempotent Filters & Priority VisualAtmosphereController",
       "milestone": "M13",
