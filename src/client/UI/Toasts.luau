@@ -3,6 +3,7 @@
 -- Outlined text on a dark see-through plate: the newest line pops in at the bottom, older ones fade out.
 -- During a run the top centre belongs to the progress bar, so messages move to the top-left corner.
 -- News about others never covers a window: the latest one waits until the last window closes.
+-- In the lobby the messages can be kept below another card (KeepBelow).
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -64,6 +65,7 @@ local lines: { Line } = {}
 local nextOrder = 0
 local isWindowOpen = false
 local waitingNews: WaitingNews? = nil
+local keepBelowY = 0
 
 local Toasts = {}
 
@@ -88,7 +90,12 @@ local function place()
 		local top = if low then LOW_TOP elseif HudMode.IsTouch() then LOBBY_TOP_TOUCH else LOBBY_TOP
 		local share = if low then LOW_WIDTH_SHARE else LOBBY_WIDTH_SHARE
 		frame.AnchorPoint = Vector2.new(0.5, 0)
-		frame.Position = UDim2.new(HudMode.GetLobbyCenter(size), 0, 0, top * HudMode.GetScale(size))
+		frame.Position = UDim2.new(
+			HudMode.GetLobbyCenter(size),
+			0,
+			0,
+			math.max(top * HudMode.GetScale(size), keepBelowY)
+		)
 		frame.Size = UDim2.fromOffset(math.min(LOBBY_WIDTH, width * share), 150)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	end
@@ -271,6 +278,12 @@ function Toasts.News(text: string, color: Color3?)
 	else
 		show(text, color, true)
 	end
+end
+
+-- Lobby messages start at this height or lower (pixels) until called with nil
+function Toasts.KeepBelow(bottom: number?)
+	keepBelowY = bottom or 0
+	place()
 end
 
 function Toasts.Error(text: string)

@@ -272,6 +272,7 @@ export type HeistAlertKind =
 	| "EggExtracted"
 	| "EggConfiscated"
 	| "MythicSpawned"
+	| "InterceptLanded"
 
 -- [DEV 1] Live PvP Intercept Alert & Guided 60s FTUE payloads
 export type InterceptAlertPayload = {
@@ -300,6 +301,10 @@ export type HeistAlertPayload = {
 	Rarity: EggRarity,
 	Message: string,
 	AccentColor: Color3,
+	-- Meant for this player only: also shown during a run
+	Personal: boolean?,
+	-- InterceptLanded: from the thief toward the carrier (flat unit vector)
+	LookDirection: Vector3?,
 }
 
 export type ExtractionResultPayload = {

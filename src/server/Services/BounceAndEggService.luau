@@ -421,16 +421,18 @@ local function updatePadPartySign(pad: BasePart, totalDancers: number, bonusFrac
 	end
 end
 
-local function broadcastInterceptAlertFor(carrier: Player, rarity: EggRarity)
+-- Returns the players who got the steal card
+local function broadcastInterceptAlertFor(carrier: Player, rarity: EggRarity): { [Player]: boolean }
+	local alerted: { [Player]: boolean } = {}
 	if not interceptAlertRemote or not isEpicPlusRarity(rarity) then
-		return
+		return alerted
 	end
 	if carrier:GetAttribute("IsInFTUE") == true then
-		return
+		return alerted
 	end
 	local eggDef = EggConfig.GetByRarity(rarity)
 	if not eggDef then
-		return
+		return alerted
 	end
 	local carrierRoot = getCharacterRoot(carrier)
 	local carrierPos = if carrierRoot
@@ -461,7 +463,9 @@ local function broadcastInterceptAlertFor(carrier: Player, rarity: EggRarity)
 			AccentColor = eggDef.BeaconColor,
 			DurationSeconds = GameConfig.InterceptAlertDurationSeconds,
 		})
+		alerted[other] = true
 	end
+	return alerted
 end
 
 local function getInterceptTargetCFrame(targetSector: number): CFrame
@@ -703,6 +707,9 @@ function BounceAndEggService.AssignCarriedEgg(
 	broadcastCarriedState(player)
 	carriedLocks[player] = nil
 
+	-- [DEV 1] Fire live PvP INTERCEPT ALERT! banner to eligible chasers for Epic+ eggs!
+	local alerted = broadcastInterceptAlertFor(player, rarity)
+
 	-- Alert entire server for Epic+ pickups or ANY mid-escape steal!
 	if heistAlertRemote then
 		if isSteal then
@@ -718,7 +725,7 @@ function BounceAndEggService.AssignCarriedEgg(
 				AccentColor = eggDef.BeaconColor,
 			})
 		elseif isEpicPlusRarity(rarity) then
-			heistAlertRemote:FireAllClients({
+			local news = {
 				Kind = "EggPickedUp",
 				PlayerName = player.DisplayName,
 				Rarity = rarity,
@@ -728,12 +735,15 @@ function BounceAndEggService.AssignCarriedEgg(
 					string.upper(eggDef.DisplayName)
 				),
 				AccentColor = eggDef.BeaconColor,
-			})
+			}
+			for _, other in Players:GetPlayers() do
+				-- The steal card already says the same
+				if not alerted[other] then
+					heistAlertRemote:FireClient(other, news)
+				end
+			end
 		end
 	end
-
-	-- [DEV 1] Fire live PvP INTERCEPT ALERT! banner to eligible chasers for Epic+ eggs!
-	broadcastInterceptAlertFor(player, rarity)
 
 	-- Notify Lane C ThreatDirectorService to spawn CFrame AI guards if player count <= 6
 	local threatSvc = getOptionalService("ThreatDirectorService")
@@ -1530,6 +1540,7 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 				Rarity = "Common",
 				Message = msg,
 				AccentColor = Color3.fromRGB(255, 145, 75),
+				Personal = true,
 			})
 		end
 	end
@@ -1600,7 +1611,8 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 
 	local finalPos = spawnPos :: Vector3
 	local faceTarget = Vector3.new(targetRoot.Position.X, finalPos.Y, targetRoot.Position.Z)
-	local spawnCf = if (faceTarget - finalPos).Magnitude > 0.5
+	local toTarget = faceTarget - finalPos
+	local spawnCf = if toTarget.Magnitude > 0.5
 		then CFrame.lookAt(finalPos, faceTarget)
 		else CFrame.new(finalPos)
 
@@ -1621,14 +1633,16 @@ local function handleLiveInterceptAlertClick(player: Player, payload: unknown)
 
 	if heistAlertRemote and player.Parent == Players then
 		heistAlertRemote:FireClient(player, {
-			Kind = "EggPickedUp",
+			Kind = "InterceptLanded",
 			PlayerName = targetPlayer.DisplayName,
 			Rarity = targetState.Rarity,
 			Message = string.format(
-				"INTERCEPTED AHEAD OF %s! HIT THEM WITH CARROT BAT!",
-				string.upper(targetPlayer.DisplayName)
+				"%s is coming! Hit them with your BAT!",
+				targetPlayer.DisplayName
 			),
 			AccentColor = GameConfig.Colors.ChaserInterceptPad,
+			Personal = true,
+			LookDirection = if toTarget.Magnitude > 0.5 then toTarget.Unit else nil,
 		})
 	end
 end

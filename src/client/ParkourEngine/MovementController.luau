@@ -1508,7 +1508,11 @@ function MovementController.Start()
 				end
 			elseif payload.Kind == "CheckpointHazardHit" then
 				MovementController.ApplyHazardHit()
-			elseif payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
+			elseif
+				payload.Kind == "ShieldBreak"
+				or payload.Kind == "EggDropped"
+				or payload.Kind == "Stumbled"
+			then
 				if dropInSlide then
 					cancelDropIn()
 				end
