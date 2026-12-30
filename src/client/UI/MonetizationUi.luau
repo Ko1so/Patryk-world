@@ -355,8 +355,17 @@ function MonetizationUi.CreateModal(
 			setOpen(false)
 		end,
 	})
-	scrim.Activated:Connect(function()
-		setOpen(false)
+	scrim.Activated:Connect(function(input: InputObject)
+		-- Clicks on empty parts of the window fall through to the scrim and must not close it
+		local offset = Vector2.new(input.Position.X, input.Position.Y) - frame.AbsolutePosition
+		local windowSize = frame.AbsoluteSize
+		local inside = offset.X >= 0
+			and offset.Y >= 0
+			and offset.X <= windowSize.X
+			and offset.Y <= windowSize.Y
+		if not inside then
+			setOpen(false)
+		end
 	end)
 
 	local camera = Workspace.CurrentCamera

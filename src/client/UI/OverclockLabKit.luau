@@ -227,6 +227,11 @@ local function describePet(pet: Pet): string
 	return table.concat(parts, " · ")
 end
 
+-- "960000" -> "960.0K", same rounding as Cash
+local function fuelText(points: number): string
+	return (string.gsub(PetMutationConfig.FormatCash(math.floor(points)), "%$", ""))
+end
+
 local function chanceColor(chance: number): Color3
 	local red, yellow, green =
 		Theme.Palette.RedTop, Theme.Palette.GoldTop, Color3.fromRGB(28, 206, 116)
@@ -645,8 +650,8 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 	local goButton, goLabel = MonetizationUi.Button(footer, {
 		Text = "⚡ OVERCLOCK!",
 		Tone = "Gold",
-		Size = UDim2.new(1, 0, 0, 64),
-		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.new(1, -16, 0, 64),
+		Position = UDim2.fromOffset(8, y),
 	})
 	y += 64 + GAP
 	hintLabel = MonetizationUi.Label(footer, {
@@ -945,9 +950,9 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 		MonetizationUi.Label(button, {
 			Text = if listMode == "Fuel"
 				then string.format(
-					"%s · +%d fuel%s",
+					"%s · +%s fuel%s",
 					pet.Rarity,
-					OverclockConfig.GetSacrificeFuel(pet.Rarity),
+					fuelText(OverclockConfig.GetSacrificeFuel(pet.Rarity)),
 					if isPrecious(pet) then " · RARE FIND" else ""
 				)
 				else describePet(pet),
@@ -1090,17 +1095,18 @@ function OverclockLabKit.Create(spec: LabSpec): Lab
 			chanceFill.BackgroundColor3 = chanceColor(chance)
 			chanceLabel.Text = if points > 0
 				then string.format(
-					"%d%% CHANCE · %d / %d FUEL",
+					"%d%% CHANCE · %s / %s FUEL",
 					math.floor(chance * 100 + 1e-6),
-					math.floor(points),
-					getFullPoints(quote)
+					fuelText(points),
+					fuelText(getFullPoints(quote))
 				)
-				else string.format("ADD FUEL · 0 / %d", getFullPoints(quote))
+				else string.format("ADD FUEL · 0 / %s", fuelText(getFullPoints(quote)))
 			ready = points > 0
 			goLabel.Text = if not ready
 				then "ADD FUEL"
 				elseif os.clock() < confirmUntil then "TAP AGAIN TO BURN RARE PETS"
-				else "⚡ OVERCLOCK!"
+				-- Also on the button: on phones the chance bar can be scrolled out of view
+				else string.format("⚡ OVERCLOCK! %d%%", math.floor(chance * 100 + 1e-6))
 		end
 		setButtonColors(
 			goButton,
