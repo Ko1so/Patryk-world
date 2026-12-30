@@ -362,8 +362,8 @@ local function buildRebirthPedestal(model: Model, cf: CFrame): BasePart
 		CYAN,
 		neon
 	)
-	addPrompt(top, "RebirthPrompt", "Open Rebirth", "Permanent Cash and Jump boosts")
-	addTitle(top, 13.6, "REBIRTH", "Start over · Earn more forever", PURPLE)
+	addPrompt(top, "RebirthPrompt", "Open Levels", "Your level and incubators")
+	addTitle(top, 13.6, "PLAYER LEVEL", "Level up · Jump higher", PURPLE)
 	return base
 end
 

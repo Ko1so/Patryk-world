@@ -1,6 +1,6 @@
 --!strict
 -- [DEV 2] M12-02: Revived DailyQuestService (Order = 44) on PlotAndEconomyService Cash economy!
--- 5 Speedrun-for-Pets Daily Quests (100% English), Rebirth-scaled Cash rewards, persisted in
+-- 5 Speedrun-for-Pets Daily Quests (100% English), Cash rewards (scaled for old Rebirth saves), persisted in
 -- profile.DailyQuestState & connected to optional GameEventBus + player attribute signals.
 
 local Players = game:GetService("Players")
@@ -15,6 +15,7 @@ local Registry = require(RemotesFolder:WaitForChild("Registry") :: ModuleScript)
 
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
+local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
 local RateLimitGuard = require(script.Parent:WaitForChild("RateLimitGuard") :: ModuleScript)
 
 export type SpeedrunDailyQuestDef = {
@@ -261,6 +262,7 @@ function DailyQuestService.ClaimQuest(player: Player, questId: string): (boolean
 	state.Claimed[def.Id] = true
 	local reward = getScaledReward(player, def.BaseRewardCash)
 	PlotAndEconomyService.AddCash(player, reward)
+	GameEventBus.Fire("DailyQuestClaimed", player, def.Id)
 
 	local msg =
 		string.format("CLAIMED %s (+%s Cash)!", def.Title, PetMutationConfig.FormatCash(reward))

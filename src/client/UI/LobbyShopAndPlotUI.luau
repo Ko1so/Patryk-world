@@ -24,6 +24,7 @@ local GamepassConfig = require(ConfigFolder:WaitForChild("GamepassConfig") :: Mo
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
 local RestockShopConfig = require(ConfigFolder:WaitForChild("RestockShopConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
@@ -54,7 +55,7 @@ type TabId =
 	| "Gear"
 	| "Dances"
 	| "Pets"
-	| "Rebirth"
+	| "Level"
 	| "Robux"
 	| "Index"
 	| "Quests"
@@ -73,7 +74,7 @@ local TAB_TITLES: { [TabId]: string } = {
 	Gear = "Gear Shop",
 	Dances = "Dances",
 	Pets = "Pets & Enchant",
-	Rebirth = "Rebirth",
+	Level = "Player Level",
 	Robux = "Robux Shop",
 	Index = "Egg Index",
 	Quests = "Quests & Codes",
@@ -836,6 +837,33 @@ local function buildRobuxShopContent(container: ScrollingFrame)
 	end
 end
 
+-- Offers the next locked incubator, nothing once all six are open
+local function addIncubatorBuyCard(parent: Instance, profile: PupupomppuProfile)
+	local slot = (profile.UnlockedIncubators or RebirthConfig.BaseIncubators) + 1
+	local cost = GameConfig.IncubatorSlotCosts[slot]
+	if not cost then
+		return
+	end
+	local canAfford = profile.Cash >= cost
+	local card = makeRowCard(parent, 76, Theme.Palette.CyanTop)
+	addCardText(
+		card,
+		string.format("INCUBATOR #%d — LOCKED", slot),
+		"Hatch one more egg at the same time. Yours forever!",
+		Color3.fromRGB(145, 245, 225)
+	)
+	makeActionButton(
+		card,
+		"BUY " .. formatCash(cost),
+		if canAfford then Theme.Palette.LimeTop else Color3.fromRGB(110, 120, 136),
+		if canAfford then Theme.Palette.LimeBottom else Color3.fromRGB(76, 84, 98),
+		if canAfford then Theme.Palette.OutlineGreen else Theme.Palette.OutlineBlack,
+		function()
+			Remotes.GetEvent(Remotes.EventNames.BuyIncubatorSlot):FireServer(slot)
+		end
+	)
+end
+
 local function rebuildTabContent()
 	if not scrollList then
 		return
@@ -1014,66 +1042,57 @@ local function rebuildTabContent()
 				)
 			end
 		end
-	elseif activeTab == "Rebirth" then
-		local rebirths = profile.Rebirths or 0
-		local nextCost = RebirthConfig.GetNextRebirthCost(rebirths)
-		local curCashMult = RebirthConfig.GetCashMultiplier(rebirths)
-		local nextCashMult = RebirthConfig.GetCashMultiplier(rebirths + 1)
-		local curJumpMult = RebirthConfig.GetJumpApexMultiplier(rebirths)
-		local nextJumpMult = RebirthConfig.GetJumpApexMultiplier(rebirths + 1)
-		local curInc = RebirthConfig.GetUnlockedIncubatorCount(rebirths)
-		local nextInc = RebirthConfig.GetUnlockedIncubatorCount(rebirths + 1)
-		local curTier = RebirthConfig.GetPlotTier(rebirths)
-		local nextTier = RebirthConfig.GetPlotTier(rebirths + 1)
-		local canAfford = profile.Cash >= nextCost
+	elseif activeTab == "Level" then
+		local level = profile.PlayerLevel or 1
+		local legacyRebirths = profile.Rebirths or 0
+		local xpAttr = localPlayer:GetAttribute("PlayerXP")
+		local xp = if typeof(xpAttr) == "number" then xpAttr else profile.PlayerXP or 0
+		local bonus = PlayerLevelConfig.GetJumpBonus(level)
+		local plotTier = PlayerLevelConfig.GetPlotTier(level, legacyRebirths)
 
-		local heroCard = makeRowCard(scrollList, 96, nextTier.AccentColor)
+		local levelCard = makeRowCard(scrollList, 96, plotTier.AccentColor)
 		addCardText(
-			heroCard,
-			string.format("REBIRTH #%d -> #%d  (%s)", rebirths, rebirths + 1, curTier.DisplayName),
+			levelCard,
+			string.format("LEVEL %d  (%s)", level, plotTier.DisplayName),
 			string.format(
-				"Permanent Cash: %.1fx -> %.1fx · Jump Apex: %.2fx -> %.2fx · Incubators: %d -> %d (Max 6!)",
-				curCashMult,
-				nextCashMult,
-				curJumpMult,
-				nextJumpMult,
-				curInc,
-				nextInc
+				"%s · Space Jump: +%d studs and x%.2f power",
+				if level >= PlayerLevelConfig.MaxLevel
+					then "MAX LEVEL"
+					else string.format("XP %d / %d", xp, PlayerLevelConfig.GetXPToNext(level)),
+				bonus.AltitudeFlatBonus,
+				bonus.JumpPowerMultiplier
 			),
-			nextTier.AccentColor
-		)
-		makeActionButton(
-			heroCard,
-			if canAfford then "REBIRTH! " .. formatCash(nextCost) else formatCash(nextCost),
-			if canAfford then Theme.Palette.PinkTop else Color3.fromRGB(110, 120, 136),
-			if canAfford then Theme.Palette.PinkBottom else Color3.fromRGB(76, 84, 98),
-			if canAfford then Theme.Palette.OutlinePurple else Theme.Palette.OutlineBlack,
-			function()
-				Remotes.GetEvent(Remotes.EventNames.RequestRebirth):FireServer()
-			end
+			plotTier.AccentColor
 		)
 
-		local keptCard = makeRowCard(scrollList, 78, Theme.Palette.LimeTop)
+		local rewards = PlayerLevelConfig.XPRewards
+		local xpCard = makeRowCard(scrollList, 80, Theme.Palette.LimeTop)
 		addCardText(
-			keptCard,
-			"KEPT FOREVER (NEVER RESET!)",
-			"All Hatched Pets (Weights, Mutations, Traits, Huge/Secret), Pet Slots, Eggs, Incubators, Gamepasses, Trails, Dances, Egg Index, Codes & Titles!",
+			xpCard,
+			"HOW TO GET XP",
+			string.format(
+				"Finish a run: %d x gate · Steal an egg: %d · Hatch a pet: %d · Daily quest: %d",
+				rewards.HeistExtracted,
+				rewards.EggStolen,
+				rewards.PetHatched,
+				rewards.DailyQuest
+			),
 			Theme.Palette.LimeTop
 		)
 
-		local resetCard = makeRowCard(scrollList, 74, Theme.Palette.OrangeTop)
-		addCardText(
-			resetCard,
-			"RESETS ON REBIRTH (FOR HUGE PERMANENT BOOSTS)",
-			"Cash resets to $100, Jump Power resets to base, Dance Pad resets to Lv.1, and Leg Upgrades reset.",
-			Theme.Palette.OrangeTop
-		)
+		addIncubatorBuyCard(scrollList, profile)
 
 		local tierCard = makeRowCard(scrollList, 80, Theme.Palette.GoldTop)
 		addCardText(
 			tierCard,
-			"PLOT TIERS & INCUBATOR UNLOCKS",
-			"R1: Stone Ranch + 4th Incubator · R3: Golden Fence + 5th Incubator · R5: Patrik Mansion + 6th Incubator!",
+			"LEVELS NEVER RESET!",
+			if legacyRebirths > 0
+				then string.format(
+					"Your %d Rebirths still give %.1fx Cash forever.",
+					legacyRebirths,
+					RebirthConfig.GetCashMultiplier(legacyRebirths)
+				)
+				else "Plot looks: Stone Ranch at 10, Golden Fence at 25, Patrik Mansion at 50.",
 			Theme.Palette.GoldTop
 		)
 	elseif activeTab == "Quests" then
@@ -1126,7 +1145,7 @@ local function rebuildTabContent()
 		local dqHeader = makeRowCard(scrollList, 54, Theme.Palette.GoldTop)
 		addCardText(
 			dqHeader,
-			"DAILY SPEEDRUN QUESTS (REBIRTH-SCALED CASH!)",
+			"DAILY SPEEDRUN QUESTS (CASH + LEVEL XP!)",
 			"Complete Sky Heists, Hatch Eggs, Steal in PvP & Climb Altitude for huge daily payouts!",
 			Theme.Palette.GoldTop
 		)
@@ -1920,7 +1939,7 @@ local function rebuildTabContent()
 		)
 
 		local now = os.time()
-		local unlockedInc = RebirthConfig.GetUnlockedIncubatorCount(profile.Rebirths or 0)
+		local unlockedInc = profile.UnlockedIncubators or RebirthConfig.BaseIncubators
 		for slot = 1, unlockedInc do
 			local inc = profile.Incubators[slot]
 			local card = makeRowCard(scrollList, 76, Theme.Palette.CyanTop)
@@ -1968,6 +1987,7 @@ local function rebuildTabContent()
 				)
 			end
 		end
+		addIncubatorBuyCard(scrollList, profile)
 	end
 end
 
@@ -2608,7 +2628,7 @@ local function buildGui()
 		{ Id = "Restock", Label = "Restock", Icon = Theme.Assets.ShopCart },
 		{ Id = "Robux", Label = "Robux", Icon = Theme.Assets.RobuxTag },
 		{ Id = "Pets", Label = "Pets", Icon = Theme.Assets.PetBunny },
-		{ Id = "Rebirth", Label = "Rebirth", Icon = Theme.Assets.StarWheel },
+		{ Id = "Level", Label = "Level", Icon = Theme.Assets.StarWheel },
 		{ Id = "Index", Label = "Index", Icon = Theme.Assets.IndexBook },
 		{ Id = "Quests", Label = "Quests", Icon = Theme.Assets.CashStack },
 		{ Id = "Gear", Label = "Gear", Icon = Theme.Assets.GearBat },
@@ -2775,6 +2795,7 @@ function LobbyShopAndPlotUI.Start()
 			Remotes.EventNames.DevProductNotice,
 			Remotes.EventNames.PetFuseResult,
 			Remotes.EventNames.RebirthResult,
+			Remotes.EventNames.ProgressionNotice,
 			Remotes.EventNames.EnchantPetResult,
 			Remotes.EventNames.IndexMilestoneResult,
 		}

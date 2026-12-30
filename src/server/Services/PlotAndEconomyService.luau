@@ -17,6 +17,7 @@ local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScri
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
+local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
 local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: ModuleScript)
 local ToolConfig = require(ConfigFolder:WaitForChild("ToolConfig") :: ModuleScript)
@@ -63,6 +64,7 @@ local plotsSyncRemote: RemoteEvent? = nil
 local eggHatchedRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
 local indexMilestoneResultRemote: RemoteEvent? = nil
+local progressionNoticeRemote: RemoteEvent? = nil
 
 local cachedEventBus: any = nil
 local checkedEventBus = false
@@ -142,12 +144,23 @@ local function createDefaultProfile(): PupupomppuProfile
 		BestAltitude = 0,
 		DancePadLevel = 1,
 		Rebirths = 0,
+		PlayerLevel = 1,
+		PlayerXP = 0,
+		UnlockedIncubators = RebirthConfig.BaseIncubators,
+		LegacyRebirthMigrated = true,
 		ClaimedIndexMilestones = {},
 		RedeemedCodes = {},
 		DailyQuestState = nil,
 		UnlockedTitles = {},
 		EquippedTitle = nil,
 	}
+end
+
+local function readWholeNumber(value: unknown, min: number, max: number): number
+	if typeof(value) ~= "number" or value ~= value then
+		return min
+	end
+	return math.clamp(math.floor(value), min, max)
 end
 
 local function reconcileProfile(raw: unknown): PupupomppuProfile
@@ -387,6 +400,34 @@ local function reconcileProfile(raw: unknown): PupupomppuProfile
 		and data.Rebirths >= 0
 	then
 		base.Rebirths = math.floor(data.Rebirths)
+	end
+	base.PlayerLevel = readWholeNumber(data.PlayerLevel, 1, PlayerLevelConfig.MaxLevel)
+	base.PlayerXP = readWholeNumber(
+		data.PlayerXP,
+		0,
+		math.max(0, PlayerLevelConfig.GetXPToNext(base.PlayerLevel :: number) - 1)
+	)
+	base.UnlockedIncubators = readWholeNumber(
+		data.UnlockedIncubators,
+		RebirthConfig.BaseIncubators,
+		RebirthConfig.MaxIncubators
+	)
+	-- M15-02: one-time credit for saves from the Rebirth era. Rebirths itself stays on the profile
+	-- because it still carries the permanent Cash multiplier and plot tier those players earned.
+	local oldRebirths = base.Rebirths or 0
+	if data.LegacyRebirthMigrated ~= true and oldRebirths > 0 then
+		base.PlayerLevel = math.max(
+			base.PlayerLevel :: number,
+			math.min(
+				PlayerLevelConfig.MaxLevel,
+				1 + oldRebirths * PlayerLevelConfig.LegacyLevelsPerRebirth
+			)
+		)
+		base.UnlockedIncubators = math.max(
+			base.UnlockedIncubators :: number,
+			RebirthConfig.GetUnlockedIncubatorCount(oldRebirths)
+		)
+		base.Cash += oldRebirths * PlayerLevelConfig.LegacyCashPerRebirth
 	end
 	if typeof(data.ClaimedIndexMilestones) == "table" then
 		local claimed: { [string]: boolean } = {}
@@ -658,7 +699,7 @@ local function getEffectiveMaxPetSlots(player: Player, profile: PupupomppuProfil
 end
 
 local function getUnlockedIncubatorCount(profile: PupupomppuProfile): number
-	return RebirthConfig.GetUnlockedIncubatorCount(profile.Rebirths or 0)
+	return profile.UnlockedIncubators or RebirthConfig.BaseIncubators
 end
 
 local function getHeatMultiplier(profile: PupupomppuProfile, nowUnix: number): number
@@ -932,6 +973,13 @@ local function buildPlotSummaries(): { PlotSummary }
 	return summaries
 end
 
+local function syncLevelAttributes(player: Player, profile: PupupomppuProfile)
+	local level = profile.PlayerLevel or 1
+	player:SetAttribute("PlayerLevel", level)
+	player:SetAttribute("PlayerXP", profile.PlayerXP or 0)
+	player:SetAttribute("PlayerXPToNext", PlayerLevelConfig.GetXPToNext(level))
+end
+
 local function syncPlayerProfile(player: Player)
 	local profile = profiles[player]
 	if not profile or player.Parent ~= Players then
@@ -940,7 +988,8 @@ local function syncPlayerProfile(player: Player)
 	local rebirths = profile.Rebirths or 0
 	local idxBonuses = getIndexBonuses(profile)
 	local tBonuses = getEquippedTraitBonuses(profile)
-	local plotTier = RebirthConfig.GetPlotTier(rebirths)
+	local level = profile.PlayerLevel or 1
+	local plotTier = PlayerLevelConfig.GetPlotTier(level, rebirths)
 
 	player:SetAttribute("PupuCash", profile.Cash)
 	player:SetAttribute("EquippedLegs", profile.EquippedLegs)
@@ -949,9 +998,7 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("PlotIndex", plotIndexByPlayer[player] or 0)
 	player:SetAttribute("HeatExpiresAt", profile.HeatExpiresAt)
 	player:SetAttribute("DancePadLevel", profile.DancePadLevel)
-	player:SetAttribute("RebirthCount", rebirths)
-	player:SetAttribute("RebirthCashMult", RebirthConfig.GetCashMultiplier(rebirths))
-	player:SetAttribute("RebirthJumpApexMult", RebirthConfig.GetJumpApexMultiplier(rebirths))
+	syncLevelAttributes(player, profile)
 	player:SetAttribute("PlotTier", plotTier.Id)
 	player:SetAttribute("ActiveIncubatorSlots", getUnlockedIncubatorCount(profile))
 	player:SetAttribute("IndexDiscoveredCount", idxBonuses.DiscoveredCount)
@@ -960,7 +1007,7 @@ local function syncPlayerProfile(player: Player)
 	player:SetAttribute("HasGoldenCrown", idxBonuses.PermanentDoubleHeat)
 	player:SetAttribute("EquippedTitle", profile.EquippedTitle or "")
 
-	-- [DEV 1] M14-01: Real Pupupomppu leaderstats (Cash, BestJump, Rebirths) replacing legacy 0/0/-- columns!
+	-- [DEV 1] M14-01: Real Pupupomppu leaderstats (Cash, BestJump, Level) replacing legacy 0/0/-- columns!
 	local ls = player:FindFirstChild("leaderstats")
 	if not ls or not ls:IsA("Folder") then
 		ls = Instance.new("Folder")
@@ -987,7 +1034,7 @@ local function syncPlayerProfile(player: Player)
 	end
 	setIntStat("Cash", profile.Cash)
 	setIntStat("BestJump", profile.BestAltitude)
-	setIntStat("Rebirths", rebirths)
+	setIntStat("Level", level)
 
 	if profileSyncRemote then
 		profileSyncRemote:FireClient(player, profile)
@@ -1709,6 +1756,14 @@ function PlotAndEconomyService.Init()
 	eggHatchedRemote = Remotes.GetEvent(Remotes.EventNames.EggHatched)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
 	indexMilestoneResultRemote = Remotes.GetEvent(Remotes.EventNames.IndexMilestoneResult)
+	progressionNoticeRemote = Remotes.GetEvent(Remotes.EventNames.ProgressionNotice)
+
+	globalJanitor:Add(
+		Remotes.GetEvent(Remotes.EventNames.BuyIncubatorSlot).OnServerEvent
+			:Connect(function(player: Player, slotIndex: unknown)
+				PlotAndEconomyService.TryBuyIncubatorSlot(player, slotIndex)
+			end)
+	)
 
 	globalJanitor:Add(
 		Remotes.GetEvent(Remotes.EventNames.RequestCollectCash).OnServerEvent
@@ -2045,6 +2100,43 @@ function PlotAndEconomyService.TryUpgradeDancePad(player: Player): boolean
 		updatePlotWorldVisuals(plotIdx)
 	end
 	return true
+end
+
+-- `slotIndex` must be the next locked slot, so a double click can never buy two
+function PlotAndEconomyService.TryBuyIncubatorSlot(player: Player, slotIndex: unknown): boolean
+	if not isActionAllowed(player) then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile or slotIndex ~= getUnlockedIncubatorCount(profile) + 1 then
+		return false
+	end
+	local slot = slotIndex :: number
+	local cost = GameConfig.IncubatorSlotCosts[slot]
+	if not cost then
+		return false
+	end
+
+	local canAfford = profile.Cash >= cost
+	if canAfford then
+		profile.Cash -= cost
+		profile.UnlockedIncubators = slot
+		PlotAndEconomyService.SyncProfileNow(player)
+	end
+	if progressionNoticeRemote and player.Parent == Players then
+		progressionNoticeRemote:FireClient(player, {
+			Kind = "IncubatorSlot",
+			Success = canAfford,
+			Message = if canAfford
+				then string.format("INCUBATOR #%d UNLOCKED!", slot)
+				else string.format(
+					"You need %s Cash for Incubator #%d!",
+					PetMutationConfig.FormatCash(cost),
+					slot
+				),
+		})
+	end
+	return canAfford
 end
 
 function PlotAndEconomyService.ToggleEquipPet(player: Player, petUid: string): boolean
@@ -2421,6 +2513,20 @@ function PlotAndEconomyService.SyncProfileNow(player: Player)
 		updatePlotWorldVisuals(plotIdx)
 	end
 	broadcastPlots()
+end
+
+-- Small XP gains are frequent, so they update attributes only and skip the full profile sync
+function PlotAndEconomyService.SyncLevelProgress(player: Player)
+	local profile = profiles[player]
+	if profile then
+		dirtyPlayers[player] = true
+		syncLevelAttributes(player, profile)
+	end
+end
+
+-- Turns any saved table (old or broken) into a valid profile. Exposed so migrations can be tested.
+function PlotAndEconomyService.ReconcileProfile(raw: unknown): PupupomppuProfile
+	return reconcileProfile(raw)
 end
 
 -- [DEV 3] Alias for granting pets/rewards directly into profile and refreshing visuals/sync

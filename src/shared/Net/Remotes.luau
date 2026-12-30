@@ -81,6 +81,9 @@ local EventNames = table.freeze({
 	RequestTogglePetLock = "Pupu_RequestTogglePetLock",
 	RequestClaimIndexMilestone = "Pupu_RequestClaimIndexMilestone",
 	IndexMilestoneResult = "Pupu_IndexMilestoneResult",
+	-- [M15 DEV 2] Player Level & incubator slots
+	BuyIncubatorSlot = "Pupu_BuyIncubatorSlot",
+	ProgressionNotice = "Pupu_ProgressionNotice",
 
 	-- [DEV 3] Monetization, live events & social
 	PurchaseDisclosure = "Pupu_PurchaseDisclosure",

@@ -157,7 +157,12 @@ export type PupupomppuProfile = {
 	-- [DEV 1] Guided 60s FTUE completion flag (auto-migrated for existing players)
 	FTUECompleted: boolean?,
 	-- [DEV 2] Endgame Economy, Rebirth, Index Milestones, Promo Codes, Quests & Titles
-	Rebirths: number?,
+	Rebirths: number?, -- frozen since M15-02, only old saves have more than 0
+	-- [M15 DEV 2] Player Level & incubator slots
+	PlayerLevel: number?,
+	PlayerXP: number?,
+	UnlockedIncubators: number?,
+	LegacyRebirthMigrated: boolean?,
 	ClaimedIndexMilestones: { [string]: boolean }?,
 	RedeemedCodes: { [string]: boolean }?,
 	DailyQuestState: any?,

@@ -130,6 +130,12 @@ local GameConfig = {
 	PlotGapStuds = 16,
 	PlotRowZ = 128,
 	MaxIncubatorsPerPlot = 3,
+	-- M15-02: slots 1-3 are free, 4-6 are bought in order (they have no pedestal, only the Home menu)
+	IncubatorSlotCosts = table.freeze({
+		[4] = 150_000,
+		[5] = 3_500_000,
+		[6] = 50_000_000,
+	} :: { [number]: number }),
 	MaxPetsPerPlot = 12,
 	MaxPetInventory = 96,
 	StartingPetEquipSlots = 4,
