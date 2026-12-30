@@ -259,22 +259,13 @@ local function spawnDroppedEgg(
 	}
 	droppedEggs[dropKey] = record
 
-	dJan:Add(part.Touched:Connect(function(hit: BasePart)
-		if record.Claimed or os.clock() < record.PickupReadyAt then
-			return
-		end
-		local model = hit.Parent
-		if not model or not model:IsA("Model") then
-			return
-		end
-		local stealer = Players:GetPlayerFromCharacter(model)
-		if not stealer or not CollisionService.IsPlayerInRun(stealer) then
-			return
-		end
-		if BounceAndEggService.GetCarriedEgg(stealer) ~= nil then
-			return
-		end
+	local function canClaim(player: Player): boolean
+		return not record.Claimed
+			and CollisionService.IsPlayerInRun(player)
+			and BounceAndEggService.GetCarriedEgg(player) == nil
+	end
 
+	local function claim(stealer: Player)
 		-- Atomic claim: zero duplicate steals even on same-frame touch!
 		record.Claimed = true
 		droppedEggs[dropKey] = nil
@@ -325,6 +316,33 @@ local function spawnDroppedEgg(
 				Rarity = rarity,
 				DistanceToGate = math.floor(distToGate + 0.5),
 			})
+		end
+	end
+
+	-- Touched fires only when the contact begins, and a thief often gets here before the pickup delay
+	-- ends. The first of them gets the egg when it does; the one who dropped it has to touch it again.
+	local earlyThieves: { Player } = {}
+	dJan:Add(part.Touched:Connect(function(hit: BasePart)
+		local model = hit.Parent
+		if not model or not model:IsA("Model") then
+			return
+		end
+		local stealer = Players:GetPlayerFromCharacter(model)
+		if not stealer or not canClaim(stealer) then
+			return
+		end
+		if os.clock() >= record.PickupReadyAt then
+			claim(stealer)
+		elseif stealer ~= droppedByPlayer and not table.find(earlyThieves, stealer) then
+			table.insert(earlyThieves, stealer)
+		end
+	end))
+	dJan:Add(task.delay(GameConfig.EggDropPickupDelay, function()
+		for _, stealer in earlyThieves do
+			if getCharacterRoot(stealer) and canClaim(stealer) then
+				claim(stealer)
+				return
+			end
 		end
 	end))
 
@@ -401,6 +419,7 @@ local function captureCarrier(target: Player, root: BasePart, rarity: EggRarity,
 					eggDef.DisplayName
 				),
 				AccentColor = GameConfig.Colors.BorderDanger,
+				Personal = true,
 			})
 		end
 	end)

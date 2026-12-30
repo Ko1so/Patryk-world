@@ -29,6 +29,13 @@ local CameraEngine =
 	require(ClientRoot:WaitForChild("ParkourEngine"):WaitForChild("CameraEngine") :: ModuleScript)
 local Theme = require(ClientRoot:WaitForChild("UI"):WaitForChild("CartoonUiTheme") :: ModuleScript)
 
+-- After an intercept the thief lands facing the carrier; the camera has to turn there too
+local INTERCEPT_LOOK_SECONDS = 0.4
+local INTERCEPT_LOOK_RATE = 22
+local INTERCEPT_LOOK_PITCH = math.rad(-12)
+-- Up close the carrier tag would cover half the screen
+local CARRIER_TAG_MAX_SIZE = Vector2.new(230, 78)
+
 type CarriedEggState = PupupomppuTypes.CarriedEggState
 type RigJoint = Motor6D | AnimationConstraint
 
@@ -509,6 +516,10 @@ end
 
 local function attachCarrierBillboard(userId: number, state: CarriedEggState)
 	clearCarrierBillboard(userId)
+	-- Your own egg is in the run HUD, and the tag would cover the gate bar
+	if userId == localPlayer.UserId then
+		return
+	end
 
 	local targetPlayer = Players:GetPlayerByUserId(userId)
 	if not targetPlayer then
@@ -543,11 +554,16 @@ local function attachCarrierBillboard(userId: number, state: CarriedEggState)
 	cJan:Add(bb)
 
 	local card = Instance.new("Frame")
+	card.AnchorPoint = Vector2.new(0.5, 1)
+	card.Position = UDim2.fromScale(0.5, 1)
 	card.Size = UDim2.fromScale(1, 1)
 	card.BackgroundColor3 = Color3.fromRGB(16, 20, 32)
 	card.BackgroundTransparency = 0.14
 	card.BorderSizePixel = 0
 	card.Parent = bb
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = CARRIER_TAG_MAX_SIZE
+	limit.Parent = card
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
@@ -650,11 +666,23 @@ local function onCombatFeedback(payload: unknown)
 	end
 end
 
+local function turnToCarrier(direction: Vector3)
+	CameraEngine.SetFollowLook(
+		direction * math.cos(INTERCEPT_LOOK_PITCH)
+			+ Vector3.new(0, math.sin(INTERCEPT_LOOK_PITCH), 0),
+		INTERCEPT_LOOK_RATE
+	)
+	task.delay(INTERCEPT_LOOK_SECONDS, CameraEngine.SetFollowLook, nil)
+end
+
 local function onHeistAlert(payload: unknown)
 	if typeof(payload) ~= "table" then
 		return
 	end
 	local data = payload :: { [string]: unknown }
+	if data.Kind == "InterceptLanded" and typeof(data.LookDirection) == "Vector3" then
+		turnToCarrier(data.LookDirection :: Vector3)
+	end
 	local accent = if typeof(data.AccentColor) == "Color3"
 		then data.AccentColor :: Color3
 		else GameConfig.Colors.ExtractionPortal
