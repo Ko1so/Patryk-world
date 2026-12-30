@@ -21,6 +21,7 @@ local UiKit = require(UIFolder:WaitForChild("UiKit") :: ModuleScript)
 type Control = {
 	Icon: string,
 	Label: string,
+	-- Empty: no key for it, so the keyboard shows the Touch text too
 	Keys: { string },
 	-- nil: a gamepad has no button for it, so it shows the Touch text
 	Pad: Enum.KeyCode?,
@@ -74,6 +75,13 @@ local CONTROLS: { Control } = {
 		Keys = { "G" },
 		Pad = RunActions.PadButtons.Trap,
 		Touch = "TRAP button",
+	},
+	{
+		Icon = "Egg",
+		Label = "Steal an egg",
+		Keys = {},
+		Pad = Enum.KeyCode.ButtonY,
+		Touch = "Press the card",
 	},
 	{
 		Icon = "Hand",
@@ -285,8 +293,9 @@ local function buildControls(context: HubWindow.PageContext): HubWindow.Page
 		local input = UserInputService.PreferredInput
 		local isPad = input == Enum.PreferredInput.Gamepad
 		for index, keys in keyRows do
-			local showText = input == Enum.PreferredInput.Touch
-				or (isPad and CONTROLS[index].Pad == nil)
+			local control = CONTROLS[index]
+			local hasButton = if isPad then control.Pad ~= nil else #control.Keys > 0
+			local showText = input == Enum.PreferredInput.Touch or not hasButton
 			keys.Visible = not showText
 			touchLabels[index].Visible = showText
 		end

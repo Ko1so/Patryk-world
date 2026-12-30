@@ -7,6 +7,7 @@
 -- The dance pad has its own panels in DancePadView.
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -60,6 +61,7 @@ local INTERCEPT_SIZE = Vector2.new(430, 86)
 -- Phones: the free space between the side menus
 local INTERCEPT_LOW_WIDTH_SHARE = 0.38
 local INTERCEPT_TOP = 96
+local INTERCEPT_PAD_BUTTON = Enum.KeyCode.ButtonY
 local METER_SIZE = Vector2.new(330, 78)
 local METER_BOTTOM = 116
 local POP_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -229,6 +231,10 @@ local function buildIntercept(gui: ScreenGui): Intercept
 	button.Parent = holder
 	Theme.StyleStudButton(button, Theme.Tones.Orange.Top, Theme.Tones.Orange.Bottom, nil, 18, 0.5)
 	button.Activated:Connect(onInterceptClicked)
+	local padKey = UiKit.PadKey(button, INTERCEPT_PAD_BUTTON, 40)
+	padKey.AnchorPoint = Vector2.new(0.5, 0.5)
+	padKey.Position = UDim2.new(1, -2, 0, 2)
+	padKey.ZIndex = 9
 
 	local egg = Instance.new("Frame")
 	egg.Name = "Egg"
@@ -528,6 +534,11 @@ function HeistHudView.Start()
 				triggerCarrotBat()
 			elseif input.KeyCode == Enum.KeyCode.G then
 				triggerStickyCabbage()
+			elseif input.KeyCode == INTERCEPT_PAD_BUTTON then
+				-- While a window is open the card is behind it
+				if not GuiService.SelectedObject then
+					onInterceptClicked()
+				end
 			elseif
 				nearBouncePad
 				and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA)
