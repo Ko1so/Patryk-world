@@ -50,6 +50,8 @@ local PlayerLevelConfig = {
 		EggStolen = 15,
 		ClutchSteal = 15,
 	} :: { [XPSource]: number }),
+	-- Each Dance Pad level above 1. The best pad (Lv 12) pays 31 XP per hit instead of 20.
+	DanceXPPerPadLevel = 0.05,
 
 	LegacyLevelsPerRebirth = 5,
 	LegacyCashPerRebirth = 50_000,
@@ -63,6 +65,10 @@ function PlayerLevelConfig.GetXPToNext(level: number): number
 	return math.floor(
 		PlayerLevelConfig.XPBase * math.max(1, math.floor(level)) ^ PlayerLevelConfig.XPExponent
 	)
+end
+
+function PlayerLevelConfig.GetDanceXPMultiplier(dancePadLevel: number): number
+	return 1 + (math.max(1, math.floor(dancePadLevel)) - 1) * PlayerLevelConfig.DanceXPPerPadLevel
 end
 
 function PlayerLevelConfig.ApplyXP(level: number, xp: number, amount: number): (number, number)

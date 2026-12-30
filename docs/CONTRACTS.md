@@ -147,7 +147,8 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - Endgame optional fields (safe defaults if `nil`):
   - `GateMultiplier: number?` (`1.0 .. 5.0`)
   - `FuseTier: number?` (`0` Normal, `1` Golden `2.5x`, `2` Rainbow `5.0x`)
-  - `WeightKg: number?` (`1.0 .. 100.0`, `40.1+` = TITANIC `3.0x`)
+  - `WeightKg: number?` (`1.0 .. 115.0`, `40.1+` = TITANIC `3.0x`). `CashPerSec` already contains the weight multiplier, so change the weight only through `PetMutationConfig.GrowWeight`, which returns both new values
+  - `Name` can carry prefixes (`HUGE`, gate tier, evolution). Read the pet's own name with `EggConfig.GetBasePetName(name)`; never cut prefixes by hand, because `Prismatic Hare` is a real name
   - `Mutation: string?` (`"Radioactive"` `3x` | `"PhonkOvercharged"` `5x` | `"VoidTouched"` `8x` | `"KapustochkaBlessed"` `12x`)
   - `IsHuge: boolean?` (dynamic `1.5x` best normal pet income)
   - `IsSecret: boolean?`

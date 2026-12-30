@@ -220,6 +220,7 @@ local PetMutationConfig = {
 	MaxSecretChance = 0.005,
 	HugeDynamicMultiplier = 1.5,
 	SecretIncomeMultiplier = 4.0,
+	MaxGrownWeightKg = 115.0,
 	BaseEnchantCost = 25_000,
 }
 
@@ -236,6 +237,26 @@ end
 
 function PetMutationConfig.GetWeightMultiplier(weightKg: number?): number
 	return PetMutationConfig.GetWeightTier(weightKg).CashMultiplier
+end
+
+-- CashPerSec already contains the weight tier's multiplier, so a pet that grows into a heavier tier
+-- must be paid the difference. Two decimals: +1% of a 2.5 kg pet would round away with one.
+function PetMutationConfig.GrowWeight(
+	weightKg: number?,
+	cashPerSec: number,
+	multiplier: number
+): (number, number)
+	local oldKg = if typeof(weightKg) == "number" and weightKg > 0 then weightKg else 2.5
+	local newKg = math.min(
+		PetMutationConfig.MaxGrownWeightKg,
+		math.floor(oldKg * multiplier * 100 + 0.5) / 100
+	)
+	if newKg <= oldKg then
+		return oldKg, cashPerSec
+	end
+	local ratio = PetMutationConfig.GetWeightMultiplier(newKg)
+		/ PetMutationConfig.GetWeightMultiplier(oldKg)
+	return newKg, math.max(1, math.floor(cashPerSec * ratio + 0.5))
 end
 
 function PetMutationConfig.GetWeightLabel(weightKg: number?): string

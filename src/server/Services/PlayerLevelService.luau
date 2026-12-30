@@ -144,7 +144,12 @@ function PlayerLevelService.Start()
 	end)
 	-- The next two topics are fired by M15-03
 	on("DanceOverdriveHit", function(player: any)
-		award(player, "DanceOverdrive", 1)
+		local padMult = if typeof(player) == "Instance" and player:IsA("Player")
+			then PlayerLevelConfig.GetDanceXPMultiplier(
+				PlotAndEconomyService.GetDancePadLevel(player)
+			)
+			else 1
+		award(player, "DanceOverdrive", padMult)
 	end)
 	on("KapustochkaCollected", function(player: any, isGolden: any)
 		award(player, if isGolden == true then "GoldenKapustochka" else "Kapustochka", 1)

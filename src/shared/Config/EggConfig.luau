@@ -448,33 +448,48 @@ function EggConfig.IsAtLeast(rarity: string, minimum: EggRarity): boolean
 	return EggConfig.GetRank(rarity) >= RARITY_RANK[minimum]
 end
 
-local function stripPrefixes(petName: string): string
-	-- Strip "HUGE " and optional extraction tier prefixes ("Prismatic ", "Diamond ", "Golden ", "Silver ")
+-- Every word the game puts in front of a pet's own name: heist gates, fusing and Overclock
+local NAME_PREFIXES: { string } = table.freeze({
+	"HUGE ",
+	"Huge ",
+	"Cosmic ",
+	"Dark Matter ",
+	"Prismatic ",
+	"Rainbow ",
+	"Diamond ",
+	"Golden ",
+	"Silver ",
+})
+
+-- "HUGE Golden Sky Bunny" -> "Sky Bunny". A real pet name is never cut ("Prismatic Hare" stays).
+function EggConfig.GetBasePetName(petName: string): string
 	local base = petName
-	if string.lower(string.sub(base, 1, 5)) == "huge " then
-		base = string.sub(base, 6)
-	end
-	for _, prefix in { "Prismatic ", "Diamond ", "Golden ", "Silver " } do
-		if string.sub(base, 1, #prefix) == prefix then
-			base = string.sub(base, #prefix + 1)
-			break
+	local changed = true
+	while changed and PET_TO_RARITY[base] == nil do
+		changed = false
+		for _, prefix in NAME_PREFIXES do
+			if #base > #prefix and string.sub(base, 1, #prefix) == prefix then
+				base = string.sub(base, #prefix + 1)
+				changed = true
+				break
+			end
 		end
 	end
 	return base
 end
 
 function EggConfig.GetRarityForPetName(petName: string): EggRarity?
-	return PET_TO_RARITY[stripPrefixes(petName)]
+	return PET_TO_RARITY[EggConfig.GetBasePetName(petName)]
 end
 
 -- Chance (0..1) of this pet from its own egg. Nil for pets that do not come from an egg roll.
 function EggConfig.GetPetChance(petName: string): number?
-	return PET_CHANCE[stripPrefixes(petName)]
+	return PET_CHANCE[EggConfig.GetBasePetName(petName)]
 end
 
 -- Rare variants of the deep-space pets earn more than their egg's base rate
 function EggConfig.GetPetCashMultiplier(petName: string): number
-	local pet = SpaceEggConfig.GetPet(stripPrefixes(petName))
+	local pet = SpaceEggConfig.GetPet(EggConfig.GetBasePetName(petName))
 	return if pet then pet.CashMultiplier else 1
 end
 
