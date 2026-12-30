@@ -2936,6 +2936,81 @@
       ],
       "spec": "Remove the wall and border line between the Lobby and the jump zone, rebuild the jump zone as a themed launch terrace, hide the empty void on both sides with hills, and separate the terrace from the running route with a river canyon while keeping the route visible from the spawn. Pad positions, tags and attributes stay unchanged.",
       "acceptance": "check.ps1 4/4 PASS; players walk both ways across Z = 0; space launch and drop-in still work; no void visible from the Lobby at player height; the route is visible from LobbySpawn."
+    },
+    {
+      "id": "M15-02",
+      "title": "[DEV 2] Progression 2.0: Zero Rebirth Migration, Player Level 1-100, Pure-Luck Shoes (15), Dance Pad (12), Pet Lv 1-99, Overclock Breeder & Enchant Lab, 4 F2P Masteries",
+      "milestone": "M15",
+      "wave": 67,
+      "lane": "A",
+      "priority": 100,
+      "estimated_minutes": 180,
+      "depends_on": [
+        "M14-06",
+        "M15-01"
+      ],
+      "files": [
+        "src/shared/Config/LegUpgradeConfig.luau",
+        "src/shared/Config/SkyBiomeConfig.luau",
+        "src/shared/Config/PlayerLevelConfig.luau",
+        "src/shared/Config/OverclockConfig.luau",
+        "src/shared/Config/MasteryConfig.luau",
+        "src/server/Services/PlotAndEconomyService.luau",
+        "src/server/Services/PlayerLevelService.luau",
+        "src/server/Services/PetLevelService.luau",
+        "src/server/Services/OverclockBreederService.luau",
+        "src/server/Services/PetFuseService.luau",
+        "src/server/Services/PetEnchantService.luau",
+        "src/server/Services/MasteryService.luau",
+        "src/server/Services/RebirthService.luau"
+      ],
+      "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 2). Branch: feat/m15-dev2-progression-overclock (PR #1). Deprecate Rebirth with zero-loss migration (preserve UnlockedIncubators, grant Level+Cash credit, replace Rebirths leaderstat with Level, map PlotTier to PlayerLevel), add Cash purchases for Incubators #4-#6, implement Player Level 1-100 (altitude/jump power scaling), convert LegUpgradeConfig to 15-tier 100% Pure Egg Luck, expand Dance Pad to 12 tiers, build PetLevelService (Lv 1-99, Slot 2 @ Lv 50, Lv 99 +15% WeightKg, Kapustochka/Dupe feeding with dedupe & lock protection), build OverclockBreederService (Normal->Golden->Rainbow->DarkMatter->CosmicPrismatic 20x, 0 break + Pity) and Overclock Enchant Tier I-V in PetEnchantService, and add 4 F2P Masteries (SkyJumper, EscapeArtist, EggThief, MasterBreeder). Zero team synergies.",
+      "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; legacy Rebirth profiles migrate cleanly; shoes give Luck only; Overclock never breaks target pet or drops Enchant tier and increments Pity; FeedPetXP blocks locked/equipped/duplicate IDs; Pet Lv 50 unlocks Slot 2."
+    },
+    {
+      "id": "M15-03",
+      "title": "[DEV 1] Endless Space Jump Altitude (>2,600m), Progressive 5-Checkpoint Difficulty, Hot Streak, PvP Bounty, 12s Streak Restore Server Engine & Buddy Kapustochka Magnet",
+      "milestone": "M15",
+      "wave": 68,
+      "lane": "C",
+      "priority": 99,
+      "estimated_minutes": 150,
+      "depends_on": [
+        "M15-02"
+      ],
+      "files": [
+        "src/server/Services/BounceAndEggService.luau",
+        "src/server/Services/ExtractionService.luau",
+        "src/server/Services/CombatAndStealService.luau",
+        "src/server/Services/HotStreakService.luau"
+      ],
+      "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 3). Branch: feat/m15-dev1-altitude-difficulty-streak (PR #2). Remove Y=2600 altitude cap using PlayerLevelService jump bonuses + logarithmic 2.6-6.2s flight time + Endless Deep Space bonuses (+25% Weight / +20% Huge-Secret per +500m above 2600m). Keep 1 Jump Pad / 1 Track with dynamic 5-checkpoint escalating difficulty compatible with M12-18..20. Implement HotStreakService (+15% Weight/Mutation & +20% XP per stack up to 5x, 3+ Bounty with 60s anti-boost victim cooldown, 12s Robux Streak Restore offer across 5 tiers 29..399 R$ with 75s ProcessReceipt grace window and RestoreStreakFromReceipt API). Add Active Buddy 18-stud Kapustochka magnet on the run track.",
+      "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; Lv 50+ exceeds Y=2600m in <=6.5s flight time; 3+ Streak activates Bounty; steal triggers Bounty reward & 12s Streak Restore offer with 75s receipt grace."
+    },
+    {
+      "id": "M15-04",
+      "title": "[DEV 3] 3D Active Buddy Follower, Dark Matter/Prismatic/Lv99/Bounty VFX, Overclock Breeder Lab, 5 Streak Restore DevProducts & Cartoon Progression/Overclock UIs",
+      "milestone": "M15",
+      "wave": 69,
+      "lane": "B",
+      "priority": 98,
+      "estimated_minutes": 180,
+      "depends_on": [
+        "M15-02",
+        "M15-03"
+      ],
+      "files": [
+        "src/shared/Config/DevProductConfig.luau",
+        "src/server/Services/DevProductService.luau",
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/server/Services/LobbyStationsService.luau",
+        "src/server/Services/LobbyLeaderboardService.luau",
+        "src/server/Services/AnalyticsTelemetryService.luau",
+        "src/client/Controllers/ActiveBuddyController.luau",
+        "src/client/Controllers/BountyVisualController.luau"
+      ],
+      "spec": "Read M15_PROGRESSION_OVERCLOCK_MASTER_PROMPT.md (OSA 1 + OSA 4). Branch: feat/m15-dev3-buddy-overclock-ui-monetization (PR #3). Implement 60 FPS zero-physics 3D Active Buddy shoulder follower (SetActiveBuddy + ActiveBuddySyncEvent), DarkMatter/CosmicPrismatic/Lv99 Crown VFX in PetVisualBuilder and BountyVisualController (<=24 HighlightBudgetManager cap, zero raw Highlights), repurpose rebirth_pedestal.glb into OVERCLOCK BREEDER LAB and remove Rebirth UI, add 5 deterministic Streak Restore DevProducts (29/49/99/199/399 R$) wired idempotently into DevProductService ProcessReceipt, build CartoonUiTheme UIScale UIs (OverclockBreederUI, OverclockEnchantUI, StreakRestorePopupUI, PlayerLevelHudUI, MasteryUI, PetCardUI updates), and add M15 custom telemetry events.",
+      "acceptance": "check.ps1 4/4 PASS; Studio Playtest 0 errors; Active Buddy renders at 60 FPS across Lobby/Space/Track with zero collisions; active Highlights <= 24; rebirth_pedestal opens Overclock Breeder; Studio Streak Restore ProcessReceipt is idempotent; desktop & mobile UI screenshots clean."
     }
   ]
 }
