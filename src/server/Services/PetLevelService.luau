@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local Janitor = require(Shared:WaitForChild("Utils"):WaitForChild("Janitor") :: ModuleScript)
+local PetMutationConfig =
+	require(Shared:WaitForChild("Config"):WaitForChild("PetMutationConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 local GameEventBus = require(script.Parent:WaitForChild("GameEventBus") :: ModuleScript)
@@ -19,7 +21,6 @@ local PlotAndEconomyService =
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 
 local MAX_PET_LEVEL = 99
-local MAX_WEIGHT_KG = 115.0
 local PASSIVE_TICK_SECONDS = 30.0
 local PASSIVE_XP_PER_TICK = 2
 local ACTIVE_BUDDY_XP_MULT = 5
@@ -29,6 +30,11 @@ local GOLDEN_KAPUSTOCHKA_WEIGHT_MULT = 1.01
 local ASCENDED_LV99_WEIGHT_MULT = 1.15
 local FEED_COOLDOWN_SECONDS = 0.35
 local MAX_FEED_QTY = 100
+-- Same limits as Player Level XP, so dancing or trading an egg with a friend never beats a run
+local EVENT_COOLDOWN_SECONDS: { [string]: number } = table.freeze({
+	DanceOverdriveHit = 5,
+	EggStolen = 15,
+})
 
 local DUPE_XP_BY_RARITY: { [string]: number } = table.freeze({
 	Common = 80,
@@ -55,6 +61,7 @@ local DUPE_XP_BY_RARITY: { [string]: number } = table.freeze({
 local globalJanitor = Janitor.new()
 local feedCooldowns: { [Player]: number } = {}
 local feedLocks: { [Player]: boolean } = {}
+local lastPaidAt: { [Player]: { [string]: number } } = {}
 local resultRemote: RemoteEvent? = nil
 local noticeRemote: RemoteEvent? = nil
 
@@ -124,11 +131,8 @@ local function applyPetXP(pet: HatchedPetRecord, xpAmount: number): (number, num
 	local ascendedNow = false
 	if curLvl >= MAX_PET_LEVEL and pet.AscendedWeightApplied ~= true then
 		pet.AscendedWeightApplied = true
-		local baseW = if typeof(pet.WeightKg) == "number" and pet.WeightKg > 0
-			then pet.WeightKg
-			else 2.5
-		pet.WeightKg =
-			math.min(MAX_WEIGHT_KG, math.floor(baseW * ASCENDED_LV99_WEIGHT_MULT * 10 + 0.5) / 10)
+		pet.WeightKg, pet.CashPerSec =
+			PetMutationConfig.GrowWeight(pet.WeightKg, pet.CashPerSec, ASCENDED_LV99_WEIGHT_MULT)
 		ascendedNow = true
 	end
 
@@ -170,6 +174,20 @@ local function notifyMilestones(
 			AccentColor = Color3.fromRGB(82, 238, 255),
 		})
 	end
+end
+
+local function isEventReady(player: Player, topic: string): boolean
+	local paid = lastPaidAt[player]
+	if not paid then
+		paid = {}
+		lastPaidAt[player] = paid
+	end
+	local now = os.clock()
+	if now - (paid[topic] or -math.huge) < EVENT_COOLDOWN_SECONDS[topic] then
+		return false
+	end
+	paid[topic] = now
+	return true
 end
 
 local function awardEquippedPetsXP(player: Player, baseXP: number)
@@ -253,7 +271,10 @@ function PetLevelService.FeedPet(player: Player, payload: unknown): (boolean, st
 	if not targetPet then
 		return false, "Pet not found!"
 	end
-	if (targetPet.Level or 1) >= MAX_PET_LEVEL and kind ~= "KapustochkaGolden" then
+	-- Golden Kapustochka still adds weight at Lv 99, until the pet cannot grow any more
+	local canStillGrow = kind == "KapustochkaGolden"
+		and (targetPet.WeightKg or 0) < PetMutationConfig.MaxGrownWeightKg
+	if (targetPet.Level or 1) >= MAX_PET_LEVEL and not canStillGrow then
 		sendFeedResult(player, false, "Pet is already Lv.99 MAX!", targetPet)
 		return false, "Pet is already Lv.99 MAX!"
 	end
@@ -280,18 +301,13 @@ function PetLevelService.FeedPet(player: Player, payload: unknown): (boolean, st
 		end
 		gainedXP = qty * (if isGolden then GOLDEN_KAPUSTOCHKA_XP else NORMAL_KAPUSTOCHKA_XP)
 		if isGolden then
-			local baseW = if typeof(targetPet.WeightKg) == "number"
-					and targetPet.WeightKg > 0
-				then targetPet.WeightKg
-				else 2.5
-			local nextW = math.min(
-				MAX_WEIGHT_KG,
-				math.floor(baseW * math.pow(GOLDEN_KAPUSTOCHKA_WEIGHT_MULT, qty) * 10 + 0.5) / 10
+			local oldWeight = targetPet.WeightKg
+			targetPet.WeightKg, targetPet.CashPerSec = PetMutationConfig.GrowWeight(
+				oldWeight,
+				targetPet.CashPerSec,
+				math.pow(GOLDEN_KAPUSTOCHKA_WEIGHT_MULT, qty)
 			)
-			if nextW > baseW then
-				targetPet.WeightKg = nextW
-				weightBoosted = true
-			end
+			weightBoosted = targetPet.WeightKg ~= oldWeight
 		end
 	elseif kind == "DupePets" then
 		local rawIds = data.SacrificeUids
@@ -358,7 +374,7 @@ function PetLevelService.FeedPet(player: Player, payload: unknown): (boolean, st
 		targetPet.Name,
 		gainedXP,
 		newLvl,
-		if weightBoosted then string.format(" · %.1fkg!", targetPet.WeightKg or 0) else ""
+		if weightBoosted then string.format(" · %.2fkg!", targetPet.WeightKg or 0) else ""
 	)
 	sendFeedResult(player, true, msg, targetPet)
 	feedLocks[player] = nil
@@ -387,12 +403,20 @@ function PetLevelService.Start()
 		end)
 	)
 	globalJanitor:Add(GameEventBus.Connect("EggStolen", function(thief: any)
-		if typeof(thief) == "Instance" and thief:IsA("Player") then
+		if
+			typeof(thief) == "Instance"
+			and thief:IsA("Player")
+			and isEventReady(thief, "EggStolen")
+		then
 			awardEquippedPetsXP(thief, 35)
 		end
 	end))
 	globalJanitor:Add(GameEventBus.Connect("DanceOverdriveHit", function(player: any)
-		if typeof(player) == "Instance" and player:IsA("Player") then
+		if
+			typeof(player) == "Instance"
+			and player:IsA("Player")
+			and isEventReady(player, "DanceOverdriveHit")
+		then
 			awardEquippedPetsXP(player, 8)
 		end
 	end))
@@ -442,12 +466,14 @@ end
 function PetLevelService.OnPlayerRemoving(player: Player)
 	feedCooldowns[player] = nil
 	feedLocks[player] = nil
+	lastPaidAt[player] = nil
 end
 
 function PetLevelService.OnShutdown()
 	globalJanitor:Cleanup()
 	table.clear(feedCooldowns)
 	table.clear(feedLocks)
+	table.clear(lastPaidAt)
 end
 
 return table.freeze(PetLevelService)

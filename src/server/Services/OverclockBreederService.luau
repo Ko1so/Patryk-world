@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
@@ -22,7 +23,6 @@ type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 
 local COOLDOWN_SECONDS = 1.5
 local MAX_FUEL_PETS = 60
-local MAX_WEIGHT_KG = 115.0
 
 local globalJanitor = Janitor.new()
 local locks: { [Player]: boolean } = {}
@@ -51,14 +51,10 @@ local function getMasteryBonuses(player: Player): (number, number, number)
 	return 0, OverclockConfig.BaseBreedPityGain, 0
 end
 
-local function stripEvolutionPrefixes(name: string): string
-	local cur = name
-	for _, p in { "Cosmic ", "Dark Matter ", "Prismatic ", "Rainbow ", "Golden " } do
-		if string.sub(cur, 1, #p) == p then
-			return string.sub(cur, #p + 1)
-		end
-	end
-	return cur
+-- "HUGE Golden Sky Bunny" -> "HUGE Dark Matter Sky Bunny"
+local function getEvolvedName(petName: string, evolutionPrefix: string): string
+	local hugePrefix = string.match(petName, "^[Hh][Uu][Gg][Ee] ") or ""
+	return hugePrefix .. evolutionPrefix .. EggConfig.GetBasePetName(petName)
 end
 
 local function getActiveBuddyUid(
@@ -261,12 +257,8 @@ function OverclockBreederService.TryOverclockBreed(
 				finalEvo = skipNext
 				critNote = " ⚡ CRITICAL DOUBLE JUMP!"
 			else
-				local baseW = if typeof(targetPet.WeightKg) == "number"
-						and targetPet.WeightKg > 0
-					then targetPet.WeightKg
-					else 2.5
-				targetPet.WeightKg =
-					math.min(MAX_WEIGHT_KG, math.floor(baseW * 1.10 * 10 + 0.5) / 10)
+				targetPet.WeightKg, targetPet.CashPerSec =
+					PetMutationConfig.GrowWeight(targetPet.WeightKg, targetPet.CashPerSec, 1.10)
 				critNote = " ⚡ CRITICAL +10% WEIGHT!"
 			end
 		end
@@ -276,7 +268,7 @@ function OverclockBreederService.TryOverclockBreed(
 		targetPet.EvolutionTier = finalEvo.Id
 		targetPet.FuseTier = finalEvo.Index
 		targetPet.OverclockPity = 0
-		targetPet.Name = finalEvo.Prefix .. stripEvolutionPrefixes(targetPet.Name)
+		targetPet.Name = getEvolvedName(targetPet.Name, finalEvo.Prefix)
 		if finalEvo.Index >= 2 then
 			targetPet.Locked = true
 		end

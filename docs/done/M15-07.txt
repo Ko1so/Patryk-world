@@ -1,0 +1,9 @@
+M15-07 DONE (leftovers of M15-02)
+- Dance Pad: each pad level adds 5% to the Player XP of a DanceOverdriveHit (20 XP at Lv 1, 31 XP at Lv 12). The plan asked for it, but it was missing.
+- Pet XP from dancing now pays once per 5 s and from stealing once per 15 s, the same limits as Player Level XP. Before, a dancing Active Buddy got about 1,800 XP a minute, more than any run pays.
+- Pet weight: +15% at Lv 99, Golden Kapustochka and Critical Overclock changed only the number in kg. Now CashPerSec rises when the pet reaches a heavier tier. Weight keeps two decimals, because +1% used to round to nothing below 5 kg. A Lv 99 pet at 115 kg refuses Golden Kapustochka instead of wasting it.
+- Pet names: EggConfig.GetBasePetName replaces three separate prefix lists. "Prismatic Hare" was read as "Hare", so it had no odds, did not count in the Index (124/124 was impossible) and lost its name in the Overclock Breeder. HUGE pets keep "HUGE" first.
+- The old 5x fuse machine could turn five unlocked Dark Matter pets into one Golden pet. It now skips Rainbow and higher.
+- Tested: check.sh 4/4 PASS. Studio, one player, 72 server + 67 client modules, no new script errors: 124 pets x 9 prefixes, feeding, Lv 99, two pets through all four evolutions, both fuse cases, and buying the Dance Pad from Lv 1 to Lv 12.
+- Not tested: real DataStore, several players, phone. Pets that grew before this change are not paid afterwards.
+- Left for M16-04 (iippana): HeistHudView still shows "LV.6 / 20.0x" at the max pad level and prints the price without shortening it.
