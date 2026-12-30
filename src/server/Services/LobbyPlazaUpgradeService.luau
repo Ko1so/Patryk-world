@@ -995,7 +995,7 @@ local function buildServerBoostTotem(parent: Instance, cf: CFrame)
 		Material = Enum.Material.Metal,
 		Parent = m,
 	})
-	local core = makePart({
+	makePart({
 		Name = "TotemCore",
 		Size = Vector3.new(2.6, 15.6, 2.6),
 		CFrame = cf * CFrame.new(0, 10.8, 0),
@@ -1142,20 +1142,11 @@ local function buildServerBoostTotem(parent: Instance, cf: CFrame)
 
 	addPrompt(
 		base,
-		"BoostLuckPrompt",
-		"Gift 2x Server Luck (99 R$)",
-		"15m Server-Wide Egg Luck + Shoutout",
+		"BoostTotemPrompt",
+		"Open Server Boosts",
+		"Server Boost Totem",
 		Enum.KeyCode.E,
 		16
-	)
-	addPrompt(
-		core,
-		"BoostCashPrompt",
-		"Gift 2x Server Cash (149 R$)",
-		"15m Server-Wide Pet Cash + Fireworks",
-		Enum.KeyCode.F,
-		16,
-		Enum.KeyCode.ButtonR1
 	)
 	CollectionService:AddTag(m, "ServerBoostTotem")
 end

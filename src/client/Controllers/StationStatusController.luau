@@ -276,12 +276,16 @@ local function getBoostStatus(now: number): Status?
 	local luckLeft = (readNumber(Workspace, "ServerLuckBoostUntil") or 0) - now
 	local cashLeft = (readNumber(Workspace, "ServerCashBoostUntil") or 0) - now
 	if luckLeft <= 0 and cashLeft <= 0 then
-		return nil
+		return info("FOR EVERYONE")
 	end
-	-- Both running: the one that ends first
-	local showLuck = luckLeft > 0 and (cashLeft <= 0 or luckLeft <= cashLeft)
+	if luckLeft > 0 and cashLeft > 0 then
+		return {
+			Text = "2x LUCK & CASH " .. UiKit.FormatTime(math.min(luckLeft, cashLeft)),
+			Kind = "Timer",
+		}
+	end
 	return {
-		Text = if showLuck
+		Text = if luckLeft > 0
 			then "2x LUCK " .. UiKit.FormatTime(luckLeft)
 			else "2x CASH " .. UiKit.FormatTime(cashLeft),
 		Kind = "Timer",

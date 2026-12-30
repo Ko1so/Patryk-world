@@ -124,6 +124,7 @@ Decouples DEV 1, DEV 2, and DEV 3 with zero circular `require` chains:
 | Attribute | On | Written by | Meaning |
 |---|---|---|---|
 | `GlobalEventId`, `GlobalEventEndsAt`, `GlobalEventLuckBonus`, `GlobalEventSponsor`, `NextGlobalEventId`, `NextGlobalEventAt` | `Workspace` | `GlobalEventScheduler` | The hourly or sponsored global event. HUD, boards and event visuals read these |
+| `ServerLuckBoostUntil`, `ServerCashBoostUntil`, `ServerLuckSponsor`, `ServerCashSponsor` | `Workspace` | `ServerBoostService` (`M19-08`) | Active 15-minute stacking 2x Server Luck / 2x Server Cash end timestamps and separate per-boost sponsor names |
 | `ActiveGlobalEventId`, `ActiveGlobalEventEndsAt` | `Workspace` | `GlobalEventScheduler`, `LiveEventService` | The event used for mutation rolls. A global event wins; when it ends the value goes back to a running 90 s lobby event |
 | `PublicServerBonusesUnlocked`, `IsPrivateServer` | `Workspace` | `FriendBoostService` | `true` on public servers with 4+ players: +100% luck and the full 5x Mythic gate. Otherwise the Tier 5 portal pays Tier 4 values |
 | `PaidRandomItemsRestricted`, `PaidRandomItemsChecked` | `Player` | `PolicyGateService` | `Restricted = true` (also while unknown) hides every random Robux item; `Checked = true` once Roblox policy lookup succeeds |
@@ -143,6 +144,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - **Player Profiles:** `PlotAndEconomyService` (`PupupomppuProfile`, key `player_<UserId>`).
 - **Ordered Leaderboards (`LobbyLeaderboardService`):** `Pupu_LB_Richest_v1`, `Pupu_LB_Altitude_v1`, `Pupu_LB_Supporters_v1` (automatic live-server fallback in Studio when API access is disabled).
 - **Paid Events Not Run to the End (`GlobalEventScheduler`, `M19-05`):** `Pupu_SponsoredEvents_v1`, key `u_<UserId>`: `{ { Id, EventId, Seconds, BusyUntil } }`. Goes on when the buyer joins again.
+- **Paid Server Boosts Not Run to the End (`ServerBoostService`, `M19-08`):** `Pupu_PaidBoosts_v1`, key `u_<UserId>`: `{ { Id, Kind, Seconds, BusyUntil } }`. Saves remaining minutes on server shutdown and resumes on buyer rejoin.
 - **Gift Inbox (`GiftingService`):** `Pupupomppu_GiftInbox_v1`, key `User_<UserId>`: `{ [purchaseId]: { ProductKey, FromName, SentAt } }`. Works for offline recipients; claimed on join.
 - **DevProduct Receipts:** Idempotent `ProcessedReceipts: { [string]: boolean }` stored inside player profile (`DevProductService`).
 
@@ -170,7 +172,7 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 - `[M15 DEV 1]` Player Attributes: `CurrentStreak`, `BestStreak`, `IsBounty` (`>= 3`), `StreakWeightMutationMult` (`1.0..1.75`), `StreakXpMult` (`1.0..2.0`), `ActiveRunEndlessTiers`, `ActiveRunEndlessWeightMult` (`1.0..4.0`), `ActiveRunEndlessHugeSecretMult` (`1.0..4.0`), `CurrentTrackSegment` (`1..5`), `CurrentSegmentLabel` (`BRONZE..MYTHIC`). Reads `ActiveBuddyPetId` (18-stud Kapustochka magnet).
 - `[M15 DEV 2]`: `PlayerLevel` (1-100), `PlayerXP`, `UnlockedIncubators` (3-6), `LegacyRebirthMigrated`, `KapustochkaNormal`, `KapustochkaGolden`, `Masteries`. Player attributes for UI: `PlayerLevel`, `PlayerXP`, `PlayerXPToNext` (0 at max). Small XP gains update only the attributes, not `ProfileSync`. Other services call `PlayerLevelService.GetLevel` and `GetLevelJumpBonus`; `AddXP(player, amount)` is server-only.
 - `[DEV 2]`: `Rebirths` (frozen, only old saves have more than 0), `ClaimedIndexMilestones`, `RedeemedCodes`, `DailyQuestState`, `UnlockedTitles`, `EquippedTitle`
-- `[DEV 3]`: `ProcessedReceipts`, `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`, `PendingGiftTargets` (`{ [giftProductId]: { UserId, Name } }`), `PersonalLuckUntil` (unix time)
+- `[DEV 3]`: `ProcessedReceipts`, `OwedServerItems` (`{ [productId]: count }`, `M19-08` paid boosts/events persisted in the same write as `ProcessedReceipts`), `ForeverPackStep`, `ForeverPackDayKey`, `SeasonPassXP`, `SeasonPassPremium`, `SeasonPassSeasonId`, `ClaimedFreeTiers`, `ClaimedPremiumTiers`, `LifetimeRobuxSpent`, `StarterPackClaimed`, `GiftedPasses`, `BonusWheelSpins`, `PendingGiftTargets` (`{ [giftProductId]: { UserId, Name } }`), `PersonalLuckUntil` (unix time)
 - `M17-02`: `Settings: { [string]: boolean | number | string }?`, only values that differ from the default (`SettingsConfig`). A missing field means all defaults.
 
 ---

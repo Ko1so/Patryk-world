@@ -141,13 +141,18 @@ local function burstFireworks()
 end
 
 local function claimInbox(player: Player)
-	if claimLocks[player] or not MonetizationProfileService.IsReady(player) then
+	if not MonetizationProfileService.IsReady(player) then
+		return
+	end
+	if claimLocks[player] then
+		claimLocks[player] = "rerun" :: any
 		return
 	end
 	claimLocks[player] = true
 	local inbox = readInbox(player.UserId)
 	local claimed: { [string]: boolean } = {}
 	local messages: { string } = {}
+	local blockedBySpace = false
 
 	for giftId, gift in inbox do
 		local profile = MonetizationProfileService.Get(player)
@@ -181,6 +186,7 @@ local function claimInbox(player: Player)
 				end
 			end
 			if not granted then
+				blockedBySpace = true
 				continue -- stays in the inbox until there is room
 			end
 			receipts[receiptKey] = true
@@ -200,9 +206,21 @@ local function claimInbox(player: Player)
 			return current
 		end)
 	end
+	local shouldRerun = (claimLocks[player] :: any) == "rerun"
 	claimLocks[player] = nil
 	for _, message in messages do
 		DevProductService.Notify(player, message, GOLD)
+	end
+	if blockedBySpace then
+		DevProductService.Notify(
+			player,
+			"You have a waiting gift! Free up pet space to claim it.",
+			Color3.fromRGB(255, 198, 68),
+			false
+		)
+	end
+	if shouldRerun and player.Parent == Players then
+		task.defer(claimInbox, player)
 	end
 end
 
