@@ -41,7 +41,13 @@ local function updateResponsiveScale()
 	if not scale or not cam then
 		return
 	end
-	scale.Scale = math.clamp(cam.ViewportSize.Y / 820, 0.76, 1.0)
+	local vh = cam.ViewportSize.Y
+	scale.Scale = math.clamp(vh / 860, 0.54, 1.0)
+	if containerFrame then
+		containerFrame.Position = if vh < 500
+			then UDim2.fromOffset(8, 4)
+			else UDim2.fromOffset(14, 12)
+	end
 end
 
 local function refreshDisplay()
