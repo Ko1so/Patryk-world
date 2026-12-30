@@ -49,6 +49,8 @@ local PULSE_HIT_RADIUS_XZ = 6.5
 local PULSE_HIT_HEIGHT_Y = 4.6
 local PULSE_IMMUNITY_SECONDS = 1.4
 local PORTAL_SAFE_CLEARANCE = 85
+local TRACK_HAZARD_MIN_SPACING_STUDS = 40
+local TRACK_HAZARD_TAG = "TrackHazardPoint"
 
 local COLOR_IDLE = Color3.fromRGB(70, 56, 84)
 local COLOR_WARN = Color3.fromRGB(255, 208, 48)
@@ -121,6 +123,20 @@ local function isNearAnyPortalOrNoCamp(pos: Vector3): boolean
 			if (zone.Position - pos).Magnitude < 36 then
 				return true
 			end
+		end
+	end
+	for _, hazard in CollectionService:GetTagged(TRACK_HAZARD_TAG) do
+		local hPos: Vector3? = nil
+		if hazard:IsA("BasePart") and hazard.Parent then
+			hPos = hazard.Position
+		elseif hazard:IsA("Model") and hazard.Parent then
+			local pp = hazard.PrimaryPart or hazard:FindFirstChildWhichIsA("BasePart")
+			if pp then
+				hPos = pp.Position
+			end
+		end
+		if hPos and (hPos - pos).Magnitude < TRACK_HAZARD_MIN_SPACING_STUDS then
+			return true
 		end
 	end
 	return false
@@ -447,18 +463,10 @@ local function stepPlayerSegmentAndHazards(now: number)
 				and dy <= PULSE_HIT_HEIGHT_Y
 			then
 				lastPulseHitAt[player] = now
-				-- Fair upward hop + brief stumble (NEVER instant-kills or drops into void!)
-				local impulse = Vector3.new(0, 34, 14)
-				root.AssemblyLinearVelocity = Vector3.new(
-					root.AssemblyLinearVelocity.X * 0.5,
-					34,
-					math.min(root.AssemblyLinearVelocity.Z * 0.45, 0)
-				)
+				-- Per CONTRACTS.md: never mutate runner velocity from server; ParkourEngine handles ApplyHazardHit!
 				if combatFeedbackRemote and player.Parent == Players then
 					combatFeedbackRemote:FireClient(player, {
 						Kind = "CheckpointHazardHit",
-						Impulse = impulse,
-						StumbleDuration = 0.45,
 						HitPosition = h.Pos,
 					})
 				end

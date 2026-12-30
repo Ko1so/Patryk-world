@@ -1507,6 +1507,8 @@ function MovementController.Start()
 				if typeof(payload.Impulse) == "Vector3" and not activeArc and not dropInSlide then
 					pendingThrow = payload.Impulse
 				end
+			elseif payload.Kind == "CheckpointHazardHit" then
+				MovementController.ApplyHazardHit()
 			elseif payload.Kind == "ShieldBreak" or payload.Kind == "Stumbled" then
 				if dropInSlide then
 					cancelDropIn()
