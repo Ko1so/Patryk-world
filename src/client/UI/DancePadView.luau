@@ -33,6 +33,8 @@ local PAD_RADIUS = 26
 -- Texts and pad checks; only the circle moves every frame
 local REFRESH_SECONDS = 0.1
 local TRAIN_COOLDOWN_SECONDS = 0.34
+-- The same button that uses the lobby's stations
+local PAD_TRAIN_BUTTON = Enum.KeyCode.ButtonX
 local PANEL_SIZE = Vector2.new(430, 142)
 local PANEL_BOTTOM = 20
 -- Circles stay clear of the side menus, the news at the top and the STOP panel
@@ -253,6 +255,11 @@ local function buildCircle(gui: ScreenGui): Circle
 		Max = 46,
 		ZIndex = 25,
 	})
+
+	local padKey = UiKit.PadKey(button, PAD_TRAIN_BUTTON, 46)
+	padKey.AnchorPoint = Vector2.new(0.5, 0.5)
+	padKey.Position = UDim2.fromScale(0.5, 0)
+	padKey.ZIndex = 26
 
 	local track = UiKit.Well(
 		button,
@@ -498,11 +505,17 @@ function DancePadView.Start()
 	buildUi()
 	janitor:Add(
 		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+			local isPad = input.KeyCode == PAD_TRAIN_BUTTON
 			if
 				gameProcessed
-				or input.KeyCode ~= Enum.KeyCode.E
+				or not (isPad or input.KeyCode == Enum.KeyCode.E)
 				or UserInputService:GetFocusedTextBox()
 			then
+				return
+			end
+			-- A gamepad has no pointer to hit the circle with
+			if isPad and circleIsUp then
+				onCircleClicked()
 				return
 			end
 			local now = os.clock()

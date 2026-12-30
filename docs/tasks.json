@@ -3411,6 +3411,28 @@
       ],
       "spec": "The gate bar, egg chip, run buttons, launch meter, steal card, hare mirror and tutorial goal use the new look and stay clear of the thumbs, the notch and each other. The hare is a small distance tag until it is within 60 m. Messages say what happened in plain words, without code names.",
       "acceptance": "Launch, egg reveal and run checked on desktop, iPhone 13 and iPad Air 5; no errors from the game's scripts."
+    },
+    {
+      "id": "M17-06",
+      "title": "[DEV 2] Gamepad Buttons for Dash, Slide, Bat, Trap and the Dance Pad",
+      "milestone": "M17",
+      "wave": 80,
+      "lane": "A",
+      "priority": 98,
+      "estimated_minutes": 60,
+      "depends_on": [
+        "M17-05"
+      ],
+      "files": [
+        "src/client/UI/RunActions.luau",
+        "src/client/UI/UiKit.luau",
+        "src/client/UI/DancePadView.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/UI/WindowKit.luau",
+        "src/client/UI/Hub/SettingsWindow.luau"
+      ],
+      "spec": "In a run X dashes, B slides, R2 swings the bat and L2 drops a trap. On the dance pad X trains and hits the x2 circle. The HUD, the launch meter and the Controls list show the buttons of the connected gamepad. In the lobby X does not dash.",
+      "acceptance": "Every button checked with Studio's Controller Emulator (generic and PS5); keyboard and iPhone 13 look and work as before; no errors from the game's scripts."
     }
   ]
 }

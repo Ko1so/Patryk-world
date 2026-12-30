@@ -1,0 +1,7 @@
+M17-06 DONE (gamepad buttons)
+- Run: X dash, B slide, R2 bat, L2 trap. A jumps and launches as before. Dance pad: X trains and hits the x2 circle.
+- The HUD, the launch meter and Settings > Controls show the buttons of the connected gamepad (Xbox or PlayStation).
+- A window opened with a gamepad starts on its first tab.
+- Tested in Studio with the Controller Emulator: launch, dash, slide, jump, bat, trap, dance pad, settings (generic pad), pictures and lobby (PS5). Keyboard and iPhone 13 unchanged. No errors from the game's scripts.
+- Not tested: a real gamepad, a real console.
+- Left: the STEAL THE EGG card has no gamepad button. The Server Boost totem and the Fuse machine have two prompts on the same gamepad button.

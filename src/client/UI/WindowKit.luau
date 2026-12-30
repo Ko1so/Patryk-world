@@ -250,6 +250,8 @@ function WindowKit.Create(spec: WindowSpec): Window
 		)
 		created.Name = "Tabs"
 		created.ScrollBarThickness = 0
+		-- A gamepad starts on the first tab, not on the whole rail
+		created.Selectable = false
 		UiKit.List(created, TAB_GAP)
 		rail = created
 	end

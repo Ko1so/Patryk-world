@@ -393,7 +393,9 @@ local function getMeterHint(): string
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 		return "TAP IN THE GREEN!"
 	elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		return "PRESS A IN THE GREEN!"
+		-- "ButtonA" on Xbox, "ButtonCross" on PlayStation
+		local name = UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA)
+		return "PRESS " .. string.upper((string.gsub(name, "Button", ""))) .. " IN THE GREEN!"
 	end
 	return "PRESS SPACE IN THE GREEN!"
 end
@@ -535,6 +537,12 @@ function HeistHudView.Start()
 		end)
 	)
 
+	-- Picking up or putting down a gamepad on the launch pad
+	globalJanitor:Add(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if meter then
+			meter.Title.Text = getMeterHint()
+		end
+	end))
 	globalJanitor:Add(RunService.RenderStepped:Connect(stepHud))
 end
 

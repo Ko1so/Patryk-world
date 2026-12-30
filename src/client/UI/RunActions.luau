@@ -1,6 +1,7 @@
 --!strict
 -- M16-04, M17-01: the run's action buttons (TRAP, BAT, SLIDE, DASH). Pure helper (no Init/Start).
 -- With a keyboard they sit in one row with key caps. On touch they wrap around Roblox's jump button.
+-- M17-06: the gamepad presses the same buttons, and only during a run: in the lobby X uses stations.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -41,11 +42,23 @@ local TOUCH_SIZE_MIN = 52
 local COUNTDOWN_FROM_SECONDS = 2
 local READY_INFO = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
+-- A is the jump. Dash and slide are next to it, the tools are on the triggers.
+local PAD_BUTTONS = table.freeze({
+	Dash = Enum.KeyCode.ButtonX,
+	Slide = Enum.KeyCode.ButtonB,
+	Bat = Enum.KeyCode.ButtonR2,
+	Trap = Enum.KeyCode.ButtonL2,
+} :: { [ActionId]: Enum.KeyCode })
+local PAD_KEY_SIZE = 34
+
 local holder: Frame? = nil
+local padContext: InputContext? = nil
 local buttons: { [string]: TextButton } = {}
 local keyCaps: { [string]: TextLabel } = {}
 
-local RunActions = {}
+local RunActions = {
+	PadButtons = PAD_BUTTONS,
+}
 
 local function layOut(scale: number, screen: Vector2)
 	local hasKeyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
@@ -102,7 +115,24 @@ local function build(): Frame
 		return mode == "Run"
 	end)
 	HudMode.ObserveScale(gui, layOut)
+	local context = Instance.new("InputContext")
+	context.Name = "RunPad"
+	context.Parent = gui
+	padContext = context
+	HudMode.Observe(function(mode)
+		context.Enabled = mode == "Run"
+	end)
 	return frame
+end
+
+local function bindPad(spec: ActionSpec)
+	local action = Instance.new("InputAction")
+	action.Name = spec.Id
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = PAD_BUTTONS[spec.Id]
+	binding.Parent = action
+	action.Pressed:Connect(spec.OnActivated)
+	action.Parent = padContext
 end
 
 -- Everything inside a button is sized as a share of it, because the button itself changes size
@@ -154,6 +184,12 @@ function RunActions.Add(spec: ActionSpec): Action
 	Theme.AddCorner(cap, 8)
 	Theme.AddBorderStroke(cap, nil, 2.8)
 	keyCaps[spec.Id] = cap
+
+	local padKey = UiKit.PadKey(button, PAD_BUTTONS[spec.Id], PAD_KEY_SIZE)
+	padKey.AnchorPoint = Vector2.new(0.5, 0.5)
+	padKey.Position = UDim2.fromScale(0.5, 0)
+	padKey.ZIndex = 9
+	bindPad(spec)
 
 	local clip = Instance.new("CanvasGroup")
 	clip.Name = "Cooldown"
