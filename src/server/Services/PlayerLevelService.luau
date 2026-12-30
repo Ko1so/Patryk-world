@@ -34,6 +34,18 @@ local function getStreakXPMultiplier(player: Player): number
 	return if typeof(xpMult) == "number" then math.clamp(xpMult, 1, 2) else 1
 end
 
+local function getMasteryXpMult(player: Player, getterName: string, fieldName: string): number
+	local mod = script.Parent:FindFirstChild("MasteryService")
+	if not mod or not mod:IsA("ModuleScript") then
+		return 1
+	end
+	local ok, bonuses = pcall(function()
+		return (require :: any)(mod)[getterName](player)
+	end)
+	local val = if ok and typeof(bonuses) == "table" then bonuses[fieldName] else nil
+	return if typeof(val) == "number" then math.clamp(val, 1, 2) else 1
+end
+
 local PlayerLevelService = {
 	Order = 16,
 }
@@ -113,10 +125,16 @@ function PlayerLevelService.Start()
 	end
 	on("HeistExtracted", function(player: any, _rarity: any, gateTier: any)
 		local tier = if typeof(gateTier) == "number" then math.clamp(gateTier, 1, 5) else 1
-		award(player, "HeistExtracted", tier * getStreakXPMultiplier(player))
+		local masteryMult = if typeof(player) == "Instance" and player:IsA("Player")
+			then getMasteryXpMult(player, "GetEscapeArtistBonuses", "ExtractionXpMult")
+			else 1
+		award(player, "HeistExtracted", tier * getStreakXPMultiplier(player) * masteryMult)
 	end)
 	on("EggStolen", function(thief: any, _victim: any, _rarity: any, _dist: any, isClutch: any)
-		award(thief, if isClutch == true then "ClutchSteal" else "EggStolen", 1)
+		local pvpMult = if typeof(thief) == "Instance" and thief:IsA("Player")
+			then getMasteryXpMult(thief, "GetEggThiefBonuses", "PvpXpMult")
+			else 1
+		award(thief, if isClutch == true then "ClutchSteal" else "EggStolen", pvpMult)
 	end)
 	on("PetHatched", function(player: any)
 		award(player, "PetHatched", 1)

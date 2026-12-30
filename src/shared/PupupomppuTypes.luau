@@ -134,6 +134,12 @@ export type HatchedPetRecord = {
 	EnchantPity2: number?,
 }
 
+-- [M15 DEV 2] F2P Mastery tree progress
+export type MasteryProgress = {
+	Level: number,
+	XP: number,
+}
+
 -- [DEV 3] Recipient chosen for a gift product before the Roblox checkout opens
 export type PendingGiftTarget = {
 	UserId: number,
@@ -177,6 +183,7 @@ export type PupupomppuProfile = {
 	KapustochkaNormal: number?,
 	KapustochkaGolden: number?,
 	ActiveBuddyPetId: string?,
+	Masteries: { [string]: MasteryProgress }?,
 	ClaimedIndexMilestones: { [string]: boolean }?,
 	RedeemedCodes: { [string]: boolean }?,
 	DailyQuestState: any?,

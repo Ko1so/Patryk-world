@@ -1,0 +1,6 @@
+M15-02 DONE — DEV 2 Progression 2.0 & Overclock Complete (Parts 1-4/4)
+- Part 1/4 (PR #83, 976d810): Zero Rebirth migration, PlayerLevelConfig/PlayerLevelService (Lv 1-100), Cash Incubators #4-6 (BuyIncubatorSlot).
+- Part 2/4 (PR #84, fde3981): 12-level Dance Pad (SkyBiomeConfig $0->$25B, 600x, MaxJumpPower 5M), PetLevelService (Lv 1-99, +2.5% Cash/s/lv, 5x Active Buddy XP, FeedPetXP, Lv 50 Slot 2, Lv 99 +15% WeightKg).
+- Part 3/4 (PR #85, fc1929f): OverclockConfig, OverclockBreederService (Normal 1x -> CosmicPrismatic 20x, zero-break + Pity + Critical Overclock), PetEnchantService (Slot 1 & Slot 2 @ Lv 50 + Tier I-V MYTHIC Overclock + Pity), PlotAndEconomyService Tier I-V trait scaling.
+- Part 4/4: MasteryConfig + MasteryService (4 F2P Mastery trees Lv 1-50: SkyJumper, EscapeArtist, EggThief, MasterBreeder via GameEventBus), RequestProgressionSnapshot / ProgressionSnapshotSync remotes, PlotAndEconomyService & PlayerLevelService mastery bonus wiring.
+- Verified: ./scripts/check.ps1 4/4 PASS (0 selene errors/warnings, 0 stylua diffs, 0 syntax errors), live Roblox Studio Playtest (0 script errors), Team Create saved.
