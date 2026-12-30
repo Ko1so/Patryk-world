@@ -187,6 +187,13 @@ local EPIC_PLUS_RARITIES: { [string]: boolean } = {
 }
 
 local function isEpicPlusRarity(rarity: string): boolean
+	local isAtLeast = (EggConfig :: any).IsAtLeast
+	if typeof(isAtLeast) == "function" then
+		local ok, res = pcall(isAtLeast, rarity, "Epic")
+		if ok and typeof(res) == "boolean" then
+			return res
+		end
+	end
 	return EPIC_PLUS_RARITIES[rarity] == true
 end
 
@@ -294,11 +301,15 @@ local function computeEndlessSpaceApex(
 	local maxDur = GameConfig.EndlessMaxAscentDuration
 	local duration = math.clamp(minDur + logNorm * (maxDur - minDur), minDur, maxDur)
 
-	-- Endless Deep Space bonuses for every +500m beyond Y = 2,600m
-	local extraTiers = if targetApexY > GameConfig.EndlessSpaceThresholdY
+	-- Endless Deep Space bonuses for every +500m beyond the last Sky Biome (M16-01 SkyBiomeConfig.EndlessStartY or 2,600m)
+	local rawEndlessStart = (SkyBiomeConfig :: any).EndlessStartY
+	local endlessThresholdY = if typeof(rawEndlessStart) == "number"
+			and rawEndlessStart > 0
+		then rawEndlessStart
+		else GameConfig.EndlessSpaceThresholdY
+	local extraTiers = if targetApexY > endlessThresholdY
 		then math.floor(
-			(targetApexY - GameConfig.EndlessSpaceThresholdY)
-				/ GameConfig.EndlessDeepSpaceTierStepStuds
+			(targetApexY - endlessThresholdY) / GameConfig.EndlessDeepSpaceTierStepStuds
 		)
 		else 0
 	local weightBonus = math.min(
@@ -1052,7 +1063,7 @@ end
 
 local function awardTrainingRep(player: Player, onGymPad: boolean)
 	local profile = PlotAndEconomyService.GetProfile(player)
-	local legId = if profile then profile.EquippedLegs else LegUpgradeConfig.DefaultId
+	-- [M15] Shoes are 100% Pure Egg Luck: always use neutral base rep gain (Dance Pad + Pets + Level drive jump power!)
 	local petCount = if profile then #profile.EquippedPetUids else 0
 	local padLevel = PlotAndEconomyService.GetDancePadLevel(player)
 
@@ -1068,7 +1079,8 @@ local function awardTrainingRep(player: Player, onGymPad: boolean)
 		updatePadPartySign(session.Pad, totalDancers, partyBonusFrac)
 	end
 
-	local rawGain = SkyBiomeConfig.GetGainPerRep(legId, petCount, onGymPad, padLevel)
+	local rawGain =
+		SkyBiomeConfig.GetGainPerRep(LegUpgradeConfig.DefaultId, petCount, onGymPad, padLevel)
 	local gain = math.max(
 		1,
 		math.floor(
@@ -1286,13 +1298,14 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 		SkyBiomeConfig.RollRewardRarity(targetApexY, effectiveLuck, launchRng)
 	local upgradeChance = SkyBiomeConfig.GetUpgradeChance(biome, stage, effectiveLuck)
 
-	-- Endless Deep Space (>2,600m) unlocks guaranteed Cosmic eggs + bonus Weight/Huge-Secret multipliers!
-	if endlessTiers >= 1 and rewardRarity ~= "Cosmic" then
-		rewardRarity = "Cosmic"
+	-- Endless Deep Space (>EndlessStartY) guarantees top-tier egg + bonus Weight/Huge-Secret multipliers!
+	local topRarity = EggConfig.Order[#EggConfig.Order] or "Cosmic"
+	if endlessTiers >= 1 and rewardRarity ~= topRarity then
+		rewardRarity = topRarity
 		luckyUpgrade = true
 	end
 	-- SkyJumper Lv 50: +10% chance for +1 Egg Rarity sky upgrade!
-	if skyJumperLevel >= 50 and rewardRarity ~= "Cosmic" and launchRng:NextNumber() < 0.10 then
+	if skyJumperLevel >= 50 and rewardRarity ~= topRarity and launchRng:NextNumber() < 0.10 then
 		rewardRarity = upgradeRarityOneStep(rewardRarity)
 		luckyUpgrade = true
 	end

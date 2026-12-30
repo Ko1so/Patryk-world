@@ -287,9 +287,15 @@ local function spawnDroppedEgg(
 		local victim = record.DroppedByPlayer
 		local isRealSteal = victim ~= nil and victim ~= stealer
 		local distToGate = getDistanceToNearestExtractionGate(stealPos)
-		local isClutch = distToGate <= GameConfig.ClutchStealGateRadiusStuds
-			or rarity == "Mythic"
-			or rarity == "Cosmic"
+		local isMythicPlus = rarity == "Mythic" or rarity == "Cosmic"
+		local isAtLeast = (EggConfig :: any).IsAtLeast
+		if typeof(isAtLeast) == "function" then
+			local ok, res = pcall(isAtLeast, rarity, "Mythic")
+			if ok and typeof(res) == "boolean" then
+				isMythicPlus = res
+			end
+		end
+		local isClutch = distToGate <= GameConfig.ClutchStealGateRadiusStuds or isMythicPlus
 
 		local eventBus = getOptionalService("GameEventBus")
 		if eventBus and typeof(eventBus.Fire) == "function" and isRealSteal then

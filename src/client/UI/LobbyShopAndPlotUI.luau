@@ -881,9 +881,7 @@ local function rebuildTabContent()
 				if equipped then Theme.Palette.LimeTop else Theme.Palette.CyanTop
 			)
 			local statsLine = string.format(
-				"Bounce: %d · Air Control: %.2fx · Luck: %.2fx · 0%% Run-Speed P2W",
-				leg.BounceImpulse,
-				leg.AirControl,
+				"Egg Luck: %.2fx  ·  100%% Pure Luck (0%% Jump/Speed P2W)",
 				leg.LuckMultiplier
 			)
 			addCardText(card, leg.DisplayName, statsLine, Color3.fromRGB(145, 245, 255))
