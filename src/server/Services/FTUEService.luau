@@ -4,7 +4,7 @@
 --   STEP 1 (LAUNCH): Golden Space Jump Pad -> Launch into Space!
 --   STEP 2 (ESCAPE): 100% PvP-protected run + 1 slow dramatic AI guard (0.78x) + Void-Fall safety -> BRONZE GATE (1,800m)!
 --   STEP 3 (HATCH):  3-second first incubator hatch override -> First Pet roaming in Safe Meadow + $150 bonus!
--- Auto-migrates existing players (>=1 pet OR Cash > 150 OR >=2 extractions) to FTUECompleted = true!
+-- Auto-migrates existing players (>=1 pet OR >=2 extractions OR Cash > 150 before the first) to FTUECompleted = true!
 -- Disconnect-safe: seamlessly resumes at LAUNCH or HATCH if a player rejoins mid-tutorial.
 
 local CollectionService = game:GetService("CollectionService")
@@ -220,7 +220,7 @@ local function getStepPresentation(player: Player, step: FTUEStep): (string, Vec
 		return "STEP 3/3: Place & Hatch your First Pet (3s FAST HATCH)!",
 			getPlayerIncubator1Position(player)
 	elseif step == "COMPLETED" then
-		return "Your pet earns cash! Dance on your pad to jump higher!", nil
+		return "Your pet earns cash! Buy LEGS for better eggs!", nil
 	end
 	return "", nil
 end
@@ -290,9 +290,10 @@ local function evaluatePlayerOnJoin(player: Player)
 		if
 			profile.FTUECompleted == true
 			or #profile.Pets >= 1
-			or profile.Cash > 150
-			-- One jump or one egg brought home is still the tutorial: it goes on where it was left
 			or profile.TotalExtractions >= 2
+			-- The first egg pays a title reward, so cash tells nothing after it. One jump or one egg
+			-- brought home is still the tutorial: it goes on where it was left.
+			or (profile.TotalExtractions == 0 and profile.Cash > 150)
 		then
 			alreadyDone = true
 		end

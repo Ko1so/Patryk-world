@@ -36,6 +36,7 @@ type Look = { Icon: string, Accent: Color3, Goal: string? }
 local TIP_SECONDS = 6
 local GOAL_HEIGHT = 42
 local GOAL_TOP = 12
+local LOBBY_MAX_Y = 60
 local RIBBON_WIDTH = 2.4
 local RIBBON_PULSE = 0.25
 local LOOKS: { [string]: Look } = {
@@ -252,6 +253,18 @@ local function hide3DGuide()
 	end
 end
 
+-- Never while flying, and the lobby's guide never on the track. The launch terrace counts as lobby
+-- here, although the HUD is already in run mode there.
+local function canGuideFrom(position: Vector3): boolean
+	local mode = HudMode.Get()
+	if currentStep == "ESCAPE" then
+		return mode == "Run"
+	end
+	return mode ~= "Launch"
+		and position.Z > GameConfig.WorldCoordinates.DropInStart.Z
+		and position.Y < LOBBY_MAX_Y
+end
+
 local function getGateText(gatePosition: Vector3): string
 	local distance = GameConfig.WorldCoordinates.DropInStart.Z - gatePosition.Z
 	for _, tier in GameConfig.ExtractionPortalTiers do
@@ -315,9 +328,7 @@ local function stepFrame(dt: number)
 
 	local targetPos = currentTargetPos
 	local root = cachedRoot
-	-- Never while flying, and the lobby's guide never on the track or the other way round
-	local wantedMode = if currentStep == "ESCAPE" then "Run" else "Lobby"
-	if not targetPos or not root or not root.Parent or HudMode.Get() ~= wantedMode then
+	if not targetPos or not root or not root.Parent or not canGuideFrom(root.Position) then
 		hide3DGuide()
 		return
 	end
