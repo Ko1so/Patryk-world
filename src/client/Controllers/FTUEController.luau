@@ -37,8 +37,6 @@ local TIP_SECONDS = 6
 local GOAL_HEIGHT = 42
 local GOAL_TOP = 12
 local LOBBY_MAX_Y = 60
-local RIBBON_WIDTH = 2.4
-local RIBBON_PULSE = 0.25
 local LOOKS: { [string]: Look } = {
 	LAUNCH = {
 		Icon = "Rocket",
@@ -68,12 +66,13 @@ local objectiveTitle = ""
 local shownDistance = -1
 
 local beamFolder: Folder? = nil
-local startAnchorPart: Part? = nil
 local targetAnchorPart: Part? = nil
-local guideBeam: Beam? = nil
+local targetRing: Part? = nil
+local targetArrowParts: { { Part: Part, LocalOffset: CFrame } } = {}
 local guideRibbon: LobbyGuideRibbon.Ribbon? = nil
 local beaconGui: BillboardGui? = nil
 local beaconLabel: TextLabel? = nil
+local beaconDistLabel: TextLabel? = nil
 
 local currentStep: FTUEStep = "NONE"
 local currentTargetPos: Vector3? = nil
@@ -149,6 +148,35 @@ local function showObjective(text: string, look: Look)
 	end
 end
 
+local function makeMarkerPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	material: Enum.Material,
+	color: Color3,
+	shape: Enum.PartType?
+): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = CFrame.new(0, -5000, 0)
+	part.Color = color
+	part.Material = material
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		part.Shape = shape
+	end
+	part.Parent = parent
+	return part
+end
+
 local function ensure3DGuideBeam()
 	if beamFolder and beamFolder.Parent then
 		return
@@ -159,97 +187,110 @@ local function ensure3DGuideBeam()
 	beamFolder = folder
 	globalJanitor:Add(folder)
 
-	local sPart = Instance.new("Part")
-	sPart.Name = "StartAnchor"
-	sPart.Size = Vector3.new(0.5, 0.5, 0.5)
-	sPart.Transparency = 1
-	sPart.Anchored = true
-	sPart.CanCollide = false
-	sPart.CanQuery = false
-	sPart.CanTouch = false
-	sPart.CastShadow = false
-	sPart.Parent = folder
-	startAnchorPart = sPart
-
-	local tPart = Instance.new("Part")
-	tPart.Name = "TargetAnchor"
-	tPart.Size = Vector3.new(0.5, 0.5, 0.5)
-	tPart.Transparency = 1
-	tPart.Anchored = true
-	tPart.CanCollide = false
-	tPart.CanQuery = false
-	tPart.CanTouch = false
-	tPart.CastShadow = false
-	tPart.Parent = folder
+	local tPart = makeMarkerPart(
+		folder,
+		"TargetAnchor",
+		Vector3.new(0.5, 0.5, 0.5),
+		Enum.Material.SmoothPlastic,
+		Color3.new(1, 1, 1),
+		nil
+	)
 	targetAnchorPart = tPart
 
-	local att0 = Instance.new("Attachment")
-	att0.Parent = sPart
-	local att1 = Instance.new("Attachment")
-	att1.Parent = tPart
+	-- Soft pulsing ground halo at the objective
+	targetRing = makeMarkerPart(
+		folder,
+		"TargetRing",
+		Vector3.new(0.22, 8.5, 8.5),
+		Enum.Material.Neon,
+		LOOKS.LAUNCH.Accent,
+		Enum.PartType.Cylinder
+	)
 
-	local beam = Instance.new("Beam")
-	beam.Name = "FTUEFloorBeam"
-	beam.Attachment0 = att0
-	beam.Attachment1 = att1
-	beam.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 208, 232)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(245, 194, 42)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(72, 224, 118)),
-	})
-	beam.Width0 = 0.72
-	beam.Width1 = 1.15
-	beam.LightEmission = 0.25
-	beam.LightInfluence = 0.35
-	beam.FaceCamera = true
-	beam.Segments = 16
-	beam.CurveSize0 = 2.5
-	beam.CurveSize1 = 2.5
-	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.45),
-		NumberSequenceKeypoint.new(0.85, 0.38),
-		NumberSequenceKeypoint.new(1, 0.65),
-	})
-	beam.Enabled = false
-	beam.Parent = folder
-	guideBeam = beam
+	-- Classic top-game bouncing 3D downward arrow (▼) floating high above the objective
+	table.clear(targetArrowParts)
+	local arrowSpecs: { { Name: string, Size: Vector3, Offset: CFrame } } = {
+		{
+			Name = "ArrowShaft",
+			Size = Vector3.new(1.5, 3.4, 1.5),
+			Offset = CFrame.new(0, 3.05, 0),
+		},
+		{
+			Name = "ArrowWingL",
+			Size = Vector3.new(1.45, 3.4, 1.45),
+			Offset = CFrame.new(-1.12, 1.05, 0) * CFrame.Angles(0, 0, math.rad(42)),
+		},
+		{
+			Name = "ArrowWingR",
+			Size = Vector3.new(1.45, 3.4, 1.45),
+			Offset = CFrame.new(1.12, 1.05, 0) * CFrame.Angles(0, 0, math.rad(-42)),
+		},
+	}
+	for _, spec in arrowSpecs do
+		local p = makeMarkerPart(
+			folder,
+			spec.Name,
+			spec.Size,
+			Enum.Material.Neon,
+			LOOKS.LAUNCH.Accent,
+			nil
+		)
+		table.insert(targetArrowParts, { Part = p, LocalOffset = spec.Offset })
+	end
+
 	guideRibbon = LobbyGuideRibbon.new(folder)
 
+	-- Clean, box-free floating title + distance above the 3D arrow (never clutters the lobby)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "FTUETargetBeacon"
 	bb.Adornee = tPart
-	bb.Size = UDim2.fromScale(13, 3.2)
-	bb.StudsOffset = Vector3.new(0, 9.5, 0)
+	bb.Size = UDim2.fromScale(12, 3.0)
+	bb.StudsOffset = Vector3.new(0, 15.5, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 2200
+	bb.MaxDistance = 900
 	bb.Enabled = false
 	bb.Parent = tPart
 	beaconGui = bb
 
 	local bLbl = Instance.new("TextLabel")
-	bLbl.Size = UDim2.fromScale(1, 1)
-	bLbl.BackgroundColor3 = Theme.Palette.Well
-	bLbl.BackgroundTransparency = 0.12
+	bLbl.Name = "Title"
+	bLbl.Size = UDim2.fromScale(1, 0.58)
+	bLbl.Position = UDim2.fromScale(0, 0)
+	bLbl.BackgroundTransparency = 1
 	bLbl.Font = Theme.Fonts.Title
-	bLbl.Text = "GO HERE!"
-	bLbl.TextColor3 = Color3.fromRGB(255, 228, 72)
+	bLbl.Text = "JUMP PAD"
+	bLbl.TextColor3 = Color3.fromRGB(255, 232, 92)
 	bLbl.TextScaled = true
 	bLbl.Parent = bb
-	Theme.AddCorner(bLbl, 10)
-	Theme.AddBorderStroke(bLbl, Theme.Palette.GoldTop, 3.0, 0)
-	Theme.AddTextOutline(bLbl, 2.8, Theme.Palette.OutlineBlack)
+	Theme.AddTextOutline(bLbl, 3.5, Theme.Palette.OutlineBlack)
 	beaconLabel = bLbl
+
+	local dLbl = Instance.new("TextLabel")
+	dLbl.Name = "Dist"
+	dLbl.Size = UDim2.fromScale(1, 0.42)
+	dLbl.Position = UDim2.fromScale(0, 0.56)
+	dLbl.BackgroundTransparency = 1
+	dLbl.Font = Theme.Fonts.Title
+	dLbl.Text = ""
+	dLbl.TextColor3 = Color3.new(1, 1, 1)
+	dLbl.TextScaled = true
+	dLbl.Parent = bb
+	Theme.AddTextOutline(dLbl, 3.0, Theme.Palette.OutlineBlack)
+	beaconDistLabel = dLbl
 end
 
 local function hide3DGuide()
-	if guideBeam then
-		guideBeam.Enabled = false
-	end
 	if guideRibbon then
 		guideRibbon.Hide()
 	end
 	if beaconGui then
 		beaconGui.Enabled = false
+	end
+	if targetRing then
+		targetRing.Transparency = 1
+	end
+	for _, entry in targetArrowParts do
+		entry.Part.Transparency = 1
 	end
 end
 
@@ -299,9 +340,10 @@ local function onFTUEStateSync(payload: unknown)
 		showObjective(look.Goal or title, look)
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
-				then "SPACE JUMP PAD!"
+				then "SPACE JUMP PAD"
 				elseif step == "ESCAPE" and targetPos then getGateText(targetPos)
-				else "HATCH FIRST PET (3s)!"
+				else "HATCH EGG (3s)"
+			beaconLabel.TextColor3 = look.Accent:Lerp(Color3.new(1, 1, 1), 0.25)
 		end
 		return
 	end
@@ -334,42 +376,53 @@ local function stepFrame(dt: number)
 	end
 
 	ensure3DGuideBeam()
+	local look = LOOKS[currentStep] or LOOKS.LAUNCH
+	local accent = look.Accent
 	local studsLeft = (root.Position - targetPos).Magnitude
-	if startAnchorPart and targetAnchorPart and guideBeam and guideRibbon and beaconGui then
-		pulseClock += dt * 4.5
+	if targetAnchorPart and guideRibbon and beaconGui then
+		pulseClock += dt * 4.2
 		local pulse = math.sin(pulseClock)
+		local targetBase = targetPos + Vector3.new(0, 0.2, 0)
 		targetAnchorPart.CFrame = CFrame.new(targetPos + Vector3.new(0, 2.0, 0))
 		beaconGui.Enabled = true
-		guideBeam.Enabled = currentStep == "ESCAPE"
+
+		-- Update pulsing ground ring and bouncing 3D target arrow
+		local ring = targetRing
+		if ring then
+			local ringScale = 8.4 + 1.6 * (0.5 + 0.5 * pulse)
+			ring.Size = Vector3.new(0.22, ringScale, ringScale)
+			ring.CFrame = CFrame.new(targetBase) * CFrame.Angles(0, 0, math.rad(90))
+			ring.Color = accent
+			ring.Transparency = 0.35 + 0.3 * (0.5 + 0.5 * pulse)
+		end
+		local arrowBob = 10.0 + 1.4 * pulse
+		local arrowBase = CFrame.new(targetPos + Vector3.new(0, arrowBob, 0))
+			* CFrame.Angles(0, pulseClock * 0.45, 0)
+		local arrowColor = accent:Lerp(Color3.new(1, 1, 1), 0.14)
+		for _, entry in targetArrowParts do
+			entry.Part.Color = arrowColor
+			entry.Part.Transparency = 0.08
+			entry.Part.CFrame = arrowBase * entry.LocalOffset
+		end
+
 		local plotIndex = localPlayer:GetAttribute("PlotIndex")
 		if currentStep == "ESCAPE" then
-			guideRibbon.Hide()
-			startAnchorPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.2, 0))
-			guideBeam.Width0 = 0.68 + 0.16 * pulse
-			guideBeam.Width1 = 1.08 + 0.24 * pulse
+			studsLeft = guideRibbon.ShowStraight(root.Position, targetPos, accent, dt)
 		elseif currentStep == "HATCH" and typeof(plotIndex) == "number" then
-			studsLeft = guideRibbon.ShowToHome(
-				root.Position,
-				plotIndex,
-				targetPos,
-				RIBBON_WIDTH + RIBBON_PULSE * pulse,
-				dt
-			)
+			studsLeft = guideRibbon.ShowToHome(root.Position, plotIndex, targetPos, accent, dt)
 		else
-			studsLeft = guideRibbon.ShowToLaunch(
-				root.Position,
-				targetPos,
-				RIBBON_WIDTH + RIBBON_PULSE * pulse,
-				dt
-			)
+			studsLeft = guideRibbon.ShowToLaunch(root.Position, targetPos, accent, dt)
 		end
 	end
 
-	if objective then
-		local distance = math.floor(studsLeft + 0.5)
-		if distance ~= shownDistance then
-			shownDistance = distance
+	local distance = math.floor(studsLeft + 0.5)
+	if distance ~= shownDistance then
+		shownDistance = distance
+		if objective then
 			objective.Label.Text = string.format("%s  %dm", objectiveTitle, distance)
+		end
+		if beaconDistLabel then
+			beaconDistLabel.Text = string.format("%dm", distance)
 		end
 	end
 end
@@ -408,9 +461,13 @@ function FTUEController.Cleanup()
 	objectiveSlide = nil
 	objective = nil
 	beamFolder = nil
-	guideBeam = nil
+	targetAnchorPart = nil
+	targetRing = nil
+	table.clear(targetArrowParts)
 	guideRibbon = nil
 	beaconGui = nil
+	beaconLabel = nil
+	beaconDistLabel = nil
 end
 
 return table.freeze(FTUEController)
