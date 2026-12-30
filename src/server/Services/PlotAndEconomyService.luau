@@ -1517,11 +1517,17 @@ function PlotAndEconomyService.InteractIncubator(
 			then inc.GateMultiplier
 			else 1.0
 		local mutMult = if mutDef then mutDef.CashMultiplier else 1.0
+		local petCashMult = EggConfig.GetPetCashMultiplier(basePetName)
 		local secretMult = if isSecret then PetMutationConfig.SecretIncomeMultiplier else 1.0
 		local finalCashPerSec = math.max(
 			1,
 			math.floor(
-				eggDef.BaseCashPerSec * gateMult * weightTier.CashMultiplier * mutMult * secretMult
+				eggDef.BaseCashPerSec
+						* petCashMult
+						* gateMult
+						* weightTier.CashMultiplier
+						* mutMult
+						* secretMult
 					+ 0.5
 			)
 		)

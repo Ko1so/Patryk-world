@@ -40,6 +40,16 @@ local DUPE_XP_BY_RARITY: { [string]: number } = table.freeze({
 	Creator = 2100,
 	Mythic = 3200,
 	Cosmic = 4500,
+	Stellar = 6500,
+	Glacial = 9200,
+	Toxic = 13000,
+	Neon = 18500,
+	Infernal = 26000,
+	Abyssal = 36500,
+	Chrono = 51000,
+	Void = 72000,
+	Divine = 100000,
+	Patrik = 145000,
 })
 
 local globalJanitor = Janitor.new()
