@@ -16,6 +16,7 @@ local DanceConfig = require(ConfigFolder:WaitForChild("DanceConfig") :: ModuleSc
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
+local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PlayerLevelConfig = require(ConfigFolder:WaitForChild("PlayerLevelConfig") :: ModuleScript)
 local RebirthConfig = require(ConfigFolder:WaitForChild("RebirthConfig") :: ModuleScript)
@@ -690,6 +691,7 @@ end
 
 type TraitBonuses = {
 	MagnetCashCount: number,
+	MagnetCashBonus: number,
 	LuckyAuraBonus: number,
 	FastHatchReduction: number,
 	HeatExtenderBonus: number,
@@ -697,36 +699,44 @@ type TraitBonuses = {
 }
 
 local function getEquippedTraitBonuses(profile: PupupomppuProfile): TraitBonuses
-	local magnet = 0
+	local magnetCount = 0
+	local magnetBonus = 0
 	local lucky = 0
 	local fastHatch = 0
 	local heatExt = 0
 	local heavyW = 0
-	local function countTrait(t: string?)
+	local function addTrait(t: string?, tier: number?)
+		if not t then
+			return
+		end
+		local val = OverclockConfig.GetTraitValue(t, tier)
 		if t == "MagnetCash" then
-			magnet += 1
+			magnetCount += 1
+			magnetBonus += val
 		elseif t == "LuckyAura" then
-			lucky += 1
+			lucky += val
 		elseif t == "FastHatch" then
-			fastHatch += 1
+			fastHatch += val
 		elseif t == "HeatExtender" then
-			heatExt += 1
+			heatExt += val
 		elseif t == "HeavyWeight" then
-			heavyW += 1
+			heavyW += val
 		end
 	end
 	for _, pet in getEquippedPetRecords(profile) do
-		countTrait(pet.Trait)
-		if (pet.Level or 1) >= 50 then
-			countTrait(pet.Trait2)
+		addTrait(pet.Trait, pet.TraitTier)
+		if (pet.Level or 1) >= OverclockConfig.Slot2UnlockLevel then
+			addTrait(pet.Trait2, pet.Trait2Tier)
 		end
 	end
+	local caps = OverclockConfig.PlotCaps
 	return {
-		MagnetCashCount = magnet,
-		LuckyAuraBonus = math.min(0.60, lucky * 0.12),
-		FastHatchReduction = math.min(0.40, fastHatch * 0.08),
-		HeatExtenderBonus = heatExt * 0.15,
-		HeavyWeightBonus = math.min(0.80, heavyW * 0.20),
+		MagnetCashCount = magnetCount,
+		MagnetCashBonus = math.min(caps.MagnetCash, magnetBonus),
+		LuckyAuraBonus = math.min(caps.LuckyAura, lucky),
+		FastHatchReduction = math.min(caps.FastHatch, fastHatch),
+		HeatExtenderBonus = math.min(caps.HeatExtender, heatExt),
+		HeavyWeightBonus = math.min(caps.HeavyWeight, heavyW),
 	}
 end
 
@@ -801,7 +811,7 @@ end
 local function computeStorageCap(profile: PupupomppuProfile): number
 	local baseRate = computeBaseCashPerSec(profile)
 	local tBonuses = getEquippedTraitBonuses(profile)
-	local magnetMult = 1 + (tBonuses.MagnetCashCount * 0.15)
+	local magnetMult = 1 + tBonuses.MagnetCashBonus
 	return math.max(0, math.floor(baseRate * GameConfig.CashStorageCapSeconds * magnetMult))
 end
 
