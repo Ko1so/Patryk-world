@@ -633,36 +633,12 @@ local function getEquippedPetRecords(profile: PupupomppuProfile): { HatchedPetRe
 	return result
 end
 
-local function stripDisplayPrefixes(name: string): string
-	local current = name
-	local prefixes = {
-		"HUGE ",
-		"Prismatic ",
-		"Rainbow ",
-		"Diamond ",
-		"Golden ",
-		"Silver ",
-	}
-	local changed = true
-	while changed do
-		changed = false
-		for _, p in prefixes do
-			if string.sub(current, 1, #p) == p then
-				current = string.sub(current, #p + 1)
-				changed = true
-				break
-			end
-		end
-	end
-	return current
-end
-
 local function getDiscoveredIndexCount(profile: PupupomppuProfile): number
 	local uniqueBase: { [string]: boolean } = {}
 	local count = 0
 	for petName, discovered in profile.DiscoveredPetNames do
 		if discovered == true then
-			local baseName = stripDisplayPrefixes(petName)
+			local baseName = EggConfig.GetBasePetName(petName)
 			if EggConfig.GetRarityForPetName(baseName) ~= nil and not uniqueBase[baseName] then
 				uniqueBase[baseName] = true
 				count += 1

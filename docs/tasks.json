@@ -3122,6 +3122,31 @@
       "acceptance": "check.ps1 4/4 PASS; the measured flow time is 3.2 s below Lv 10 and 3.4 s from Lv 10; the title unlocks at Lv 50, not at 49, and pays its Cash bonus once."
     },
     {
+      "id": "M15-07",
+      "title": "[DEV 2] M15-02 Leftovers: Dance Pad XP, Pet Weight Income, Pet Names & Safe Fusing",
+      "milestone": "M15",
+      "wave": 76,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M15-06",
+        "M16-01"
+      ],
+      "files": [
+        "src/shared/Config/PlayerLevelConfig.luau",
+        "src/shared/Config/PetMutationConfig.luau",
+        "src/shared/Config/EggConfig.luau",
+        "src/server/Services/PlayerLevelService.luau",
+        "src/server/Services/PetLevelService.luau",
+        "src/server/Services/OverclockBreederService.luau",
+        "src/server/Services/PetFuseService.luau",
+        "src/server/Services/PlotAndEconomyService.luau"
+      ],
+      "spec": "The Dance Pad level raises Player XP from DanceOverdriveHit (+5% per level) and pet XP from dancing and stealing gets a cooldown (5 s / 15 s). PetMutationConfig.GrowWeight raises CashPerSec when a pet grows into a heavier tier (Lv 99, Golden Kapustochka, Critical Overclock). EggConfig.GetBasePetName is the only code that removes name prefixes and never cuts a real pet name. PetFuseService skips Rainbow and higher pets.",
+      "acceptance": "check.sh 4/4 PASS; all 124 pet names resolve with every prefix; Prismatic Hare keeps its name through all four evolutions; five unlocked Dark Matter pets survive fusing; dancing pays 20 XP at pad Lv 1 and 31 XP at Lv 12."
+    },
+    {
       "id": "M16-01",
       "title": "[DEV 3] Space Egg Expansion: 10 New Sky Areas, 10 Eggs, 60 Pets, '1 IN N' Odds & Bigger Jump and Reveal Animations",
       "milestone": "M16",

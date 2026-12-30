@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local OverclockConfig = require(ConfigFolder:WaitForChild("OverclockConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -55,21 +56,24 @@ local function emitPetHatched(player: Player, petRec: HatchedPetRecord)
 	end
 end
 
+-- The part in front of the pet's own name, so "Prismatic Hare" counts as a standard pet
+local function getNamePrefix(name: string): string
+	return string.sub(name, 1, #name - #EggConfig.GetBasePetName(name))
+end
+
 local function isGoldenPet(name: string): boolean
-	return string.sub(name, 1, 7) == "Golden "
+	return string.sub(getNamePrefix(name), 1, 7) == "Golden "
 end
 
 local function isRainbowOrPrismatic(name: string): boolean
-	return string.sub(name, 1, 8) == "Rainbow " or string.sub(name, 1, 10) == "Prismatic "
+	local prefix = getNamePrefix(name)
+	return string.sub(prefix, 1, 8) == "Rainbow " or string.sub(prefix, 1, 10) == "Prismatic "
 end
 
-local function stripPrefix(name: string): string
-	for _, p in { "Prismatic ", "Rainbow ", "Diamond ", "Golden ", "Silver " } do
-		if string.sub(name, 1, #p) == p then
-			return string.sub(name, #p + 1)
-		end
-	end
-	return name
+-- Rainbow, Dark Matter and Cosmic Prismatic pets are worth more than anything this machine makes
+local function isTooEvolvedToFuse(pet: HatchedPetRecord): boolean
+	local tier = OverclockConfig.InferEvolutionTier(pet.EvolutionTier, pet.FuseTier, pet.Name)
+	return OverclockConfig.GetEvolutionDef(tier).Index >= 2
 end
 
 local function sendResult(player: Player, ok: boolean, message: string, accent: Color3)
@@ -101,7 +105,7 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 		local eligible = if targetTier == "Golden"
 			then (not isGoldenPet(pet.Name) and not isRainbowOrPrismatic(pet.Name))
 			else isGoldenPet(pet.Name)
-		if eligible then
+		if eligible and not isTooEvolvedToFuse(pet) then
 			local list = byRarity[pet.Rarity]
 			if not list then
 				list = {}
@@ -143,7 +147,7 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 
 	local consumeSet: { [string]: boolean } = {}
 	local avgRate = 0
-	local bestBaseName = stripPrefix(chosenGroup[FUSE_REQUIRED_COUNT].Name)
+	local bestBaseName = EggConfig.GetBasePetName(chosenGroup[FUSE_REQUIRED_COUNT].Name)
 	local bestWeightKg: number? = nil
 	local bestMutation: string? = nil
 	local bestMutMult = 1.0
