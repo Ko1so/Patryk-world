@@ -1,24 +1,23 @@
 --!strict
--- M11-02 & M11-08: High-Conversion Lobby Central Plaza & High-Detail 3D Landmark Overhaul (Order = 14).
--- Automatically upgrades Workspace/World/Lobby cleanly on server boot (100% preserving Plot_1..8,
--- Dance Pads, Standing Patrik, Shops & ValleyHills!) with cohesive, high-detail multi-part models:
---   1. Stone-paved Central Plaza (R=54 studs) + clean flagstone walkways (replaces noisy polka dots!)
---   2. 10-Second Sightline Conversion Ring right around Spawn & Patrik:
---      - StarterPackPedestal (multi-tier marble/gold stage, 4 crystal buttresses, front console & halo)
---      - ServerBoostTotem (cyber-temple totem with dual consoles, 4 conduits, multi-feather wings & twin crystal)
---      - VipGoldenLounge (fluted archway + 3D 5-point crown, red carpet, transparent velvet-rope stanchions,
---        ornate golden chest with coin piles & deluxe 3x VIP Golden DJ Dance Stage with DDR arrows + speakers!)
---      - PetFuseMachine (twin-pod Golden/Rainbow piped sci-fi reactor, front console, 4 ribs & ringed orb!)
---      - DailySpinStand (carnival prize wheel with 8 color wedges, 16 gold pegs, top flapper & spotlights!)
---      - FreeRewardsChest (tiered gift dais, banded domed chest with emerald lock & 4 wrapped gift boxes!)
---      - LobbyLeaderboards (3 spotlighted Stadium Jumbotrons + 3-Step Royal Champion Podium w/ trophy cups!)
---   3. Sculpted wrought-iron street lanterns & multi-puff flower planters ringing Central Plaza (60 FPS!).
+-- Lobby plaza, its stations and its framing, built once on server boot (Order = 14, M19-02).
+-- Every place, path, pad and planter comes from LobbyLayoutConfig. A builder gets the CFrame of the
+-- station's floor (front = local -Z) and places all its parts relative to it, so a station can be moved
+-- or turned in the config alone.
+-- LobbyStationsService (14.2) adds the remaining machines and the hero meshes on top of these.
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LobbyLayoutConfig =
+	require(Shared:WaitForChild("Config"):WaitForChild("LobbyLayoutConfig") :: ModuleScript)
+
 local PLAZA_UPGRADE_TAG = "M11_PlazaVersion"
-local TARGET_VERSION = 5
+-- Between the plot paths, which the wings overlap
+local WING_LIFT = 0.005
+local SIGN_FONT = Enum.Font.GothamBlack
+local SIGN_OUTLINE = Color3.fromRGB(16, 18, 26)
 
 local PALETTE = {
 	PlazaStone = Color3.fromRGB(175, 168, 158),
@@ -93,70 +92,53 @@ local function makePart(props: {
 	return p
 end
 
+local function styleSignText(label: TextLabel, outline: number)
+	label.Font = SIGN_FONT
+	label.TextScaled = true
+	label.BackgroundTransparency = 1
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = SIGN_OUTLINE
+	stroke.Thickness = outline
+	stroke.Parent = label
+end
+
+-- Small name tag for the things inside the VIP lounge; the stations get theirs from LobbySignService
 local function createFloatingTitle(
 	parent: BasePart,
-	offset: Vector3,
+	height: number,
 	title: string,
 	subtitle: string,
-	titleColor: Color3,
-	scaleW: number?
+	titleColor: Color3
 )
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "LandmarkTitle"
-	bb.Size = UDim2.fromScale(scaleW or 13.5, 3.9)
-	bb.StudsOffset = offset
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 75
+	bb.Size = UDim2.fromScale(9, 2.6)
+	bb.StudsOffset = Vector3.new(0, height, 0)
+	bb.MaxDistance = 30
+	bb.LightInfluence = 0
 	bb.Parent = parent
 
-	local pill = Instance.new("Frame")
-	pill.Name = "Pill"
-	pill.Size = UDim2.fromScale(1, 1)
-	pill.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	pill.BackgroundTransparency = 0.22
-	pill.BorderSizePixel = 0
-	pill.Parent = bb
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = pill
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = titleColor
-	stroke.Thickness = 2.0
-	stroke.Parent = pill
-
-	local tLbl = Instance.new("TextLabel")
-	tLbl.Name = "TitleLabel"
-	tLbl.Size = UDim2.fromScale(0.92, 0.54)
-	tLbl.Position = UDim2.fromScale(0.04, 0.04)
-	tLbl.BackgroundTransparency = 1
-	tLbl.Font = Enum.Font.FredokaOne
-	tLbl.Text = title
-	tLbl.TextColor3 = titleColor
-	tLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-	tLbl.TextStrokeTransparency = 0.08
-	tLbl.TextScaled = true
-	tLbl.Parent = pill
-	local tConstraint = Instance.new("UITextSizeConstraint")
-	tConstraint.MinTextSize = 9
-	tConstraint.MaxTextSize = 34
-	tConstraint.Parent = tLbl
-
-	local sLbl = Instance.new("TextLabel")
-	sLbl.Name = "SubLabel"
-	sLbl.Size = UDim2.fromScale(0.92, 0.34)
-	sLbl.Position = UDim2.fromScale(0.04, 0.60)
-	sLbl.BackgroundTransparency = 1
-	sLbl.Font = Enum.Font.FredokaOne
-	sLbl.Text = subtitle
-	sLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	sLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-	sLbl.TextStrokeTransparency = 0.1
-	sLbl.TextScaled = true
-	sLbl.Parent = pill
-	local sConstraint = Instance.new("UITextSizeConstraint")
-	sConstraint.MinTextSize = 8
-	sConstraint.MaxTextSize = 22
-	sConstraint.Parent = sLbl
+	for _, line in
+		{
+			{ Name = "TitleLabel", Text = title, Color = titleColor, Y = 0, Height = 0.58 },
+			{
+				Name = "SubLabel",
+				Text = subtitle,
+				Color = Color3.new(1, 1, 1),
+				Y = 0.6,
+				Height = 0.38,
+			},
+		}
+	do
+		local label = Instance.new("TextLabel")
+		label.Name = line.Name
+		label.Size = UDim2.fromScale(1, line.Height)
+		label.Position = UDim2.fromScale(0, line.Y)
+		label.Text = line.Text
+		label.TextColor3 = line.Color
+		styleSignText(label, 2)
+		label.Parent = bb
+	end
 end
 
 local function addPrompt(
@@ -165,7 +147,8 @@ local function addPrompt(
 	actionText: string,
 	objectText: string,
 	keyCode: Enum.KeyCode?,
-	maxDist: number?
+	maxDist: number?,
+	gamepadKeyCode: Enum.KeyCode?
 ): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = name
@@ -177,54 +160,41 @@ local function addPrompt(
 	if keyCode then
 		prompt.KeyboardKeyCode = keyCode
 	end
+	if gamepadKeyCode then
+		prompt.GamepadKeyCode = gamepadKeyCode
+	end
 	prompt.Parent = parent
 	return prompt
 end
 
-local function lookFlatCf(origin: Vector3, target: Vector3): CFrame
-	local flatTarget = Vector3.new(target.X, origin.Y, target.Z)
-	if (flatTarget - origin).Magnitude < 0.05 then
-		return CFrame.new(origin)
-	end
-	return CFrame.lookAt(origin, flatTarget)
-end
-
-local function buildPavedPath(
+-- Every deck lies above every border, so a crossing path never shows another path's edge
+local function buildPaving(
 	parent: Instance,
 	name: string,
-	pA: Vector3,
-	pB: Vector3,
-	width: number
+	floor: CFrame,
+	width: number,
+	depth: number,
+	lift: number
 )
-	local delta = pB - pA
-	local len = delta.Magnitude
-	if len < 1 then
-		return
-	end
-	local mid = (pA + pB) * 0.5
-	local cf = CFrame.lookAt(mid, pB)
-
 	makePart({
 		Name = name .. "_Border",
-		Size = Vector3.new(width + 2.4, 0.14, len + 1.4),
-		CFrame = cf * CFrame.new(0, 0.07, 0),
+		Size = Vector3.new(width + 2.4, 0.12, depth + 2.4),
+		CFrame = floor * CFrame.new(0, 0.065 + lift, 0),
 		Color = PALETTE.PlazaTrim,
 		Material = Enum.Material.Cobblestone,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
-	local deck = makePart({
+	makePart({
 		Name = name .. "_Deck",
-		Size = Vector3.new(width, 0.18, len + 0.6),
-		CFrame = cf * CFrame.new(0, 0.10, 0),
+		Size = Vector3.new(width, 0.18, depth),
+		CFrame = floor * CFrame.new(0, 0.1 + lift, 0),
 		Color = PALETTE.PlazaStone,
-		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
-	deck.Reflectance = 0
 end
 
 -- Detailed Wrought-Iron & Gold Street Lantern Post
@@ -720,14 +690,11 @@ local function buildDeluxeVipDanceStage(parent: Instance, originCf: CFrame): Par
 	return vipPad
 end
 
--- 1. STARTER PACK & EXCLUSIVE EGG 3D PEDESTAL (X = -32, Z = 76 — directly beside Spawn!)
-local function buildStarterPackPedestal(parent: Instance, center: Vector3)
+-- 1. Starter Pack pedestal with the 3D showcase egg
+local function buildStarterPackPedestal(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "StarterPackPedestal"
 	m.Parent = parent
-
-	-- Face SE toward Spawn/Patrik at (0, 0, 108)
-	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
 
 	-- Floor cyan aura ring + stepped marble/gold circular base
 	makePart({
@@ -792,7 +759,7 @@ local function buildStarterPackPedestal(parent: Instance, center: Vector3)
 	local glowDisc = makePart({
 		Name = "ShowcaseAnchor",
 		Size = Vector3.new(0.3, 6.4, 6.4),
-		CFrame = CFrame.new(center + Vector3.new(0, 3.55, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		CFrame = cf * CFrame.new(0, 3.55, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color = PALETTE.CyanGlow,
 		Material = Enum.Material.Neon,
 		Shape = Enum.PartType.Cylinder,
@@ -926,24 +893,13 @@ local function buildStarterPackPedestal(parent: Instance, center: Vector3)
 		15
 	)
 	CollectionService:AddTag(m, "StarterPackPedestal")
-	createFloatingTitle(
-		glowDisc,
-		Vector3.new(0, 8.0, 0),
-		"STARTER PACK — 75% OFF!",
-		"OP Brainrot + Festive Eggs + $2,500 · 99 R$",
-		PALETTE.LimeGlow,
-		17
-	)
 end
 
--- 2. SOCIAL SERVER BOOST TOTEM (X = 36, Z = 32 — right at the Z=0 Jump/Run gateway!)
-local function buildServerBoostTotem(parent: Instance, center: Vector3)
+-- 2. Server Boost totem
+local function buildServerBoostTotem(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "ServerBoostTotem"
 	m.Parent = parent
-
-	-- Face South-West toward Central Plaza (0, 0, 98)
-	local cf = lookFlatCf(center, Vector3.new(0, 0, 98))
 
 	-- Floor radiant ring + tiered octagonal cyber-temple base
 	makePart({
@@ -1143,7 +1099,7 @@ local function buildServerBoostTotem(parent: Instance, center: Vector3)
 			Parent = m,
 		})
 	end
-	local crystal = makePart({
+	makePart({
 		Name = "ApexCrystal",
 		Size = Vector3.new(3.8, 3.8, 3.8),
 		CFrame = cf * CFrame.new(0, 20.0, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0),
@@ -1193,30 +1149,27 @@ local function buildServerBoostTotem(parent: Instance, center: Vector3)
 		"Gift 2x Server Cash (149 R$)",
 		"15m Server-Wide Pet Cash + Fireworks",
 		Enum.KeyCode.F,
-		16
+		16,
+		Enum.KeyCode.ButtonR1
 	)
 	CollectionService:AddTag(m, "ServerBoostTotem")
-	createFloatingTitle(
-		crystal,
-		Vector3.new(0, 5.0, 0),
-		"SERVER BOOST TOTEM",
-		"[E] 2x LUCK (99 R$) · [F] 2x CASH (149 R$)",
-		PALETTE.GoldGlow,
-		18
-	)
 end
 
--- 3. VISIBLE 3D VIP GOLDEN LOUNGE (X = 112, Z = 108 — right off East Central Plaza!)
-local function buildVipGoldenLounge(parent: Instance, center: Vector3)
+-- 3. VIP Golden Lounge
+local function buildVipGoldenLounge(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "VipGoldenLounge"
 	m.Parent = parent
 
-	-- Stepped Golden & White Marble Patio Floor facing West (-X) into Central Plaza!
+	-- The lounge is laid out with its entrance towards -X
+	local frame = cf * CFrame.Angles(0, math.rad(-90), 0)
+	local archX = -19
+
+	-- Stepped gold & white marble patio
 	makePart({
 		Name = "VipGoldBorder",
 		Size = Vector3.new(41.2, 0.36, 39.2),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.18, 0)),
+		CFrame = frame * CFrame.new(0, 0.18, 0),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -1225,7 +1178,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	local patio = makePart({
 		Name = "VipPatioFloor",
 		Size = Vector3.new(38.6, 0.56, 36.6),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.28, 0)),
+		CFrame = frame * CFrame.new(0, 0.28, 0),
 		Color = PALETTE.Marble,
 		Material = Enum.Material.Marble,
 		Parent = m,
@@ -1234,7 +1187,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "VipFloorNeonTrim",
 		Size = Vector3.new(39.4, 0.18, 37.4),
-		CFrame = CFrame.new(center + Vector3.new(0, 0.44, 0)),
+		CFrame = frame * CFrame.new(0, 0.44, 0),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -1245,7 +1198,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "VipRedCarpetGoldEdge",
 		Size = Vector3.new(26.0, 0.12, 9.6),
-		CFrame = CFrame.new(center + Vector3.new(-10.5, 0.58, 0)),
+		CFrame = frame * CFrame.new(-10.5, 0.58, 0),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -1255,7 +1208,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "VipRedCarpet",
 		Size = Vector3.new(25.8, 0.16, 8.2),
-		CFrame = CFrame.new(center + Vector3.new(-10.5, 0.61, 0)),
+		CFrame = frame * CFrame.new(-10.5, 0.61, 0),
 		Color = PALETTE.Crimson,
 		Material = Enum.Material.Fabric,
 		CanCollide = false,
@@ -1264,15 +1217,14 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	})
 	m.PrimaryPart = patio
 
-	-- Monumental Royal Golden Archway on West entrance (X = center.X - 19)
-	local archX = center.X - 19
+	-- Royal golden archway over the entrance
 	for _, sz in { -1, 1 } do
-		local colZ = center.Z + sz * 8.4
+		local colZ = sz * 8.4
 		-- Stepped column pedestal
 		makePart({
 			Name = "ArchPillarPedestal",
 			Size = Vector3.new(4.8, 1.8, 4.8),
-			CFrame = CFrame.new(archX, 1.15, colZ),
+			CFrame = frame * CFrame.new(archX, 1.15, colZ),
 			Color = PALETTE.Obsidian,
 			Material = Enum.Material.Metal,
 			Parent = m,
@@ -1280,7 +1232,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchPillarPedTrim",
 			Size = Vector3.new(5.1, 0.45, 5.1),
-			CFrame = CFrame.new(archX, 2.2, colZ),
+			CFrame = frame * CFrame.new(archX, 2.2, colZ),
 			Color = PALETTE.GoldRoyal,
 			Material = Enum.Material.Metal,
 			Parent = m,
@@ -1289,7 +1241,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchPillar",
 			Size = Vector3.new(12.2, 3.3, 3.3),
-			CFrame = CFrame.new(archX, 8.45, colZ) * CFrame.Angles(0, 0, math.rad(90)),
+			CFrame = frame * CFrame.new(archX, 8.45, colZ) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = PALETTE.Marble,
 			Material = Enum.Material.Marble,
 			Shape = Enum.PartType.Cylinder,
@@ -1299,7 +1251,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 			makePart({
 				Name = "ArchPillarBand",
 				Size = Vector3.new(0.42, 3.65, 3.65),
-				CFrame = CFrame.new(archX, ry, colZ) * CFrame.Angles(0, 0, math.rad(90)),
+				CFrame = frame * CFrame.new(archX, ry, colZ) * CFrame.Angles(0, 0, math.rad(90)),
 				Color = PALETTE.GoldRoyal,
 				Material = Enum.Material.Metal,
 				Shape = Enum.PartType.Cylinder,
@@ -1310,7 +1262,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchPillarGlow",
 			Size = Vector3.new(0.32, 11.0, 0.45),
-			CFrame = CFrame.new(archX - 1.65, 8.45, colZ),
+			CFrame = frame * CFrame.new(archX - 1.65, 8.45, colZ),
 			Color = PALETTE.GoldGlow,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
@@ -1322,7 +1274,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchPillarGold",
 			Size = Vector3.new(4.4, 1.35, 4.4),
-			CFrame = CFrame.new(archX, 14.8, colZ),
+			CFrame = frame * CFrame.new(archX, 14.8, colZ),
 			Color = PALETTE.GoldRoyal,
 			Material = Enum.Material.Metal,
 			Parent = m,
@@ -1331,7 +1283,9 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchBrazierBowl",
 			Size = Vector3.new(1.1, 2.2, 2.2),
-			CFrame = CFrame.new(archX, 18.0, colZ + sz * 1.4) * CFrame.Angles(0, 0, math.rad(90)),
+			CFrame = frame
+				* CFrame.new(archX, 18.0, colZ + sz * 1.4)
+				* CFrame.Angles(0, 0, math.rad(90)),
 			Color = PALETTE.GoldDeep,
 			Material = Enum.Material.Metal,
 			Shape = Enum.PartType.Cylinder,
@@ -1341,7 +1295,8 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchBrazierFlame",
 			Size = Vector3.new(1.35, 1.65, 1.35),
-			CFrame = CFrame.new(archX, 19.25, colZ + sz * 1.4)
+			CFrame = frame
+				* CFrame.new(archX, 19.25, colZ + sz * 1.4)
 				* CFrame.Angles(math.rad(45), math.rad(45), 0),
 			Color = PALETTE.GoldGlow,
 			Material = Enum.Material.Neon,
@@ -1353,10 +1308,10 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	end
 
 	-- Multi-Tiered Royal Arch Lintel with Crimson Velvet Fascia & Gold Studs
-	local archBeam = makePart({
+	makePart({
 		Name = "ArchBeam",
 		Size = Vector3.new(3.8, 3.1, 22.8),
-		CFrame = CFrame.new(archX, 16.6, center.Z),
+		CFrame = frame * CFrame.new(archX, 16.6, 0),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		Parent = m,
@@ -1364,7 +1319,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "ArchCorniceTop",
 		Size = Vector3.new(4.4, 0.72, 24.0),
-		CFrame = CFrame.new(archX, 18.4, center.Z),
+		CFrame = frame * CFrame.new(archX, 18.4, 0),
 		Color = PALETTE.Obsidian,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -1373,7 +1328,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "ArchCrimsonInlay",
 		Size = Vector3.new(4.05, 1.65, 17.6),
-		CFrame = CFrame.new(archX, 16.6, center.Z),
+		CFrame = frame * CFrame.new(archX, 16.6, 0),
 		Color = PALETTE.Crimson,
 		Material = Enum.Material.SmoothPlastic,
 		CanCollide = false,
@@ -1383,7 +1338,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "ArchMarqueeBulb_" .. tostring(idx),
 			Size = Vector3.new(0.45, 0.45, 0.45),
-			CFrame = CFrame.new(archX - 2.02, 17.75, center.Z + idx * 2.4),
+			CFrame = frame * CFrame.new(archX - 2.02, 17.75, idx * 2.4),
 			Color = PALETTE.GoldGlow,
 			Material = Enum.Material.Neon,
 			Shape = Enum.PartType.Ball,
@@ -1399,7 +1354,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "ArchCrown",
 		Size = Vector3.new(2.2, 1.45, 6.2),
-		CFrame = CFrame.new(archX, crownBaseY, center.Z),
+		CFrame = frame * CFrame.new(archX, crownBaseY, 0),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -1408,7 +1363,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 	makePart({
 		Name = "CrownVelvetCore",
 		Size = Vector3.new(1.5, 1.9, 4.8),
-		CFrame = CFrame.new(archX, crownBaseY + 1.0, center.Z),
+		CFrame = frame * CFrame.new(archX, crownBaseY + 1.0, 0),
 		Color = PALETTE.Crimson,
 		Material = Enum.Material.Fabric,
 		CanCollide = false,
@@ -1426,7 +1381,8 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "CrownSpike",
 			Size = Vector3.new(1.4, pt.H, 0.95),
-			CFrame = CFrame.new(archX, crownBaseY + 0.6 + pt.H * 0.5, center.Z + pt.Z)
+			CFrame = frame
+				* CFrame.new(archX, crownBaseY + 0.6 + pt.H * 0.5, pt.Z)
 				* CFrame.Angles(math.rad(pt.Tilt), 0, 0),
 			Color = PALETTE.GoldGlow,
 			Material = Enum.Material.Neon,
@@ -1437,7 +1393,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "CrownJewel",
 			Size = Vector3.new(0.68, 0.68, 0.68),
-			CFrame = CFrame.new(archX - 0.9, crownBaseY, center.Z + pt.Z),
+			CFrame = frame * CFrame.new(archX - 0.9, crownBaseY, pt.Z),
 			Color = pt.GemCol,
 			Material = Enum.Material.Neon,
 			Shape = Enum.PartType.Ball,
@@ -1449,7 +1405,7 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		makePart({
 			Name = "CrownTipOrb",
 			Size = Vector3.new(0.65, 0.65, 0.65),
-			CFrame = CFrame.new(archX, crownBaseY + 0.8 + pt.H, center.Z + pt.Z),
+			CFrame = frame * CFrame.new(archX, crownBaseY + 0.8 + pt.H, pt.Z),
 			Color = PALETTE.GoldGlow,
 			Material = Enum.Material.Neon,
 			Shape = Enum.PartType.Ball,
@@ -1460,20 +1416,11 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		})
 	end
 
-	createFloatingTitle(
-		archBeam,
-		Vector3.new(0, 9.8, 0),
-		"VIP GOLDEN LOUNGE",
-		"3x VIP Dance Pad · Free VIP Chest every 15m!",
-		PALETTE.GoldGlow,
-		18
-	)
-
 	-- Translucent Golden VIP Gate Barrier (VipLoungeService listens to VipGateBarrier tag + VipGatePrompt!)
 	local barrier = makePart({
 		Name = "VipGateBarrier",
 		Size = Vector3.new(1.4, 14.2, 13.6),
-		CFrame = CFrame.new(archX, 7.1, center.Z),
+		CFrame = frame * CFrame.new(archX, 7.1, 0),
 		Color = PALETTE.GoldGlow,
 		Material = Enum.Material.ForceField,
 		Transparency = 0.45,
@@ -1491,19 +1438,60 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		14
 	)
 
-	-- Transparent Luxury Brass Stanchions + Crimson Velvet Rope Rails around N / S / E edges
-	-- (replaces solid opaque walls so everyone outside can admire the VIP Chest & 3x DJ Dance Stage!)
-	local function buildVelvetRopeSide(pStart: Vector3, pEnd: Vector3, namePrefix: string)
-		local delta = pEnd - pStart
-		local totalLen = delta.Magnitude
-		local segments = math.max(2, math.floor(totalLen / 6.2 + 0.5))
-		local mid = (pStart + pEnd) * 0.5
-		local sideCf = CFrame.lookAt(mid, pEnd)
-
-		-- Invisible collision fence so non-VIPs can't jump over the velvet ropes
+	-- Brass stanchions with velvet ropes around the patio, from one arch pillar to the other
+	local corners = {
+		Vector3.new(archX, 0, -10.6),
+		Vector3.new(-18.5, 0, -17.8),
+		Vector3.new(18.5, 0, -17.8),
+		Vector3.new(18.5, 0, 17.8),
+		Vector3.new(-18.5, 0, 17.8),
+		Vector3.new(archX, 0, 10.6),
+	}
+	local function buildPost(at: Vector3)
+		local postCf = frame * CFrame.new(at)
 		makePart({
-			Name = namePrefix .. "_Guard",
-			Size = Vector3.new(1.2, 10.0, totalLen),
+			Name = "VipRopePostBase",
+			Size = Vector3.new(0.28, 1.35, 1.35),
+			CFrame = postCf * CFrame.new(0, 0.68, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldDeep,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "VipRopePost",
+			Size = Vector3.new(3.2, 0.36, 0.36),
+			CFrame = postCf * CFrame.new(0, 2.25, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = PALETTE.GoldRoyal,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			CanQuery = false,
+			Parent = m,
+		})
+		makePart({
+			Name = "VipRopeFinial",
+			Size = Vector3.new(0.68, 0.68, 0.68),
+			CFrame = postCf * CFrame.new(0, 4.05, 0),
+			Color = PALETTE.GoldGlow,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = m,
+		})
+	end
+	for index = 1, #corners - 1 do
+		local pStart, pEnd = corners[index], corners[index + 1]
+		local length = (pEnd - pStart).Magnitude
+		local sideCf = frame * CFrame.lookAt((pStart + pEnd) / 2, pEnd)
+		-- Invisible fence so nobody jumps over the ropes
+		makePart({
+			Name = "VipRopeGuard",
+			Size = Vector3.new(1.2, 10.0, length),
 			CFrame = sideCf * CFrame.new(0, 5.2, 0),
 			Color = PALETTE.Crimson,
 			Transparency = 1,
@@ -1512,12 +1500,11 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 			CastShadow = false,
 			Parent = m,
 		})
-		-- Twin plush crimson velvet horizontal rope rails
-		for _, ry in { 2.0, 3.15 } do
+		for _, ropeY in { 2.0, 3.15 } do
 			makePart({
-				Name = namePrefix .. "_Rope_" .. tostring(ry),
-				Size = Vector3.new(totalLen, 0.34, 0.34),
-				CFrame = sideCf * CFrame.new(0, ry, 0) * CFrame.Angles(0, math.rad(90), 0),
+				Name = "VipRope",
+				Size = Vector3.new(length, 0.34, 0.34),
+				CFrame = sideCf * CFrame.new(0, ropeY, 0) * CFrame.Angles(0, math.rad(90), 0),
 				Color = PALETTE.Crimson,
 				Material = Enum.Material.Fabric,
 				Shape = Enum.PartType.Cylinder,
@@ -1526,63 +1513,15 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 				Parent = m,
 			})
 		end
-		-- Gleaming brass stanchion posts with circular bases & gold ball finials
-		for i = 0, segments do
-			local alpha = i / segments
-			local postPos = pStart:Lerp(pEnd, alpha)
-			makePart({
-				Name = namePrefix .. "_PostBase",
-				Size = Vector3.new(0.28, 1.35, 1.35),
-				CFrame = CFrame.new(postPos + Vector3.new(0, 0.68, 0))
-					* CFrame.Angles(0, 0, math.rad(90)),
-				Color = PALETTE.GoldDeep,
-				Material = Enum.Material.Metal,
-				Shape = Enum.PartType.Cylinder,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = m,
-			})
-			makePart({
-				Name = namePrefix .. "_Post",
-				Size = Vector3.new(3.2, 0.36, 0.36),
-				CFrame = CFrame.new(postPos + Vector3.new(0, 2.25, 0))
-					* CFrame.Angles(0, 0, math.rad(90)),
-				Color = PALETTE.GoldRoyal,
-				Material = Enum.Material.Metal,
-				Shape = Enum.PartType.Cylinder,
-				CanCollide = false,
-				CanQuery = false,
-				Parent = m,
-			})
-			makePart({
-				Name = namePrefix .. "_Finial",
-				Size = Vector3.new(0.68, 0.68, 0.68),
-				CFrame = CFrame.new(postPos + Vector3.new(0, 4.05, 0)),
-				Color = PALETTE.GoldGlow,
-				Material = Enum.Material.Neon,
-				Shape = Enum.PartType.Ball,
-				CanCollide = false,
-				CanQuery = false,
-				CastShadow = false,
-				Parent = m,
-			})
+		-- The next side starts with this side's last post
+		local segments = math.max(2, math.floor(length / 6.2 + 0.5))
+		for i = if index == 1 then 0 else 1, segments do
+			buildPost(pStart:Lerp(pEnd, i / segments))
 		end
 	end
 
-	local nw = center + Vector3.new(-18.5, 0, -17.8)
-	local ne = center + Vector3.new(18.5, 0, -17.8)
-	local sw = center + Vector3.new(-18.5, 0, 17.8)
-	local se = center + Vector3.new(18.5, 0, 17.8)
-	buildVelvetRopeSide(nw, ne, "VipRopeNorth")
-	buildVelvetRopeSide(sw, se, "VipRopeSouth")
-	buildVelvetRopeSide(ne, se, "VipRopeEast")
-	-- Short velvet ropes bridging West corners to the Archway pillars
-	buildVelvetRopeSide(nw, Vector3.new(archX, 0, center.Z - 10.6), "VipRopeWestN")
-	buildVelvetRopeSide(sw, Vector3.new(archX, 0, center.Z + 10.6), "VipRopeWestS")
-
-	-- Inside VIP Lounge: 1) Ornate VIP Golden Treasure Chest (claimable every 15m, facing West!)
-	local chestPos = center + Vector3.new(7, 0.56, -8.5)
-	local chestCf = CFrame.new(chestPos) * CFrame.Angles(0, math.rad(90), 0) -- local -Z points West (-X)
+	-- Inside: the VIP chest, facing the entrance
+	local chestCf = frame * CFrame.new(7, 0.56, -8.5) * CFrame.Angles(0, math.rad(90), 0)
 	makePart({
 		Name = "VipChestAura",
 		Size = Vector3.new(0.2, 10.2, 10.2),
@@ -1707,38 +1646,20 @@ local function buildVipGoldenLounge(parent: Instance, center: Vector3)
 		Enum.KeyCode.E,
 		14
 	)
-	createFloatingTitle(
-		vipChest,
-		Vector3.new(0, 5.6, 0),
-		"VIP GOLDEN CHEST",
-		"READY FOR VIPs!",
-		PALETTE.GoldGlow,
-		14
-	)
+	createFloatingTitle(vipChest, 5, "VIP CHEST", "Free every 15 minutes", PALETTE.GoldGlow)
 
-	-- Inside VIP Lounge: 2) Deluxe 3x VIP Golden DJ Dance Stage (facing West toward entrance!)
-	local padPos = center + Vector3.new(4.5, 0.56, 7.5)
-	local padCf = CFrame.new(padPos) * CFrame.Angles(0, math.rad(90), 0)
+	-- Inside: the 3x dance stage, facing the entrance
+	local padCf = frame * CFrame.new(4.5, 0.56, 7.5) * CFrame.Angles(0, math.rad(90), 0)
 	local vipPad = buildDeluxeVipDanceStage(m, padCf)
 	CollectionService:AddTag(vipPad, "VipDancePad")
-	createFloatingTitle(
-		vipPad,
-		Vector3.new(0, 6.2, 0),
-		"3x VIP DANCE PAD",
-		"Step On for 3.0x Jump Power!",
-		PALETTE.GoldGlow,
-		15
-	)
+	createFloatingTitle(vipPad, 6.2, "VIP DANCE PAD", "3x Jump Power", PALETTE.GoldGlow)
 end
 
--- 4. 3D PET GOLDEN & RAINBOW FUSE MACHINE (X = -112, Z = 98 — West side of Central Plaza!)
-local function buildPetFuseMachine(parent: Instance, center: Vector3)
+-- 4. Pet Fuse machine
+local function buildPetFuseMachine(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "PetFuseMachine"
 	m.Parent = parent
-
-	-- Face East (+X) directly into Central Plaza (0, 0, 98)
-	local cf = lookFlatCf(center, Vector3.new(0, 0, 98))
 
 	-- Floor magenta/cyan neon aura + stepped industrial sci-fi reactor platform
 	makePart({
@@ -1978,7 +1899,7 @@ local function buildPetFuseMachine(parent: Instance, center: Vector3)
 	end
 
 	-- Heavy Multi-Tier Reactor Crown Cap + Floating Ringed Prismatic Fusion Orb
-	local topCap = makePart({
+	makePart({
 		Name = "FusionCap",
 		Size = Vector3.new(1.85, 8.6, 8.6),
 		CFrame = cf * CFrame.new(0, 11.45, 0) * CFrame.Angles(0, 0, math.rad(90)),
@@ -2044,27 +1965,17 @@ local function buildPetFuseMachine(parent: Instance, center: Vector3)
 		"Fuse 5x Golden -> RAINBOW (5.0x!)",
 		"Pet Rainbow Fuse Machine",
 		Enum.KeyCode.F,
-		16
+		16,
+		Enum.KeyCode.ButtonR1
 	)
 	CollectionService:AddTag(m, "PetFuseMachine")
-	createFloatingTitle(
-		topCap,
-		Vector3.new(0, 8.4, 0),
-		"PET FUSE MACHINE",
-		"[E] 5x -> GOLDEN (2.5x) · [F] 5x Gold -> RAINBOW (5x)",
-		PALETTE.MagentaGlow,
-		18
-	)
 end
 
--- 5. PHYSICAL 3D DAILY SPIN WHEEL STAND (X = 32, Z = 76 — directly across from Starter Pedestal!)
-local function buildDailySpinStand(parent: Instance, center: Vector3)
+-- 5. Daily prize wheel
+local function buildDailySpinStand(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "DailySpinStand"
 	m.Parent = parent
-
-	-- Face SW directly toward Spawn / Patrik (0, 0, 108)
-	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
 
 	-- Carnival stage circular base + golden rim + floor glow
 	makePart({
@@ -2285,24 +2196,13 @@ local function buildDailySpinStand(parent: Instance, center: Vector3)
 		15
 	)
 	CollectionService:AddTag(m, "DailySpinStand")
-	createFloatingTitle(
-		wheel,
-		Vector3.new(0, 8.2, 0),
-		"DAILY PRIZE WHEEL",
-		"FREE Spin · Win Eggs, Cash & 2x Heat!",
-		PALETTE.GoldGlow,
-		16
-	)
 end
 
--- 6. 12-STEP PLAYTIME GIFTS TREASURE CHEST (X = -32, Z = 122 — beside Patrik!)
-local function buildFreeRewardsChest(parent: Instance, center: Vector3)
+-- 6. Playtime Gifts chest
+local function buildFreeRewardsChest(parent: Instance, cf: CFrame)
 	local m = Instance.new("Model")
 	m.Name = "FreeRewardsChest"
 	m.Parent = parent
-
-	-- Face NE directly toward Patrik/Spawn (0, 0, 108)
-	local cf = lookFlatCf(center, Vector3.new(0, 0, 108))
 
 	-- Radiant lime floor ring + stepped stone & gold pedestal dais
 	makePart({
@@ -2520,41 +2420,27 @@ local function buildFreeRewardsChest(parent: Instance, center: Vector3)
 		15
 	)
 	CollectionService:AddTag(m, "PlaytimeGiftChest")
-	createFloatingTitle(
-		body,
-		Vector3.new(0, 5.8, 0),
-		"FREE PLAYTIME GIFTS!",
-		"12 Rewards · Free Brainrot & Creator Eggs!",
-		PALETTE.LimeGlow,
-		16
-	)
 end
 
--- 7. 3 STADIUM JUMBOTRON LEADERBOARDS + 3-STEP ROYAL CHAMPION PODIUM (X = 0, Z = 158!)
-local function buildLeaderboardBoard(
-	parent: Instance,
-	name: string,
-	center: Vector3,
-	yawDeg: number,
-	title: string,
-	accent: Color3
-)
-	local cf = CFrame.new(center) * CFrame.Angles(0, math.rad(yawDeg), 0)
+-- 7. Three leaderboards on tall posts and the champion podium on the launch gate
+local function buildLeaderboardBoard(parent: Instance, name: string, title: string, accent: Color3)
+	local cf = LobbyLayoutConfig.GetCFrame(name)
+	local lift = cf.Position.Y
 
-	-- Armored side columns with stepped feet & vertical accent strips
+	-- Side columns reach the ground, so a raised board stands on its own feet
 	for _, sx in { -1, 1 } do
 		makePart({
 			Name = name .. "_Foot",
 			Size = Vector3.new(3.2, 1.0, 3.2),
-			CFrame = cf * CFrame.new(sx * 9.8, 0.5, 0),
+			CFrame = cf * CFrame.new(sx * 9.8, 0.5 - lift, 0.2),
 			Color = PALETTE.ObsidianDark,
 			Material = Enum.Material.Metal,
 			Parent = parent,
 		})
 		makePart({
 			Name = name .. "_Post",
-			Size = Vector3.new(1.85, 16.6, 1.85),
-			CFrame = cf * CFrame.new(sx * 9.8, 8.8, 0.2),
+			Size = Vector3.new(1.85, 16.6 + lift, 1.85),
+			CFrame = cf * CFrame.new(sx * 9.8, 8.8 - lift / 2, 0.2),
 			Color = PALETTE.Obsidian,
 			Material = Enum.Material.Metal,
 			Parent = parent,
@@ -2581,7 +2467,7 @@ local function buildLeaderboardBoard(
 		})
 	end
 
-	-- Main Jumbotron screen housing + glowing neon perimeter frame
+	-- Screen housing with a glowing rim; the rim is thinner than the housing, so the back stays dark
 	local board = makePart({
 		Name = name,
 		Size = Vector3.new(20, 14, 1.6),
@@ -2593,7 +2479,7 @@ local function buildLeaderboardBoard(
 	makePart({
 		Name = name .. "_Frame",
 		Size = Vector3.new(21.4, 15.2, 1.15),
-		CFrame = cf * CFrame.new(0, 9.2, 0.38),
+		CFrame = cf * CFrame.new(0, 9.2, 0),
 		Color = accent,
 		Material = Enum.Material.Neon,
 		CanCollide = false,
@@ -2662,11 +2548,9 @@ local function buildLeaderboardBoard(
 	hdr.Name = "Header"
 	hdr.Size = UDim2.new(1, -16, 0.18, 0)
 	hdr.Position = UDim2.fromOffset(8, 6)
-	hdr.BackgroundTransparency = 1
-	hdr.Font = Enum.Font.FredokaOne
 	hdr.Text = title
 	hdr.TextColor3 = accent
-	hdr.TextScaled = true
+	styleSignText(hdr, 3)
 	hdr.Parent = bg
 
 	local rows = Instance.new("Frame")
@@ -2686,21 +2570,20 @@ local function buildLeaderboardBoard(
 		row.Name = "Row_" .. tostring(rank)
 		row.LayoutOrder = rank
 		row.Size = UDim2.fromScale(1, 0.11)
+		styleSignText(row, 2)
+		row.BackgroundTransparency = 0
 		row.BackgroundColor3 = if rank == 1
 			then Color3.fromRGB(58, 48, 20)
 			else Color3.fromRGB(28, 34, 48)
 		row.BorderSizePixel = 0
-		row.Font = Enum.Font.GothamBold
 		row.Text = string.format("#%d  ---", rank)
 		row.TextColor3 = if rank == 1 then PALETTE.GoldGlow else Color3.fromRGB(232, 240, 255)
 		row.TextXAlignment = Enum.TextXAlignment.Left
-		row.TextScaled = true
 		row.Parent = rows
 	end
 end
 
-local function buildGoldenTrophyCup(parent: Instance, pos: Vector3)
-	local cf = CFrame.new(pos)
+local function buildGoldenTrophyCup(parent: Instance, cf: CFrame)
 	makePart({
 		Name = "TrophyBase",
 		Size = Vector3.new(2.2, 0.75, 2.2),
@@ -2749,41 +2632,21 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 	folder.Name = "LobbyLeaderboards"
 	folder.Parent = parent
 
-	buildLeaderboardBoard(
-		folder,
-		"Board_TopRichest",
-		Vector3.new(-26, 0, 156),
-		-16,
-		"TOP RICHEST ($CASH)",
-		PALETTE.LimeGlow
-	)
-	buildLeaderboardBoard(
-		folder,
-		"Board_TopAltitude",
-		Vector3.new(0, 0, 162),
-		0,
-		"HIGHEST SPACE JUMP",
-		PALETTE.CyanGlow
-	)
-	buildLeaderboardBoard(
-		folder,
-		"Board_TopSupporters",
-		Vector3.new(26, 0, 156),
-		16,
-		"TOP ROBUX SUPPORTERS",
-		PALETTE.GoldGlow
-	)
+	buildLeaderboardBoard(folder, "Board_TopRichest", "TOP RICHEST ($CASH)", PALETTE.LimeGlow)
+	buildLeaderboardBoard(folder, "Board_TopAltitude", "HIGHEST SPACE JUMP", PALETTE.CyanGlow)
+	buildLeaderboardBoard(folder, "Board_TopSupporters", "TOP ROBUX SUPPORTERS", PALETTE.GoldGlow)
 
-	-- 3-Step Royal Champion Avatar Podium right in front of the center board (Z = 148)!
+	-- The podium is the crown of the launch gate: as deep as the gate's caps, with slopes on both sides
+	-- that lead down to them (see buildNorthSpaceHeistGateway)
 	local podium = Instance.new("Model")
 	podium.Name = "ChampionPodium"
 	podium.Parent = folder
 
-	-- Stepped marble & crimson red-carpet base runner beneath all 3 steps
+	local cf = LobbyLayoutConfig.GetCFrame("ChampionPodium")
 	makePart({
 		Name = "PodiumBaseSlab",
-		Size = Vector3.new(23.5, 0.45, 9.2),
-		CFrame = CFrame.new(0, 0.22, 148),
+		Size = Vector3.new(28.4, 0.45, 6.4),
+		CFrame = cf * CFrame.new(0, 0.22, 0),
 		Color = PALETTE.Marble,
 		Material = Enum.Material.Marble,
 		CanCollide = false,
@@ -2791,8 +2654,8 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 	})
 	makePart({
 		Name = "PodiumCarpetLip",
-		Size = Vector3.new(21.4, 0.14, 7.6),
-		CFrame = CFrame.new(0, 0.48, 147.6),
+		Size = Vector3.new(27.4, 0.14, 5.8),
+		CFrame = cf * CFrame.new(0, 0.48, 0),
 		Color = PALETTE.Crimson,
 		Material = Enum.Material.Fabric,
 		CanCollide = false,
@@ -2803,7 +2666,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 	local steps = {
 		{
 			Rank = 1,
-			Pos = Vector3.new(0, 2.2, 148),
+			X = 0,
 			H = 4.4,
 			Col = PALETTE.GoldRoyal,
 			Glow = PALETTE.GoldGlow,
@@ -2811,7 +2674,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		},
 		{
 			Rank = 2,
-			Pos = Vector3.new(-6.4, 1.5, 148),
+			X = -7.4,
 			H = 3.0,
 			Col = Color3.fromRGB(206, 218, 236),
 			Glow = PALETTE.CyanGlow,
@@ -2819,7 +2682,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		},
 		{
 			Rank = 3,
-			Pos = Vector3.new(6.4, 1.0, 148),
+			X = 7.4,
 			H = 2.0,
 			Col = Color3.fromRGB(212, 124, 56),
 			Glow = PALETTE.OrangeGlow,
@@ -2829,8 +2692,8 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 	for _, st in steps do
 		local block = makePart({
 			Name = "PodiumStep_" .. tostring(st.Rank),
-			Size = Vector3.new(5.8, st.H, 5.8),
-			CFrame = CFrame.new(st.Pos),
+			Size = Vector3.new(6.8, st.H, 5.2),
+			CFrame = cf * CFrame.new(st.X, st.H / 2, 0),
 			Color = st.Col,
 			Material = Enum.Material.Metal,
 			Parent = podium,
@@ -2838,11 +2701,11 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		block:SetAttribute("Rank", st.Rank)
 		block:SetAttribute("StandTopY", st.H)
 
-		-- Top neon crown rim & front obsidian rank plaque (#1 / #2 / #3 facing North -Z)
+		-- Neon rim and the rank plaque on the front
 		makePart({
 			Name = "PodiumTopTrim_" .. tostring(st.Rank),
-			Size = Vector3.new(6.05, 0.24, 6.05),
-			CFrame = CFrame.new(st.Pos.X, st.H - 0.14, st.Pos.Z),
+			Size = Vector3.new(7.05, 0.24, 5.45),
+			CFrame = cf * CFrame.new(st.X, st.H - 0.14, 0),
 			Color = st.Glow,
 			Material = Enum.Material.Neon,
 			CanCollide = false,
@@ -2853,7 +2716,7 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		local plaque = makePart({
 			Name = "PodiumPlaque_" .. tostring(st.Rank),
 			Size = Vector3.new(3.2, math.min(2.2, st.H - 0.45), 0.24),
-			CFrame = CFrame.new(st.Pos.X, st.H * 0.5, st.Pos.Z - 2.95),
+			CFrame = cf * CFrame.new(st.X, st.H * 0.5, -2.65),
 			Color = PALETTE.ObsidianDark,
 			Material = Enum.Material.Metal,
 			CanCollide = false,
@@ -2867,13 +2730,9 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		pGui.Parent = plaque
 		local pLbl = Instance.new("TextLabel")
 		pLbl.Size = UDim2.fromScale(1, 1)
-		pLbl.BackgroundTransparency = 1
-		pLbl.Font = Enum.Font.FredokaOne
 		pLbl.Text = st.Label
 		pLbl.TextColor3 = st.Glow
-		pLbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-		pLbl.TextStrokeTransparency = 0
-		pLbl.TextScaled = true
+		styleSignText(pLbl, 4)
 		pLbl.Parent = pGui
 
 		if st.Rank == 1 then
@@ -2881,9 +2740,8 @@ local function buildLeaderboardsAndPodium(parent: Instance)
 		end
 	end
 
-	-- Twin gleaming 3D Golden Trophy Cups flanking the Champion Podium
-	buildGoldenTrophyCup(podium, Vector3.new(-10.8, 0.45, 147.8))
-	buildGoldenTrophyCup(podium, Vector3.new(10.8, 0.45, 147.8))
+	buildGoldenTrophyCup(podium, cf * CFrame.new(-12.6, 0.45, 0))
+	buildGoldenTrophyCup(podium, cf * CFrame.new(12.6, 0.45, 0))
 end
 
 -- [DEV 1] M13-02: Normalize static BillboardGuis across Lobby & Plots (AlwaysOnTop=false, stud-based, MaxDistance 75/32)
@@ -3316,13 +3174,19 @@ local function buildSkyVista(parent: Instance)
 	end
 end
 
--- [DEV 1] M14-03: Warm Sandstone Paved Pad beneath every outer Lobby station (eliminates floating-on-grass look!)
-local function buildStationPavedPad(parent: Instance, name: string, center: Vector3, radius: number)
-	local diam = radius * 2
-	local curb = makePart({
+local function buildPavedPad(
+	parent: Instance,
+	name: string,
+	center: Vector3,
+	radius: number,
+	lift: number
+)
+	local diameter = radius * 2
+	local flat = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90))
+	makePart({
 		Name = name .. "_Curb",
-		Size = Vector3.new(0.14, diam + 3.0, diam + 3.0),
-		CFrame = CFrame.new(center.X, 0.07, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.12, diameter + 3, diameter + 3),
+		CFrame = flat + Vector3.new(0, 0.065 + lift, 0),
 		Color = PALETTE.PlazaTrim,
 		Material = Enum.Material.Cobblestone,
 		Shape = Enum.PartType.Cylinder,
@@ -3330,19 +3194,16 @@ local function buildStationPavedPad(parent: Instance, name: string, center: Vect
 		CanQuery = false,
 		Parent = parent,
 	})
-	curb.Reflectance = 0
-	local deck = makePart({
+	makePart({
 		Name = name .. "_Stone",
-		Size = Vector3.new(0.18, diam, diam),
-		CFrame = CFrame.new(center.X, 0.09, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(0.18, diameter, diameter),
+		CFrame = flat + Vector3.new(0, 0.095 + lift, 0),
 		Color = PALETTE.PlazaStone,
-		Material = Enum.Material.SmoothPlastic,
 		Shape = Enum.PartType.Cylinder,
 		CanCollide = false,
 		CanQuery = false,
 		Parent = parent,
 	})
-	deck.Reflectance = 0
 end
 
 -- [DEV 1] M14-02: Grand North "SPACE HEIST" Gateway Arch & Floor Chevron Guide Arrows (Z = 5 -> Space Jump Pad!)
@@ -3351,7 +3212,7 @@ local function buildNorthSpaceHeistGateway(parent: Instance)
 	arch.Name = "NorthSpaceHeistGateway"
 	arch.Parent = parent
 
-	local zArch = 5.0
+	local zArch = LobbyLayoutConfig.Gate.Z
 	for _, side in { -1, 1 } do
 		local px = side * 24
 		-- Stepped dark stone & gold-trimmed gateway pylons
@@ -3426,7 +3287,7 @@ local function buildNorthSpaceHeistGateway(parent: Instance)
 	})
 	makePart({
 		Name = "ArchTrimTop",
-		Size = Vector3.new(51.4, 0.65, 3.6),
+		Size = Vector3.new(51.4, 0.65, 4.9),
 		CFrame = CFrame.new(0, 26.5, zArch),
 		Color = PALETTE.GoldRoyal,
 		Material = Enum.Material.Metal,
@@ -3445,6 +3306,22 @@ local function buildNorthSpaceHeistGateway(parent: Instance)
 		Parent = arch,
 	})
 
+	-- Slopes from the champion podium down to the caps
+	for _, side in { -1, 1 } do
+		makePart({
+			Name = "ArchCrownSlope",
+			Size = Vector3.new(4.2, 2.3, 6.7),
+			CFrame = CFrame.new(side * 17.5, 27.95, zArch)
+				* CFrame.Angles(0, math.rad(side * -90), 0),
+			Color = PALETTE.Obsidian,
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Wedge,
+			CanCollide = false,
+			Parent = arch,
+		})
+	end
+
+	-- The pylons cover the ends of the beam, so the text keeps to the opening between them
 	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "GatewaySign_" .. face.Name
@@ -3461,29 +3338,23 @@ local function buildNorthSpaceHeistGateway(parent: Instance)
 		bg.Parent = sg
 
 		local title = Instance.new("TextLabel")
-		title.Size = UDim2.fromScale(0.96, 0.58)
-		title.Position = UDim2.fromScale(0.02, 0.04)
-		title.BackgroundTransparency = 1
-		title.Font = Enum.Font.FredokaOne
+		title.Size = UDim2.fromScale(0.82, 0.54)
+		title.Position = UDim2.fromScale(0.09, 0.07)
 		title.Text = "SPACE HEIST & EGG RUN!"
 		title.TextColor3 = PALETTE.GoldGlow
-		title.TextStrokeColor3 = Color3.fromRGB(10, 14, 24)
-		title.TextStrokeTransparency = 0
-		title.TextScaled = true
+		styleSignText(title, 4)
 		title.Parent = bg
 
 		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.fromScale(0.96, 0.32)
-		sub.Position = UDim2.fromScale(0.02, 0.64)
-		sub.BackgroundTransparency = 1
-		sub.Font = Enum.Font.GothamBlack
-		sub.Text = "JUMP INTO SPACE · ESCAPE THROUGH HIGHER GATES FOR STRONGER PETS!"
+		sub.Size = UDim2.fromScale(0.82, 0.29)
+		sub.Position = UDim2.fromScale(0.09, 0.64)
+		sub.Text = LobbyLayoutConfig.GateSubtitle
 		sub.TextColor3 = PALETTE.CyanGlow
-		sub.TextScaled = true
+		styleSignText(sub, 3)
 		sub.Parent = bg
 	end
 
-	-- 6 Matte Glowing Floor Chevron Guide Arrows pulling eyes North from Central Plaza -> Space Jump Pad!
+	-- Floor chevrons on the gate path; their tips point at the gate
 	for idx, zPos in { 42, 35, 28, 21, 14, 7 } do
 		local col = if idx % 2 == 1 then PALETTE.GoldRoyal else PALETTE.CyanGlow
 		for _, side in { -1, 1 } do
@@ -3491,7 +3362,7 @@ local function buildNorthSpaceHeistGateway(parent: Instance)
 				Name = string.format("NorthFloorChevron_%d_%s", idx, if side < 0 then "L" else "R"),
 				Size = Vector3.new(4.2, 0.08, 1.15),
 				CFrame = CFrame.new(side * 1.45, 0.22, zPos)
-					* CFrame.Angles(0, math.rad(side * 34), 0),
+					* CFrame.Angles(0, math.rad(side * -34), 0),
 				Color = col,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
@@ -3624,120 +3495,11 @@ local function buildPatrikHeroStageAndSofa(parent: Instance)
 	})
 end
 
--- [DEV 1] M14-05: Festive Overhead Bunting Flags, Wooden Directional Signposts & Corner Benches
-local function buildThemeParkPolish(parent: Instance, plazaCenter: Vector3)
+local function buildCornerBenches(parent: Instance)
 	local polish = Instance.new("Folder")
 	polish.Name = "ThemeParkPolish"
 	polish.Parent = parent
 
-	-- 1. Weightless Overhead Bunting Pennant Strings linking Central Plaza lanterns (skips South Jumbotrons!)
-	local pennantColors = {
-		PALETTE.GoldGlow,
-		PALETTE.CyanGlow,
-		PALETTE.LimeGlow,
-		PALETTE.FlowerPink,
-	}
-	local lanternPositions: { [number]: Vector3 } = {}
-	for i = 0, 7 do
-		if i ~= 1 and i ~= 2 then
-			local ang = math.rad(i * 45 + 22.5)
-			lanternPositions[i] = Vector3.new(
-				plazaCenter.X + math.cos(ang) * 54,
-				12.6,
-				plazaCenter.Z + math.sin(ang) * 54
-			)
-		end
-	end
-	local stringPairs = { { 3, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 0 } }
-	for sIdx, pair in stringPairs do
-		local pA = lanternPositions[pair[1]]
-		local pB = lanternPositions[pair[2]]
-		if not pA or not pB then
-			continue
-		end
-		local flagsCount = 9
-		for f = 1, flagsCount do
-			local t = f / (flagsCount + 1)
-			local sag = math.sin(t * math.pi) * 2.4
-			local fPos = pA:Lerp(pB, t) - Vector3.new(0, sag, 0)
-			local lookCf = CFrame.lookAt(fPos, Vector3.new(pB.X, fPos.Y, pB.Z))
-			local flag = makePart({
-				Name = string.format("BuntingFlag_%d_%d", sIdx, f),
-				Size = Vector3.new(0.18, 1.55, 1.45),
-				CFrame = lookCf * CFrame.Angles(math.rad(45), 0, 0),
-				Color = pennantColors[(f + sIdx) % #pennantColors + 1],
-				Material = Enum.Material.SmoothPlastic,
-				CanCollide = false,
-				CanQuery = false,
-				CastShadow = false,
-				Parent = polish,
-			})
-			flag.CanTouch = false
-		end
-	end
-
-	-- 2. 3 Stylized Wooden Directional Signposts at Plaza Intersections
-	local signSpecs = {
-		{
-			Pos = Vector3.new(-46, 0, 88),
-			Yaw = 68,
-			Text = "<- PET FUSE & ENCHANTS",
-			Accent = PALETTE.MagentaGlow,
-		},
-		{
-			Pos = Vector3.new(46, 0, 88),
-			Yaw = -68,
-			Text = "VIP LOUNGE & LEVELS ->",
-			Accent = PALETTE.GoldGlow,
-		},
-		{
-			Pos = Vector3.new(-13, 0, 47),
-			Yaw = 12,
-			Text = "^ SPACE LAUNCH & HEIST ^",
-			Accent = PALETTE.CyanGlow,
-		},
-	}
-	for idx, sp in signSpecs do
-		local cf = CFrame.new(sp.Pos) * CFrame.Angles(0, math.rad(sp.Yaw), 0)
-		makePart({
-			Name = "SignPost_" .. tostring(idx),
-			Size = Vector3.new(0.85, 8.2, 0.85),
-			CFrame = cf * CFrame.new(0, 4.1, 0),
-			Color = PALETTE.CedarDark,
-			Material = Enum.Material.Wood,
-			Parent = polish,
-		})
-		local plank = makePart({
-			Name = "SignPlank_" .. tostring(idx),
-			Size = Vector3.new(9.2, 2.2, 0.45),
-			CFrame = cf * CFrame.new(0, 6.8, 0),
-			Color = PALETTE.CedarWood,
-			Material = Enum.Material.Wood,
-			CanCollide = false,
-			Parent = polish,
-		})
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local sg = Instance.new("SurfaceGui")
-			sg.Face = face
-			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-			sg.PixelsPerStud = 36
-			sg.LightInfluence = 0.2
-			sg.Parent = plank
-			local lbl = Instance.new("TextLabel")
-			lbl.Size = UDim2.fromScale(0.94, 0.86)
-			lbl.Position = UDim2.fromScale(0.03, 0.07)
-			lbl.BackgroundTransparency = 1
-			lbl.Font = Enum.Font.FredokaOne
-			lbl.Text = sp.Text
-			lbl.TextColor3 = sp.Accent
-			lbl.TextStrokeColor3 = Color3.fromRGB(16, 18, 26)
-			lbl.TextStrokeTransparency = 0
-			lbl.TextScaled = true
-			lbl.Parent = sg
-		end
-	end
-
-	-- 3. 4 Cozy Courtyard Park Benches + Flower Planters filling the empty ±132 grass corners!
 	local cornerNooks = {
 		{ Pos = Vector3.new(-132, 0, 162), Yaw = 35 },
 		{ Pos = Vector3.new(132, 0, 162), Yaw = -35 },
@@ -3778,8 +3540,17 @@ local function buildThemeParkPolish(parent: Instance, plazaCenter: Vector3)
 	end
 end
 
+local STATION_BUILDERS: { [string]: (Instance, CFrame) -> () } = {
+	StarterPackPedestal = buildStarterPackPedestal,
+	DailySpinStand = buildDailySpinStand,
+	FreeRewardsChest = buildFreeRewardsChest,
+	ServerBoostTotem = buildServerBoostTotem,
+	VipGoldenLounge = buildVipGoldenLounge,
+	PetFuseMachine = buildPetFuseMachine,
+}
+
 local function upgradeLobby(lobby: Instance)
-	if lobby:GetAttribute(PLAZA_UPGRADE_TAG) == TARGET_VERSION then
+	if lobby:GetAttribute(PLAZA_UPGRADE_TAG) == LobbyLayoutConfig.Version then
 		return
 	end
 
@@ -3797,7 +3568,7 @@ local function upgradeLobby(lobby: Instance)
 	plaza.Name = "M11_ConversionPlaza"
 
 	-- 1. Warm Mid-Tone 60-30-10 Central Plaza (R = 54 studs around Patrik & Spawn, Reflectance = 0!)
-	local plazaCenter = Vector3.new(0, 0, 98)
+	local plazaCenter = LobbyLayoutConfig.PlazaCenter
 	local outerCurb = makePart({
 		Name = "CentralPlazaOuterCurb",
 		Size = Vector3.new(0.16, 113, 113),
@@ -3862,62 +3633,46 @@ local function upgradeLobby(lobby: Instance)
 	})
 	patrikGoldInner.Reflectance = 0
 
-	-- Clean continuous flagstone walkways connecting Central Plaza -> ALL outer stations & wings (M14-03!)
-	buildPavedPath(plaza, "Path_NorthBorder", Vector3.new(0, 0, 48), Vector3.new(0, 0, 4), 16)
-	buildPavedPath(plaza, "Path_WestWing", Vector3.new(-48, 0, 98), Vector3.new(-158, 0, 128), 11)
-	buildPavedPath(plaza, "Path_EastWing", Vector3.new(48, 0, 98), Vector3.new(158, 0, 128), 11)
-	buildPavedPath(plaza, "Path_LegsShop", Vector3.new(-32, 0, 76), Vector3.new(-84, 0, 56), 10)
-	buildPavedPath(plaza, "Path_GearShop", Vector3.new(32, 0, 76), Vector3.new(84, 0, 56), 10)
-	buildPavedPath(plaza, "Path_SouthPlaza", Vector3.new(0, 0, 144), Vector3.new(0, 0, 166), 16)
-	buildPavedPath(plaza, "Path_PetFuse", Vector3.new(-52, 0, 98), Vector3.new(-112, 0, 98), 10)
-	buildPavedPath(plaza, "Path_PetEnchant", Vector3.new(-112, 0, 98), Vector3.new(-116, 0, 62), 9)
-	buildPavedPath(plaza, "Path_VipLounge", Vector3.new(52, 0, 104), Vector3.new(112, 0, 108), 11)
-	buildPavedPath(plaza, "Path_Rebirth", Vector3.new(42, 0, 126), Vector3.new(78, 0, 142), 9)
-	buildPavedPath(plaza, "Path_RestockShop", Vector3.new(-16, 0, 54), Vector3.new(-36, 0, 32), 9)
-	buildPavedPath(plaza, "Path_BoostTotem", Vector3.new(16, 0, 54), Vector3.new(36, 0, 32), 9)
-
-	-- Paved sandstone pads under EVERY outer station (zero floating-on-grass look! M14-03)
-	buildStationPavedPad(plaza, "Pad_PetFuse", Vector3.new(-112, 0, 98), 16)
-	buildStationPavedPad(plaza, "Pad_PetEnchant", Vector3.new(-116, 0, 62), 14)
-	buildStationPavedPad(plaza, "Pad_LegsShop", Vector3.new(-84, 0, 56), 15)
-	buildStationPavedPad(plaza, "Pad_GearShop", Vector3.new(84, 0, 56), 15)
-	buildStationPavedPad(plaza, "Pad_VipLounge", Vector3.new(112, 0, 108), 24)
-	buildStationPavedPad(plaza, "Pad_Rebirth", Vector3.new(78, 0, 142), 14)
-	buildStationPavedPad(plaza, "Pad_RestockShop", Vector3.new(-36, 0, 32), 14)
-	buildStationPavedPad(plaza, "Pad_BoostTotem", Vector3.new(36, 0, 32), 13)
-
-	-- 2. All 7 High-Detail 3D Stations (FreeRewardsChest shifted to (-46, 0, 114) to unblock TOP RICHEST Jumbotron!)
-	buildStarterPackPedestal(plaza, Vector3.new(-32, 0, 76))
-	buildDailySpinStand(plaza, Vector3.new(32, 0, 76))
-	buildFreeRewardsChest(plaza, Vector3.new(-46, 0, 114))
-	buildServerBoostTotem(plaza, Vector3.new(36, 0, 32))
-	buildVipGoldenLounge(plaza, Vector3.new(112, 0, 108))
-	buildPetFuseMachine(plaza, Vector3.new(-112, 0, 98))
-	buildLeaderboardsAndPodium(plaza)
-
-	-- 3. Sculpted Wrought-Iron Street Lanterns & Layered Flower Planters ringing the Central Plaza!
-	for i = 0, 7 do
-		local ang = math.rad(i * 45 + 22.5)
-		local lx = plazaCenter.X + math.cos(ang) * 54
-		local lz = plazaCenter.Z + math.sin(ang) * 54
-		if i ~= 1 and i ~= 2 then
-			buildLanternPost(plaza, Vector3.new(lx, 0, lz))
-		end
-		local bx = plazaCenter.X + math.cos(ang + 0.14) * 56
-		local bz = plazaCenter.Z + math.sin(ang + 0.14) * 56
-		buildFlowerPlanter(plaza, Vector3.new(bx, 0, bz), i % 2 == 0)
+	for _, path in LobbyLayoutConfig.Paths do
+		local delta = path.To - path.From
+		buildPaving(
+			plaza,
+			path.Name,
+			CFrame.lookAt((path.From + path.To) / 2, path.To),
+			path.Width,
+			delta.Magnitude,
+			path.Lift
+		)
+	end
+	for _, wing in LobbyLayoutConfig.Wings do
+		local floor = CFrame.new(wing.Center) * CFrame.Angles(0, math.rad(wing.Yaw), 0)
+		buildPaving(plaza, wing.Name, floor, wing.Width, wing.Depth, WING_LIFT)
+	end
+	for _, pad in LobbyLayoutConfig.Pads do
+		buildPavedPad(plaza, pad.Name, pad.Center, pad.Radius, pad.Lift)
 	end
 
-	-- 4. Canyon Boulders, World-Edge Coping, Sky Vista (M13-04) + Grand North Arch, Patrik Stage/Sofa & Bunting (M14-02..05)!
+	for name, build in STATION_BUILDERS do
+		build(plaza, LobbyLayoutConfig.GetCFrame(name))
+	end
+	buildLeaderboardsAndPodium(plaza)
+
+	for _, position in LobbyLayoutConfig.Lanterns do
+		buildLanternPost(plaza, position)
+	end
+	for index, position in LobbyLayoutConfig.Planters do
+		buildFlowerPlanter(plaza, position, index % 2 == 0)
+	end
+
 	buildCanyonAndEdgeFraming(plaza)
 	buildSkyVista(plaza)
 	buildNorthSpaceHeistGateway(plaza)
 	buildPatrikHeroStageAndSofa(plaza)
-	buildThemeParkPolish(plaza, plazaCenter)
+	buildCornerBenches(plaza)
 
 	plaza.Parent = lobby
 	upgradeLobbyPaletteAndPlots(lobby)
-	lobby:SetAttribute(PLAZA_UPGRADE_TAG, TARGET_VERSION)
+	lobby:SetAttribute(PLAZA_UPGRADE_TAG, LobbyLayoutConfig.Version)
 end
 
 local LobbyPlazaUpgradeService = {
