@@ -121,6 +121,17 @@ export type HatchedPetRecord = {
 	IsSecret: boolean?,
 	Trait: string?,
 	Locked: boolean?,
+	-- [M15 DEV 2] Pet Leveling (1-99), Overclock Evolution & Tier I-V Dual Enchants
+	Level: number?,
+	XP: number?,
+	AscendedWeightApplied: boolean?,
+	EvolutionTier: string?,
+	OverclockPity: number?,
+	TraitTier: number?,
+	Trait2: string?,
+	Trait2Tier: number?,
+	EnchantPity1: number?,
+	EnchantPity2: number?,
 }
 
 -- [DEV 3] Recipient chosen for a gift product before the Roblox checkout opens
@@ -158,11 +169,14 @@ export type PupupomppuProfile = {
 	FTUECompleted: boolean?,
 	-- [DEV 2] Endgame Economy, Rebirth, Index Milestones, Promo Codes, Quests & Titles
 	Rebirths: number?, -- frozen since M15-02, only old saves have more than 0
-	-- [M15 DEV 2] Player Level & incubator slots
+	-- [M15 DEV 2] Player Level, incubator slots, Kapustochka fuel & Active Buddy
 	PlayerLevel: number?,
 	PlayerXP: number?,
 	UnlockedIncubators: number?,
 	LegacyRebirthMigrated: boolean?,
+	KapustochkaNormal: number?,
+	KapustochkaGolden: number?,
+	ActiveBuddyPetId: string?,
 	ClaimedIndexMilestones: { [string]: boolean }?,
 	RedeemedCodes: { [string]: boolean }?,
 	DailyQuestState: any?,
