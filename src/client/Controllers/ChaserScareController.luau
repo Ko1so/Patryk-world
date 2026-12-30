@@ -400,6 +400,14 @@ function ChaserScareController.IsCapturing(): boolean
 	return capture ~= nil
 end
 
+-- Big center-screen cue for other track systems. The chaser's own capture scene comes first.
+function ChaserScareController.ShowCue(text: string, color: Color3, seconds: number)
+	if view and not capture then
+		view.ShowCue(text, color, seconds)
+		view.Flash(color, 0.3)
+	end
+end
+
 function ChaserScareController.Init()
 	heartbeat = makeSound("PupuChaserHeartbeat")
 	boom = makeSound("PupuChaserBoom")

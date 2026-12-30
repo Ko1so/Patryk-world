@@ -2,7 +2,7 @@
 -- [DEV 1] Guided 60-Second FTUE Client Controller (Order = 65, ModuleScript)
 -- Renders:
 --   1. Animated 3D golden-cyan ground guidance Beam from player feet -> active target
---      (Step 1: Golden Space Jump Pad -> Step 2: Bronze Gate 600m -> Step 3: EggIncubator_1!)
+--      (Step 1: Golden Space Jump Pad -> Step 2: Bronze Gate 1,800m -> Step 3: EggIncubator_1!)
 --   2. Floating high-visibility 3D Target Beacon BillboardGui above active objective
 --   3. Studded Cartoon Top Objective Pill showing STEP 1/3..3/3 + live distance in meters
 --   4. Non-intrusive popup shield while IsInFTUE == true (suppresses Starter/Gifts/Wheel spam
@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("Config"):WaitForChild("GameConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -250,7 +251,7 @@ local function ensure3DGuideBeam()
 	bb.Size = UDim2.fromScale(13, 3.2)
 	bb.StudsOffset = Vector3.new(0, 9.5, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 1200
+	bb.MaxDistance = 2200
 	bb.Enabled = false
 	bb.Parent = tPart
 	beaconGui = bb
@@ -310,7 +311,10 @@ local function onFTUEStateSync(payload: unknown)
 		if beaconLabel then
 			beaconLabel.Text = if step == "LAUNCH"
 				then "SPACE JUMP PAD!"
-				elseif step == "ESCAPE" then "BRONZE GATE (600m)!"
+				elseif step == "ESCAPE" then string.format(
+					"BRONZE GATE (%dm)!",
+					GameConfig.GATE_INTERVAL_STUDS
+				)
 				else "HATCH FIRST PET (3s)!"
 		end
 		return

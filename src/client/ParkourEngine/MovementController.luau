@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
+local HazardConfig = require(ConfigFolder:WaitForChild("HazardConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -234,6 +235,7 @@ ledgeParams.RespectCanCollide = true
 local lastBoostAt = -10
 local boostBonusUntil = 0
 local stumbleEndsAt = 0
+local hazardSlowUntil = 0
 
 -- [DEV 1] Mobile-friendly Coyote Time (0.14s) & Jump Input Buffering (0.14s)
 local lastGroundedAt = -10
@@ -316,6 +318,10 @@ local function computeTargetRunSpeed(now: number): number
 
 	if now < boostBonusUntil then
 		speed = math.min(GameConfig.MAX_SAFE_RUN_SPEED, speed + 8)
+	end
+
+	if now < hazardSlowUntil then
+		speed *= HazardConfig.HitSlowMultiplier
 	end
 
 	-- Server-driven StickyCabbage 35% slow check
@@ -1397,6 +1403,15 @@ end
 
 function MovementController.RequestJump()
 	handleJumpInput(os.clock())
+end
+
+-- A biome hazard hit costs one flow tier and some speed, but never stops the runner
+function MovementController.ApplyHazardHit()
+	local now = os.clock()
+	hazardSlowUntil = now + HazardConfig.HitSlowSeconds
+	momentumSpeed *= HazardConfig.HitSlowMultiplier
+	flowTier = math.max(1, flowTier - 1)
+	refreshFlowTimer(now)
 end
 
 function MovementController.GetTelemetry(): FlowTelemetry

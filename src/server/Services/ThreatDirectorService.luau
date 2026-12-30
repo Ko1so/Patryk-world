@@ -48,6 +48,7 @@ type ActiveGuard = {
 	Position: Vector3,
 	LookDir: Vector3,
 	CurrentNodeOrder: number,
+	OffPath: boolean, -- Left the waypoint path in a direct chase; node must be looked up again
 	Action: AIGuardAction,
 	Scale: number,
 	SpawnedAt: number,
@@ -346,6 +347,7 @@ local function spawnSingleGuard(carrier: Player, guardIndex: number, isReinforce
 		Position = startPos,
 		LookDir = forwardDir,
 		CurrentNodeOrder = startOrder,
+		OffPath = false,
 		Action = if isReinforcement then "Run" else "Emerge",
 		Scale = if guardIndex == 1
 			then GameConfig.AIGuardLeaderScale
@@ -406,12 +408,13 @@ local function resolveStrike(
 	g: ActiveGuard,
 	distToCarrier: number,
 	now: number,
-	attackCooldown: number
+	rage: { AttackCooldown: number, MissStagger: number }
 )
 	g.StrikeAt = 0
-	g.AttackCooldown = attackCooldown
+	g.AttackCooldown = rage.AttackCooldown
 	g.SwingAnimUntil = now + GUARD_SWING_ANIM_SECONDS
 	if distToCarrier > GameConfig.AIGuardAttackRange + GameConfig.AIGuardReachBonusStuds then
+		g.StunnedUntil = now + rage.MissStagger
 		return
 	end
 	-- A dash during the windup always dodges, even if the server still sees the carrier up close
@@ -420,6 +423,7 @@ local function resolveStrike(
 		typeof(dashedAt) == "number"
 		and dashedAt >= g.WindupAt - GameConfig.AIGuardDodgeEarlySeconds
 	then
+		g.StunnedUntil = now + rage.MissStagger
 		return
 	end
 	local combatSvc = getOptionalService("CombatAndStealService")
@@ -496,7 +500,7 @@ local function stepGuards(dt: number)
 			g.Action = "Emerge"
 			continue
 		elseif now < g.StunnedUntil then
-			g.Action = "Stunned"
+			g.Action = if now < g.SwingAnimUntil then "Swing" else "Stunned"
 			continue
 		end
 
@@ -543,6 +547,7 @@ local function stepGuards(dt: number)
 		)
 
 		if useDirectChase then
+			g.OffPath = true
 			local gap = distToCarrier - GameConfig.AIGuardStopDistance
 			if gap > 0.2 then
 				local dir = toCarrier.Unit
@@ -556,6 +561,11 @@ local function stepGuards(dt: number)
 			end
 			desiredAction = "Run"
 		elseif waypointCount > 0 then
+			-- Rejoin the path ahead of the hare; the old node is where the direct chase began
+			if g.OffPath then
+				g.OffPath = false
+				g.CurrentNodeOrder = findClosestWaypointIndex(g.Position) + 1
+			end
 			local wpIdx = math.clamp(g.CurrentNodeOrder, 1, waypointCount)
 			local wp = waypoints[wpIdx]
 			moveSpeed *= wp.SpeedMult
@@ -582,7 +592,7 @@ local function stepGuards(dt: number)
 
 		if g.StrikeAt > 0 then
 			if now >= g.StrikeAt then
-				resolveStrike(g, distToCarrier, now, rage.AttackCooldown)
+				resolveStrike(g, distToCarrier, now, rage)
 			end
 		elseif distToCarrier <= GameConfig.AIGuardAttackRange and g.AttackCooldown <= 0 then
 			local pingGrace = math.clamp(target:GetNetworkPing(), 0, GameConfig.AIGuardMaxPingGrace)

@@ -1,7 +1,7 @@
 --!strict
--- [DEV 1] 10-Biome Randomized Detailed 3,000-Stud Hyper-Gauntlet Multi-Lane Escape Highway
+-- [DEV 1] 10-Biome Randomized Detailed 9,000-Stud Hyper-Gauntlet Multi-Lane Escape Highway
 --   - Preserves ALL 10 bespoke M11-09 Theme Biome layouts & environmental framing in SHUFFLED RANDOM
---     ORDER across 10 x 300-stud stretches (40-45s adrenaline run, biome shifts every 4-5 seconds!):
+--     ORDER across 10 x 900-stud stretches (M12-19: about 110 s run, a new biome every ~10 s):
 --       1. Winter              6. Mythical Paradise (Ornate Gold/Blue Palace + Sakura Trees!)
 --       2. Prehistoric Forest  7. Shadow Realm
 --       3. Deep Waters         8. Harvest Fields
@@ -10,8 +10,8 @@
 --   - High-Skill Mandatory WallRun Chasms + Side/Upper Shortcuts (M12-04):
 --       * Wide 15.5-16.5 stud Main Lane with clean chasm cutouts directly beneath EVERY WallRun wall
 --         so players MUST chain WallRuns across the void, plus high-speed Boost strips & skill rails!
---   - 5 Tiered Extraction Portals every 600m (600m / 1,200m / 1,800m / 2,400m / 3,000m) +
---     136 tangent-aligned TrackWaypoints (~22 studs apart) following each biome's exact X/Y profile!
+--   - 5 Tiered Extraction Portals every 1,800m (1,800m / 3,600m / 5,400m / 7,200m / 9,000m) +
+--     408 tangent-aligned TrackWaypoints (~22 studs apart) following each biome's exact X/Y profile!
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -25,13 +25,31 @@ local ENTRY_BLEND_STUDS = 135
 local ENTRY_CALM_STUDS = 190 -- no vaults or slide gates before this distance from the ramp top
 local HIGHWAY_Y = 22
 local WORLD_FLOOR_Y = -36
-local ZONE_LEN = 600 -- Distance between Extraction Portals (5 gates = 3,000m Hyper-Gauntlet!)
-local BIOME_LEN = 300 -- 10 distinct randomized bespoke biomes (2 per Portal Tier!)
-local TOTAL_LENGTH = ZONE_LEN * 5 -- 3,000 studs
+-- [M12-19] A biome is built from several 300-stud parts (the length of one hero wall). Later parts
+-- mirror the layout, so a long biome does not repeat itself. The road's curves and hills follow
+-- 600-stud legs, which keeps their shape whatever the biome length is.
+local PART_LEN = 300
+local PARTS_PER_BIOME = 3
+local BIOME_COUNT = 10
+local LEG_LEN = PART_LEN * 2
+-- [M12-20] Biomes from this slot on (after the Gold Gate) have live hazards. Their later parts have
+-- no fixed vaults or slide gates, so the hazards get clear road.
+local FIRST_HAZARD_SLOT = 7
+-- Studs between two hazards: a jump lasts about 45 studs, cannon shots are meant to be weaved
+local HAZARD_SPACING: { [string]: number } = {
+	PrehistoricForest = 90,
+	Winter = 84,
+	PhantomHarbor = 52,
+	HarvestFields = 78,
+}
+local HAZARD_SPACING_DEFAULT = 84
+local BIOME_LEN = PART_LEN * PARTS_PER_BIOME -- 900 studs, about 10 s at full speed
+local ZONE_LEN = BIOME_LEN * 2 -- distance between Extraction Portals
+local TOTAL_LENGTH = BIOME_LEN * BIOME_COUNT -- 9,000 studs
 local DECK_THICKNESS = 2.6
 local SLIDE_GATE_CLEARANCE = 4.2
 local VAULT_BLOCK_HEIGHT = 2.8
-local WAYPOINT_COUNT = 136 -- ~22 studs per waypoint across 3,000m
+local WAYPOINT_COUNT = 408 -- ~22 studs per waypoint
 local MAIN_RIBBON_STEP = 7 -- Short deck segments keep hills and curves smooth at ~98 studs/s
 local SIDE_RIBBON_STEP = 16
 local PIER_SPACING = 24
@@ -41,6 +59,8 @@ local ROAD_END_LEVEL_STUDS = 12 -- biome hills start and end this far inside the
 -- Minimum studs between two Vaults/SlideGates, so back-to-back obstacles keep a playable rhythm
 local OBSTACLE_SPACING = 40
 local OBSTACLE_SPACING_FIRST_BIOME = 32 -- slower speed zone and a shorter run
+local SLIDE_LANDING_STUDS = 34 -- clear road before a SlideGate after a jump or WallRun
+local SLIDE_MAX_SHIFT = 40
 local OBSTACLE_JUMP_MARGIN = 8 -- extra studs between an obstacle and a WallRun/jump run-up or landing
 
 local SHARED_COLORS = {
@@ -290,14 +310,9 @@ local BIOME_THEMES: { BiomeTheme } = {
 	},
 }
 
-local GATE_X = {
-	[0] = 0,
-	[1] = 16,
-	[2] = -20,
-	[3] = 24,
-	[4] = -22,
-	[5] = 0,
-}
+-- Road center X at the start of every 600-stud leg, and at the end of the last one
+local LEG_X = { 0, 16, -20, 24, -22, 14, -18, 24, -20, 18, -24, 20, -16, 22, -20, 0 }
+local LEG_COUNT = TOTAL_LENGTH / LEG_LEN
 
 local function getSpineXY(z: number): (number, number)
 	local dist = START_Z - z
@@ -310,13 +325,12 @@ local function getSpineXY(z: number): (number, number)
 	end
 
 	local clampedDist = math.clamp(dist, 0, TOTAL_LENGTH)
-	local zoneIdx = math.clamp(math.floor(clampedDist / ZONE_LEN) + 1, 1, 5)
-	local zoneStartDist = (zoneIdx - 1) * ZONE_LEN
-	local localDist = clampedDist - zoneStartDist
+	local legIdx = math.clamp(math.floor(clampedDist / LEG_LEN) + 1, 1, LEG_COUNT)
+	local localDist = clampedDist - (legIdx - 1) * LEG_LEN
 
-	local u = math.clamp(localDist / ZONE_LEN, 0, 1)
-	local x0 = GATE_X[zoneIdx - 1] or 0
-	local x1 = GATE_X[zoneIdx] or 0
+	local u = math.clamp(localDist / LEG_LEN, 0, 1)
+	local x0 = LEG_X[legIdx] or 0
+	local x1 = LEG_X[legIdx + 1] or 0
 	local smoothT = u * u * (3 - 2 * u)
 	local baseX = x0 + (x1 - x0) * smoothT
 
@@ -324,23 +338,23 @@ local function getSpineXY(z: number): (number, number)
 	local env2 = env * env
 
 	-- [M12-14] Level ground around every hub and gate plaza, so road and plaza meet without a lip
-	local hubDist = math.round(clampedDist / BIOME_LEN) * BIOME_LEN
+	local hubDist = math.round(clampedDist / PART_LEN) * PART_LEN
 	local offHub =
 		math.clamp((math.abs(clampedDist - hubDist) - HUB_LEVEL_STUDS) / HUB_BLEND_STUDS, 0, 1)
 	offHub = offHub * offHub * (3 - 2 * offHub)
 	local function hillAt(d: number): number
-		local v = (d % ZONE_LEN) / ZONE_LEN
+		local v = (d % LEG_LEN) / LEG_LEN
 		return 4.8 * math.sin(v * math.pi * 2) * math.sin(v * math.pi) ^ 2
 	end
 
-	local waveAmp = 24 + zoneIdx * 4
-	local waveFreq = if zoneIdx % 2 == 1 then 1.75 else 2.0
-	local waveSign = if zoneIdx % 2 == 1 then 1 else -1
+	local waveAmp = 28 + 16 * (legIdx - 1) / (LEG_COUNT - 1)
+	local waveFreq = if legIdx % 2 == 1 then 1.75 else 2.0
+	local waveSign = if legIdx % 2 == 1 then 1 else -1
 	local swayX = waveSign * waveAmp * math.sin(u * math.pi * waveFreq) * env2
 	local hubHillY = hillAt(hubDist)
 	local hillY = hubHillY + (hillAt(clampedDist) - hubHillY) * offHub
 
-	if zoneIdx == 1 and localDist < ENTRY_LEN + ENTRY_BLEND_STUDS then
+	if legIdx == 1 and localDist < ENTRY_LEN + ENTRY_BLEND_STUDS then
 		local blend = math.clamp((localDist - ENTRY_LEN) / ENTRY_BLEND_STUDS, 0, 1)
 		local bSmooth = blend * blend * (3 - 2 * blend)
 		return (baseX + swayX) * bSmooth, HIGHWAY_Y + hillY * bSmooth
@@ -393,8 +407,8 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 1,
 		Name = "ExtractionPortal_Tier1_Bronze",
-		Label = "BRONZE GATE (600m)",
-		DistanceStuds = 600,
+		Label = "BRONZE GATE (1,800m)",
+		DistanceStuds = ZONE_LEN,
 		PlazaHalfWidth = 36,
 		QualityMultiplier = 1.0,
 		RarityBoost = 0,
@@ -407,8 +421,8 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 2,
 		Name = "ExtractionPortal_Tier2_Silver",
-		Label = "SILVER GATE (1,200m)",
-		DistanceStuds = 1200,
+		Label = "SILVER GATE (3,600m)",
+		DistanceStuds = ZONE_LEN * 2,
 		PlazaHalfWidth = 36,
 		QualityMultiplier = 1.5,
 		RarityBoost = 0,
@@ -421,8 +435,8 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 3,
 		Name = "ExtractionPortal_Tier3_Gold",
-		Label = "GOLD GATE (1,800m)",
-		DistanceStuds = 1800,
+		Label = "GOLD GATE (5,400m)",
+		DistanceStuds = ZONE_LEN * 3,
 		PlazaHalfWidth = 38,
 		QualityMultiplier = 2.25,
 		RarityBoost = 1,
@@ -435,8 +449,8 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 4,
 		Name = "ExtractionPortal_Tier4_Diamond",
-		Label = "DIAMOND GATE (2,400m)",
-		DistanceStuds = 2400,
+		Label = "DIAMOND GATE (7,200m)",
+		DistanceStuds = ZONE_LEN * 4,
 		PlazaHalfWidth = 38,
 		QualityMultiplier = 3.5,
 		RarityBoost = 1,
@@ -449,8 +463,8 @@ local PORTAL_TIERS: { PortalTierSpec } = {
 	{
 		Tier = 5,
 		Name = "ExtractionPortal_Tier5_Mythic",
-		Label = "MYTHIC END GATE (3,000m)",
-		DistanceStuds = 3000,
+		Label = "MYTHIC END GATE (9,000m)",
+		DistanceStuds = ZONE_LEN * 5,
 		PlazaHalfWidth = 40,
 		QualityMultiplier = 5.0,
 		RarityBoost = 2,
@@ -795,7 +809,9 @@ local function buildFlowProfile(
 	themeId: string,
 	zRunA: number,
 	zRunB: number,
-	straightSpans: { ZGap }
+	straightSpans: { ZGap },
+	isReversed: boolean,
+	mirror: number
 ): (z: number) -> (number, number)
 	local runLen = math.max(1, zRunA - zRunB)
 	local count = math.max(8, math.round(runLen / PROFILE_SAMPLE_STUDS))
@@ -804,12 +820,12 @@ local function buildFlowProfile(
 	for i = 0, count do
 		local u = i / count
 		local bx, by = getSpineXY(zRunA - u * runLen)
-		local dx, dy = getBiomeSpineDelta(themeId, u)
+		local dx, dy = getBiomeSpineDelta(themeId, if isReversed then 1 - u else u)
 		-- The biome's own hills fade out before the plazas at both ends
 		local fromEnd = math.min(u, 1 - u) * runLen
 		local w = math.clamp((fromEnd - ROAD_END_LEVEL_STUDS) / HUB_BLEND_STUDS, 0, 1)
 		w = w * w * (3 - 2 * w)
-		xs[i + 1] = bx + dx * w
+		xs[i + 1] = bx + dx * w * mirror
 		ys[i + 1] = by + dy * w
 	end
 
@@ -1706,7 +1722,7 @@ local function addCelestialPalaceWall(
 	wallX: number,
 	midZ: number
 )
-	local len = BIOME_LEN
+	local len = PART_LEN
 	local model = Instance.new("Model")
 	model.Name = if sideSign < 0 then "CelestialPalaceLeft" else "CelestialPalaceRight"
 
@@ -4737,7 +4753,8 @@ local function buildBiomeEnvironment(
 	theme: BiomeTheme,
 	slotIdx: number,
 	zStart: number,
-	zEnd: number
+	zEnd: number,
+	hasBanner: boolean
 )
 	local len = math.abs(zStart - zEnd)
 	local midZ = (zStart + zEnd) * 0.5
@@ -4768,25 +4785,27 @@ local function buildBiomeEnvironment(
 	})
 
 	-- Biome Entrance Floating Banner Arch so players immediately feel the theme change!
-	local entryX, entryY = getSpineXY(zStart - 16)
-	local bannerPart = makePart({
-		Name = string.format("B%02d_%s_Banner", slotIdx, theme.Id),
-		Size = Vector3.new(86, 2.4, 2.4),
-		CFrame = CFrame.new(entryX, entryY + 28, zStart - 16),
-		Color = theme.AccentColor,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		CanQuery = false,
-		CastShadow = false,
-		Parent = parent,
-	})
-	createFloatingSign(
-		bannerPart,
-		Vector3.new(0, 5.2, 0),
-		string.upper(theme.Name),
-		string.format("BIOME %d / 10 · KEEP RUNNING FOR HIGHER PORTALS!", slotIdx),
-		theme.AccentColor
-	)
+	if hasBanner then
+		local entryX, entryY = getSpineXY(zStart - 16)
+		local bannerPart = makePart({
+			Name = string.format("B%02d_%s_Banner", slotIdx, theme.Id),
+			Size = Vector3.new(86, 2.4, 2.4),
+			CFrame = CFrame.new(entryX, entryY + 28, zStart - 16),
+			Color = theme.AccentColor,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Parent = parent,
+		})
+		createFloatingSign(
+			bannerPart,
+			Vector3.new(0, 5.2, 0),
+			string.upper(theme.Name),
+			string.format("BIOME %d / 10 · KEEP RUNNING FOR HIGHER PORTALS!", slotIdx),
+			theme.AccentColor
+		)
+	end
 
 	-- 2. Hero side walls on both flanks (M12-07 & M12-09..11)
 	local innerWallDist = 148
@@ -5210,40 +5229,52 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 	local wallRunCenters: { { Z: number, Side: number } } = {}
 	local slideCenters: { number } = {}
 	local vaultCenters: { number } = {}
+	local hazardCount = 0
 
-	for slot = 1, 10 do
+	-- Publish shuffled biome metadata for live HUD readout!
+	for slot = 1, BIOME_COUNT do
 		local theme = biomes[slot]
-		local zBiomeStart = START_Z - (slot - 1) * BIOME_LEN
-		local zBiomeEnd = START_Z - slot * BIOME_LEN
-
-		-- Publish shuffled biome metadata for live HUD readout!
 		local c = theme.AccentColor
 		trackFolder:SetAttribute(
 			"BiomeSlot_" .. tostring(slot),
 			string.format(
 				"%s|%.0f|%.0f|%d,%d,%d",
 				theme.Name,
-				zBiomeStart,
-				zBiomeEnd,
+				START_Z - (slot - 1) * BIOME_LEN,
+				START_Z - slot * BIOME_LEN,
 				math.round(c.R * 255),
 				math.round(c.G * 255),
 				math.round(c.B * 255)
 			)
 		)
+	end
+
+	for part = 1, BIOME_COUNT * PARTS_PER_BIOME do
+		local slot = math.ceil(part / PARTS_PER_BIOME)
+		local partInBiome = (part - 1) % PARTS_PER_BIOME + 1
+		-- Part 2 runs the layout backwards and part 3 swaps its sides
+		local isReversed = partInBiome == 2
+		local mirror = if partInBiome == 1 then 1 else -1
+		-- After Gold: part 2 is a pure hazard run on open road, part 3 mixes hazards and wall runs
+		local isHazardRun = slot >= FIRST_HAZARD_SLOT and partInBiome == 2
+		local hasClearRoad = slot >= FIRST_HAZARD_SLOT and partInBiome == 3
+		local theme = biomes[slot]
+		local zPartStart = START_Z - (part - 1) * PART_LEN
+		local zPartEnd = START_Z - part * PART_LEN
 
 		local biomeFolder = Instance.new("Folder")
-		biomeFolder.Name = string.format("Biome_%02d_%s", slot, theme.Id)
+		biomeFolder.Name = string.format("Biome_%02d_%s_%d", slot, theme.Id, partInBiome)
 
 		-- Rich Flanking Canyon/Palace/Nuclear/Harbor Environment + Grounded Y=-36 World Floor!
-		buildBiomeEnvironment(biomeFolder, theme, slot, zBiomeStart, zBiomeEnd)
+		buildBiomeEnvironment(biomeFolder, theme, slot, zPartStart, zPartEnd, partInBiome == 1)
 
 		-- Active drivable ribbon bounds (leave room for Entry Plaza, Mid-Hubs & Gate Plazas)
-		local zRunA = if slot == 1 then entryEndZ else (zBiomeStart - 22)
-		local zRunB = zBiomeEnd + 22
+		local zRunA = if part == 1 then entryEndZ else (zPartStart - 22)
+		local zRunB = zPartEnd + 22
 		local runLen = zRunA - zRunB
 
 		local function zAt(u: number): number
-			return zRunA - u * runLen
+			return zRunA - (if isReversed then 1 - u else u) * runLen
 		end
 		-- Side-route progress: level at both ends, so side roads also meet the plazas flush
 		local function sideU(z: number): number
@@ -5271,13 +5302,13 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 		local wallRuns: { { Z: number, Length: number, Side: number } } = {}
 		local straightSpans: { ZGap } = {}
-		for _, spec in SIGNATURE_WALL_RUNS[theme.Id] or {} do
+		for _, spec in if isHazardRun then {} else SIGNATURE_WALL_RUNS[theme.Id] or {} do
 			-- Slide a wall forward if its landing would run into the next plaza
 			local z = math.max(zAt(spec.U), zRunB + spec.Length * 0.5)
 			local runUp = z + getChasmHalf(spec.Length) + 22
 			local landing = z - spec.Length * 0.5 - 6
 			if runUp <= zRunA + 6 and landing >= zRunB - 6 and reserve(runUp, landing) then
-				table.insert(wallRuns, { Z = z, Length = spec.Length, Side = spec.Side })
+				table.insert(wallRuns, { Z = z, Length = spec.Length, Side = spec.Side * mirror })
 				table.insert(straightSpans, {
 					MinZ = z - spec.Length * 0.5 - 4,
 					MaxZ = z + spec.Length * 0.5 + 4,
@@ -5285,7 +5316,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			end
 		end
 
-		local spineXY = buildFlowProfile(theme.Id, zRunA, zRunB, straightSpans)
+		local spineXY = buildFlowProfile(theme.Id, zRunA, zRunB, straightSpans, isReversed, mirror)
 		table.insert(slotProfiles, { GetXY = spineXY, ZRunA = zRunA, ZRunB = zRunB })
 		local function spineX(z: number): number
 			local x = spineXY(z)
@@ -5304,9 +5335,9 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			return CFrame.lookAt(at, at + Vector3.new(xb - xa, yb - ya, -8))
 		end
 
-		local westOff = makeSplitOffsetFn(zRunA, zRunB, -46)
-		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 46)
-		local tag = string.format("B%02d_%s", slot, theme.Id)
+		local westOff = makeSplitOffsetFn(zRunA, zRunB, -46 * mirror)
+		local eastOff = makeSplitOffsetFn(zRunA, zRunB, 46 * mirror)
+		local tag = string.format("B%02d%d_%s", slot, partInBiome, theme.Id)
 		local id = theme.Id
 
 		-- [M12-04] Mandatory WallRun Chasms:
@@ -5338,15 +5369,18 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 
 		-- Boosted jump over a short gap
 		local function addSignatureHop(zPos: number, gapHalf: number, gaps: { ZGap })
-			if reserve(zPos + gapHalf + 18, zPos - gapHalf - 10) then
+			if not isHazardRun and reserve(zPos + gapHalf + 18, zPos - gapHalf - 10) then
 				table.insert(gaps, { MinZ = zPos - gapHalf, MaxZ = zPos + gapHalf })
 				addBoostAtCF(biomeFolder, spineCF(zPos + gapHalf + 9), 14, 10)
 			end
 		end
 
-		local minObstacleGap = if slot == 1 then OBSTACLE_SPACING_FIRST_BIOME else OBSTACLE_SPACING
+		local minObstacleGap = if part == 1 then OBSTACLE_SPACING_FIRST_BIOME else OBSTACLE_SPACING
 		local function claimObstacle(zPos: number): boolean
 			if START_Z - zPos < ENTRY_CALM_STUDS then
+				return false
+			end
+			if hasClearRoad or isHazardRun then
 				return false
 			end
 			if not isFree(zPos + OBSTACLE_JUMP_MARGIN, zPos - OBSTACLE_JUMP_MARGIN) then
@@ -5362,9 +5396,18 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			return true
 		end
 		local function addSignatureSlide(zPos: number, laneW: number)
-			if claimObstacle(zPos) then
-				table.insert(slideCenters, zPos)
-				addSlideGateAtCF(biomeFolder, spineCF(zPos), laneW, theme.SlideBarColor)
+			-- A runner still in the air after a jump or wall would hit the bar: move the gate down
+			-- the road until they have landed
+			for shift = 0, SLIDE_MAX_SHIFT, 8 do
+				local z = zPos - shift
+				if z < zRunB + 12 then
+					return
+				end
+				if isFree(z + SLIDE_LANDING_STUDS, z) and claimObstacle(z) then
+					table.insert(slideCenters, z)
+					addSlideGateAtCF(biomeFolder, spineCF(z), laneW, theme.SlideBarColor)
+					return
+				end
 			end
 		end
 
@@ -6205,27 +6248,63 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 			)
 		end
 
-		-- Mid-Tier Convergence Hub between odd & even biomes (at 300m, 900m, 1,500m, 2,100m, 2,700m!)
-		if slot % 2 == 1 then
-			local hx, hy = getSpineXY(zBiomeEnd)
+		-- [M12-20] Places where TrackHazardController may put a hazard: clear road with room to react
+		if slot >= FIRST_HAZARD_SLOT then
+			local z = zRunA - 30
+			while z > zRunB + 20 do
+				local isClear = isFree(z + 45, z - 20)
+				for _, list in { slideCenters, vaultCenters } do
+					for _, obstacleZ in list do
+						if math.abs(obstacleZ - z) < 42 then
+							isClear = false
+						end
+					end
+				end
+				if isClear then
+					hazardCount += 1
+					local point = makePart({
+						Name = "HazardPoint",
+						Size = Vector3.new(1, 1, 1),
+						CFrame = spineCF(z),
+						Color = theme.AccentColor,
+						Transparency = 1,
+						CanCollide = false,
+						CanQuery = false,
+						CastShadow = false,
+						Parent = biomeFolder,
+					})
+					point:SetAttribute("Order", hazardCount)
+					point:SetAttribute("Biome", id)
+					point:SetAttribute("Slot", slot)
+					CollectionService:AddTag(point, "TrackHazardPoint")
+					z -= HAZARD_SPACING[id] or HAZARD_SPACING_DEFAULT
+				else
+					z -= 8
+				end
+			end
+		end
+
+		-- Convergence hub between parts; every sixth part ends at an Extraction Portal plaza instead
+		if part * PART_LEN % ZONE_LEN ~= 0 then
+			local hx, hy = getSpineXY(zPartEnd)
 			buildHubPlaza(
 				biomeFolder,
-				string.format("B%02d_MidHub", slot),
+				string.format("B%02d%d_MidHub", slot, partInBiome),
 				hx,
 				hy,
-				zBiomeEnd,
+				zPartEnd,
 				72,
 				42,
 				theme
 			)
-			addBoostAtCF(biomeFolder, CFrame.new(hx, hy, zBiomeEnd), 24, 14)
+			addBoostAtCF(biomeFolder, CFrame.new(hx, hy, zPartEnd), 24, 14)
 		end
 
 		biomeFolder.Parent = trackFolder
 		task.wait()
 	end
 
-	-- 2. All 5 Tiered Extraction Portals (spaced 600m apart = every 2 biomes across 3,000m!)
+	-- 2. All 5 Tiered Extraction Portals (one after every 2 biomes)
 	for _, spec in PORTAL_TIERS do
 		local biomeIdx = spec.Tier * 2
 		local theme = biomes[biomeIdx]
@@ -6233,7 +6312,7 @@ function EscapeTrackWorldBuilder.Build(worldRoot: Folder, randomSeed: number?)
 		buildTieredExtractionPortal(extFolder, trackFolder, spec, theme, nextTheme)
 	end
 
-	-- 3. 136 Tangent-Aligned Curved TrackWaypoints (~22 studs apart) following EACH BIOME'S EXACT UNIQUE X/Y PROFILE!
+	-- 3. Tangent-Aligned Curved TrackWaypoints (~22 studs apart) following EACH BIOME'S EXACT UNIQUE X/Y PROFILE!
 	local function getFullTrackXY(z: number): (number, number)
 		for _, prof in slotProfiles do
 			if z <= prof.ZRunA and z >= prof.ZRunB then

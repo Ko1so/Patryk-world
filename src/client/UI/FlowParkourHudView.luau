@@ -133,13 +133,22 @@ local function getNextAheadPortalInfo(pos: Vector3): (number, string, string, nu
 	if bestAheadDist < math.huge then
 		return bestAheadDist, bestLabel, bestBiome, bestMult, bestColor
 	end
-	local endZ = GameConfig.WorldCoordinates.DropInStart.Z
-		- GameConfig.WorldCoordinates.TrackTotalLengthStuds
-	return math.max(0, (pos - Vector3.new(0, 22, endZ)).Magnitude),
-		"MYTHIC END GATE",
-		"CYBER OVERDRIVE",
-		5.0,
-		Color3.fromRGB(255, 88, 244)
+	-- Gates are 1,800 studs apart, so the next one is often not streamed in yet
+	local startZ = GameConfig.WorldCoordinates.DropInStart.Z
+	local ran = startZ - pos.Z
+	local tiers = GameConfig.ExtractionPortalTiers
+	local nextTier = tiers[#tiers]
+	for _, tier in tiers do
+		if tier.DistanceStuds >= ran - 12 then
+			nextTier = tier
+			break
+		end
+	end
+	return math.max(0, nextTier.DistanceStuds - ran),
+		nextTier.Label,
+		nextTier.BiomeName,
+		nextTier.QualityMultiplier,
+		nextTier.Color
 end
 
 local function buildHud()
@@ -275,7 +284,7 @@ local function buildHud()
 	dLbl.Size = UDim2.new(1, -24, 0, 24)
 	dLbl.BackgroundTransparency = 1
 	dLbl.Font = Enum.Font.FredokaOne
-	dLbl.Text = "NEXT: BRONZE GATE (1.0x) · 600m"
+	dLbl.Text = "NEXT: BRONZE GATE (1.0x)"
 	dLbl.TextColor3 = Color3.fromRGB(255, 232, 92)
 	dLbl.TextScaled = true
 	dLbl.TextXAlignment = Enum.TextXAlignment.Left
