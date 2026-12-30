@@ -99,6 +99,12 @@ function MasteryService.GetBreederBonuses(player: Player): MasteryConfig.Breeder
 	return MasteryConfig.GetBreederBonuses(MasteryService.GetLevel(player, "MasterBreeder"))
 end
 
+-- The movement engine runs on the client and reads the flow time from this attribute.
+local function syncFlowDuration(player: Player)
+	local bonuses = MasteryService.GetEscapeArtistBonuses(player)
+	player:SetAttribute("FlowDurationSeconds", bonuses.FlowDurationSeconds)
+end
+
 function MasteryService.GetSnapshot(player: Player): { [string]: any }?
 	local profile = PlotAndEconomyService.GetProfile(player)
 	if not profile then
@@ -172,14 +178,9 @@ function MasteryService.AddXP(player: Player, treeId: MasteryId, amount: number)
 		end
 	end
 
-	-- Unlock "Clutch Thief" title automatically at EggThief Lv 50
-	if treeId == "EggThief" and newLv >= 50 then
-		if not profile.UnlockedTitles then
-			profile.UnlockedTitles = {}
-		end
-		(profile.UnlockedTitles :: { [string]: boolean })[MasteryConfig.ClutchTitle] = true
+	if treeId == "EscapeArtist" then
+		syncFlowDuration(player)
 	end
-
 	PlotAndEconomyService.SyncProfileNow(player)
 	pushSnapshot(player)
 	GameEventBus.Fire("MasteryLevelUp", player, treeId, newLv)
@@ -282,6 +283,11 @@ function MasteryService.Start()
 			MasteryService.AddXP(player, "MasterBreeder", xp)
 		end
 	end)
+end
+
+-- PlotAndEconomyService (Order 15) has loaded the profile by now
+function MasteryService.OnPlayerAdded(player: Player)
+	syncFlowDuration(player)
 end
 
 function MasteryService.OnPlayerRemoving(player: Player)

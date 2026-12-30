@@ -329,14 +329,20 @@ local function computeTargetRunSpeed(now: number): number
 	return math.min(GameConfig.MAX_SAFE_RUN_SPEED, speed)
 end
 
+-- Set by the server: Escape Artist Mastery Lv 10 makes the flow last longer
+local function getFlowSeconds(): number
+	local seconds = localPlayer:GetAttribute("FlowDurationSeconds")
+	return if typeof(seconds) == "number" then seconds else GameConfig.FlowDecayTime
+end
+
 local function bumpFlowCombo(now: number)
 	flowTier = math.min(3, flowTier + 1)
-	flowExpiresAt = now + GameConfig.FlowDecayTime
+	flowExpiresAt = now + getFlowSeconds()
 end
 
 local function refreshFlowTimer(now: number)
 	if flowTier > 1 then
-		flowExpiresAt = now + GameConfig.FlowDecayTime
+		flowExpiresAt = now + getFlowSeconds()
 	end
 end
 
@@ -982,10 +988,10 @@ local function onPreSimulation(dt: number)
 	end
 	isHeld = false
 
-	-- Expire Flow Combo if idle past FlowDecayTime
+	-- Expire Flow Combo if idle past the flow time
 	if flowTier > 1 and now >= flowExpiresAt then
 		flowTier -= 1
-		flowExpiresAt = if flowTier > 1 then now + GameConfig.FlowDecayTime else 0
+		flowExpiresAt = if flowTier > 1 then now + getFlowSeconds() else 0
 	end
 
 	-- 1. Active Cubic Bezier Arc (SkyDrop or ChaserInterceptLaunch)
@@ -1407,7 +1413,7 @@ end
 function MovementController.GetTelemetry(): FlowTelemetry
 	local now = os.clock()
 	local decayAlpha = if flowTier > 1
-		then math.clamp((flowExpiresAt - now) / GameConfig.FlowDecayTime, 0, 1)
+		then math.clamp((flowExpiresAt - now) / getFlowSeconds(), 0, 1)
 		else 0
 	local root = cachedRoot
 	return {
