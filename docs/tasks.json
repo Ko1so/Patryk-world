@@ -19,7 +19,8 @@
     "M8": "PUPUPOMPPU MVP v2 — Safe Home Lobby (A), Sky Heist & Steal PvP (B), Tachyon Flow & CFrame-AI (C)",
     "M9": "STEAL AN EGG VALLEY LOBBY OVERHAUL — Avara 520x240 laakso-Lobby, X-aidatut Ranch-tontit, raitakatoskaupat & Simulator HUD (Kaista A)",
     "M10": "SPACE-JUMP BIOMES & 3,200-STUD MULTI-LANE TIERED EXTRACTION HIGHWAY — 8 avaruusbiomia (B), 5 push-your-luck Extraction-portaalia & 3–4-kaistainen punottu super-pakorata (A/C)",
-    "M16": "Space Egg Expansion: new sky areas, eggs, pets and reveal animations"
+    "M16": "Space Egg Expansion: new sky areas, eggs, pets and reveal animations",
+    "M17": "New UI for the whole game: one stud cartoon look, settings, every window and the run HUD"
   },
   "tasks": [
     {
@@ -3276,6 +3277,140 @@
       ],
       "spec": "HudMode decides what is on screen: Lobby, Launch or Run. During a run only the gate bar, the chaser mirror, the carried egg and the run buttons are visible. Lobby buttons are tiles in LobbyDock and all offers are behind one Offers tile. New HUD pieces must use HudMode instead of reading InRunZone, LobbyDock.AddTile for lobby buttons and RunActions for run buttons. Notices move to the top-left corner during a run.",
       "acceptance": "check.ps1 4/4 PASS; lobby, run, launch, Offers, Gifts and Prize Wheel checked on desktop and iPhone 14 landscape with nothing cut off or overlapping; two clients keep separate HUD modes."
+    },
+    {
+      "id": "M17-01",
+      "title": "[DEV 2] Stud Cartoon Look: Shared Buttons, Cards, Windows and Toasts, New Lobby HUD",
+      "milestone": "M17",
+      "wave": 79,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 300,
+      "depends_on": [
+        "M16-04"
+      ],
+      "files": [
+        "src/client/UI/CartoonUiTheme.luau",
+        "src/client/UI/UiKit.luau",
+        "src/client/UI/WindowKit.luau",
+        "src/client/UI/Toasts.luau",
+        "src/client/UI/LobbyDock.luau",
+        "src/client/UI/LobbyStats.luau",
+        "src/client/UI/PlayerLevelHudUI.luau",
+        "src/client/UI/DancePadView.luau",
+        "src/client/UI/RunActions.luau",
+        "scripts/ui_icons/make_icons.py"
+      ],
+      "spec": "One look for the whole game: bright studded plates, a thick dark outline, GothamBlack titles and icons on every button. UiKit has the pieces, WindowKit.Create makes a window, Toasts.Show shows a message. Only one window is open at a time and all of them close when a run starts. Lobby tiles: Shop, Pets, Index, Home and Quests on the left, Gifts, Wheel, Offers and Settings on the right.",
+      "acceptance": "check.sh 4/4 PASS; the lobby, the dance pad and the messages checked with screenshots at 1575x764, 1920x1080, iPhone 13 and iPad Air 5."
+    },
+    {
+      "id": "M17-02",
+      "title": "[DEV 2] Settings Window With Saved Settings",
+      "milestone": "M17",
+      "wave": 79,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 150,
+      "depends_on": [
+        "M17-01"
+      ],
+      "files": [
+        "src/shared/Config/SettingsConfig.luau",
+        "src/server/Services/SettingsService.luau",
+        "src/client/Controllers/SettingsController.luau",
+        "src/client/UI/Hub/SettingsWindow.luau",
+        "src/shared/Net/Remotes.luau",
+        "src/shared/PupupomppuTypes.luau"
+      ],
+      "spec": "Ten settings in SettingsConfig: music and sound volume, button size, fast mode, camera shake, speed effects, screen flashes, scary hare scenes, other players' pets and meme pop-ups. A change works at once and is saved in the profile (only values that differ from the default). A Controls tab lists the keys or the touch buttons of the device in use.",
+      "acceptance": "Every setting changes the game at once; the reset button asks first; a bad value from a client is dropped by SettingsConfig.Sanitize."
+    },
+    {
+      "id": "M17-03",
+      "title": "[DEV 2] New Shop, Pets, Index, Home and Quests Windows",
+      "milestone": "M17",
+      "wave": 79,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 300,
+      "depends_on": [
+        "M17-01"
+      ],
+      "files": [
+        "src/client/UI/LobbyShopAndPlotUI.luau",
+        "src/client/UI/Hub/HubWindow.luau",
+        "src/client/UI/Hub/HubState.luau",
+        "src/client/UI/Hub/HubCards.luau",
+        "src/client/UI/Hub/ShopWindow.luau",
+        "src/client/UI/Hub/PetsWindow.luau",
+        "src/client/UI/Hub/IndexWindow.luau",
+        "src/client/UI/Hub/HomeWindow.luau",
+        "src/client/UI/Hub/QuestsWindow.luau",
+        "src/client/UI/Portraits.luau",
+        "src/client/UI/ProductLooks.luau"
+      ],
+      "spec": "The old ten-tab panel is five windows. Eggs and pets are shown in 3D and drawn only while they are on screen. Pages are built once and then updated, so a profile sync does not rebuild them. LobbyShopAndPlotUI.OpenTab(tab) still opens every page.",
+      "acceptance": "Every tab opened on desktop, iPhone 13 and iPad Air 5; Pets checked with 20 pets."
+    },
+    {
+      "id": "M17-04",
+      "title": "[DEV 2] New Offers, Heist Pass, Forever Pack, Gifts, Prize Wheel, Mastery and Overclock Windows",
+      "milestone": "M17",
+      "wave": 79,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M17-01"
+      ],
+      "files": [
+        "src/client/Controllers/MonetizationDockController.luau",
+        "src/client/UI/SeasonPassView.luau",
+        "src/client/UI/ForeverPackView.luau",
+        "src/client/UI/ExclusiveShopView.luau",
+        "src/client/UI/GiftingView.luau",
+        "src/client/UI/PlaytimeGiftView.luau",
+        "src/client/UI/PurchaseDisclosureView.luau",
+        "src/client/UI/StreakRestorePopupUI.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/UI/PrizeWheel.luau",
+        "src/client/UI/MasteryUI.luau",
+        "src/client/UI/OverclockLabKit.luau",
+        "src/client/UI/OverclockBreederUI.luau",
+        "src/client/UI/OverclockEnchantUI.luau",
+        "src/client/UI/RewardArt.luau"
+      ],
+      "spec": "The remaining windows use WindowKit and UiKit. Prices, odds, purchase checks and the odds shown before a Robux purchase did not change.",
+      "acceptance": "Every window opened on desktop and iPhone 13 with nothing cut off; the gift list checked with two players."
+    },
+    {
+      "id": "M17-05",
+      "title": "[DEV 2] New Run and Launch HUD, Phone Layouts and Shorter Messages",
+      "milestone": "M17",
+      "wave": 79,
+      "lane": "A",
+      "priority": 97,
+      "estimated_minutes": 240,
+      "depends_on": [
+        "M17-01"
+      ],
+      "files": [
+        "src/client/UI/FlowParkourHudView.luau",
+        "src/client/UI/HeistHudView.luau",
+        "src/client/UI/ChaserScareView.luau",
+        "src/client/UI/SkyAscentView.luau",
+        "src/client/UI/EggGambleView.luau",
+        "src/client/UI/RealityBreakView.luau",
+        "src/client/UI/TrackHazardView.luau",
+        "src/client/UI/HudMode.luau",
+        "src/client/Controllers/FTUEController.luau",
+        "src/client/Controllers/EggGambleController.luau",
+        "src/client/Controllers/HeistJuiceController.luau",
+        "src/server/Services/LiveEventService.luau"
+      ],
+      "spec": "The gate bar, egg chip, run buttons, launch meter, steal card, hare mirror and tutorial goal use the new look and stay clear of the thumbs, the notch and each other. The hare is a small distance tag until it is within 60 m. Messages say what happened in plain words, without code names.",
+      "acceptance": "Launch, egg reveal and run checked on desktop, iPhone 13 and iPad Air 5; no errors from the game's scripts."
     }
   ]
 }

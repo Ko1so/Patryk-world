@@ -1,0 +1,4 @@
+M17-03 DONE (Shop, Pets, Index, Home and Quests)
+- The old ten-tab panel is five windows in src/client/UI/Hub. LobbyShopAndPlotUI.OpenTab still opens every page, so the lobby stations work as before.
+- Eggs and pets are 3D pictures that are drawn only while they are on screen.
+- Tested in Studio: every tab on desktop and iPhone 13, Pets with 20 pets on iPhone 13 and iPad Air 5.
