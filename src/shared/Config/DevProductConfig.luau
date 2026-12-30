@@ -39,6 +39,12 @@ export type DevProductId =
 	| "Gift_ExclusiveEggPack"
 	| "Gift_CashBundleSmall"
 	| "Gift_CashBundleMega"
+	-- [M15 DEV 3] Deterministic 12s Hot Streak Restore tiers (0% RNG)
+	| "StreakRestore_T1"
+	| "StreakRestore_T2"
+	| "StreakRestore_T3"
+	| "StreakRestore_T4"
+	| "StreakRestore_T5"
 
 export type DevProductDef = {
 	Id: DevProductId,
@@ -52,7 +58,8 @@ export type DevProductDef = {
 		| "ForeverPack"
 		| "SeasonPass"
 		| "Exclusive"
-		| "Gift",
+		| "Gift"
+		| "StreakRestore",
 	RobuxPrice: number,
 	ProductId: number,
 	AccentColor: Color3,
@@ -203,13 +210,19 @@ local SPECIAL_PRODUCT_IDS: { [string]: number } = {
 	Gift_ExclusiveEggPack = 0,
 	Gift_CashBundleSmall = 0,
 	Gift_CashBundleMega = 0,
+	-- [M15 DEV 3] 5 deterministic Streak Restore products (paste Creator Hub ProductIds here)
+	StreakRestore_T1 = 0,
+	StreakRestore_T2 = 0,
+	StreakRestore_T3 = 0,
+	StreakRestore_T4 = 0,
+	StreakRestore_T5 = 0,
 }
 
 -- [DEV 3] Products sold from their own screens. Kept out of List so the generic Robux shop tab
 -- does not show gift, event, pass and pack-step products as loose cards.
 local function special(
 	id: DevProductId,
-	category: "Event" | "ForeverPack" | "SeasonPass" | "Exclusive" | "Gift",
+	category: "Event" | "ForeverPack" | "SeasonPass" | "Exclusive" | "Gift" | "StreakRestore",
 	price: number,
 	name: string,
 	description: string,
@@ -444,6 +457,47 @@ local SPECIAL_LIST: { DevProductDef } = {
 		GOLD,
 		nil,
 		"CashBundleMega"
+	),
+	-- [M15 DEV 3] 5 Deterministic Hot Streak Restore tiers (0% RNG -> compliance-safe worldwide!)
+	special(
+		"StreakRestore_T1",
+		"StreakRestore",
+		29,
+		"Restore Hot Streak (2-3x)",
+		"Restores your lost 2-3x Hot Streak immediately!",
+		Color3.fromRGB(255, 148, 42)
+	),
+	special(
+		"StreakRestore_T2",
+		"StreakRestore",
+		49,
+		"Restore Hot Streak (4-6x)",
+		"Restores your lost 4-6x Hot Streak immediately!",
+		Color3.fromRGB(255, 128, 36)
+	),
+	special(
+		"StreakRestore_T3",
+		"StreakRestore",
+		99,
+		"Restore Hot Streak (7-10x)",
+		"Restores your lost 7-10x Hot Streak immediately!",
+		Color3.fromRGB(255, 98, 48)
+	),
+	special(
+		"StreakRestore_T4",
+		"StreakRestore",
+		199,
+		"Restore Hot Streak (11-19x)",
+		"Restores your lost 11-19x Hot Streak immediately!",
+		Color3.fromRGB(255, 72, 92)
+	),
+	special(
+		"StreakRestore_T5",
+		"StreakRestore",
+		399,
+		"Restore Hot Streak (20x+)",
+		"Restores your legendary 20x+ Hot Streak immediately!",
+		Color3.fromRGB(255, 86, 232)
 	),
 }
 

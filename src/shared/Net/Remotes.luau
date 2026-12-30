@@ -91,6 +91,11 @@ local EventNames = table.freeze({
 	SeasonPassSync = "Pupu_SeasonPassSync",
 	RequestClaimSeasonTier = "Pupu_RequestClaimSeasonTier",
 	RequestEventAdminAction = "Pupu_RequestEventAdminAction",
+
+	-- [M15 DEV 3] Active Buddy 3D follower & Bounty visual sync
+	SetActiveBuddy = "SetActiveBuddy",
+	ActiveBuddySyncEvent = "ActiveBuddySyncEvent",
+	BountyStateSyncEvent = "BountyStateSyncEvent",
 })
 
 local UnreliableEventNames = table.freeze({

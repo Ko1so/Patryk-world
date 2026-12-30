@@ -179,6 +179,8 @@ export type PupupomppuProfile = {
 	-- Sparse numeric keys do not survive DataStore JSON, so tier maps above use string keys.
 	PendingGiftTargets: { [string]: PendingGiftTarget }?,
 	PersonalLuckUntil: number?,
+	-- [M15 DEV 3] Selected 3D Active Buddy pet UID
+	ActiveBuddyPetId: string?,
 }
 
 export type CarriedEggState = {
@@ -335,6 +337,19 @@ export type DancePadUpgradeDef = {
 	Multiplier: number,
 	PadColor: Color3,
 	RingColor: Color3,
+}
+
+-- [M15 DEV 3] Replicated Active Buddy 3D shoulder pet payload
+export type ActiveBuddyVisualPayload = {
+	UserId: number,
+	PetUid: string?,
+	Name: string?,
+	Rarity: EggRarity?,
+	WeightKg: number?,
+	IsHuge: boolean?,
+	Mutation: string?,
+	EvolutionTier: string?,
+	Level: number?,
 }
 
 return table.freeze({})
