@@ -3970,6 +3970,25 @@
       ],
       "spec": "Show what the egg is worth at this gate and at the next one. Show the personal best distance on the track.",
       "acceptance": "Three quality gates pass; checked at phone size."
+    },
+    {
+      "id": "M20-04",
+      "title": "[DEV 2] Declutter the Escape Track",
+      "milestone": "M20",
+      "wave": 85,
+      "lane": "C",
+      "priority": 80,
+      "estimated_minutes": 180,
+      "depends_on": [
+        "M20-03"
+      ],
+      "files": [
+        "tools/Builders/TrackDeclutterPass.luau",
+        "tools/Builders/HighLineBuilder.luau",
+        "tools/Builders/EscapeTrackWorldBuilder.luau"
+      ],
+      "spec": "Remove small decorations that hide the obstacles and the edge of the road. Keep the signature pieces of every biome.",
+      "acceptance": "Three quality gates pass; solid and tagged parts are the same before and after."
     }
   ]
 }

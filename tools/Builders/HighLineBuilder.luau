@@ -553,14 +553,6 @@ local function pier(parent: Instance, route: Route, deck: Deck, d: number)
 			s.PavingMaterial,
 			{ Shadow = true }
 		)
-		box(
-			parent,
-			"HighLineCapital",
-			v3(2.6, 1.2, 5),
-			CFrame.new(x, topY - 2.6, center.Z),
-			s.Trim,
-			s.TrimMaterial
-		)
 	end
 	for _, beamY in { LOWER_Y - 2.7, topY - 2.7 } do
 		box(
@@ -648,7 +640,9 @@ local function lettuceLine(parent: Instance, route: Route): number
 end
 
 -------------------------------------------------------------------------------
--- Decoration: one signature look per biome. None of it collides.
+-- Decoration: one signature look per biome, few and large pieces. None of it collides.
+-- Two cameras must stay clear: over the deck (7-18 studs above it) and under it (up to 6 studs
+-- below its underside), where the lower road jumps.
 -------------------------------------------------------------------------------
 
 -- Calls visit with a frame on the deck every "step" studs, both sides
@@ -669,89 +663,56 @@ local function alongDecks(
 	end
 end
 
--- Shallow arches along both sides of the upper deck, drawn with two slabs each
-local function decorateArches(parent: Instance, route: Route)
+-- The side of the route that faces away from the main road
+local function getOuterSide(route: Route): number
+	local sum = 0
+	for _, point in route.Line do
+		sum += point.Y
+	end
+	return if sum < 0 then -1 else 1
+end
+
+-- A long stone band under both edges of the deck
+local function decorateAqueduct(parent: Instance, route: Route)
 	local s = route.Style
 	for _, deck in route.Upper do
 		local frame, length = getDeckFrame(route, deck)
-		local count = math.max(2, math.round(length / 16))
-		local step = length / count
-		for i = 1, count do
-			local z = length * 0.5 - (i - 0.5) * step
-			for _, side in { -1, 1 } do
-				for _, lean in { -1, 1 } do
-					box(
-						parent,
-						"AqueductArch",
-						v3(0.8, 1.2, step * 0.4),
-						frame
-							* CFrame.new(
-								side * (UPPER_WIDTH * 0.5 - 0.3),
-								-3.2,
-								z + lean * step * 0.32
-							)
-							* CFrame.Angles(math.rad(lean * 32), 0, 0),
-						s.Trim,
-						s.TrimMaterial
-					)
-				end
-			end
+		for _, side in { -1, 1 } do
+			box(
+				parent,
+				"AqueductBand",
+				v3(0.8, 1.6, length),
+				frame * CFrame.new(side * (UPPER_WIDTH * 0.5 - 0.3), -2.6, 0),
+				s.Trim,
+				s.TrimMaterial
+			)
 		end
 	end
 end
 
--- Air bubbles that rise past the decks, and coral under them
+-- Large air bubbles rise beside the decks
 local function decorateBubbles(parent: Instance, route: Route)
-	local s = route.Style
-	alongDecks(route, 14, function(cf, side, i)
-		local size = 2 + (i * 7 % 5) * 0.5
+	local outer = getOuterSide(route)
+	alongDecks(route, 30, function(cf, side, i)
+		if side ~= outer then
+			return
+		end
+		local size = 4 + i % 2 * 1.5
 		box(
 			parent,
 			"Bubble",
 			v3(size, size, size),
-			cf * CFrame.new(side * (7.4 + i % 2), 2 + (i * 5 + side) % 7, side * 2),
+			cf * CFrame.new(side * 12, 3 + i % 3 * 2, 0),
 			rgb(190, 244, 255),
 			M.Glass,
 			{ Shape = Enum.PartType.Ball, Transparency = 0.45 }
 		)
-		local root = cf * CFrame.new(side * 4.4, -2, side * 2.5)
-		for k = -1, 1 do
-			beam(
-				parent,
-				"HangingCoral",
-				root.Position,
-				(root * CFrame.new(side * 1.4, -3.4 - (i + k) % 2, k * 1.8)).Position,
-				0.8,
-				if side > 0 then rgb(255, 122, 148) else s.Accent,
-				M.Sand
-			)
-		end
 	end)
 end
 
--- Steel hoops: the deck runs through a broken reactor pipe
-local function decorateHoops(parent: Instance, route: Route)
+-- Coolant pipes carry the decks
+local function decoratePipes(parent: Instance, route: Route)
 	local s = route.Style
-	local radius, sides = 9.4, 10
-	alongDecks(route, 20, function(cf, side, i, deck)
-		local d = route.BaseZ - cf.Position.Z
-		if side < 0 or isNearObstacle(deck, d) then
-			return
-		end
-		local middle = cf * CFrame.new(0, 5.4, 0)
-		for k = 0, sides - 1 do
-			local a, b = k / sides * math.pi * 2, (k + 1) / sides * math.pi * 2
-			beam(
-				parent,
-				"ReactorHoop",
-				middle * v3(math.cos(a) * radius, math.sin(a) * radius, 0),
-				middle * v3(math.cos(b) * radius, math.sin(b) * radius, 0),
-				1.1,
-				if (k + i) % 2 == 0 then s.Trim else rgb(236, 190, 40),
-				s.TrimMaterial
-			)
-		end
-	end)
 	for _, deck in route.Upper do
 		local frame, length = getDeckFrame(route, deck)
 		for _, side in { -1, 1 } do
@@ -768,39 +729,35 @@ local function decorateHoops(parent: Instance, route: Route)
 	end
 end
 
--- Shards that float around the decks and hang under them
+-- Shards float beside the decks
 local function decorateShards(parent: Instance, route: Route)
 	local s = route.Style
-	alongDecks(route, 12, function(cf, side, i)
-		local tall = 3 + (i * 5 + side) % 4
+	local outer = getOuterSide(route)
+	alongDecks(route, 24, function(cf, side, i)
+		if side ~= outer then
+			return
+		end
 		box(
 			parent,
 			"VoidShard",
-			v3(1.5, tall, 1.5),
+			v3(2.2, 6 + i % 3, 2.2),
 			cf
-				* CFrame.new(side * (7.6 + i % 3), -1 + (i * 3) % 6, side * 2)
+				* CFrame.new(side * 12, 1 + i % 2 * 3, 0)
 				* CFrame.Angles(math.rad(i * 23 % 40 - 20), math.rad(45), math.rad(side * 14)),
 			if i % 2 == 0 then s.Accent else rgb(118, 62, 190),
 			M.Glass,
 			{ Transparency = 0.12 }
 		)
-		box(
-			parent,
-			"VoidRoot",
-			v3(2.6, 5 + i % 3, 2.6),
-			cf
-				* CFrame.new(side * 2.8, -4.2, side * 3)
-				* CFrame.Angles(math.rad(180), math.rad(45), math.rad(side * 8)),
-			s.Paving,
-			s.PavingMaterial
-		)
 	end)
 end
 
--- Clouds carry the terraces, and a golden arch opens each one
+-- Clouds carry the first terraces, and one golden arch stands at the end of the first
 local function decorateClouds(parent: Instance, route: Route)
 	local s = route.Style
-	alongDecks(route, 13, function(cf, side, i)
+	alongDecks(route, 26, function(cf, side, i, deck)
+		if deck == route.Upper[3] then
+			return -- the lower road jumps under this one
+		end
 		for k = 0, 1 do
 			local size = 6.5 + (i + k * 2) % 3
 			box(
@@ -814,46 +771,45 @@ local function decorateClouds(parent: Instance, route: Route)
 			)
 		end
 	end)
-	for _, deck in route.Upper do
-		local cf = onDeck(route, deck, deck.To - 3)
-		for _, side in { -1, 1 } do
-			box(
-				parent,
-				"SkyArchColumn",
-				v3(1.6, 13, 1.6),
-				cf * CFrame.new(side * 6.4, 6.5, 0),
-				s.Stone,
-				s.StoneMaterial,
-				{ Shadow = true }
-			)
-			beam(
-				parent,
-				"SkyArchRoof",
-				cf * v3(side * 7.4, 13, 0),
-				cf * v3(0, 16.4, 0),
-				1.6,
-				s.Accent,
-				M.Metal
-			)
-		end
+	local first = route.Upper[1]
+	local cf = onDeck(route, first, first.To - 3)
+	for _, side in { -1, 1 } do
 		box(
 			parent,
-			"SkyArchStar",
-			v3(2.4, 2.4, 2.4),
-			cf * CFrame.new(0, 18, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35)),
+			"SkyArchColumn",
+			v3(1.8, 22, 1.8),
+			cf * CFrame.new(side * 6.6, 11, 0),
+			s.Stone,
+			s.StoneMaterial,
+			{ Shadow = true }
+		)
+		beam(
+			parent,
+			"SkyArchRoof",
+			cf * v3(side * 7.6, 22, 0),
+			cf * v3(0, 25.4, 0),
+			1.8,
 			s.Accent,
 			M.Metal
 		)
 	end
+	box(
+		parent,
+		"SkyArchStar",
+		v3(2.8, 2.8, 2.8),
+		cf * CFrame.new(0, 27.4, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35)),
+		s.Accent,
+		M.Metal
+	)
 end
 
--- Horns lean out from the edge, and glowing lava rock hangs under the blade
+-- Horns lean out from the outer edge, and glowing lava rock hangs under the blade
 local function decorateHorns(parent: Instance, route: Route)
 	local s = route.Style
-	alongDecks(route, 13, function(cf, side, i)
-		local d = route.BaseZ - cf.Position.Z
-		if side > 0 and d < 75 then
-			return -- the main road's run wall stands here
+	local outer = getOuterSide(route)
+	alongDecks(route, 26, function(cf, side, i)
+		if side ~= outer then
+			return
 		end
 		local foot = cf * v3(side * 5.6, -1.4, 0)
 		local elbow = cf * v3(side * 9, 1.4, 0)
@@ -881,68 +837,23 @@ local function decorateHorns(parent: Instance, route: Route)
 	end
 end
 
--- The route runs over the back of a dinosaur: ribs arch over the deck, vertebrae sit on its edge
+-- The route runs over the back of a dinosaur: one pair of open ribs rises from each deck
 local function decorateBones(parent: Instance, route: Route)
-	local bone, old = rgb(240, 230, 204), rgb(214, 198, 160)
-	alongDecks(route, 11, function(cf, side, i, deck)
-		local d = route.BaseZ - cf.Position.Z
-		if not isNearObstacle(deck, d) then
+	local bone = rgb(240, 230, 204)
+	for _, deck in route.Upper do
+		local cf = getDeckFrame(route, deck)
+		for _, side in { -1, 1 } do
 			local a = cf * v3(side * 5.4, -1, 0)
 			local b = cf * v3(side * 9, 5, 0.6)
-			local c = cf * v3(side * 7.6, 11.5, 1.2)
-			local tip = cf * v3(side * 3.2, 14.6, 1.6)
+			local c = cf * v3(side * 8.6, 11.5, 1.2)
 			beam(parent, "DinoRib", a, b, 1.4, bone, M.Limestone, { Shadow = true })
 			beam(parent, "DinoRib", b, c, 1.2, bone, M.Limestone)
-			beam(parent, "DinoRib", c, tip, 0.9, old, M.Limestone)
-		end
-		box(
-			parent,
-			"DinoVertebra",
-			v3(2.4, 2, 5),
-			cf * CFrame.new(side * 3, -3, 4) * CFrame.Angles(0, 0, math.rad(side * 20)),
-			if i % 2 == 0 then bone else old,
-			M.Limestone
-		)
-	end)
-	-- The skull looks back from the end of the last deck, above the running line
-	local last = route.Upper[#route.Upper]
-	local cf = onDeck(route, last, last.To) * CFrame.new(0, 17.5, 0)
-	box(parent, "DinoSkull", v3(8, 6, 8), cf, bone, M.Limestone, { Shadow = true })
-	box(parent, "DinoSnout", v3(6, 3.6, 8), cf * CFrame.new(0, -0.8, 7), bone, M.Limestone)
-	for _, side in { -1, 1 } do
-		box(
-			parent,
-			"DinoEye",
-			v3(2, 2, 0.5),
-			cf * CFrame.new(side * 2.2, 0.9, 4.1),
-			rgb(44, 34, 28),
-			M.Slate
-		)
-		beam(
-			parent,
-			"DinoSkullPost",
-			cf * v3(side * 3.6, -2, -1),
-			cf * v3(side * 6.4, -19, -1),
-			1.4,
-			old,
-			M.Limestone
-		)
-		for k = 0, 2 do
-			box(
-				parent,
-				"DinoTooth",
-				v3(0.8, 1.6, 0.8),
-				cf * CFrame.new(side * 2.5, -3.2, 4.6 + k * 2.4),
-				Color3.new(1, 1, 1),
-				M.Limestone
-			)
 		end
 	end
 end
 
--- Clear ice rails, icicles under the edge and snow on the posts
+-- Clear ice rails
 local function decorateIce(parent: Instance, route: Route)
-	local s = route.Style
 	for _, deck in route.Upper do
 		local frame, length = getDeckFrame(route, deck)
 		for _, side in { -1, 1 } do
@@ -957,33 +868,9 @@ local function decorateIce(parent: Instance, route: Route)
 			)
 		end
 	end
-	alongDecks(route, 9, function(cf, side, i)
-		for k = 0, 1 do
-			local tall = 2.4 + (i * 3 + k * 2) % 4
-			box(
-				parent,
-				"Icicle",
-				v3(1.1, tall, 1.1),
-				cf * CFrame.new(side * (4.6 - k * 1.6), -2 - tall * 0.5, k * 4 - 2),
-				rgb(206, 242, 255),
-				M.Ice
-			)
-		end
-		if i % 2 == 0 then
-			box(
-				parent,
-				"SnowCap",
-				v3(2.6, 1.6, 2.6),
-				cf * CFrame.new(side * 6, 2.9, 0),
-				s.Trim,
-				M.Snow,
-				{ Shape = Enum.PartType.Ball }
-			)
-		end
-	end)
 end
 
--- Masts, ropes and lanterns; the run walls are the sails
+-- Masts and lanterns; the run walls are the sails
 local function decorateMasts(parent: Instance, route: Route)
 	local s = route.Style
 	for _, wall in route.Walls or {} do
@@ -1019,81 +906,25 @@ local function decorateMasts(parent: Instance, route: Route)
 			M.Wood
 		)
 	end
-	alongDecks(route, 12, function(cf, side, i)
-		box(
-			parent,
-			"PierPost",
-			v3(1.1, 4.4, 1.1),
-			cf * CFrame.new(side * 6.2, 1, 0),
-			s.Trim,
-			M.Wood
-		)
-		if i % 2 == 0 then
-			box(
-				parent,
-				"HangingBarrel",
-				v3(3.4, 2.8, 2.8),
-				cf * CFrame.new(side * 3, -4.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
-				rgb(142, 96, 58),
-				M.WoodPlanks,
-				{ Shape = Enum.PartType.Cylinder }
-			)
-		end
-	end)
 end
 
-local FLAG_COLORS = {
-	rgb(255, 92, 84),
-	rgb(255, 176, 56),
-	rgb(255, 226, 84),
-	rgb(108, 214, 98),
-	rgb(82, 178, 255),
-	rgb(186, 116, 255),
-}
-
--- A harvest fair: hay, pumpkins and rows of coloured flags above the runner
-local function decorateFair(parent: Instance, route: Route)
-	local s = route.Style
-	local flag = 0
-	alongDecks(route, 16, function(cf, side, i, deck)
-		local d = route.BaseZ - cf.Position.Z
-		if isNearObstacle(deck, d) then
+-- The harvest: large pumpkins along the outer edge
+local function decoratePumpkins(parent: Instance, route: Route)
+	local outer = getOuterSide(route)
+	alongDecks(route, 26, function(cf, side, i)
+		if side ~= outer then
 			return
 		end
-		local top = cf * v3(side * 6.4, 12.5, 0)
-		beam(parent, "FairPole", cf * v3(side * 6.4, -1, 0), top, 0.9, s.Trim, M.Wood)
-		beam(parent, "FairRope", top, cf * v3(0, 11.2, 0), 0.25, s.Trim, M.Fabric)
-		for k = 1, 2 do
-			flag += 1
-			box(
-				parent,
-				"FairFlag",
-				v3(1.7, 2, 0.2),
-				cf * CFrame.new(side * (k * 2.4 - 0.9), 10.4 + k * 0.4, 0),
-				FLAG_COLORS[flag % #FLAG_COLORS + 1],
-				M.Fabric
-			)
-		end
-		if i % 2 == 0 then
-			box(
-				parent,
-				"FairPumpkin",
-				v3(3, 3, 3),
-				cf * CFrame.new(side * 6.6, 1, 6),
-				rgb(255, 134, 36),
-				M.SmoothPlastic,
-				{ Shape = Enum.PartType.Ball }
-			)
-		else
-			box(
-				parent,
-				"FairHay",
-				v3(2.4, 2.4, 4),
-				cf * CFrame.new(side * 6.8, 0, 6),
-				rgb(232, 194, 92),
-				M.Fabric
-			)
-		end
+		local size = 3.4 + i % 2 * 0.8
+		box(
+			parent,
+			"FairPumpkin",
+			v3(size, size, size),
+			cf * CFrame.new(side * 6.8, 0.8, 0),
+			rgb(255, 134, 36),
+			M.SmoothPlastic,
+			{ Shape = Enum.PartType.Ball }
+		)
 	end)
 end
 
@@ -1138,7 +969,7 @@ local ROUTES: { Route } = {
 			Accent = rgb(82, 238, 224),
 			PierBottomY = -6,
 		},
-		Decorate = decorateArches,
+		Decorate = decorateAqueduct,
 	},
 	{
 		-- Bubble hop: every island ends in a pad
@@ -1183,7 +1014,7 @@ local ROUTES: { Route } = {
 			Accent = rgb(112, 255, 84),
 			PierBottomY = -34,
 		},
-		Decorate = decorateHoops,
+		Decorate = decoratePipes,
 	},
 	{
 		-- Void walls: right, left, deck, right
@@ -1357,7 +1188,7 @@ local ROUTES: { Route } = {
 			Accent = rgb(255, 196, 64),
 			PierBottomY = -34,
 		},
-		Decorate = decorateFair,
+		Decorate = decoratePumpkins,
 	},
 	{
 		-- The fair, part two: the last 300 studs. Highest bounce, a run wall and the long drop to the end
@@ -1382,7 +1213,7 @@ local ROUTES: { Route } = {
 			Accent = rgb(255, 120, 200),
 			PierBottomY = -34,
 		},
-		Decorate = decorateFair,
+		Decorate = decoratePumpkins,
 	},
 }
 

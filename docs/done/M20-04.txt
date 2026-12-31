@@ -1,0 +1,10 @@
+DONE M20-04 (Declutter the Escape Track)
+Branch: feat/m20-track-declutter
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Saved place: 52,293 -> 36,552 parts; solid parts unchanged (2,203, none moved) and tagged parts unchanged (602)
+- Same camera spots compared before and after in all ten biomes, plus views along the upper decks
+- Studio playtest (solo, desktop): an autopilot ran 870 studs in Ancient Ruins, no new errors in the log; waterfalls still flow
+Not tested:
+- Real phone and gamepad, several players, frame rate on weak devices
+- A run through the other nine biomes after this change (solid parts are identical to M20-03)
