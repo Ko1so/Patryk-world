@@ -1,0 +1,6 @@
+M19-26 DONE — Voxel Plot Incubators and Dance Pads
+- Added src/server/Booths/PlotIncubator.luau (87 merged VoxelKit parts: stepped mint/white/gold cabinet, angled voxel digital console, 4 booth-style corner pillars, boxy glass chamber, 3-stepped striped booth roof & floating spinning voxel egg finial).
+- Added src/server/Booths/PlotDancePad.luau (188 merged VoxelKit parts: stepped octagon stage with pink neon underglow & gold trim, voxel DDR floor with outward pixel-art arrows, twin voxel DJ speaker towers with pixel-art woofers/equalizers & floating music notes, and voxel spotlights).
+- Added src/server/Services/PlotVoxelService.luau (Order = 13) & updated tools/Builders/LobbyWorldBuilder.luau + upgraded all 8 plots live in Studio Team Create.
+- Preserved 100% of all contracts (Pedestal.IncubatorPrompt, EggAnchor.TimerGui, DancePadTrigger tags/attributes/DancePadSign, DanceInnerRing).
+- Verified: ./scripts/check.ps1 4/4 PASS, Studio close-up screenshots & live Playtest (0 script errors).
