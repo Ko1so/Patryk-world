@@ -54,7 +54,6 @@ export type EggDef = {
 	ShopPrice: number?,
 	-- [DEV 2] Shop Lock: Epic..Cosmic are Sky Heist Exclusive!
 	ShopPurchasable: boolean?,
-	MinY: number,
 	RingRadius: number,
 	AnchorCount: number,
 	BeaconColor: Color3,
@@ -118,6 +117,33 @@ export type IncubatorSlot = {
 	GateTier: number?,
 	BiomeName: string?,
 	ActiveEventId: string?,
+	-- M18: luck of the run that brought the egg home (nil = none)
+	StreakWeightMutationMult: number?,
+	EndlessWeightMult: number?,
+	EndlessHugeSecretMult: number?,
+	-- M18: the Fast Hatch pass has already shortened this egg, so it never does it twice
+	FastHatchApplied: boolean?,
+}
+
+-- M18: what an egg keeps from its heist run until it hatches. Same fields as in IncubatorSlot.
+export type HeistEggData = {
+	GateMultiplier: number?,
+	TierPrefix: string?,
+	RemainingShields: number?,
+	GateTier: number?,
+	BiomeName: string?,
+	ActiveEventId: string?,
+	StreakWeightMutationMult: number?,
+	EndlessWeightMult: number?,
+	EndlessHugeSecretMult: number?,
+}
+
+-- M18: heist eggs in the bag that are alike. EggInventory still counts every egg; an egg without a stack did not
+-- come from a heist.
+export type HeistEggStack = {
+	Rarity: EggRarity,
+	Count: number,
+	Data: HeistEggData,
 }
 
 export type HatchedPetRecord = {
@@ -170,6 +196,7 @@ export type PupupomppuProfile = {
 	EquippedDance: string,
 	OwnedDances: { [string]: boolean },
 	EggInventory: { [EggRarity]: number },
+	HeistEggs: { HeistEggStack }?,
 	DiscoveredRarities: { [EggRarity]: boolean },
 	DiscoveredPetNames: { [string]: boolean },
 	Incubators: { IncubatorSlot },
@@ -219,6 +246,8 @@ export type PupupomppuProfile = {
 	-- Sparse numeric keys do not survive DataStore JSON, so tier maps above use string keys.
 	PendingGiftTargets: { [string]: PendingGiftTarget }?,
 	PersonalLuckUntil: number?,
+	-- M18: "Instant Hatch All" purchases that found no egg to finish; used before the next checkout
+	InstantHatchCredits: number?,
 	-- M19-08: paid server-wide boosts/events owed when ProcessReceipt saved before activation
 	OwedServerItems: { [string]: number }?,
 	-- [M15 DEV 1] Hot Streak & Best Streak persistence
@@ -318,20 +347,45 @@ export type ExtractionResultPayload = {
 	Reason: string?,
 }
 
+-- Where a revealed pet came from:
+--   Incubator  an egg opened on the plot
+--   Instant    an egg that opens without an incubator (Exclusive Egg, Forever Pack)
+--   Shop       a fixed pet bought directly
+--   Reward     a fixed pet from the Heist Pass or a gift
+--   Fuse       the Fuse Machine, no egg
+export type HatchSource = "Incubator" | "Instant" | "Shop" | "Reward" | "Fuse"
+
 export type EggHatchedPayload = {
 	PetName: string,
+	-- Real rarity of the pet, also for SECRET pets
 	Rarity: EggRarity,
+	-- What the pet earns now, with level and the HUGE bonus
 	CashPerSec: number,
+	-- The pet was not in the player's collection before. Variants of a known pet are not new.
 	IsNew: boolean,
 	AutoEquipped: boolean,
+	-- Always false and 0 since M18: a full bag keeps the egg closed
 	SoldForOverflow: boolean,
 	SellValue: number,
-	-- [DEV 2] Endgame reveal details
+	-- [DEV 2] Endgame reveal details. HUGE pets are sent without weight.
 	WeightKg: number?,
 	WeightLabel: string?,
 	Mutation: string?,
 	IsHuge: boolean?,
 	IsSecret: boolean?,
+	Source: HatchSource?,
+	-- Rarity key of the opened egg; nil when no egg from EggConfig was opened
+	EggId: string?,
+	Uid: string?,
+	SlotIndex: number?,
+	-- Pets granted together share BatchId
+	BatchId: string?,
+	BatchIndex: number?,
+	BatchSize: number?,
+	-- 0..1, chance of this pet in the opened egg; nil when it was not rolled
+	Chance: number?,
+	-- Name without gate, fuse, Overclock and HUGE words. Exclusive pets keep a "Huge" that is part of their name.
+	BaseName: string?,
 }
 
 export type AntiCheatWindowKind = "InSkyDrop" | "InterceptLaunch"

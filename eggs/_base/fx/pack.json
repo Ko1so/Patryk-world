@@ -1,0 +1,5 @@
+{ "rarity": "Fx", "shared": true,
+  "props": ["fx_ring", "fx_ring_thick", "fx_star", "fx_star4", "fx_heart", "fx_spark", "fx_drop", "fx_disc", "fx_coin", "fx_bolt",
+    "fx_leaf", "fx_petal", "fx_snow", "fx_note", "fx_bubble", "fx_gem", "fx_shard", "fx_ice", "fx_cloud", "fx_feather",
+    "fx_gear", "fx_confetti", "fx_gumdrop", "fx_flame", "fx_crystal", "fx_beam", "fx_cube", "fx_crown", "fx_rock", "fx_question",
+    "fx_glass", "fx_slab", "fx_splash", "fx_comet", "fx_paper", "fx_sprinkle"] }

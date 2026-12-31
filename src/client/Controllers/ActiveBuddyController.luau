@@ -22,6 +22,9 @@ local PetVisualBuilder = require(UtilsFolder:WaitForChild("PetVisualBuilder") ::
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
+local HatchPetIdle =
+	require(script.Parent.Parent:WaitForChild("Hatch"):WaitForChild("HatchPetIdle") :: ModuleScript)
+
 type EggRarity = PupupomppuTypes.EggRarity
 type ActiveBuddyVisualPayload = PupupomppuTypes.ActiveBuddyVisualPayload
 
@@ -36,11 +39,14 @@ type BuddyEntry = {
 	InitializedPos: boolean,
 	Phase: number,
 	PrismaticParts: { BasePart }?,
+	Idle: HatchPetIdle.Idle?,
 }
 
 local MAX_SHOULDER_SCALE = 1.75
 local SHOULDER_OFFSET = Vector3.new(3.2, 2.2, 2.4)
 local LERP_RATE = 10.5
+-- Buddies further from the camera than this keep their last pose
+local IDLE_DISTANCE = 90
 
 local globalJanitor = Janitor.new()
 local buddyFolder: Folder? = nil
@@ -127,6 +133,7 @@ local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 		end
 	end
 
+	local phase = (userId % 31) * 0.37
 	buddiesByUserId[userId] = {
 		UserId = userId,
 		Payload = payload,
@@ -136,8 +143,9 @@ local function buildBuddyFor(payload: ActiveBuddyVisualPayload)
 		AuraParts = auraParts,
 		CurrentCFrame = CFrame.new(0, -500, 0),
 		InitializedPos = false,
-		Phase = (userId % 31) * 0.37,
+		Phase = phase,
 		PrismaticParts = built.PrismaticParts,
+		Idle = HatchPetIdle.New(built, phase),
 	}
 end
 
@@ -147,6 +155,8 @@ local function stepBuddies(dt: number)
 	end
 
 	local now = os.clock()
+	local camera = Workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	local alpha = 1 - math.exp(-LERP_RATE * math.min(dt, 0.1))
 	local writeCount = 0
 
@@ -173,6 +183,9 @@ local function stepBuddies(dt: number)
 		end
 
 		local baseCf = entry.CurrentCFrame
+		if entry.Idle and (baseCf.Position - eye).Magnitude < IDLE_DISTANCE then
+			entry.Idle.Step(now)
+		end
 		for i = 1, #entry.Parts do
 			local sub = entry.Parts[i]
 			if sub.Part.Parent then

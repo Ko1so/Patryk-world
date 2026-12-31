@@ -71,7 +71,7 @@ local EXCLUSIVE_PETS: { [string]: ExclusivePetDef } = table.freeze({
 	}),
 	HugeKapustochkaEmperor = table.freeze({
 		Id = "HugeKapustochkaEmperor",
-		Name = "Huge Kapustochka Emperor",
+		Name = "Huge Banquet Kapustochka",
 		Rarity = "Cosmic" :: EggRarity,
 		CashPerSec = 5200,
 		WeightKg = 100,
@@ -108,6 +108,11 @@ local EXCLUSIVE_PETS: { [string]: ExclusivePetDef } = table.freeze({
 		IsHuge = true,
 	}),
 })
+
+local EXCLUSIVE_PET_NAMES: { [string]: boolean } = {}
+for _, def in EXCLUSIVE_PETS do
+	EXCLUSIVE_PET_NAMES[def.Name] = true
+end
 
 export type ExclusiveOdds = { PetId: string, Percent: number }
 
@@ -201,6 +206,10 @@ local RewardConfig = {
 
 function RewardConfig.GetExclusivePet(id: string): ExclusivePetDef?
 	return EXCLUSIVE_PETS[id]
+end
+
+function RewardConfig.IsExclusivePetName(name: string): boolean
+	return EXCLUSIVE_PET_NAMES[name] == true
 end
 
 function RewardConfig.RollExclusivePetId(rng: Random): string

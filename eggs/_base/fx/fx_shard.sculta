@@ -1,0 +1,8 @@
+# Curved piece of shell or stone, hollow side to the back
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0753
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_p = [(-0.46, -0.16), (-0.2, -0.36), (0.24, -0.33), (0.34, -0.1), (0.47, 0.02), (0.3, 0.33), (0.08, 0.25), (-0.12, 0.38), (-0.38, 0.2)]
+_shell = sphere(0.9, segs=24, rings=12) | cut(sphere(0.76, segs=24, rings=12))
+body__body = fin(_shell | intersect(extrude2d(_p, 0, 1, plane="xz")), 25) | mat("body", color=(1, 1, 1), roughness=0.4)

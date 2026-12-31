@@ -1,0 +1,9 @@
+# Ice crystal with two side points, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def ring(r) = [(r * cos(pi * i / 3), r * sin(pi * i / 3)) for i in range(6)]
+def ice(h, r) = loft([(0, ring(r * 0.45)), (h * 0.14, ring(r)), (h * 0.68, ring(r * 0.86)), (h, ring(r * 0.05))])
+_c = ice(1, 0.17) | add(ice(0.62, 0.115) | rot(0, 32, 10) | move(0.03, 0.04, 0.1)) | add(ice(0.5, 0.1) | rot(0, -38, -14) | move(-0.03, 0.05, 0.12))
+body__glass = fin(_c) | flat() | mat("glass", color=(1, 1, 1, 0.5), roughness=0.1)

@@ -1,0 +1,9 @@
+# Rounded five-point star, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.2390
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def puff(p, t, b) = loft([(-t, p | offset2d(-b)), (-t + b * 0.7, p | offset2d(-b * 0.3)), (0, p), (t - b * 0.7, p | offset2d(-b * 0.3)), (t, p | offset2d(-b))]) | rot(90, 0, 0)
+
+_p = fillet2d([((0.5 if i % 2 == 0 else 0.27) * sin(pi * i / 5), (0.5 if i % 2 == 0 else 0.27) * cos(pi * i / 5), 0.075 if i % 2 == 0 else 0) for i in range(10)], segs=4)
+body__body = fin(puff(_p, 0.125, 0.07)) | mat("body", color=(1, 1, 1), roughness=0.4)

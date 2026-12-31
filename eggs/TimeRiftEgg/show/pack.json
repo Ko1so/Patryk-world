@@ -1,0 +1,9 @@
+{ "rarity": "ShowChrono", "shared": true,
+  "pets": {},
+  "props": ["giant_pendulum", "prop_gear_big", "prop_glass_bell", "prop_key", "prop_hourglass_neck", "prop_sand_stream", "prop_star_tracks"],
+  "giants": { "Pendulum": ["giant_pendulum"], "Hourglass": ["prop_hourglass_neck"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "nebula", "stops": [[-1, "#1B1440"], [-0.1, "#23305E"], [0.1, "#2F6F78"], [0.4, "#1D3A5C"], [1, "#0F1030"]],
+              "detail": "#3FA79C", "detail2": "#C08E55", "at": [0, 24], "tilt": 20, "stars": 170, "seed": 16 },
+    "dome_sand": { "radius": 150, "style": "rays", "stops": [[-1, "#7A4E33"], [-0.05, "#C08E55"], [0.35, "#DDB47C"], [1, "#FFF0D2"]],
+              "detail": "#FFF0D2", "at": [0, 78], "rays": 18, "size": 1, "seed": 5 } } }

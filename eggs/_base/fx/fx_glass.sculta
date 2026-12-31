@@ -1,0 +1,7 @@
+# Flat splinter of a broken pane, point up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0299
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_p = [(-0.06, 0.5), (-0.27, 0.06), (-0.2, -0.3), (0.06, -0.5), (0.25, -0.24), (0.17, 0.14)]
+body__glass = fin(extrude2d(_p, -0.045, 0.045, plane="xz") | bevel(all, 0.02), 20) | mat("glass", color=(1, 1, 1, 0.5), roughness=0.05)

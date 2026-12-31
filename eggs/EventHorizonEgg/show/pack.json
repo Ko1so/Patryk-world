@@ -1,0 +1,10 @@
+{ "rarity": "ShowVoid", "shared": true, "pets": {},
+  "props": ["giant_void_egg", "prop_crumb_ring", "prop_black_drop", "prop_plate_loose", "prop_sky_tree", "prop_sky_fruit"],
+  "giants": { "Void Egg": ["giant_void_egg"], "Sky Tree": ["prop_sky_tree"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "storm", "stops": [[-1, "#05020A"], [-0.15, "#170A2C"], [0.05, "#3A1A63"], [0.3, "#140A28"], [1, "#05020A"]],
+              "detail": "#6E48A8", "detail2": "#4A2480", "at": [0, 64], "arms": 4, "turn": 1.3, "seed": 17 },
+    "dome_page": { "radius": 150, "style": "clear", "stops": [[-1, "#CBBCE4"], [0, "#CBBCE4"], [1, "#B9A8D8"]],
+              "detail": "#CBBCE4", "amount": 0, "stars": 0, "seed": 1 },
+    "dome_tree": { "radius": 150, "style": "clear", "stops": [[-1, "#DDD4EE"], [0, "#DDD4EE"], [1, "#C6BAE0"]],
+              "detail": "#EFE8FA", "amount": 0.5, "stars": 0, "seed": 4 } } }

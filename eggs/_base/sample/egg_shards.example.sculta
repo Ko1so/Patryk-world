@@ -1,0 +1,18 @@
+# Cracks modelled by hand: the egg opens along a zigzag line and sponge cake is inside. Rename a copy to egg_shards.sculta.
+# Parts are shard01__<slot>, shard02__<slot>... (2 to 16, no gap). A slot that the egg has too (body, belly, accent) takes
+# paint and normals from the egg; any other slot (crumb) is only seen inside. "core__glow" is optional, else the tool makes it.
+#@include egg.sculta
+#@shade crumb #f2a65a #ffe9b0
+_teeth = [(-2 + 4 * i / 14, 1.75 + (0.22 if i % 2 == 0 else -0.22)) for i in range(15)]
+_low = extrude2d([(2, -1), (-2, -1)] + _teeth, -2, 2, plane="xz")
+_high = extrude2d([(-2, 5), (2, 5)] + [_teeth[14 - i] for i in range(15)], -2, 2, plane="xz")
+_shell = egg() | cut(egg(-0.14))
+_crumb = egg(-0.14) | cut(egg(-0.45))
+def half(m, d) = fin(m | intersect(_low if d == 0 else _high))
+def deco(m, d) = m | intersect((_low if d == 0 else _high) | scale(s, s, s))
+shard01__body = half(_shell, 0) | mat("body", color=(1, 1, 1), roughness=0.4)
+shard02__body = half(_shell, 1) | mat("body", color=(1, 1, 1), roughness=0.4)
+shard01__crumb = half(_crumb, 0) | mat("crumb", color=(1, 1, 1), roughness=0.8)
+shard02__crumb = half(_crumb, 1) | mat("crumb", color=(1, 1, 1), roughness=0.8)
+shard01__belly = deco(belly, 0)
+shard02__accent = deco(accent, 1)

@@ -1,0 +1,8 @@
+{ "rarity": "World", "shared": true,
+  "base": ["w_ground", "w_under", "w_far", "w_dummy", "w_shards", "w_line", "w_rift", "w_tear", "w_lightning", "w_strike", "w_hole", "w_galaxy", "w_eggshell"],
+  "giants": { "Eye": ["w_eye"], "Hand": ["w_hand"], "HandR": ["w_hand_r"], "Tentacle": ["w_tentacle"] },
+  "props": ["w_ground", "w_under", "w_far", "w_dummy", "w_shards", "w_line",
+    "w_rift", "w_tear", "w_lightning", "w_strike", "w_hole", "w_galaxy", "w_eggshell",
+    "w_eye", "w_hand", "w_hand_r", "w_tentacle",
+    "w_crystals", "w_spire", "w_volcano", "w_tree_round", "w_tree_pine", "w_tree_bare", "w_palm", "w_wave", "w_cloudbank",
+    "w_column", "w_arch", "w_tower", "w_gear", "w_moon", "w_planet", "w_island", "w_grass", "w_rocks"] }

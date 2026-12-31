@@ -175,7 +175,11 @@ function MonetizationProfileService.Attach(player: Player)
 	if not profile or not load then
 		return
 	end
-	if not load.Ok or not matchesRaw(profile, load.Data) then
+	if
+		not load.Ok
+		or PlotAndEconomyService.DidLoadFail(player)
+		or not matchesRaw(profile, load.Data)
+	then
 		warn("[MonetizationProfileService] Saved data unavailable; purchases are off this session.")
 		player:SetAttribute("PurchasesUnavailable", true)
 		return
@@ -188,7 +192,7 @@ function MonetizationProfileService.Attach(player: Player)
 	player:SetAttribute("PurchasesUnavailable", false)
 
 	for passId in profile.GiftedPasses or {} do
-		GamepassService.GrantEntitlement(player, passId, nil)
+		GamepassService.GrantEntitlement(player, passId, nil, false)
 	end
 	for _, callback in readyCallbacks do
 		callback(player, profile)

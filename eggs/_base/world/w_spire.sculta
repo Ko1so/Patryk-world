@@ -1,0 +1,10 @@
+# Jagged needle of rock: slanted slabs that lean on each other. Studs, front = +Y (Roblox -Z), floor z = 0.
+s = 0.28
+def r(i, k) = 0.5 + 0.5 * sin(i * 12.9898 + k * 78.233)
+def rim(w, k, n=6) = [(w * (0.72 + 0.4 * r(i, k)) * cos(2 * pi * (i + 0.5 * r(i, k + 3)) / n), w * 0.8 * (0.72 + 0.4 * r(i, k)) * sin(2 * pi * (i + 0.5 * r(i, k + 3)) / n)) for i in range(n)]
+def lean(p, x, y) = [(a + x, b + y) for (a, b) in p]
+# One slab: narrows upwards, its point sits at one edge, so the top is a slope
+def slab(h, w, k, tx, ty) = loft([(-0.8, rim(w * 1.12, k)), (h * 0.34, rim(w, k)), (h * 0.62, lean(rim(w * 0.78, k), tx * 0.25, ty * 0.25)), (h * 0.80, lean(rim(w * 0.55, k), tx * 0.55, ty * 0.55)), (h, lean(rim(w * 0.05, k), tx, ty))]) | bevel(sharp, 0.06)
+def at(m, x, y, a, b) = m | rot(a, b, 0) | move(x, y, 0)
+_all = [slab(14.4, 1.75, 1, 0.5, 0.2), at(slab(10.6, 1.5, 2, -0.7, 0.3), -1.15, 0.35, -2, -2), at(slab(8.4, 1.45, 3, 0.8, 0.2), 1.35, 0.45, -3, 4), at(slab(11.6, 1.2, 7, 0.4, -0.5), 0.75, -0.95, 3, 2), at(slab(5.6, 1.35, 4, -0.8, 0.4), -2.35, 0.75, -5, -9), at(slab(4.4, 1.3, 5, 0.6, 0.5), 2.55, 0.95, -8, 11), at(slab(3.4, 1.15, 6, 0.1, 0.7), 0.35, 1.9, -13, 2), at(slab(6.4, 1.2, 8, -0.4, -0.4), -1.3, -1.2, 5, -5)]
+rock__rock = union(_all) | cut(box(20, 20, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=12) | mat("rock", color=(0.62, 0.6, 0.74), roughness=0.7)

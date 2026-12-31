@@ -1,0 +1,11 @@
+# Coin with raised rim and star, upright, front and back alike
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), diameter 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_star = [((0.29 if i % 2 == 0 else 0.135) * sin(pi * i / 5), (0.29 if i % 2 == 0 else 0.135) * cos(pi * i / 5)) for i in range(10)]
+_rim = revolve([(0.39, -0.05), (0.42, -0.085), (0.475, -0.085), (0.5, 0), (0.475, 0.085), (0.42, 0.085), (0.39, 0.05), (0.39, -0.05)], segs=20) | rot(90, 0, 0)
+_field = cyl(0.41, 0.09, segs=20, axis=y) | align(y, center, 0)
+_mark = extrude2d(_star, -0.075, 0.075, plane="xz")
+body__metal = _rim | add(_mark) | scale(s * k, s * k, s * k) | smooth(angle=40) | mat("metal", color=(1, 1, 1), metallic=0.6, roughness=0.3)
+body__metal_low = _field | scale(s * k, s * k, s * k) | smooth(angle=40) | mat("metal_low", color=(0.62, 0.62, 0.62), metallic=0.6, roughness=0.3)

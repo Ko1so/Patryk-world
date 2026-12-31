@@ -1,0 +1,41 @@
+# The giant of the Legendary show: a comet that flies to the front (+Y here, -Z in the game). Shown 4 to 13 times as big.
+# Three crowns of single flames around a hot middle: the night shows between them, so it has depth from every side, also from below.
+# They turn against each other, and sparks fly along between them.
+#@joint rock 0 0 4.5
+#@joint core 0 0 4.5
+#@joint tail 0 0 4.5
+#@joint veil 0 0 4.5
+#@tris 8600
+#@shade rock #1b1346 #5b44b4
+#@fade glowhot #ffffff #fff3c4 #b9ffe6 #4fdcd8 #2f8fe0 #2a49c0
+#@fade glowa #fffbe6 #ffe9a0 #a4f7d2 #49e0d2 #35b4e6
+#@fade glowb #c9fff0 #4fe6d6 #2fa9ea #3a62e0 #3a35b4
+#@fade glowspark #fff0b8 #ffffff
+#@fade glowc #3fb2ea #3f6fe6 #4a48d2 #4030a0 #2c1c74
+s = 0.28
+def fin(m, a=30) = m | move(0, 0, 4.5) | scale(s, s, s) | smooth(angle=a)
+def min_(p, q) = p if p < q else q
+# One flame: thick a quarter of the way back, pointed at the end. r = distance from the middle, w and h = half width and thickness
+def reach(r, u) = r * (0.82 + 0.9 * sin(pi * min_(u * 1.8 + 0.1, 1)) * (1 - u)) * (1 - 0.8 * u)
+def body_(u) = min_(0.3 + u * 5, 1) * (1 - u) ** 0.7 + 0.01
+def ringat(r, w, h, tw, u, a0) = [((reach(r, u) + h * body_(u) * cos(pi * i / 4)) * cos(a0 + tw * u) - w * body_(u) * sin(pi * i / 4) * sin(a0 + tw * u), (reach(r, u) + h * body_(u) * cos(pi * i / 4)) * sin(a0 + tw * u) + w * body_(u) * sin(pi * i / 4) * cos(a0 + tw * u)) for i in range(8)]
+def flame(l, r, w, h, tw, a0) = loft([(l * (j / 13) ** 1.5, ringat(r, w, h, tw, (j / 13) ** 1.5, a0)) for j in range(14)]) | rot(90, 0, 0)
+# n flames around the middle, every second one shorter and slimmer
+def crown(n, m, a0) = union([m | scale(1, 1 if i % 2 == 0 else 0.7, 1) | rot(0, a0 + 360 * i / n, 0) for i in range(n)])
+_flamea = flame(14, 3.0, 1.0, 0.45, 0.5, 0)
+_flameb = flame(23, 3.3, 1.05, 0.35, -0.9, 0)
+_flamec = flame(33, 3.5, 1.2, 0.3, 1.2, 0)
+_spark = sphere(1, segs=4, rings=2)
+def spark(i, r, y) = _spark | scale(0.09 + 0.05 * (i % 3), 0.45 + 0.2 * (i % 4), 0.09 + 0.05 * (i % 3)) | move(r * cos(2.4 * i), y, r * sin(2.4 * i))
+def lump(r, x, y, z) = icosphere(r, subdiv=2) | scale(1, 0.9, 0.95) | move(x, y, z)
+def body(g=0) = union([lump(2.7 + g, 0, 0, 0), lump(1.7 + g, 1.4, 0.5, 1.0), lump(1.6 + g, -1.5, 0.3, 0.7), lump(1.8 + g, 0.4, 0.4, -1.3), lump(1.3 + g, -1.2, 0.9, -1.2)])
+def bar(a, b, w) = [(a[0] - w * (b[1] - a[1]), a[1] + w * (b[0] - a[0])), (a[0] + w * (b[1] - a[1]), a[1] - w * (b[0] - a[0])), (b[0] + w * (b[1] - a[1]) * 0.5, b[1] - w * (b[0] - a[0]) * 0.5), (b[0] - w * (b[1] - a[1]) * 0.5, b[1] + w * (b[0] - a[0]) * 0.5)]
+_cracks = [[(0.1, 0.2), (0.9, 1.3)], [(0.8, 1.2), (0.6, 2.5)], [(0.8, 1.2), (2.2, 1.5)], [(0.1, 0.2), (-1.2, 0.5)], [(-1.1, 0.5), (-1.9, 1.6)], [(-1.1, 0.5), (-2.4, -0.3)], [(0.1, 0.2), (0.5, -1.2)], [(0.5, -1.1), (1.7, -1.7)], [(0.5, -1.1), (-0.4, -2.4)]]
+rock__rock = fin(body(), 12) | mat("rock", color=(0.3, 0.22, 0.6), roughness=0.6)
+rock__glow = fin(body(0.09) | intersect(union([extrude2d(bar(c[0], c[1], 0.14), 0.2, 4, plane="xz") for c in _cracks]))) | mat("glow", color=(1.0, 0.95, 0.78), roughness=0.4, emissive=(1.0, 0.95, 0.78))
+# The hot middle: a slim cone from the rock almost to the end
+core__glowhot = fin(loft([(27 * j / 10, circle2d(2.3 * (1 - j / 10.3) ** 0.7, segs=14)) for j in range(11)]) | rot(90, 0, 0) | move(0, -0.4, 0)) | mat("glowhot", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))
+core__glowa = fin(crown(8, _flamea, 10) | move(0, 0.3, 0)) | mat("glowa", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))
+tail__glowb = fin(crown(7, _flameb, 30) | move(0, -0.7, 0)) | mat("glowb", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))
+veil__glowc = fin(crown(6, _flamec, 0) | move(0, -1.4, 0)) | mat("glowc", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))
+tail__glowspark = fin(union([spark(i, 3.4 + 1.3 * ((i * 7) % 10) / 10 - 0.05 * i, -3 - 0.8 * i) for i in range(30)])) | mat("glowspark", color=(1.0, 0.95, 0.75), roughness=0.4, emissive=(1.0, 0.95, 0.75))

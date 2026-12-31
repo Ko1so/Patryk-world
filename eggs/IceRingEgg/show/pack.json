@@ -1,0 +1,10 @@
+{ "rarity": "ShowGlacial",
+  "shared": true,
+  "pets": {},
+  "props": ["giant_skate", "prop_ice_line", "prop_snowflake_drawing", "prop_snow_flag", "prop_popup_arch", "prop_popup_tower"],
+  "giants": { "Skate": ["giant_skate"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "aurora", "stops": [[-1, "#5F7F88"], [-0.15, "#8FB4B6"], [-0.03, "#F6E3D8"], [0.03, "#FF7A59"], [0.06, "#FFC2AC"], [0.13, "#E9F7F2"], [0.3, "#BFE6DF"], [1, "#86A9B3"]],
+              "detail": "#F4FFFB", "detail2": "#7CCDBF", "amount": 0.8, "stars": 0, "seed": 11 },
+    "dome_paper": { "radius": 150, "style": "clear", "stops": [[-1, "#A9CFC9"], [-0.1, "#BFE6DF"], [0.05, "#DDF2EC"], [0.4, "#F4FAF8"], [1, "#BFE6DF"]],
+              "detail": "#FFFFFF", "amount": 0.6, "stars": 0, "seed": 5 } } }

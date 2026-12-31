@@ -1,0 +1,9 @@
+# Question mark, upright, readable from the front
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.9148
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_path = [(0.26, 0, 0.66), (0.24, 0, 0.8), (0.13, 0, 0.92), (-0.02, 0, 0.95), (-0.17, 0, 0.9), (-0.25, 0, 0.76), (-0.21, 0, 0.61), (-0.08, 0, 0.5), (0, 0, 0.4), (0, 0, 0.27)]
+_hook = tube(_path, r=0.095)
+_dot = sphere(0.115, segs=10, rings=6) | move(0, 0, 0.07)
+body__body = fin(_hook | add(_dot), 60) | mat("body", color=(1, 1, 1), roughness=0.4)

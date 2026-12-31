@@ -122,7 +122,7 @@ local AREAS: { SpaceAreaDef } = table.freeze({
 					},
 				},
 				{
-					Name = "Triple Choco Snail",
+					Name = "Triple Choco Moose",
 					Colors = {
 						body = rgb(255, 226, 190),
 						belly = rgb(120, 66, 30),
@@ -226,7 +226,7 @@ local AREAS: { SpaceAreaDef } = table.freeze({
 	table.freeze({
 		Rarity = "Toxic",
 		EggName = "Toxic Ooze Egg",
-		ThemeTag = "SLIME PLANET",
+		ThemeTag = "SLIME LAB",
 		EggModel = "egg_toxic",
 		Color = rgb(150, 255, 52),
 		HatchSeconds = 280,
@@ -306,7 +306,7 @@ local AREAS: { SpaceAreaDef } = table.freeze({
 					},
 				},
 				{
-					Name = "Phonk DJ Dog",
+					Name = "Boombox Dachshund",
 					Colors = {
 						body = rgb(26, 22, 38),
 						belly = rgb(110, 90, 150),
@@ -593,7 +593,7 @@ local AREAS: { SpaceAreaDef } = table.freeze({
 	table.freeze({
 		Rarity = "Divine",
 		EggName = "Halo Egg",
-		ThemeTag = "HEAVEN'S GATE",
+		ThemeTag = "GATES OF DAWN",
 		EggModel = "egg_divine",
 		Color = rgb(255, 236, 150),
 		HatchSeconds = 520,

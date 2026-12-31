@@ -1,0 +1,12 @@
+#@joints only: written by giants.py, mirror image of w_hand (Sculta axes)
+#@joint palm -0 0 0.6
+#@joint thumbA -1.8 0.35 3.2 palm
+#@joint thumbB -3.08 0.76 4.62 thumbA
+#@joint indexA -1.8 0.05 6.55 palm
+#@joint indexB -2.03 0.05 8.54 indexA
+#@joint middleA -0.6 0.05 6.85 palm
+#@joint middleB -0.66 0.05 9.05 middleA
+#@joint ringA 0.64 0.05 6.7 palm
+#@joint ringB 0.75 0.05 8.75 ringA
+#@joint littleA 1.8 0.05 6.1 palm
+#@joint littleB 2.05 0.05 7.68 littleA

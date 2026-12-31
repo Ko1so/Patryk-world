@@ -17,7 +17,6 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
-local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
@@ -38,6 +37,8 @@ type RewardDef = RewardConfig.RewardDef
 export type ProductHandler = {
 	-- May this player start buying it now? Second value is shown to the player when not.
 	CanBuy: ((player: Player, def: DevProductDef) -> (boolean, string?))?,
+	-- Spends something the player already paid for instead of opening the checkout. true = done.
+	UseCredit: ((player: Player, def: DevProductDef) -> boolean)?,
 	-- Last yielding step before the Roblox checkout opens (e.g. save who a gift is for).
 	BeforeCheckout: ((player: Player, def: DevProductDef) -> boolean)?,
 	-- Yielding work that must finish before the receipt is marked. Must be idempotent per purchaseId.
@@ -51,6 +52,7 @@ export type ProductHandler = {
 local PROMPT_COOLDOWN_SECONDS = 0.55
 local PROFILE_WAIT_SECONDS = 20
 local ERROR_COLOR = Color3.fromRGB(255, 110, 110)
+local INSTANT_HATCH_COLOR = Color3.fromRGB(68, 224, 255)
 
 local globalJanitor = Janitor.new()
 local handlers: { [string]: ProductHandler } = {}
@@ -191,7 +193,7 @@ function DevProductService.HandleReceipt(receiptInfo: {
 	end
 	DevProductService.Notify(
 		player,
-		"Your purchase is safe but not delivered yet. Free up pet space or rejoin to receive it!",
+		"Your purchase is safe but not delivered yet. Free up pet space, then rejoin to receive it!",
 		ERROR_COLOR,
 		false
 	)
@@ -283,6 +285,10 @@ function DevProductService.PromptProduct(player: Player, id: DevProductId)
 	if not def or not canBuy(player, def) then
 		return
 	end
+	local useCredit = handlers[def.Id].UseCredit
+	if useCredit and useCredit(player, def) then
+		return
+	end
 	if def.ProductId <= 0 and not RunService:IsStudio() then
 		DevProductService.Notify(
 			player,
@@ -318,14 +324,20 @@ end
 local function finishAllIncubators(player: Player, profile: PupupomppuProfile): number
 	local now = os.time()
 	local finished = 0
-	for slot = 1, GameConfig.MaxIncubatorsPerPlot do
-		local incubator = profile.Incubators[slot]
-		if incubator and incubator.Rarity ~= nil and incubator.FinishesAt > now then
+	for _, incubator in profile.Incubators do
+		if incubator.Rarity ~= nil and incubator.FinishesAt > now then
 			incubator.FinishesAt = now
 			finished += 1
 		end
 	end
-	MonetizationProfileService.Sync(player)
+	if finished > 0 then
+		PlotAndEconomyService.SyncProfileNow(player)
+		DevProductService.Notify(
+			player,
+			string.format("INSTANT HATCH! %d Egg(s) are READY to hatch!", finished),
+			INSTANT_HATCH_COLOR
+		)
+	end
 	return finished
 end
 
@@ -336,7 +348,7 @@ local function registerRewardProducts()
 				return RewardGrantService.CanGrant(player, rewards)
 			end,
 			Grant = function(player: Player, profile: PupupomppuProfile): boolean
-				if not RewardGrantService.Grant(player, rewards) then
+				if not RewardGrantService.Grant(player, rewards, "Shop") then
 					return false
 				end
 				if id == "StarterPack99" then
@@ -385,57 +397,7 @@ local function registerExclusiveEggs()
 						ItemId = RewardConfig.RollExclusivePetId(rng),
 					}
 				end
-				return RewardGrantService.Grant(player, rolled)
-			end,
-		})
-	end
-end
-
-local STREAK_RESTORE_IDS: { DevProductId } = table.freeze({
-	"StreakRestore_T1" :: DevProductId,
-	"StreakRestore_T2" :: DevProductId,
-	"StreakRestore_T3" :: DevProductId,
-	"StreakRestore_T4" :: DevProductId,
-	"StreakRestore_T5" :: DevProductId,
-})
-
-local function registerStreakRestoreProducts()
-	for _, id in STREAK_RESTORE_IDS do
-		DevProductService.Register(id, {
-			Grant = function(
-				player: Player,
-				profile: PupupomppuProfile,
-				def: DevProductDef
-			): boolean
-				local hotStreakInst = script.Parent:FindFirstChild("HotStreakService")
-				if hotStreakInst and hotStreakInst:IsA("ModuleScript") then
-					local okReq, hotStreakSvc = pcall(require, hotStreakInst)
-					if
-						okReq
-						and typeof(hotStreakSvc) == "table"
-						and typeof((hotStreakSvc :: any).RestoreStreakFromReceipt) == "function"
-					then
-						local okCall, restored = pcall(
-							(hotStreakSvc :: any).RestoreStreakFromReceipt,
-							hotStreakSvc,
-							player,
-							def.Id
-						)
-						if okCall and restored == true then
-							return true
-						end
-					end
-				end
-				-- Graceful fallback if HotStreakService is not yet merged: never drop a paid receipt!
-				local nowUnix = os.time()
-				local baseUntil = if typeof(profile.PersonalLuckUntil) == "number"
-						and profile.PersonalLuckUntil > nowUnix
-					then profile.PersonalLuckUntil
-					else nowUnix
-				profile.PersonalLuckUntil = baseUntil + 15 * 60
-				PlotAndEconomyService.AddCash(player, 5000)
-				MonetizationProfileService.Sync(player)
-				return true
+				return RewardGrantService.Grant(player, rolled, "Instant")
 			end,
 		})
 	end
@@ -446,7 +408,6 @@ function DevProductService.Init()
 
 	registerRewardProducts()
 	registerExclusiveEggs()
-	registerStreakRestoreProducts()
 	DevProductService.Register("InstantHatchAll", {
 		CanBuy = function(player: Player): (boolean, string?)
 			local profile = PlotAndEconomyService.GetProfile(player)
@@ -458,13 +419,26 @@ function DevProductService.Init()
 			end
 			return false, "Place an egg in an incubator first!"
 		end,
+		UseCredit = function(player: Player): boolean
+			local profile = MonetizationProfileService.Get(player)
+			local credits = if profile then profile.InstantHatchCredits or 0 else 0
+			if not profile or credits <= 0 or finishAllIncubators(player, profile) == 0 then
+				return false
+			end
+			profile.InstantHatchCredits = credits - 1
+			MonetizationProfileService.RequestSave(player)
+			return true
+		end,
 		Grant = function(player: Player, profile: PupupomppuProfile): boolean
-			local count = finishAllIncubators(player, profile)
-			DevProductService.Notify(
-				player,
-				string.format("INSTANT HATCH! %d Egg(s) are READY to hatch!", count),
-				Color3.fromRGB(68, 224, 255)
-			)
+			-- The timers can run out while the checkout is open. The purchase is then kept for the next egg.
+			if finishAllIncubators(player, profile) == 0 then
+				profile.InstantHatchCredits = (profile.InstantHatchCredits or 0) + 1
+				DevProductService.Notify(
+					player,
+					"Your eggs were already done! Your next Instant Hatch All is free.",
+					INSTANT_HATCH_COLOR
+				)
+			end
 			return true
 		end,
 	})

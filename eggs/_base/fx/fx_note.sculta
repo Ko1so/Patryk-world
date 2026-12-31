@@ -1,0 +1,11 @@
+# Two joined music notes, upright, readable from the front
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.9799
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def head(x, z) = sphere(0.17, segs=10, rings=6) | scale(1.15, 0.8, 0.85) | rot(0, 25, 0) | move(x, 0, z)
+# Ends inside the beam and inside the head
+def stem(x, low, high) = box(0.08, 0.08, high - low) | bevel(vertical, 0.018) | align_z0(low) | move(x, 0, 0)
+_beam = extrude2d([(-0.44, 0.56), (-0.44, 0.36), (0.3, 0.24), (0.3, 0.44)], -0.065, 0.065, plane="xz") | bevel(all, 0.025)
+_n = _beam | add(stem(-0.37, -0.16, 0.45)) | add(stem(0.23, -0.29, 0.34)) | add(head(-0.25, -0.18)) | add(head(0.35, -0.31))
+body__body = fin(_n) | mat("body", color=(1, 1, 1), roughness=0.4)

@@ -1,0 +1,50 @@
+# Stand-in for the player's character in the preview: 15 blocky parts with the names and joints of a Roblox R15 rig.
+# Studs, front = +Y (Roblox -Z), floor z = 0. The rig faces -Z in the game, so its left side is -X.
+#@joint LowerTorso 0 0 2.0
+#@joint UpperTorso 0 0 2.4 LowerTorso
+#@joint Head 0 0 4.0 UpperTorso
+#@joint LeftUpperArm -1.0 0 3.76 UpperTorso
+#@joint LeftLowerArm -1.5 0 3.03 LeftUpperArm
+#@joint LeftHand -1.5 0 2.27 LeftLowerArm
+#@joint RightUpperArm 1.0 0 3.76 UpperTorso
+#@joint RightLowerArm 1.5 0 3.03 RightUpperArm
+#@joint RightHand 1.5 0 2.27 RightLowerArm
+#@joint LeftUpperLeg -0.5 0 2.0 LowerTorso
+#@joint LeftLowerLeg -0.5 0 1.18 LeftUpperLeg
+#@joint LeftFoot -0.5 0 0.25 LeftLowerLeg
+#@joint RightUpperLeg 0.5 0 2.0 LowerTorso
+#@joint RightLowerLeg 0.5 0 1.18 RightUpperLeg
+#@joint RightFoot 0.5 0 0.25 RightLowerLeg
+s = 0.28
+def fin(m) = m | scale(s, s, s) | smooth(angle=30)
+def slab(w, d, z0, z1, x=0, b=0.09) = box(w, d, z1 - z0) | bevel(all, b, segs=2) | move(x, 0, (z0 + z1) / 2)
+def shirt(m) = m | mat("shirt", color=(0.42, 0.52, 0.72), roughness=0.5)
+def pants(m) = m | mat("pants", color=(0.27, 0.33, 0.48), roughness=0.5)
+def skin(m) = m | mat("skin", color=(0.74, 0.79, 0.88), roughness=0.5)
+def shoe(m) = m | mat("shoe", color=(0.17, 0.2, 0.31), roughness=0.5)
+def upperarm(x) = shirt(fin(slab(0.96, 0.96, 2.98, 3.96, x)))
+def lowerarm(x) = skin(fin(slab(0.92, 0.92, 2.24, 3.1, x)))
+def hand(x) = skin(fin(slab(0.98, 0.98, 1.98, 2.34, x, 0.12)))
+def upperleg(x) = pants(fin(slab(0.96, 0.96, 1.12, 2.06, x)))
+def lowerleg(x) = pants(fin(slab(0.94, 0.94, 0.24, 1.22, x)))
+def foot(x) = shoe(fin(box(0.98, 1.22, 0.36) | bevel(all, 0.1, segs=2) | move(x, 0.12, 0.18)))
+LeftFoot__shoe = foot(-0.5)
+RightFoot__shoe = foot(0.5)
+LeftLowerLeg__pants = lowerleg(-0.5)
+RightLowerLeg__pants = lowerleg(0.5)
+LeftUpperLeg__pants = upperleg(-0.5)
+RightUpperLeg__pants = upperleg(0.5)
+LowerTorso__pants = pants(fin(slab(1.98, 0.98, 1.98, 2.46)))
+UpperTorso__shirt = shirt(fin(slab(2.0, 1.0, 2.38, 4.0, 0, 0.12)))
+LeftUpperArm__shirt = upperarm(-1.5)
+RightUpperArm__shirt = upperarm(1.5)
+LeftLowerArm__skin = lowerarm(-1.5)
+RightLowerArm__skin = lowerarm(1.5)
+LeftHand__skin = hand(-1.5)
+RightHand__skin = hand(1.5)
+Head__skin = skin(fin(slab(1.2, 1.2, 3.96, 5.02, 0, 0.2)))
+# Cap with a peak: front and back can be told apart from far away
+_cap = slab(1.28, 1.28, 4.7, 5.2, 0, 0.16) | add(box(1.12, 0.62, 0.13) | bevel(all, 0.05) | move(0, 0.84, 4.78))
+Head__shoe = fin(_cap) | mat("shoe", color=(0.17, 0.2, 0.31), roughness=0.5)
+def eye(x) = box(0.17, 0.1, 0.28) | bevel(vertical, 0.05) | move(x, 0.59, 4.47)
+Head__dark = fin(union([eye(0.24), eye(-0.24)])) | mat("dark", color=(0.1, 0.09, 0.17), roughness=0.3)

@@ -1,0 +1,63 @@
+# Cloud Bunny: a bunny made of five fat clouds that floats a little above the ground. Studs, front = +Y, floor z = 0.
+#@joint torso 0 0 0.75
+#@joint head 0 0 1.4
+#@joint eyes 0 0.8 2.14
+#@joint earL 0.55 -0.05 2.86
+#@joint earR -0.55 -0.05 2.86
+#@joint tipL 0.83 -0.08 3.76 earL
+#@joint tipR -0.83 -0.08 3.76 earR
+#@joint armL 0.62 0.2 1.22
+#@joint armR -0.62 0.2 1.22
+#@joint legL 0.42 0.15 0.42
+#@joint legR -0.42 0.15 0.42
+#@joint tail 0 -0.72 0.72
+#@shade fur #a9d8ff #fffdf6
+#@shade iris #7fd0ff #2f6fd8
+@LIB@
+HZ = 2.14
+# y of the head's front skin
+def face(x, z) = sqrt(1 - (x / 1.24) ** 2 - ((z - HZ) / 0.98) ** 2)
+def headskin(g=0) = ball(1 + g, 0, 0, HZ, 1.24, 1.0, 0.98, 40) | smooth_add(both(ball(0.5 + g, 0.88, 0.16, 1.72), ball(0.5 + g, -0.88, 0.16, 1.72)), 0.16, voxel_size=V) | smooth_add(ball(0.34 + g, -0.16, 0.42, 3.05), 0.1, voxel_size=V) | smooth_add(ball(0.24 + g, 0.24, 0.5, 3.0), 0.06, voxel_size=V)
+def eyeat(m, d) = m | rot(4, 0, -26 * d) | move(0.53 * d, 0.83, 2.1)
+def eyes(m) = both(eyeat(m, 1), eyeat(m, -1))
+_puffs = [0, 58, 122, 180, 238, 302]
+torso = ball(0.7, 0, 0, 0.98, 1.06, 0.94, 1.0) | smooth_add(union([ball(0.4, 0.5 * sin(a * pi / 180), 0.46 * cos(a * pi / 180), 0.62) for a in _puffs]), 0.09, voxel_size=V)
+
+# ---- head
+head__fur = fin(headskin(), 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+def cheek(d) = dome(0.22, 0.05, 0.14, 18) | rot(-8, 0, -50 * d) | move(1.02 * d, 0.62, 1.78)
+head__blush = fin(both(cheek(1), cheek(-1))) | mat("blush", color=(1, 0.6, 0.7), roughness=0.5)
+head__nose = fin(ball(0.12, 0, 1.0, 1.95, 1.35, 0.8, 0.85, 16)) | mat("nose", color=(1, 0.42, 0.55), roughness=0.3)
+head__mouth = fin(dome(0.13, 0.06, 0.15, 18) | rot(-14, 0, 0) | move(0, 0.95, 1.66)) | mat("mouth", color=(0.5, 0.16, 0.28), roughness=0.4)
+head__tongue = fin(dome(0.085, 0.05, 0.07, 14) | rot(-14, 0, 0) | move(0, 0.985, 1.6)) | mat("tongue", color=(1, 0.5, 0.58), roughness=0.4)
+
+# ---- eyes: half open
+RX = 0.33
+RZ = 0.42
+eyes__dark = fin(eyes(both(eyebase(RX, RZ), eyepupil(RX, RZ)))) | mat("dark", color=(0.13, 0.16, 0.36), roughness=0.1)
+eyes__iris = fin(eyes(eyeiris(RX, RZ))) | mat("iris", color=(0.4, 0.7, 1), roughness=0.1)
+eyes__shine = fin(eyes(eyeshine(RX, RZ))) | mat("shine", color=(1, 1, 1), roughness=0.1)
+eyes__lid = fin(both(eyeat(eyelid(RX, RZ, 0.3, -6), 1), eyeat(eyelid(RX, RZ, 0.3, 6), -1))) | mat("lid", color=(0.86, 0.94, 1), roughness=0.5)
+eyes__lash = fin(both(eyeat(eyelash(RX, RZ, 0.3, -6), 1), eyeat(eyelash(RX, RZ, 0.3, 6), -1))) | mat("lash", color=(0.2, 0.27, 0.5), roughness=0.4)
+
+# ---- body
+torso__fur = fin(torso, 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+def ear(d) = ball(0.4, 0.58 * d, -0.05, 3.08, 1, 0.82, 1) | smooth_add(ball(0.47, 0.72 * d, -0.06, 3.58, 1, 0.82, 0.92), 0.07, voxel_size=V)
+def tip(d) = ball(0.44, 0.86 * d, -0.08, 4.08, 1, 0.82, 0.98)
+def inear(d) = dome(0.2, 0.05, 0.34, 18) | rot(0, 14 * d, 0) | move(0.7 * d, 0.32, 3.52)
+earL__fur = fin(ear(1), 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+earR__fur = fin(ear(-1), 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+earL__blush = fin(inear(1)) | mat("blush", color=(1, 0.6, 0.7), roughness=0.5)
+earR__blush = fin(inear(-1)) | mat("blush", color=(1, 0.6, 0.7), roughness=0.5)
+tipL__sky = fin(tip(1), 0.3) | mat("sky", color=(0.42, 0.76, 1), roughness=0.5)
+tipR__sky = fin(tip(-1), 0.3) | mat("sky", color=(0.42, 0.76, 1), roughness=0.5)
+def arm(d) = ball(0.24, 0.74 * d, 0.26, 1.16, 1, 1, 1.1, 20) | smooth_add(ball(0.25, 0.88 * d, 0.38, 0.92, 1, 1, 1, 20), 0.06, voxel_size=0.04)
+armL__fur = fin(arm(1), 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+armR__fur = fin(arm(-1), 0.1) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)
+def foot(d) = ball(0.33, 0.43 * d, 0.34, 0.33, 0.98, 1.15, 1, 24)
+def pad(d) = dome(0.17, 0.05, 0.15, 16) | move(0.43 * d, 0.69, 0.3)
+legL__sky = fin(foot(1), 0.3) | mat("sky", color=(0.42, 0.76, 1), roughness=0.5)
+legR__sky = fin(foot(-1), 0.3) | mat("sky", color=(0.42, 0.76, 1), roughness=0.5)
+legL__blush = fin(pad(1)) | mat("blush", color=(1, 0.6, 0.7), roughness=0.5)
+legR__blush = fin(pad(-1)) | mat("blush", color=(1, 0.6, 0.7), roughness=0.5)
+tail__fur = fin(ball(0.3, 0, -0.84, 0.76) | smooth_add(ball(0.2, 0.14, -1.0, 0.98), 0.05, voxel_size=0.04), 0.2) | mat("fur", color=(1, 0.99, 0.96), roughness=0.5)

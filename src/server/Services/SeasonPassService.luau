@@ -214,7 +214,9 @@ local function registerProducts()
 			return profile ~= nil and not profile.SeasonPassPremium, "Premium is already unlocked!"
 		end,
 		Grant = function(player: Player, profile: PupupomppuProfile): boolean
-			refreshSeason(player, profile)
+			if not refreshSeason(player, profile) then
+				return false -- the old season is still open and would swallow the purchase
+			end
 			profile.SeasonPassPremium = true
 			return true
 		end,
@@ -230,7 +232,9 @@ local function registerProducts()
 				"You already reached the last tier!"
 		end,
 		Grant = function(player: Player, profile: PupupomppuProfile): boolean
-			refreshSeason(player, profile)
+			if not refreshSeason(player, profile) then
+				return false
+			end
 			profile.SeasonPassXP =
 				math.min(fullXp, (profile.SeasonPassXP or 0) + SeasonPassConfig.XpPerTier)
 			return true
@@ -248,7 +252,9 @@ local function registerProducts()
 				"Everything is already unlocked!"
 		end,
 		Grant = function(player: Player, profile: PupupomppuProfile): boolean
-			refreshSeason(player, profile)
+			if not refreshSeason(player, profile) then
+				return false
+			end
 			profile.SeasonPassPremium = true
 			profile.SeasonPassXP = fullXp
 			return true

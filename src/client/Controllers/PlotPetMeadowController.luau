@@ -24,6 +24,9 @@ local PetVisualBuilder = require(UtilsFolder:WaitForChild("PetVisualBuilder") ::
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript)
 
+local HatchPetIdle =
+	require(script.Parent.Parent:WaitForChild("Hatch"):WaitForChild("HatchPetIdle") :: ModuleScript)
+
 type EggRarity = PupupomppuTypes.EggRarity
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type PlotSummary = PupupomppuTypes.PlotSummary
@@ -39,6 +42,7 @@ type RoamingPet = {
 	AuraModel: Model?,
 	AuraParts: { AuraSubPart },
 	PrismaticParts: { BasePart }?,
+	Idle: HatchPetIdle.Idle?,
 	LookKey: string,
 	Scale: number,
 	Center: Vector3,
@@ -58,6 +62,8 @@ local HOP_FREQUENCY = 6.2
 local HOP_HEIGHT = 1.15
 local MAX_HOP_SCALE = 1.8
 local MIN_ROAM_RADIUS = 1.5
+-- Pets further from the camera than this keep their last pose
+local IDLE_DISTANCE = 90
 local EXTRA_PADDING_PER_SCALE = 1.4
 -- Auras live outside PlotRoamingPetsModel so the group's outline Highlight does not wrap them
 local AURA_CONTAINER_NAME = "PetAuras"
@@ -115,7 +121,7 @@ end
 local function buildStylizedBunnyPet(
 	parent: Instance,
 	record: HatchedPetRecord
-): (Model, { PetSubPart }, number, { BasePart }?)
+): PetVisualBuilder.BuiltPetModel
 	local built = PetVisualBuilder.Build(parent, record.Name, record.Rarity, {
 		ModelName = "RoamingPet_" .. record.Uid,
 		WeightKg = record.WeightKg,
@@ -223,7 +229,7 @@ local function buildStylizedBunnyPet(
 	rConstraint.MaxTextSize = 20
 	rConstraint.Parent = rLbl
 
-	return built.Model, built.Parts, s, built.PrismaticParts
+	return built
 end
 
 local function randomPointInDisk(radius: number): Vector2
@@ -284,8 +290,9 @@ local function syncMeadowPets(plots: { PlotSummary })
 				existing = nil
 			end
 			if existing == nil then
-				local model, parts, scale, prismaticParts =
-					buildStylizedBunnyPet(petsContainer :: Instance, rec)
+				local built = buildStylizedBunnyPet(petsContainer :: Instance, rec)
+				local scale = built.Scale
+				local seed = rng:NextNumber(0, 100)
 				local auraModel: Model? = nil
 				local auraParts: { AuraSubPart } = {}
 				if rec.Mutation then
@@ -306,11 +313,12 @@ local function syncMeadowPets(plots: { PlotSummary })
 					Uid = rec.Uid,
 					PlotIndex = summary.PlotIndex,
 					Record = rec,
-					Model = model,
-					Parts = parts,
+					Model = built.Model,
+					Parts = built.Parts,
 					AuraModel = auraModel,
 					AuraParts = auraParts,
-					PrismaticParts = prismaticParts,
+					PrismaticParts = built.PrismaticParts,
+					Idle = HatchPetIdle.New(built, seed),
 					LookKey = lookKey,
 					Scale = scale,
 					Center = center,
@@ -322,7 +330,7 @@ local function syncMeadowPets(plots: { PlotSummary })
 					Speed = rng:NextNumber(5.2, 7.6),
 					HopPhase = rng:NextNumber(0, math.pi * 2),
 					PauseUntil = 0,
-					Seed = rng:NextNumber(0, 100),
+					Seed = seed,
 				}
 			end
 		end
@@ -341,6 +349,8 @@ local function stepRoamingPets(dt: number)
 	local now = os.clock()
 	local clampedDt = math.min(dt, 0.1)
 	local moveCount = 0
+	local camera = Workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	table.clear(moveParts)
 	table.clear(moveFrames)
 
@@ -391,6 +401,9 @@ local function stepRoamingPets(dt: number)
 		local rootCf = CFrame.new(worldPos)
 			* CFrame.Angles(0, pet.Yaw, 0)
 			* CFrame.Angles(pitchTilt, 0, 0)
+		if pet.Idle and (worldPos - eye).Magnitude < IDLE_DISTANCE then
+			pet.Idle.Step(now)
+		end
 		local earWave = math.sin(now * (if isHopping then 12 else 4) + pet.Seed) * math.rad(10)
 
 		for _, sub in pet.Parts do

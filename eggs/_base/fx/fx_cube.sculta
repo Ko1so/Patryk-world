@@ -1,0 +1,6 @@
+# Rounded pixel cube
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), side 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+body__body = fin(box(1, 1, 1) | bevel(all, 0.16, segs=2), 50) | mat("body", color=(1, 1, 1), roughness=0.4)

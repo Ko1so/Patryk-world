@@ -36,6 +36,7 @@ local noticeRemote: RemoteEvent? = nil
 
 local PolicyGateService = {
 	Order = 12,
+	DisclosureLifetimeSeconds = DISCLOSURE_LIFETIME_SECONDS,
 }
 
 local function resolvePolicy(player: Player)

@@ -1,0 +1,13 @@
+{ "rarity": "Common",
+  "pets": {
+    "Cloud Bunny": "pet_cloud_bunny",
+    "Snooze Pup": "pet_snooze_pup",
+    "Dew Duck": "pet_dew_duck",
+    "Mallow Hamster": "pet_mallow_hamster",
+    "Toaster Rabbit": "pet_toaster_rabbit",
+    "Counting Sheep": "pet_counting_sheep"
+  },
+  "tiers": { "Cloud Bunny": "Common", "Snooze Pup": "Common", "Dew Duck": "Common", "Mallow Hamster": "Common", "Toaster Rabbit": "Rare", "Counting Sheep": "Legendary" },
+  "props": ["prop_pillow", "prop_moon_lamp", "prop_dream_moon", "giant_sleeper"],
+  "giants": { "Sleeper": ["giant_sleeper"] },
+  "dome": { "radius": 150, "style": "clouds", "stops": [[-1, "#fff3dc"], [-0.05, "#ffd9c2"], [0.12, "#fbd7dc"], [0.6, "#cdc3ee"], [1, "#a9a8e4"]] } }

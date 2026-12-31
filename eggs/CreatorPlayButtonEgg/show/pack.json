@@ -1,0 +1,9 @@
+{ "rarity": "ShowCreator", "shared": true,
+  "pets": {},
+  "props": ["giant_studio_camera", "prop_microphone", "prop_spotlight", "prop_photo_frame", "prop_clapperboard", "prop_sky_cloth", "prop_stand_row"],
+  "giants": { "Big Camera": ["giant_studio_camera"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "rays", "stops": [[-1, "#7A3B3A"], [-0.05, "#FF8A6B"], [0.2, "#FFB394"], [0.6, "#FFD9C2"], [1, "#FFEBDD"]],
+              "detail": "#FFF3EA", "at": [0, 74], "rays": 14, "size": 0, "seed": 7 },
+    "dome_stadium": { "radius": 150, "style": "clear", "stops": [[-1, "#2A2348"], [-0.05, "#6E5796"], [0, "#8E6FB0"], [0.12, "#75609F"], [0.4, "#3D3A78"], [1, "#24305E"]],
+              "detail": "#C9A6DA", "amount": 0.7, "stars": 120, "seed": 21 } } }

@@ -1,0 +1,10 @@
+# Broken piece of a floor plate, smooth on top, rough below, lies flat
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0000
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_p = [(-0.5, -0.1), (-0.3, -0.36), (-0.06, -0.3), (0.2, -0.42), (0.46, -0.2), (0.4, 0.04), (0.5, 0.2), (0.16, 0.4), (-0.08, 0.32), (-0.36, 0.38)]
+low = [0.62, 0.8, 0.52, 0.7, 0.6, 0.82, 0.55, 0.72, 0.5, 0.76]
+def ring(q) = [(x * q, y * q) for (x, y) in _p]
+_under = [(_p[i][0] * low[i], _p[i][1] * low[i]) for i in range(10)]
+body__body = fin(loft([(0, _under), (0.11, ring(0.9)), (0.17, ring(1)), (0.26, ring(1)), (0.29, ring(0.95))]), 25) | mat("body", color=(1, 1, 1), roughness=0.9)

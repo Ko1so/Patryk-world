@@ -1,0 +1,7 @@
+# Lightning bolt, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+_p = [(0.02, 0.5), (-0.27, 0.5), (-0.13, 0.13), (-0.35, 0.13), (0.13, -0.5), (0.02, -0.07), (0.29, -0.07)]
+body__glow = fin(loft([(-0.1, _p | offset2d(-0.03)), (-0.05, _p), (0.05, _p), (0.1, _p | offset2d(-0.03))]) | rot(90, 0, 0), 30) | mat("glow", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))

@@ -1,0 +1,10 @@
+# Falling star, head down and three tails up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.8445
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def p(i) = (0.27 if i % 2 == 0 else 0.135)
+_star = extrude2d([(p(i) * sin(pi * i / 5 + 0.25), p(i) * cos(pi * i / 5 + 0.25)) for i in range(10)], -0.07, 0.07, plane="xz") | bevel(all, 0.025)
+def ring(r, x) = [(x + r * cos(pi * i / 4), r * 0.7 * sin(pi * i / 4)) for i in range(8)]
+def tail(z, h, r) = loft([(z, ring(r * 0.4, 0)), (z + 0.05, ring(r, 0)), (z + h * 0.45, ring(r * 0.7, 0)), (z + h, ring(r * 0.06, 0))])
+body__glow = fin(_star | add(tail(0.29, 0.66, 0.085)) | add(tail(0.22, 0.44, 0.066) | move(-0.18, 0, 0)) | add(tail(0.25, 0.36, 0.066) | move(0.18, 0, 0)), 40) | mat("glow", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))

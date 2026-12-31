@@ -1,0 +1,26 @@
+# The cork in the lid of the world. Studs, front = +Y, floor z = 0 = underside of the cork (we look at it from below).
+# In the joke it falls alone: Hidden.lid. While it creaks: cork roll +-3, up 0.2. Out: move it up, the lid stays.
+#@joint cork 0 0 0
+#@joint lid 0 0 1.9
+#@tris 2600
+#@shade cork #b06f3c #efc48a
+#@shade lime #6cbc28 #d0f56a
+s = 0.28
+def fin(m, a=45) = m | scale(s, s, s) | smooth(angle=a)
+def ball(r, x, y, z, a=1, b=1, c=1, n=16) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def body_(g) = revolve([(0, -g), (1.55 + g, -g), (1.8 + g, 0.22), (2.02 + g, 1.6), (2.4 + g, 4.2), (2.4 + g, 4.75), (2.12 + g, 5.05 + g), (0, 5.05 + g)], segs=26)
+cork__cork = fin(body_(0)) | mat("cork", color=(0.87, 0.64, 0.4), roughness=0.8)
+# Pores: dark chips in the skin, some below
+def pore(t, z, w, h) = ball(1, 0, 2.1, 0, w, 0.9, h, 8) | rot(0, t * 1.3, 0) | rot(0, 0, t) | move(0, 0, z)
+_pores = [pore(20, 3.4, 0.34, 0.14), pore(62, 4.0, 0.26, 0.12), pore(100, 3.2, 0.36, 0.15), pore(150, 3.9, 0.3, 0.13), pore(205, 3.3, 0.34, 0.14), pore(255, 4.1, 0.28, 0.12), pore(300, 3.4, 0.36, 0.15), pore(338, 4.15, 0.28, 0.12), pore(-8, 2.9, 0.22, 0.1), pore(178, 2.9, 0.22, 0.1)]
+cork__pore = fin(body_(0.03) | intersect(union(_pores))) | mat("pore", color=(0.55, 0.32, 0.2), roughness=0.8)
+# Wax cap in lab violet on top, so it has a front and reads from above
+cork__violet = fin(union([revolve([(0, 4.9), (1.5, 4.9), (1.62, 5.05), (1.62, 5.25), (1.45, 5.4), (0, 5.42)], segs=22), torus(0.62, 0.17, segs=14, rings=6) | rot(90, 0, 0) | move(0, 0, 5.85)]), 60) | mat("violet", color=(0.56, 0.31, 0.88), roughness=0.35)
+# Slime that already squeezes through below
+def drip(t, z, r, d=1.5) = sweep(circle2d(1, segs=8), [(d * cos(t), d * sin(t), 0.25), (d * cos(t), d * sin(t), z / 2), (d * cos(t), d * sin(t), z)], scales=[r * 1.2, r * 0.85, r], cap="round") | add(ball(r * 1.25, d * cos(t), d * sin(t), z, n=10))
+_goo = torus(1.95, 0.3, segs=26, rings=8) | scale(1, 1, 0.8) | move(0, 0, 0.5) | smooth_add(union([drip(0.5, -0.5, 0.24, 1.95), drip(1.7, -0.95, 0.27, 1.95), drip(2.9, -0.45, 0.24, 1.95), drip(4.2, -0.8, 0.26, 1.95), drip(5.4, -0.55, 0.24, 1.95)]), 0.3, voxel_size=0.11) | decimate(ratio=0.2)
+# The lid: a rust-orange screw lid with a violet seal; grips all round
+lid__brass = fin(revolve([(2.3, 1.35), (4.6, 1.35), (4.9, 0.9), (5.35, 0.9), (5.55, 1.1), (5.55, 2.3), (5.2, 2.7), (2.75, 2.85), (2.52, 2.6), (2.3, 1.35)], segs=36)) | mat("brass", color=(0.83, 0.48, 0.24), roughness=0.4)
+lid__grip = fin(union([box(0.3, 0.55, 1.05) | bevel(all, 0.09) | move(5.55, 0, 1.7) | rot(0, 0, 360 * i / 18) for i in range(18)])) | mat("grip", color=(0.93, 0.60, 0.34), roughness=0.4)
+lid__strap = fin(torus(3.5, 0.32, segs=32, rings=8) | scale(1, 1, 0.6) | move(0, 0, 1.33), 60) | mat("strap", color=(0.30, 0.22, 0.45), roughness=0.4)
+lid__lime = fin(_goo | scale(1.16, 1.16, 1) | move(0, 0, 0.75), 65) | mat("lime", color=(0.6, 0.88, 0.22), roughness=0.2)

@@ -394,6 +394,7 @@ function LobbyShopAndPlotUI.Start()
 	Registry.GetOrCreateEvent("RequestDailyState"):FireServer()
 
 	janitor:Add(Workspace:GetAttributeChangedSignal("ServerCashBoostUntil"):Connect(refreshHud))
+	janitor:Add(localPlayer:GetAttributeChangedSignal("PetSlots"):Connect(HubState.Notify))
 	janitor:Add(task.spawn(function()
 		while true do
 			task.wait(1)

@@ -1,0 +1,33 @@
+# The white line, in pieces that each grow out of their own beginning: set PartScale from 0 to 1 one after the other.
+# run: straight, 10 long, from the ring towards the viewer (+Y); PartScale.z makes it longer, a yaw turns it round its beginning.
+# arc1..arc4: a ring round the egg, radius 2.6, starts at the viewer and goes on over screen-left. climb1..climb3: from the ring to the foot and up the front of the egg.
+# Tint it for the rarity light. Studs, ice at z = 0.
+#@joint run 0 2.6 0
+#@joint arc1 0 2.6 0
+#@joint arc2 2.6 0 0
+#@joint arc3 0 -2.6 0
+#@joint arc4 -2.6 0 0
+#@joint climb1 0 2.6 0
+#@joint climb2 0 1.74 1.35
+#@joint climb3 0 1.3 2.75
+#@tris 2600
+#@soft off
+s = 0.28
+def fin(m) = m | scale(s, s, s) | smooth(angle=40) | mat("glow", color=(0.95, 1, 0.99), roughness=0.4, emissive=(0.95, 1, 0.99))
+# A raised line with a sharp back, and crumbs of ice beside it
+def ridge(w, h) = [(-w, 0), (w, 0), (w * 0.8, h * 0.6), (0, h), (-w * 0.8, h * 0.6)]
+def arcpath(r, a0, a1, n) = [(r * sin(a0 + (a1 - a0) * i / n), r * cos(a0 + (a1 - a0) * i / n), 0) for i in range(n + 1)]
+def crumb(i, u, v) = icosphere(0.05 + 0.028 * (i % 3), subdiv=0) | scale(1.3, 1, 0.8) | rot(0, 0, 50 * i) | move(u, v, 0.04)
+def quarter(k) = union([sweep(ridge(0.12, 0.14), arcpath(2.6, k * pi / 2, (k + 1) * pi / 2 + 0.01, 14), up=(0, 0, 1))] + [crumb(i, (2.6 + (0.24 if i % 2 == 0 else -0.23) + 0.03 * (i % 3)) * sin((k + 0.1 + 0.135 * i) * pi / 2), (2.6 + (0.24 if i % 2 == 0 else -0.23) + 0.03 * (i % 3)) * cos((k + 0.1 + 0.135 * i) * pi / 2)) for i in range(7)])
+run__glow = fin(union([extrude2d(ridge(0.12, 0.14), 2.58, 12.6, plane="xz")] + [crumb(i, (0.23 if i % 2 == 0 else -0.24) + 0.03 * (i % 3), 3.1 + 0.66 * i) for i in range(14)]))
+arc1__glow = fin(quarter(0))
+arc2__glow = fin(quarter(1))
+arc3__glow = fin(quarter(2))
+arc4__glow = fin(quarter(3))
+# Front line of an egg 3 deep and 3.9 high, a finger in front of the shell
+def shell_(u) = (0, 1.72 * sin(pi * min_(0.40 + 0.6 * u, 1)) ** 0.62 , 4.0 * u ** 0.92) if u < 0.995 else (0, 0, 4.03)
+def min_(p, q) = p if p < q else q
+def climb(a, b) = tube([shell_(a + (b - a) * i / 8) for i in range(9)], r=0.075)
+climb1__glow = fin(union([extrude2d(ridge(0.1, 0.13), 1.62, 2.62, plane="xz"), climb(0.0, 0.33)]))
+climb2__glow = fin(climb(0.32, 0.67))
+climb3__glow = fin(climb(0.66, 1))

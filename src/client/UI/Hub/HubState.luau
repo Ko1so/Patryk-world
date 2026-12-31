@@ -49,20 +49,13 @@ function HubState.GetCash(): number
 	return if profile then profile.Cash else 0
 end
 
+-- The server's number: it also knows about a gamepass that Roblox has not confirmed yet
 function HubState.GetMaxPetSlots(profile: PupupomppuProfile): number
-	local slots = profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
-	if HubState.OwnsPass("ExtraPetSlots") then
-		slots += 4
+	local slots = localPlayer:GetAttribute("PetSlots")
+	if typeof(slots) == "number" then
+		return slots
 	end
-	local claimed = profile.ClaimedIndexMilestones
-	if claimed then
-		for _, milestone in EggConfig.IndexMilestones do
-			if claimed[milestone.Id] == true then
-				slots += milestone.ExtraPetSlots
-			end
-		end
-	end
-	return slots
+	return profile.MaxEquippedPets or GameConfig.StartingPetEquipSlots
 end
 
 function HubState.GetCashMultiplier(): number

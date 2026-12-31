@@ -1,0 +1,29 @@
+# The round stone egg inside the shell (Secret, only for another pet). The lid opens around its hinge at the back, silver light comes out.
+# Closed at rest. Open: pitch lid about +70; hide "light" until then. Studs, front = +Y, floor z = 0.
+#@joint bowl 0 0 0
+#@joint lid 0 -1.12 1.62 bowl
+#@joint light 0 0 1.45 bowl
+#@tris 2600
+#@shade stone #5E6A8C #A9B4CC
+#@shade pale #C9D3E6 #F4F7FF
+#@shade glow #9FB6E8 #F4F7FF
+s = 0.28
+def fin(m, a=40) = m | scale(s, s, s) | smooth(angle=a)
+def egg(g=0, n=32) = revolve([(0, 0.02 - g)] + [((1.28 + g) * sin(pi * i / 16) * (1 + 0.09 * cos(pi * i / 16)), 1.4 - (1.38 + g) * cos(pi * i / 16)) for i in range(1, 16)] + [(0, 2.78 + g)], segs=n)
+_wall = egg() | cut(egg(-0.24, 20)) | cut(box(4, 4, 1) | move(0, 0, -0.42))
+# A wavy seam, higher in front
+def wave(u) = 1.62 + 0.13 * cos(u * 2 * pi / 0.86)
+_above = extrude2d([(-2 + 4 * i / 28, wave(-2 + 4 * i / 28)) for i in range(29)] + [(2, 5), (-2, 5)], -3, 3, plane="xz")
+_below = extrude2d([(2 - 4 * i / 28, wave(2 - 4 * i / 28) - 0.012) for i in range(29)] + [(-2, -2), (2, -2)], -3, 3, plane="xz")
+def onegg(g, m) = egg(g) | cut(egg(-0.1, 20)) | intersect(m)
+def circ(cx, cz, r, n=20) = extrude2d([(cx + r * cos(2 * pi * i / n), cz + r * sin(2 * pi * i / n)) for i in range(n)], 0, 4, plane="xz")
+# A sleeping moon on the belly: a crescent and three dots; a ring of dashes on the lid
+_moon = circ(0, 0.92, 0.46, 24) | cut(circ(0.2, 1.06, 0.4, 24))
+_dots = union([circ(0.42, 1.08, 0.085, 9), circ(0.62, 0.8, 0.06, 8), circ(0.3, 0.8, 0.06, 8)])
+_dash = union([box(0.3, 2, 0.1) | move(0, 1.4, 2.16) | rot(0, 0, 36 * i) for i in range(10)])
+_foot = cyl(0.86, 0.2, segs=20, z0=0) | bevel(all, 0.05)
+bowl__stone = fin(union([_wall | intersect(_below), _foot])) | mat("stone", color=(0.6, 0.65, 0.76), roughness=0.7)
+bowl__pale = fin(onegg(0.03, union([_moon, _dots]))) | mat("pale", color=(0.9, 0.93, 1.0), roughness=0.4)
+lid__stone = fin(_wall | intersect(_above)) | mat("stone", color=(0.6, 0.65, 0.76), roughness=0.7)
+lid__pale = fin(union([onegg(0.03, _dash), sphere(0.2, segs=14, rings=8) | scale(1, 1, 0.55) | move(0, 0, 2.8)])) | mat("pale", color=(0.9, 0.93, 1.0), roughness=0.4)
+light__glow = fin(sphere(1, segs=22, rings=12) | scale(1.0, 1.0, 0.5) | move(0, 0, 1.28)) | mat("glow", color=(0.92, 0.95, 1.0), roughness=0.4, emissive=(0.92, 0.95, 1.0))

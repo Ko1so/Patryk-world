@@ -1,0 +1,8 @@
+# Broken fluted column, a drum of it lies at its foot. Studs, front = +Y (Roblox -Z), floor z = 0.
+s = 0.28
+def flute(r, n=12) = [((r if i % 2 == 0 else r * 0.87) * cos(pi * i / n), (r if i % 2 == 0 else r * 0.87) * sin(pi * i / n)) for i in range(2 * n)]
+def drum(z, h, r0, r1) = loft([(z, flute(r0 * 0.93)), (z + 0.1, flute(r0)), (z + h - 0.1, flute(r1)), (z + h, flute(r1 * 0.93))])
+_shaft = union([drum(1.35, 2.7, 1.28, 1.22) , drum(4.0, 2.6, 1.22, 1.15) | rot(0, 0, 7), drum(6.55, 3.6, 1.15, 1.06) | rot(0, 0, -5)]) | cut(box(5, 5, 4) | rot(24, 18, 0) | move(0.3, -0.3, 11.4)) | cut(box(3, 3, 3) | rot(35, -30, 20) | move(1.75, 0.9, 9.6))
+_foot = union([box(3.9, 3.9, 0.62) | bevel(all, 0.09) | move(0, 0, 0.31), cyl(1.72, 0.42, segs=18) | bevel(all, 0.1) | move(0, 0, 0.8), cyl(1.5, 0.4, segs=18) | bevel(all, 0.12) | move(0, 0, 1.17)])
+_lost = drum(0, 1.7, 1.12, 1.08) | rot(90, 0, 0) | rot(0, 0, 38) | move(3.1, 1.7, 0.98)
+stone__stone = union([_shaft, _foot, _lost]) | cut(box(30, 30, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=24) | mat("stone", color=(0.93, 0.89, 0.80), roughness=0.7)

@@ -1,0 +1,10 @@
+{ "rarity": "ShowToxic",
+  "shared": true,
+  "pets": {},
+  "props": ["giant_professor", "prop_jar_wall", "prop_slime_bubble", "prop_pressure_gauge", "prop_cork", "prop_soap_ring", "prop_books"],
+  "giants": { "Professor": ["giant_professor"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "clouds", "stops": [[-1, "#22301C"], [-0.1, "#3E6B2A"], [0.15, "#86B83C"], [0.55, "#4B7A3A"], [1, "#24333A"]],
+              "detail": "#CDEB6E", "detail2": "#4F8A34", "clear": 30, "seed": 6 },
+    "dome_desk": { "radius": 150, "style": "clear", "stops": [[-1, "#4A3A30"], [-0.06, "#C79A66"], [0.08, "#F2D9A0"], [0.4, "#A98560"], [1, "#5A4A3A"]],
+              "detail": "#FFE9BC", "amount": 0.7, "stars": 0, "seed": 3 } } }

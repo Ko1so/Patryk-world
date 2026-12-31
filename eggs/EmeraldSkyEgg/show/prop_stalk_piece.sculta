@@ -1,0 +1,26 @@
+# One piece of the great beanstalk, 8 studs high. Three strands twist by 120 degrees, so the pieces fit on each other without
+# a seam: put the next one at +8 (times the scale). Leaves sway around their joints. Studs, front = +Y.
+#@tris 1480
+#@soft off
+#@shade leaf #1f9c5b #58d57c
+#@joint leafL 1.0 0.25 5.4
+#@joint leafR -1.0 0.25 2.6
+s = 0.28
+def fin(m, a=50) = m | scale(s, s, s) | smooth(angle=a)
+_star = [((1.12 + 0.3 * cos(3 * 2 * pi * i / 24)) * cos(2 * pi * i / 24), (1.12 + 0.3 * cos(3 * 2 * pi * i / 24)) * sin(2 * pi * i / 24)) for i in range(24)]
+def turned(p, a) = [(q[0] * cos(a) - q[1] * sin(a), q[0] * sin(a) + q[1] * cos(a)) for q in p]
+stalk__green = fin(loft([(8 * j / 10, turned(_star, 2 * pi / 3 * j / 10)) for j in range(11)])) | mat("green", color=(0.18, 0.72, 0.42), roughness=0.55)
+# A lighter vine that climbs in one groove, and a curl
+def coil(j, r) = (r * cos(2 * pi / 3 * j / 10 + pi / 3), r * sin(2 * pi / 3 * j / 10 + pi / 3), 8 * j / 10)
+stalk__lime = fin(union([tube([coil(j, 1.0) for j in range(11)], r=0.3, segs=6), tube([(0.7, 0.7, 6.0)] + [(1.95 + (0.7 - 0.05 * j) * sin(0.8 * j - 0.9), 0.75, 6.3 - (0.7 - 0.05 * j) * cos(0.8 * j - 0.9)) for j in range(10)], r=0.12, segs=5) | scale(-1, 1, 1)])) | mat("lime", color=(0.62, 0.9, 0.42), roughness=0.55)
+# Heart-shaped leaf that hangs out to +X and bends down at the tip; a pale rib on it
+def shape_(v) = 1.55 * sin(pi * v ** 0.62) ** 0.8 + 0.2
+def leaf(u, v, g) = (0.8 + 3.9 * v, shape_(v) * u, 0.25 + 1.5 * v - 2.1 * v * v + 0.16 * u * u * shape_(v) + g)
+_leaf = sheet([[leaf(u, v, 0) for u in [-1, -0.6, 0, 0.6, 1]] for v in [0, 0.12, 0.3, 0.5, 0.7, 0.86, 1]], t=0.2)
+_rib = tube([leaf(0, v, 0.08) for v in [0, 0.12, 0.3, 0.5, 0.7, 0.86, 0.95]], r=0.13, segs=5)
+_stem = tube([(0.7, 0, -0.35), (1.1, 0, 0.1), (1.6, 0, 0.42)], r=0.2, segs=6)
+def hang(m, a, h, k) = m | scale(k, k, k) | rot(0, 0, a) | move(0, 0.2, h)
+leafL__leaf = fin(hang(_leaf, 14, 5.4, 1)) | mat("leaf", color=(0.25, 0.8, 0.45), roughness=0.55)
+leafL__lime = fin(hang(union([_rib, _stem]), 14, 5.4, 1)) | mat("lime", color=(0.62, 0.9, 0.42), roughness=0.55)
+leafR__leaf = fin(hang(_leaf, -14, 2.6, 0.85) | scale(-1, 1, 1)) | mat("leaf", color=(0.25, 0.8, 0.45), roughness=0.55)
+leafR__lime = fin(hang(union([_rib, _stem]), -14, 2.6, 0.85) | scale(-1, 1, 1)) | mat("lime", color=(0.62, 0.9, 0.42), roughness=0.55)

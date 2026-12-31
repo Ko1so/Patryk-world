@@ -1,0 +1,33 @@
+# The clock that ticks: an escape wheel with hooked teeth on a stand, and the anchor above it that lets one tooth pass per tick.
+# One tick: anchor roll -6 with wheel roll 0, then anchor +6 with wheel -12, then anchor -6 with wheel -24 and so on
+# (15 teeth). In these poses the pallets stand between the teeth without touching. Studs, front = +Y.
+#@joint stand 0 0 0
+#@joint wheel 0 0.6 5.3 stand
+#@joint anchor 0 0.6 11 stand
+#@tris 3100
+#@shade teal #0f3a48 #2a8a8e
+#@shade trim #7a4a2a #e2b078
+#@shade steel #1b1a4c #3f4f9a
+s = 0.28
+W = 5.3
+def fin(m, a=30) = m | scale(s, s, s) | smooth(angle=a)
+def turn(m, d) = m | rot(90, 0, 0) | rot(0, 0, 180) | move(0, d, 0)
+_tooth = [(0, 3.3), (4.5, 4.36), (7.5, 4.36), (12.5, 3.72), (18, 3.38)]
+def teeth(k) = [(k * t[1] * cos((24 * i + t[0] + 4.5) * pi / 180), k * t[1] * sin((24 * i + t[0] + 4.5) * pi / 180)) for i in range(15) for t in _tooth]
+def ang(r, d) = (r * cos(d * pi / 180), r * sin(d * pi / 180))
+# Openings between five bent spokes
+def gap(k) = [ang(1.35, 72 * k + 14), ang(1.35, 72 * k + 44), ang(1.35, 72 * k + 60)] + [ang(2.0, 72 * k + 72), ang(2.7, 72 * k + 80), ang(2.7, 72 * k + 62), ang(2.7, 72 * k + 46), ang(2.7, 72 * k + 32), ang(2.0, 72 * k + 22)]
+_wheel = loft([(-0.62, teeth(0.972)), (-0.12, teeth(1)), (0.12, teeth(1)), (0.62, teeth(0.972))]) | cut(union([extrude2d(gap(k), -2, 2) for k in range(5)])) | cut(revolve([(1.5, 0.36), (2.62, 0.36), (2.72, 1), (1.4, 1), (1.5, 0.36)], segs=30))
+wheel__metal = fin(turn(_wheel | add(revolve([(0, -0.75), (0.95, -0.75), (1.05, 0.7), (0.85, 0.95), (0.5, 0.95), (0.45, 0.75), (0, 0.75)], segs=16)), 0.6) | move(0, 0, W), 28) | mat("metal", color=(0.82, 0.6, 0.36), roughness=0.35, metallic=0.6)
+wheel__glow = fin(sphere(0.42, segs=10, rings=6) | scale(1, 0.7, 1) | move(0, 1.42, W)) | mat("glow", color=(0.55, 0.94, 0.72), roughness=0.4, emissive=(0.55, 0.94, 0.72))
+# The anchor: two bent arms, tips just clear of the teeth at 54 degrees left and right
+_half = [(0, 11.95), (1.7, 11.6), (3.3, 10.6), (4.8, 9.45), (5.35, 7.85), (4.9, 7.1), (3.65, 8.3), (4.1, 8.7), (3.8, 9.5), (2.6, 9.85), (1.4, 10.25), (0, 10.4)]
+_halfin = [(0, 11.83), (1.65, 11.48), (3.22, 10.5), (4.68, 9.4), (5.22, 7.87), (4.9, 7.27), (3.83, 8.29), (4.24, 8.68), (3.91, 9.57), (2.66, 9.97), (1.44, 10.37), (0, 10.52)]
+def mir(p) = [(-p[len(p) - 1 - i][0], p[len(p) - 1 - i][1]) for i in range(1, len(p) - 1)]
+def whole(p) = [p[len(p) - 1 - i] for i in range(len(p))] + [(-p[i][0], p[i][1]) for i in range(1, len(p) - 1)]
+anchor__steel = fin(turn(loft([(-0.66, whole(_halfin)), (-0.16, whole(_half)), (0.16, whole(_half)), (0.66, whole(_halfin))]), 0.6)) | mat("steel", color=(0.2, 0.2, 0.45), roughness=0.4)
+anchor__trim = fin(turn(revolve([(0, -0.8), (1.0, -0.8), (1.1, 0.75), (0.8, 1.0), (0, 1.1)], segs=16) | move(0, 11.15, 0), 0.6)) | mat("trim", color=(0.8, 0.59, 0.36), roughness=0.4)
+# Stand: a slim keyhole-shaped back plate on a heavy foot
+def back(g) = [(-2.6 + g, 0.5), (2.6 - g, 0.5), (1.5 - g, 3.4), (1.5 - g, 7.4), (1.05 - g, 9.4), (1.35 - g, 11), (0.95 - g * 0.7, 12.0 - g * 0.7), (0, 12.4 - g), (-0.95 + g * 0.7, 12.0 - g * 0.7), (-1.35 + g, 11), (-1.05 + g, 9.4), (-1.5 + g, 7.4), (-1.5 + g, 3.4)]
+stand__teal = fin(union([turn(loft([(-1.6, back(0.12)), (-1.2, back(0)), (-1.0, back(0)), (-0.6, back(0.12))]) | cut(extrude2d([(-1.25, 1.35), (1.25, 1.35), (0.72, 3.5), (0.35, 4.2), (-0.35, 4.2), (-0.72, 3.5)], -3, 1)) | cut(extrude2d([(-0.5, 6.6), (0.5, 6.6), (0.62, 7.4), (0.4, 9.2), (0, 9.7), (-0.4, 9.2), (-0.62, 7.4)], -3, 1)), 0), box(7.6, 4.2, 0.62, z0=0) | bevel(all, 0.16)])) | mat("teal", color=(0.12, 0.48, 0.5), roughness=0.45)
+stand__trim = fin(union([box(6.0, 3.2, 0.5, z0=0.5) | bevel(all, 0.14) | move(0, -0.1, 0), cyl(0.4, 1.3, segs=10) | rot(90, 0, 0) | move(0, -0.35, W), cyl(0.45, 1.3, segs=10) | rot(90, 0, 0) | move(0, -0.35, 11.15)])) | mat("trim", color=(0.8, 0.59, 0.36), roughness=0.4)

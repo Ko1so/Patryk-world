@@ -1,0 +1,9 @@
+# Gear with eight teeth and a hole, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0129
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def a(i) = pi / 4 * (i // 4) + [-0.26, -0.16, 0.16, 0.26][i % 4]
+def teeth(q) = [([0.37, 0.5, 0.5, 0.37][i % 4] * q * sin(a(i)), [0.37, 0.5, 0.5, 0.37][i % 4] * q * cos(a(i))) for i in range(32)]
+_body = loft([(-0.11, teeth(0.92)), (-0.07, teeth(1)), (0.07, teeth(1)), (0.11, teeth(0.92))]) | rot(90, 0, 0)
+body__body = fin(_body | cut(cyl(0.16, 1, segs=12, axis=y) | align(y, center, 0)), 40) | mat("body", color=(1, 1, 1), roughness=0.4)

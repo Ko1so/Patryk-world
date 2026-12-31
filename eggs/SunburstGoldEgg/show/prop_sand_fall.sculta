@@ -1,0 +1,30 @@
+# A piece of the temple wall: sand runs out of a stone bowl. Stands several times along the aisle.
+# Sand runs dry: PartScale sand (1, 0..1, 1), its joint is at the bottom, so the last of it falls down; the pile and the sand in the bowl stay.
+# Studs, front = +Y, floor z = 0.
+#@joint stone 0 0 0
+#@joint sand 0 1.65 0.5
+#@joint pile 0 1.6 0
+#@tris 1480
+#@shade stone #9A5630 #E3B98C
+#@shade sand #F0C893 #FFE7C2
+#@shade dune #D89F6A #FFDDB0
+s = 0.28
+def fin(m, a=30) = m | scale(s, s, s) | smooth(angle=a)
+def rect(w, d, c=0.2) = [(-w + c, -d), (w - c, -d), (w, -d + c), (w, d - c), (w - c, d), (-w + c, d), (-w, d - c), (-w, -d + c)]
+# Slanted wall with a hollow moulding on top, a broken corner
+_wall = loft([(0, rect(2.6, 1.15)), (0.7, rect(2.6, 1.15)), (0.72, rect(2.35, 0.95)), (7.7, rect(1.85, 0.72)), (7.9, rect(2.1, 0.92)), (8.2, rect(2.1, 0.92)), (8.22, rect(1.85, 0.72)), (8.6, rect(1.95, 0.8)), (9.1, rect(2.45, 1.2)), (9.5, rect(2.5, 1.25))]) | cut(box(3, 4, 2.6) | rot(12, 32, 10) | move(-2.7, 0, 9.7)) | cut(box(1.6, 1.6, 1.2) | rot(25, -30, 30) | move(2.6, 1.1, 4.4))
+_lines = [box(6, 0.12, 0.1) | move(0, 0.9 - 0.033 * (z - 0.7), z) for z in [2.4, 4.2]]
+_bowl = revolve([(0, -0.75), (0.45, -0.7), (0.95, -0.3), (1.2, 0.2), (1.25, 0.42), (1.02, 0.42), (0.85, 0.12), (0, 0.05)], segs=18) | scale(1.05, 0.95, 1) | move(0, 1.0, 6.2)
+stone__stone = fin(union([_wall | cut(union(_lines)), _bowl])) | mat("stone", color=(0.86, 0.68, 0.48), roughness=0.75)
+# Half a sun over the bowl
+_rays = [extrude2d([(-0.13, 1.42), (0.13, 1.42), (0.05, 1.42 + (0.62 if i % 2 == 0 else 0.42)), (-0.05, 1.42 + (0.62 if i % 2 == 0 else 0.42))], 0.4, 0.82, plane="xz") | rot(0, -72 + 24 * i, 0) | move(0, 0, 6.05) for i in range(7)]
+_arc = pipe(1.32, 1.16, 0.9) | rot(90, 0, 0) | cut(box(6, 6, 4) | move(0, 0, -2)) | move(0, 0.36, 6.1)
+stone__blue = fin(union(_rays + [_arc] + [box(4.44, 0.2, 0.34) | bevel(all, 0.05) | move(0, 0.92, 1.2)])) | mat("blue", color=(0.12, 0.37, 0.75), roughness=0.5)
+# The stream: single strands that bend over the lip, get thin while they fall and meet again below
+def oval(cx, cy, w, d, n=8) = [(cx + w * cos(2 * pi * i / n), cy + d * sin(2 * pi * i / n)) for i in range(n)]
+def strand(px, w, lean) = loft([(0.35, oval(px * 1.5, 2.12, w * 1.5, 0.34)), (1.3, oval(px * 1.25 + lean, 2.1, w * 1.05, 0.24)), (3.0, oval(px * 1.05 - lean, 2.05, w * 0.8, 0.17)), (4.8, oval(px + lean, 1.98, w * 0.86, 0.17)), (5.9, oval(px * 0.95, 1.86, w * 1.1, 0.2)), (6.45, oval(px * 0.8, 1.6, w * 1.15, 0.24))])
+_stream = union([strand(0, 0.34, 0.03), strand(0.52, 0.2, -0.05), strand(-0.5, 0.22, 0.04)])
+_lip = sphere(1, segs=16, rings=8) | scale(0.95, 0.9, 0.42) | move(0, 1.1, 6.38)
+sand__sand = fin(_stream, 60) | mat("sand", color=(1.0, 0.87, 0.68), roughness=0.85)
+_pile = union([cone(1.3, 0.35, 0.9, segs=14) | move(0, 2.0, 1.0), sphere(1, segs=22, rings=12) | scale(2.3, 1.75, 1.15) | move(0, 1.9, 0), sphere(1, segs=14, rings=8) | scale(1.3, 1.0, 0.6) | move(1.6, 2.5, 0), sphere(1, segs=14, rings=8) | scale(1.2, 0.95, 0.5) | move(-1.7, 2.3, 0)]) | cut(box(12, 12, 4) | move(0, 0, -2))
+pile__dune = fin(union([_pile, _lip]), 60) | mat("dune", color=(0.96, 0.78, 0.55), roughness=0.85)

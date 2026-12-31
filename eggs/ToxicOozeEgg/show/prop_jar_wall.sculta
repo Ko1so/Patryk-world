@@ -1,0 +1,29 @@
+# One stave of the jar: 30 degrees of a round glass wall, 12 of them make the whole jar. Studs, front (hollow side) = +Y, floor z = 0.
+# Pivot = foot of its inner face; the middle of the jar lies 12 in front of it. At scale k put it 12 * k away from the middle, turned to it.
+# pane is see-through by itself: PartAlpha.pane 0.6 to 0.8 lets the Professor behind it be seen well.
+#@joint pane 0 0 0
+#@joint rim 0 0 0
+#@tris 1150
+#@shade lime #5fae22 #b4ee48
+s = 0.28
+R = 12
+H = 15
+def fin(m, a=50) = m | scale(s, s, s) | smooth(angle=a)
+# Sector of a ring from radius a to b
+def pt(r, t) = (r * sin(t * pi / 180), R - r * cos(t * pi / 180))
+def sector(a, b, h, z0, z1, n=8) = extrude2d([pt(b, -h + 2 * h * i / n) for i in range(n + 1)] + [pt(a, h - 2 * h * i / n) for i in range(n + 1)], z0, z1)
+pane__glass = fin(sector(12, 12.3, 15, 0, H), 30) | mat("glass", color=(0.80, 0.98, 0.84, 0.35), roughness=0.05, transmission=0.85)
+# Rolled lip on top
+_prof = [(R - 0.42 + 0.0, H - 0.3), (R + 0.72, H - 0.3), (R + 0.95, H + 0.05), (R + 0.95, H + 0.5), (R + 0.7, H + 0.8), (R - 0.4, H + 0.8), (R - 0.65, H + 0.5), (R - 0.65, H + 0.05)]
+_lip = union([sector(R - 0.42, R + 0.72, 15, H - 0.3, H + 0.8, 8), sector(R - 0.65, R + 0.95, 15, H, H + 0.55, 8)]) | bevel(sharp, 0.12)
+rim__lip = fin(_lip | intersect(sector(R - 2, R + 2, 15, 0, H + 3, 8)), 60) | mat("lip", color=(0.86, 1.0, 0.86), roughness=0.15)
+# Two long painted reflections
+def onwall(t, z) = (pt(R - 0.02, t)[0], pt(R - 0.02, t)[1], z)
+def streak(t, a, b, w) = sweep(circle2d(1, segs=6), [onwall(t, a), onwall(t, a + (b - a) * 0.22), onwall(t, b - (b - a) * 0.22), onwall(t, b)], scales=[w * 0.35, w, w, w * 0.35], cap="round")
+rim__shine = fin(union([streak(-9, 6.4, 13.4, 0.17), streak(-6.6, 9.4, 12.6, 0.1), streak(-9, 4.6, 5.5, 0.15)]), 70) | mat("shine", color=(0.98, 1.0, 0.92), roughness=0.2)
+# Slime that creeps up the inside, higher and lower
+def ball(r, x, y, z, a=1, b=1, c=1, n=14) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def tongue(t, z, r) = streak(t, 0.2, z, r) | add(ball(r * 1.08, onwall(t, z)[0], onwall(t, z)[1], z))
+_goo = sector(R - 0.5, R + 0.1, 14.99, -0.3, 0.9, 8) | smooth_add(union([tongue(-11, 1.9, 0.42), tongue(-5.6, 3.6, 0.46), tongue(-0.4, 2.0, 0.42), tongue(4.6, 2.9, 0.5), tongue(10.2, 1.7, 0.46)]), 0.75, voxel_size=0.14)
+rim__lime = fin(_goo | cut(box(30, 30, 4) | move(0, 0, -2)) | intersect(sector(R - 2, R + 0.02, 15, -1, 9, 8)) | decimate(ratio=0.16), 65) | mat("lime", color=(0.6, 0.88, 0.22), roughness=0.25)
+rim__violet = fin(union([ball(0.3, onwall(8, 5.4)[0], onwall(8, 5.4)[1] + 0.08, 5.4, 1, 0.6, 1), ball(0.19, onwall(10.4, 6.5)[0], onwall(10.4, 6.5)[1] + 0.05, 6.5, 1, 0.6, 1, 10), ball(0.22, onwall(-2.4, 5.6)[0], onwall(-2.4, 5.6)[1] + 0.05, 5.6, 1, 0.6, 1, 10)]), 70) | mat("violet", color=(0.62, 0.38, 0.92), roughness=0.25)

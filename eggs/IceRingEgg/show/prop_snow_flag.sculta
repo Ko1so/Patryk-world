@@ -1,0 +1,19 @@
+# Flag of the race track: a pole of ice in a heap of snow with a coral pennant, the only warm colour. The cloth flies to +X.
+# flag and tail swing round the pole and round each other (yaw). Studs, front = +Y, snow at z = 0.
+#@joint flag 0.1 0 4.35
+#@joint tail 1.2 0 4.35 flag
+#@tris 1200
+#@shade snow #bcd9d6 #fbfffd
+#@shade ice #4f9296 #d3f0ea
+#@shade coral #e85c40 #ff8a68
+s = 0.28
+def fin(m, a=40) = m | scale(s, s, s) | smooth(angle=a)
+def lump(r, u, v, k) = sphere(r, segs=20, rings=12) | scale(1.15, 1, k) | move(u, v, 0)
+pole__snow = fin(lump(0.95, 0, 0, 0.75) | smooth_add(lump(0.6, 0.85, 0.25, 0.7), 0.3, voxel_size=0.07) | smooth_add(lump(0.5, -0.8, -0.15, 0.7), 0.3, voxel_size=0.07) | cut(box(6, 6, 2) | move(0, 0, -1))) | mat("snow", color=(0.95, 1, 0.98), roughness=0.7)
+pole__ice = fin(union([cone(0.17, 0.12, 4.9, segs=8) | move(0, 0, 2.6), cyl(0.2, 0.16, segs=8) | bevel(all, 0.04) | move(0, 0, 4.9), cyl(0.2, 0.16, segs=8) | bevel(all, 0.04) | move(0, 0, 3.72)]), 25) | mat("ice", color=(0.7, 0.9, 0.87), roughness=0.3)
+pole__coral = fin(sphere(0.25, segs=14, rings=10) | move(0, 0, 5.2)) | mat("coral", color=(1, 0.478, 0.349), roughness=0.35)
+# Cloth with a wave in it, 0.14 thick: position along the cloth -> sideways
+def wave(u) = 0.17 * sin(u * 2.9)
+def cloth(u0, u1, n, h0, h1) = loft([(u0 + (u1 - u0) * i / n, [(-h0 - (h1 - h0) * i / n, wave(u0 + (u1 - u0) * i / n) - 0.07), (h0 + (h1 - h0) * i / n, wave(u0 + (u1 - u0) * i / n) - 0.07), (h0 + (h1 - h0) * i / n, wave(u0 + (u1 - u0) * i / n) + 0.07), (-h0 - (h1 - h0) * i / n, wave(u0 + (u1 - u0) * i / n) + 0.07)]) for i in range(n + 1)]) | rot(0, 90, 0) | move(0, 0, 4.35)
+flag__coral = fin(cloth(0.05, 1.26, 6, 0.55, 0.42)) | mat("coral", color=(1, 0.478, 0.349), roughness=0.55)
+tail__coral = fin(cloth(1.18, 2.5, 7, 0.425, 0.36) | cut(extrude2d([(1.85, 4.35), (2.8, 3.8), (2.8, 4.9)], -2, 2, plane="xz"))) | mat("coral", color=(1, 0.478, 0.349), roughness=0.55)

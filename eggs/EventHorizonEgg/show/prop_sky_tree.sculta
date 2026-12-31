@@ -1,0 +1,59 @@
+# The giant of the Secret show: the seed on the empty page grows into a tree of pearl-grey lines whose fruits are skies.
+# Studs, front = +Y, floor 0. Shown about 5 times as big. The fruits are prop_sky_fruit; they hang from the ends of the branches:
+#   branch1 (3.9, 1.0, 4.6)  branch2 (-4.0, 0.8, 5.2)  branch3 (1.5, 2.1, 7.1, the ripest)  branch4 (-1.8, 1.7, 8.4)
+#   branch5 (4.4, -0.8, 8.8)  branch6 (-4.5, -1.0, 9.4)      (x y z in Sculta axes; in the game x, z, -y)
+# Growing: trunk height from 0.02 to 1, then the branches one after the other, scale from 0 at their roots. They lift with roll.
+# seed: the small black seed at the foot, alone on the page before anything grows (at scale 5 it is 1.4 studs high).
+#@joint trunk 0 0 0
+#@joint seed 0 1.1 0
+#@joint branch1 0.35 0 2.35 trunk
+#@joint branch2 -0.35 0 2.85 trunk
+#@joint branch3 0.25 0.2 4.6 trunk
+#@joint branch4 -0.2 0.15 5.5 trunk
+#@joint branch5 0.25 -0.1 5.8 trunk
+#@joint branch6 -0.1 -0.1 6.6 trunk
+#@tris 8600
+#@soft off
+#@shade line #75689F #BBAFD9
+#@shade twig #8578B0 #BBAFD9
+s = 0.28
+def fin(m, a=60) = m | scale(s, s, s) | smooth(angle=a)
+def line(m) = fin(m) | mat("line", color=(0.56, 0.5, 0.74), roughness=0.55)
+def twig(m) = fin(m) | mat("twig", color=(0.56, 0.5, 0.74), roughness=0.55)
+def pearl(m) = fin(m) | mat("pearl", color=(0.96, 0.93, 1.0), roughness=0.3)
+def limb(p, r0, r1, m=14, n=8) = sweep(circle2d(1, segs=n), bezier(p, segs=m), scales=[(r0 + (r1 - r0) * (i / m) ** 0.7) * (0.3 if i == 0 else 0.8 if i == 1 else 1) for i in range(m + 1)], cap="round")
+# A curl like in handwriting: starts at c + (r, 0), rolls in. d = side, w = turns in half circles
+def curl(cx, cy, cz, r, a0, w, d, t) = sweep(circle2d(1, segs=7), [(cx + d * r * (1 - 0.74 * i / 14) * cos(a0 + w * pi * i / 14), cy, cz + r * (1 - 0.74 * i / 14) * sin(a0 + w * pi * i / 14)) for i in range(15)], scales=[t * (1 - 0.4 * i / 14) for i in range(15)], cap="round") | add(sphere(t * 1.5, segs=8, rings=6) | move(cx + d * r * 0.26 * cos(a0 + w * pi), cy, cz + r * 0.26 * sin(a0 + w * pi)))
+# Trunk: three strands that wind round each other and end in curls at the top and on the ground
+def strand(k) = sweep(circle2d(1, segs=9), [((0.56 - 0.38 * i / 22) * cos(2.1 * k + 5.2 * i / 22) + 0.25 * sin(3.0 * i / 22), (0.56 - 0.38 * i / 22) * sin(2.1 * k + 5.2 * i / 22), -0.1 + 8.4 * i / 22) for i in range(23)], scales=[0.47 - 0.32 * (i / 22) ** 0.8 for i in range(23)], cap="round")
+def root(a, l, h) = limb([(0.1, 0, 0.9), (0.7, 0, 0.35), (l * 0.6, 0, 0.0), (l, 0, 0.12 + h)], 0.5, 0.13, 9, 8) | add(sphere(0.17, segs=8, rings=6) | move(l, 0, 0.17 + h)) | rot(0, 0, a)
+_floor = box(30, 30, 4) | move(0, 0, -2)
+_crown = [limb([(0.12, 0, 7.6), (0.1, 0.1, 8.9), (0.9, 0.1, 10.0)], 0.2, 0.1, 9), curl(0.9 + 0.62, 0.1, 10.0, 0.62, 0, 2.3, -1, 0.1), limb([(0.05, 0, 7.4), (-0.3, 0.1, 9.0), (-0.5, 0.2, 10.6)], 0.18, 0.09, 9), curl(-0.5 - 0.5, 0.2, 10.6, 0.5, 0, 2.2, 1, 0.09)]
+trunk__line = line(union([sweep(circle2d(1, segs=8), [(0.25 * sin(3.0 * i / 8), 0, 7.6 * i / 8) for i in range(9)], scales=[0.6 - 0.45 * i / 8 for i in range(9)]), strand(0), strand(1), strand(2)] + _crown + [root(20, 2.5, 0), root(95, 1.7, 0.05), root(160, 2.7, 0), root(235, 2.0, 0), root(305, 2.2, 0)]) | cut(_floor))
+
+# Leaves: small drops of pearl along the branch
+def leaf(p, a, b, z) = sphere(1, segs=8, rings=6) | scale(0.16 * z, 0.09 * z, 0.36 * z) | move(0, 0, 0.34 * z) | rot(0, a, b) | move(p[0], p[1], p[2])
+# root of the branch, over the highest point, to the hook where the fruit hangs. d = side
+def bow(a, h, up) = [a, (a[0] + 0.25 * (h[0] - a[0]), a[1] + 0.3 * (h[1] - a[1]), a[2] + 0.7 * up), (a[0] + 0.85 * (h[0] - a[0]), h[1], h[2] + up), (h[0] * 1.12, h[1], h[2] + 0.55 * up), h]
+def at(p, u) = bezier(p, segs=20)[u]
+def branch(p, r, d, c) = union([limb(p, r, 0.085, 16), sphere(0.15, segs=10, rings=7) | move(p[4][0], p[4][1], p[4][2]), limb([at(p, 6), (at(p, 6)[0] + 0.2 * d, at(p, 6)[1], at(p, 6)[2] + 0.5 * c), (at(p, 6)[0] + 0.9 * d, at(p, 6)[1], at(p, 6)[2] + c)], 0.13, 0.085, 7, 7), curl(at(p, 6)[0] + 0.9 * d - 0.45 * c * d, at(p, 6)[1], at(p, 6)[2] + c, 0.45 * c, 0, 2.3, d, 0.085), curl(at(p, 13)[0] + 0.1 * d, at(p, 13)[1], at(p, 13)[2] + 0.42 * c, 0.42 * c, -pi / 2, 2.4, d, 0.08)])
+def leaves(p, d) = union([leaf(at(p, 3), -40 * d, 0, 1.0), leaf(at(p, 9), 20 * d, 0, 1.15), leaf(at(p, 11), 70 * d, 30, 0.9), leaf(at(p, 15), 60 * d, 0, 1.1), leaf(at(p, 17), 110 * d, 0, 0.85)])
+_p1 = bow((0.3, 0, 2.2), (3.9, 1.0, 4.6), 1.8)
+_p2 = bow((-0.3, 0, 2.7), (-4.0, 0.8, 5.2), 1.8)
+_p3 = bow((0.2, 0.15, 4.5), (1.5, 2.1, 7.1), 1.5)
+_p4 = bow((-0.15, 0.1, 5.4), (-1.8, 1.7, 8.4), 1.4)
+_p5 = bow((0.2, 0, 5.7), (4.4, -0.8, 8.8), 1.5)
+_p6 = bow((-0.05, 0, 6.5), (-4.5, -1.0, 9.4), 1.4)
+branch1__twig = twig(branch(_p1, 0.32, 1, 1.0))
+branch1__pearl = pearl(leaves(_p1, 1))
+branch2__twig = twig(branch(_p2, 0.3, -1, 1.0))
+branch2__pearl = pearl(leaves(_p2, -1))
+branch3__twig = twig(branch(_p3, 0.24, 1, 0.75))
+branch3__pearl = pearl(leaves(_p3, 1))
+branch4__twig = twig(branch(_p4, 0.22, -1, 0.75))
+branch4__pearl = pearl(leaves(_p4, -1))
+branch5__twig = twig(branch(_p5, 0.24, 1, 0.9))
+branch5__pearl = pearl(leaves(_p5, 1))
+branch6__twig = twig(branch(_p6, 0.22, -1, 0.85))
+branch6__pearl = pearl(leaves(_p6, -1))
+seed__seed = fin(sphere(1, segs=16, rings=10) | scale(0.11, 0.1, 0.14) | move(0, 1.1, 0.135)) | mat("seed", color=(0.05, 0.02, 0.09), roughness=0.2)

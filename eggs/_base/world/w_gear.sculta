@@ -1,0 +1,11 @@
+# Giant gear, stands upright on its teeth, front to the viewer. Studs, front = +Y (Roblox -Z), floor z = 0. Turns around its hub.
+#@joint gear 0 0 6.1
+s = 0.28
+def a(i) = 2 * pi / 12 * (i // 4) + [-0.155, -0.085, 0.085, 0.155][i % 4] + pi / 12
+def teeth(q) = [([5.05, 6.2, 6.2, 5.05][i % 4] * q * sin(a(i)), [5.05, 6.2, 6.2, 5.05][i % 4] * q * cos(a(i))) for i in range(48)]
+def arc(r0, r1, k) = [(r0 * cos(2 * pi * (k + t) / 5), r0 * sin(2 * pi * (k + t) / 5)) for t in [0.17, 0.5, 0.83]] + [(r1 * cos(2 * pi * (k + t) / 5), r1 * sin(2 * pi * (k + t) / 5)) for t in [0.91, 0.7, 0.5, 0.3, 0.09]]
+_ring = loft([(-0.95, teeth(0.965)), (-0.78, teeth(1)), (0.78, teeth(1)), (0.95, teeth(0.965))])
+_holes = [extrude2d(arc(1.9, 3.75, k), -2, 2) for k in range(5)]
+_dish = cyl(4.35, 0.6, segs=30)
+_hub = cyl(1.55, 2.6, segs=20) | bevel(all, 0.16) | cut(cyl(0.72, 4, segs=6))
+gear__metal = _ring | cut(_dish | move(0, 0, 0.95)) | cut(_dish | move(0, 0, -0.95)) | cut(union(_holes)) | add(_hub) | rot(90, 0, 0) | move(0, 0, 6.1) | scale(s, s, s) | smooth(angle=24) | mat("metal", color=(0.95, 0.74, 0.38), roughness=0.35, metallic=0.6)

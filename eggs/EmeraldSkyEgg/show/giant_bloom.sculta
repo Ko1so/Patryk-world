@@ -1,0 +1,77 @@
+# The Bloom: the giant of the Rare egg. A coral flower as wide as the sky, modelled CLOSED: a tall bud on a short stalk.
+# Studs, front = +Y, up = +Z, the flower looks up. petal1 is at the front (+Y), the others follow towards +X (screen-left).
+# To open: turn petal k outwards around the tangent of its hinge, 85 to 100 degrees; then turn the whole model to the viewer.
+# The petals lie over each other like a real bud (one edge outside, one inside), so nothing cuts when they open.
+# Keep the source itself under this number: only then the finisher leaves the hidden backs of the hollow petals alone
+#@tris 8900
+# No painted shadow: it would be that of the closed bud and make the opened petals brown
+#@soft off
+#@shade coral #c93f3c #ff9a6b
+#@shade inner #f0604a #ffb48a
+#@shade blush #fff3c4 #ffc98c
+#@shade green #14563f #2fbf71
+#@shade lime #2fbf71 #9be36a
+#@shade cream #ffe2ae #fff9dc
+#@joint petal1 0.000 1.500 2.1
+#@joint petal2 1.173 0.935 2.1
+#@joint petal3 1.462 -0.334 2.1
+#@joint petal4 0.651 -1.351 2.1
+#@joint petal5 -0.651 -1.351 2.1
+#@joint petal6 -1.462 -0.334 2.1
+#@joint petal7 -1.173 0.935 2.1
+#@joint heart 0 0 2.1
+#@joint cup 0 0 0
+s = 0.28
+def fin(m, a=50) = m | scale(s, s, s) | smooth(angle=a)
+def most(p, q) = p if p > q else q
+# The bud: v = 0 at the hinge, 1 at the tip
+def bulge(v) = 1.5 * (1 - v) + 2.25 * sin(pi * v ** 0.8) ** 0.9 + 0.17 * v
+def half(v) = (0.76 + 0.38 * sin(pi * (v / 0.7 if v < 0.35 else 0.5))) * (1 - v ** 4) ** 0.62 + 0.3 * v ** 3
+# u = -1..1 across the petal; the edge with u = 1 lies outside its neighbour. g = in front of the inner face
+def at_(u, v, g) = [(bulge(v) + 0.34 * u * sin(pi * most(v, 0.14)) - g + 0.18 * u * u * v) * sin(half(v) * u), (bulge(v) + 0.34 * u * sin(pi * most(v, 0.14)) - g + 0.18 * u * u * v) * cos(half(v) * u), 2.1 + 8.7 * v]
+def pt(q) = (q[0], q[1], q[2])
+_us = [-1, -0.8, -0.5, -0.2, 0.1, 0.4, 0.7, 0.88, 1]
+_vf = [0, 0.1, 0.22, 0.35, 0.48, 0.62, 0.76, 0.88, 0.985]
+_petal = sheet([[pt(at_(u, v, 0)) for u in _us] for v in _vf], t=0.26)
+_face = sheet([[pt(at_(u * 0.86, 0.02 + 0.9 * v, 0.17)) for u in [-1, -0.62, -0.2, 0.2, 0.62, 1]] for v in _vf], t=0.1)
+_tongue = sheet([[pt(at_(u * 0.4 * (1 - v ** 3) + 0.03 * u, 0.02 + 0.56 * v, 0.27)) for u in [-1, 0, 1]] for v in [0, 0.18, 0.38, 0.58, 0.78, 0.98]], t=0.08)
+_edge = tube([pt(at_(-1, v, 0.02)) for v in _vf] + [pt(at_(1, v, 0.02)) for v in [0.985, 0.88, 0.76, 0.62, 0.48, 0.35, 0.22, 0.1, 0]], r=0.17, segs=5)
+petal1__coral = fin(_petal | rot(0, 0, 0.0000)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal1__inner = fin(_face | rot(0, 0, 0.0000)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal1__blush = fin(_tongue | rot(0, 0, 0.0000)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal1__cream = fin(_edge | rot(0, 0, 0.0000)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal2__coral = fin(_petal | rot(0, 0, -51.4286)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal2__inner = fin(_face | rot(0, 0, -51.4286)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal2__blush = fin(_tongue | rot(0, 0, -51.4286)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal2__cream = fin(_edge | rot(0, 0, -51.4286)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal3__coral = fin(_petal | rot(0, 0, -102.8571)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal3__inner = fin(_face | rot(0, 0, -102.8571)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal3__blush = fin(_tongue | rot(0, 0, -102.8571)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal3__cream = fin(_edge | rot(0, 0, -102.8571)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal4__coral = fin(_petal | rot(0, 0, -154.2857)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal4__inner = fin(_face | rot(0, 0, -154.2857)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal4__blush = fin(_tongue | rot(0, 0, -154.2857)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal4__cream = fin(_edge | rot(0, 0, -154.2857)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal5__coral = fin(_petal | rot(0, 0, -205.7143)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal5__inner = fin(_face | rot(0, 0, -205.7143)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal5__blush = fin(_tongue | rot(0, 0, -205.7143)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal5__cream = fin(_edge | rot(0, 0, -205.7143)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal6__coral = fin(_petal | rot(0, 0, -257.1429)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal6__inner = fin(_face | rot(0, 0, -257.1429)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal6__blush = fin(_tongue | rot(0, 0, -257.1429)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal6__cream = fin(_edge | rot(0, 0, -257.1429)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+petal7__coral = fin(_petal | rot(0, 0, -308.5714)) | mat("coral", color=(1.0, 0.45, 0.33), roughness=0.55)
+petal7__inner = fin(_face | rot(0, 0, -308.5714)) | mat("inner", color=(1.0, 0.6, 0.45), roughness=0.55)
+petal7__blush = fin(_tongue | rot(0, 0, -308.5714)) | mat("blush", color=(1.0, 0.9, 0.65), roughness=0.55)
+petal7__cream = fin(_edge | rot(0, 0, -308.5714)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+# The heart: a cream cushion with seeds in a sunflower spiral, and stamens with glowing tips (all of it fits into the closed bud)
+heart__cream = fin(sphere(1.75, segs=22, rings=11) | scale(1, 1, 0.78) | move(0, 0, 2.35)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+def seed(i) = icosphere(0.24 + 0.05 * (i % 2), subdiv=0) | move(1.72 * sin(0.27 * sqrt(i + 0.4)) * cos(2.4 * i), 1.72 * sin(0.27 * sqrt(i + 0.4)) * sin(2.4 * i), 2.35 + 1.36 * cos(0.27 * sqrt(i + 0.4)))
+heart__blush = fin(union([seed(i) for i in range(24)])) | mat("blush", color=(1.0, 0.8, 0.45), roughness=0.5)
+def stamen(a, h) = tube(bezier([(1.45 * sin(a), 1.45 * cos(a), 2.4), (2.0 * sin(a), 2.0 * cos(a), 3.2), (1.75 * sin(a), 1.75 * cos(a), h)], segs=4), r=0.09, segs=4)
+heart__lime = fin(union([stamen(2 * pi * i / 14, 4.6 + 0.6 * (i % 2)) for i in range(14)])) | mat("lime", color=(0.6, 0.88, 0.4), roughness=0.5)
+heart__glowtips = fin(union([sphere(0.28, segs=6, rings=4) | scale(1, 1, 1.25) | move(1.75 * sin(2 * pi * i / 14), 1.75 * cos(2 * pi * i / 14), 4.65 + 0.6 * (i % 2)) for i in range(14)])) | mat("glowtips", color=(1.0, 0.93, 0.66), roughness=0.4, emissive=(1.0, 0.93, 0.66))
+# The cup: a thick stalk that opens into a bowl, with seven curled sepals that sit behind the gaps of the petals
+cup__green = fin(revolve([(0, 0), (0.85, 0), (0.72, 0.5), (0.8, 1.0), (1.35, 1.45), (1.78, 1.95), (1.74, 2.2), (1.3, 2.3), (0, 2.2)], segs=28)) | mat("green", color=(0.18, 0.75, 0.44), roughness=0.6)
+_sepal = sheet([[(w * u * 0.62, r + 0.05 - 0.12 * u * u, h + 0.12 * u * u) for u in [-1, 0, 1]] for (w, r, h) in [(0.8, 1.25, 1.2), (1.1, 1.75, 1.55), (1.0, 2.35, 1.95), (0.7, 2.85, 2.0), (0.35, 3.2, 1.7), (0.3, 3.25, 1.4)]], t=0.2)
+cup__lime = fin(union([_sepal | rot(0, 0, 360 * (i + 0.5) / 7) for i in range(7)])) | mat("lime", color=(0.6, 0.88, 0.4), roughness=0.6)

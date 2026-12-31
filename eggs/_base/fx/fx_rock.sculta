@@ -1,0 +1,6 @@
+# Chunky stone
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0534
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+body__body = fin(icosphere(0.5, 1) | scale(1, 0.86, 0.76) | deform("noise", amount=0.2, scale=2.2, octaves=1, seed=4)) | flat() | mat("body", color=(1, 1, 1), roughness=0.4)

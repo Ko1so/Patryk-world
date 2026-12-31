@@ -208,7 +208,11 @@ function CameraEngine.TriggerShake(intensity: number, duration: number?)
 	if not SettingsController.AllowsShake() then
 		return
 	end
-	shakeIntensity = math.max(shakeIntensity, math.clamp(intensity, 0.1, 2.5))
+	-- What is left of the running shake, not its start value: a small shake after a big one stays small
+	local current = if shakeRemaining > 0
+		then shakeIntensity * shakeRemaining / math.max(0.05, shakeDuration)
+		else 0
+	shakeIntensity = math.max(current, math.clamp(intensity, 0.1, 2.5))
 	shakeDuration = math.clamp(duration or 0.25, 0.08, 0.8)
 	shakeRemaining = shakeDuration
 end

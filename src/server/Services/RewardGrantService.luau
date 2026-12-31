@@ -2,7 +2,6 @@
 -- [DEV 3] Applies RewardConfig rewards to a live profile. Grant never yields, so a caller can grant
 -- and mark a receipt or tier as claimed without anything running in between.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -11,7 +10,6 @@ local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
-local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
 
 local MonetizationProfileService =
@@ -20,6 +18,7 @@ local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
+type HatchSource = PupupomppuTypes.HatchSource
 type HatchedPetRecord = PupupomppuTypes.HatchedPetRecord
 type PupupomppuProfile = PupupomppuTypes.PupupomppuProfile
 type RewardDef = RewardConfig.RewardDef
@@ -27,12 +26,14 @@ type RewardDef = RewardConfig.RewardDef
 local HUGE_WEIGHT_KG = 100
 local HATCHED_WEIGHT_KG = 5
 local DUPLICATE_ITEM_JUMP_POWER = 500
-local EQUIP_SPACING_SECONDS = 0.35
 
 local rng = Random.new()
-local hatchedRemote: RemoteEvent? = nil
 local serverBoostCallbacks: { (Player, number) -> () } = {}
-local uidCounter = 0
+
+type Reveal = {
+	Pet: HatchedPetRecord,
+	Info: PlotAndEconomyService.HatchInfo,
+}
 
 local RewardGrantService = {
 	Order = 15.2,
@@ -58,60 +59,17 @@ local function bestNormalRate(profile: PupupomppuProfile): number
 	return best
 end
 
--- Equips through the public API, which refuses when the slots are full. It is also rate limited, so
--- extra pets are spaced out.
-local function equipIntoFreeSlots(player: Player, uids: { string })
-	task.spawn(function()
-		for _, uid in uids do
-			task.wait(EQUIP_SPACING_SECONDS)
-			local profile = PlotAndEconomyService.GetProfile(player)
-			if not profile then
-				return
-			end
-			if not table.find(profile.EquippedPetUids, uid) then
-				PlotAndEconomyService.ToggleEquipPet(player, uid)
-			end
-		end
-	end)
-end
-
-local function addPet(player: Player, profile: PupupomppuProfile, pet: HatchedPetRecord)
-	local isNew = profile.DiscoveredPetNames[pet.Name] ~= true
-	profile.DiscoveredPetNames[pet.Name] = true
-	table.insert(profile.Pets, pet)
-	if hatchedRemote and player.Parent == Players then
-		hatchedRemote:FireClient(player, {
-			PetName = pet.Name,
-			Rarity = pet.Rarity,
-			CashPerSec = pet.CashPerSec,
-			IsNew = isNew,
-			AutoEquipped = false,
-			SoldForOverflow = false,
-			SellValue = 0,
-			WeightKg = pet.WeightKg,
-			Mutation = pet.Mutation,
-			IsHuge = pet.IsHuge,
-			IsSecret = pet.IsSecret,
-		})
-	end
-end
-
-local function nextUid(player: Player): string
-	uidCounter += 1
-	return string.format(
-		"rw_%d_%d_%d_%d",
-		player.UserId,
-		os.time(),
-		uidCounter,
-		rng:NextInteger(1000, 9999)
-	)
+-- Percent (0..100) of each exclusive pet in the Exclusive Egg
+local exclusiveOdds: { [string]: number } = {}
+for _, entry in RewardConfig.ExclusiveEggOdds do
+	exclusiveOdds[entry.PetId] = entry.Percent
 end
 
 local function buildExclusivePet(player: Player, petId: string): HatchedPetRecord
 	local def = RewardConfig.GetExclusivePet(petId)
 	assert(def, "Unknown exclusive pet " .. petId)
 	return {
-		Uid = nextUid(player),
+		Uid = PlotAndEconomyService.NewPetUid(player),
 		Name = def.Name,
 		Rarity = def.Rarity,
 		CashPerSec = def.CashPerSec,
@@ -143,7 +101,7 @@ local function buildHatchedPet(
 		rate *= PetMutationConfig.GetMutationMultiplier(mutation)
 	end
 	return {
-		Uid = nextUid(player),
+		Uid = PlotAndEconomyService.NewPetUid(player),
 		Name = name,
 		Rarity = rarity,
 		CashPerSec = math.floor(rate),
@@ -172,14 +130,20 @@ function RewardGrantService.OnServerLuckReward(callback: (Player, number) -> ())
 	table.insert(serverBoostCallbacks, callback)
 end
 
--- Applies every reward or none. Returns false when CanGrant fails.
-function RewardGrantService.Grant(player: Player, rewards: { RewardDef }): boolean
+-- Applies every reward or none. Returns false when CanGrant fails. `petSource` is where the reveal says a fixed pet
+-- came from (default "Reward"); pass "Instant" only for pets that were rolled from the Exclusive Egg.
+function RewardGrantService.Grant(
+	player: Player,
+	rewards: { RewardDef },
+	petSource: HatchSource?
+): boolean
 	local profile = MonetizationProfileService.Get(player)
 	if not profile or not RewardGrantService.CanGrant(player, rewards) then
 		return false
 	end
 
-	local newPetUids: { string } = {}
+	local source: HatchSource = petSource or "Reward"
+	local reveals: { Reveal } = {}
 	for _, reward in rewards do
 		local kind = reward.Kind
 		if kind == "Cash" then
@@ -203,14 +167,31 @@ function RewardGrantService.Grant(player: Player, rewards: { RewardDef }): boole
 		elseif kind == "Pet" and reward.ItemId then
 			for _ = 1, reward.Amount do
 				local pet = buildExclusivePet(player, reward.ItemId)
-				addPet(player, profile, pet)
-				table.insert(newPetUids, pet.Uid)
+				local odds = if source == "Instant" then exclusiveOdds[reward.ItemId] else nil
+				table.insert(reveals, {
+					Pet = pet,
+					Info = {
+						Source = source,
+						IsNew = PlotAndEconomyService.AddPet(player, pet),
+						-- "Huge" belongs to an exclusive pet's name, so it is not cut off
+						BaseName = pet.Name,
+						Chance = if odds then odds / 100 else nil,
+					},
+				})
 			end
 		elseif kind == "InstantHatch" then
 			for _ = 1, reward.Amount do
 				local pet = buildHatchedPet(player, profile, reward)
-				addPet(player, profile, pet)
-				table.insert(newPetUids, pet.Uid)
+				local hugeChance = if pet.IsHuge then (reward.HugeChancePercent or 0) / 100 else 1
+				table.insert(reveals, {
+					Pet = pet,
+					Info = {
+						Source = "Instant" :: HatchSource,
+						IsNew = PlotAndEconomyService.AddPet(player, pet),
+						EggId = pet.Rarity,
+						Chance = (EggConfig.GetPetChance(pet.Name) :: number) * hugeChance,
+					},
+				})
 			end
 		elseif (kind == "Trail" or kind == "Dance") and reward.ItemId then
 			local owned = if kind == "Trail" then profile.OwnedTrails else profile.OwnedDances
@@ -222,15 +203,17 @@ function RewardGrantService.Grant(player: Player, rewards: { RewardDef }): boole
 		end
 	end
 
+	if #reveals > 0 then
+		PlotAndEconomyService.SyncProfileNow(player)
+	end
 	MonetizationProfileService.Sync(player)
-	if #newPetUids > 0 then
-		equipIntoFreeSlots(player, newPetUids)
+	for index, reveal in reveals do
+		reveal.Info.BatchId = reveals[1].Pet.Uid
+		reveal.Info.BatchIndex = index
+		reveal.Info.BatchSize = #reveals
+		PlotAndEconomyService.FireEggHatched(player, reveal.Pet, reveal.Info)
 	end
 	return true
-end
-
-function RewardGrantService.Init()
-	hatchedRemote = Remotes.GetEvent(Remotes.EventNames.EggHatched)
 end
 
 return table.freeze(RewardGrantService)

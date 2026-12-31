@@ -1,0 +1,6 @@
+*.rbxl
+*.rbxl.lock
+World.rbxm
+dev/
+custom.project.json
+sync.rbxm

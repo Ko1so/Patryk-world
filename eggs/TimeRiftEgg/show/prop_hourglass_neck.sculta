@@ -1,0 +1,33 @@
+# The inside of the hourglass (Secret): both bulbs, the neck at 4.35. Stand it over the stage with Scale = 6: the neck is then
+# 26 high above the egg, the wall 34 away, the camera at -20 stands inside. Studs, front = +Y.
+# sand hangs in the upper bulb and shrinks into the neck (PartScale).
+#@joint glass 0 0 4.35
+#@joint frame 0 0 4.35
+#@joint ring 0 0 4.35
+#@joint sand 0 0 4.35
+#@tris 6400
+#@shade sand #fff0d2 #c08e55
+#@shade copper #6a4028 #e6b47a
+#@soft off
+s = 0.28
+M = 4.35
+def fin(m, a=40) = m | scale(s, s, s) | smooth(angle=a)
+_low = [(5.55, 0.0), (5.8, 0.9), (5.6, 1.8), (4.95, 2.6), (3.9, 3.2), (2.6, 3.62), (1.4, 3.92), (0.72, 4.15)]
+_n = len(_low)
+_path = _low + [(0.6, M)] + [(_low[_n - 1 - i][0], 2 * M - _low[_n - 1 - i][1]) for i in range(_n)]
+_p = len(_path)
+def lo(i) = _path[i - 1 if i > 0 else 0]
+def hi(i) = _path[i + 1 if i < _p - 1 else i]
+def off(i, g) = (_path[i][0] - g * (hi(i)[1] - lo(i)[1]) / sqrt((hi(i)[0] - lo(i)[0]) ** 2 + (hi(i)[1] - lo(i)[1]) ** 2), _path[i][1] + g * (hi(i)[0] - lo(i)[0]) / sqrt((hi(i)[0] - lo(i)[0]) ** 2 + (hi(i)[1] - lo(i)[1]) ** 2))
+glass__glass = fin(revolve(_path + [off(_p - 1 - i, 0.09) for i in range(_p)] + [_path[0]], segs=32), 70) | mat("glass", color=(1.0, 0.94, 0.8, 0.3), roughness=0.08, transmission=0.8)
+# Eight ribs meet at the neck: below they run in front of the glass (we stand inside), above behind it, outside the sand
+def run(ks, g) = [(off(i, g)[0], 0, off(i, g)[1]) for i in ks]
+def rib(a) = union([sweep(rect2d(0.28, 0.24), run(range(_n), 0.25)) | move(0, 0, 0.05), sweep(rect2d(0.28, 0.24), run([_p - _n + i for i in range(_n)], -0.16)) | move(0, 0, -0.05)]) | rot(0, 0, a)
+def hoop(z0_, r) = revolve([(r - 0.35, z0_), (r + 0.3, z0_), (r + 0.38, z0_ + 0.1), (r + 0.38, z0_ + 0.32), (r + 0.3, z0_ + 0.42), (r - 0.35, z0_ + 0.42), (r - 0.35, z0_)], segs=32)
+frame__copper = fin(union([rib(22.5 + 45 * i) for i in range(8)] + [hoop(0, 5.6), hoop(2 * M - 0.42, 5.6)])) | mat("copper", color=(0.75, 0.56, 0.33), roughness=0.4)
+def teeth(k) = [(k * [1.35, 1.68, 1.68, 1.35][i % 4] * cos(2 * pi * (i // 4 + [0.1, 0.24, 0.56, 0.7][i % 4]) / 12), k * [1.35, 1.68, 1.68, 1.35][i % 4] * sin(2 * pi * (i // 4 + [0.1, 0.24, 0.56, 0.7][i % 4]) / 12)) for i in range(48)]
+ring__metal = fin(loft([(M - 0.24, teeth(0.95)), (M - 0.16, teeth(1)), (M + 0.16, teeth(1)), (M + 0.24, teeth(0.95))]) | cut(cyl(0.8, 3, segs=24) | move(0, 0, M))) | mat("metal", color=(0.82, 0.6, 0.36), roughness=0.35, metallic=0.6)
+ring__glow = fin(revolve([(0.62, M - 0.3), (0.98, M - 0.34), (0.98, M + 0.34), (0.62, M + 0.3), (0.62, M - 0.3)], segs=24)) | mat("glow", color=(1.0, 0.95, 0.8), roughness=0.4, emissive=(1.0, 0.95, 0.8))
+# A desert that hangs overhead, with the hollow where it runs out
+_wall = [(_path[i][0] - 0.16, _path[i][1]) for i in range(_n, _p - 2)]
+sand__sand = fin(revolve([(0, M)] + _wall + [(4.6, 6.75), (3.2, 6.25), (1.8, 5.75), (0.7, 5.35), (0, 5.2)], segs=32), 50) | mat("sand", color=(0.88, 0.68, 0.42), roughness=0.7)

@@ -1,0 +1,23 @@
+# The bubble that the egg blows: a clear skin with painted reflections, on a collar of slime. Three of them, one in the other.
+# Studs, front = +Y, floor z = 0. 8 wide. Flat against the glass: PartScale (1, 1, 0.6) for skin and shine together.
+# Hidden.collar when it flies.
+#@joint skin 0 0 4
+#@joint shine 0 0 4 skin
+#@joint collar 0 0 0
+#@tris 2300
+#@shade lime #5fae22 #c4f25a
+s = 0.28
+V = 0.13
+def fin(m, a=70) = m | scale(s, s, s) | smooth(angle=a)
+def ball(r, x, y, z, a=1, b=1, c=1, n=16) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+skin__glass = fin(ball(4, 0, 0, 4, 1, 1, 1, 36)) | mat("glass", color=(0.78, 1.0, 0.45, 0.4), roughness=0.04, transmission=0.85)
+def onskin(r, t, p) = (r * sin(t) * cos(p), r * cos(t) * cos(p), 4 + r * sin(p))
+# A reflection: thick in the middle, runs along a curve on the skin
+def gleam(a, b, w, n=9) = sweep(circle2d(1, segs=6), [onskin(3.98, a[0] + (b[0] - a[0]) * i / n + a[2] * sin(pi * i / n), a[1] + (b[1] - a[1]) * i / n + a[3] * sin(pi * i / n)) for i in range(n + 1)], scales=[w * (0.25 + 0.75 * sin(pi * (i + 0.4) / (n + 0.8))) for i in range(n + 1)], cap="round")
+def arcs(a, b, c=0, d=0) = [a * pi / 180, b * pi / 180, c * pi / 180, d * pi / 180]
+shine__shine = fin(union([gleam(arcs(62, 8, 0, 14), arcs(14, 58), 0.30), gleam(arcs(70, -10, 0, 0), arcs(71, -1), 0.17, 5), gleam(arcs(-60, -12, -4, -10), arcs(-26, -42), 0.17), ball(0.2, onskin(3.95, -0.32, -0.80)[0], onskin(3.95, -0.32, -0.80)[1], onskin(3.95, -0.32, -0.80)[2], n=10)])) | mat("shine", color=(0.98, 1.0, 0.90), roughness=0.15)
+# Puddle with a rolled edge; tongues climb the skin
+def climb(t, p, r) = sweep(circle2d(1, segs=8), [onskin(4.0, t, -1.05), onskin(4.02, t, (p - 1.05) / 2), onskin(4.02, t, p)], scales=[r * 1.5, r, r * 0.9], cap="round") | add(ball(r * 1.25, onskin(4.02, t, p)[0], onskin(4.02, t, p)[1], onskin(4.02, t, p)[2], n=12))
+_ring = [ball(0.62, (2.7 + 0.35 * sin(i * 2.4)) * sin(2 * pi * i / 14), (2.7 + 0.35 * sin(i * 2.4)) * cos(2 * pi * i / 14), 0.12, 1.25, 1.25, 0.8, 14) for i in range(14)]
+_col = torus(2.55, 0.55, segs=30, rings=10) | scale(1, 1, 0.8) | move(0, 0, 0.3) | smooth_add(union(_ring), 0.35, voxel_size=V) | smooth_add(union([climb(0.62, -0.62, 0.24), climb(1.75, -0.70, 0.26), climb(2.9, -0.55, 0.25), climb(4.0, -0.72, 0.25), climb(5.0, -0.58, 0.25), climb(5.85, -0.76, 0.24)]), 0.35, voxel_size=V)
+collar__lime = fin(_col | cut(box(20, 20, 4) | move(0, 0, -2)) | decimate(ratio=0.09)) | mat("lime", color=(0.6, 0.88, 0.22), roughness=0.2)

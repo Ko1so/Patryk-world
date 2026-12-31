@@ -180,10 +180,4 @@ function LegUpgradeConfig.GetById(id: string): LegUpgradeDef?
 	return BY_ID[id]
 end
 
--- Shoes no longer govern bounce height (Player Level + Dance Pad drive Endless Altitude).
--- Keep a generous ceiling for legacy AntiCheat SkyRing callers so they never false-flag.
-function LegUpgradeConfig.GetMaxReachableY(_id: string, _gravity: number?): number
-	return 20000
-end
-
 return table.freeze(LegUpgradeConfig)

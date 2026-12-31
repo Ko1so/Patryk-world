@@ -1,0 +1,10 @@
+# Leaf with a fold and a stem, tip up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+w = [0.02, 0.022, 0.13, 0.225, 0.265, 0.25, 0.19, 0.1, 0.012]
+up = [-0.5, -0.33, -0.28, -0.17, -0.02, 0.14, 0.29, 0.41, 0.5]
+def c(i) = 0.1 * cos(3 * up[i]) - 0.1
+def row(i) = (up[i], [(-w[i], c(i) + w[i] * 0.45 - 0.018), (0, c(i) - 0.03), (w[i], c(i) + w[i] * 0.45 - 0.018), (w[i], c(i) + w[i] * 0.45 + 0.018), (0, c(i) + 0.03), (-w[i], c(i) + w[i] * 0.45 + 0.018)])
+body__body = fin(loft([row(i) for i in range(9)]), 30) | mat("body", color=(1, 1, 1), roughness=0.4)

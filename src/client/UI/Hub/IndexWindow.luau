@@ -42,6 +42,18 @@ local function countFound(petNames: { string }): number
 	return count
 end
 
+-- The button text of an egg that only a jump gives, and what a tap on it says
+local function describeHeights(rarity: EggRarity, eggName: string): (string, string)
+	local sureY, chanceY = SkyBiomeConfig.GetEggHeights(rarity)
+	if not sureY then
+		return `{chanceY} m`, `Try your luck from {chanceY} m to find the {eggName}!`
+	elseif not chanceY then
+		return `{sureY} m`, `Jump to {sureY} m to find the {eggName}!`
+	end
+	return `{sureY} m`,
+		`Jump to {sureY} m to find the {eggName}, or try your luck from {chanceY} m!`
+end
+
 local function buildEggs(context: HubWindow.PageContext): HubWindow.Page
 	local grid = UiKit.Grid(context.Scroll, HubCards.ItemWidth, HubCards.ItemHeight, GAP, 1)
 	local updates: { () -> () } = {}
@@ -51,6 +63,7 @@ local function buildEggs(context: HubWindow.PageContext): HubWindow.Page
 			continue
 		end
 		local price = if EggConfig.IsShopPurchasable(rarity) then def.ShopPrice else nil
+		local height, hint = describeHeights(rarity, def.DisplayName)
 		local card = HubCards.Item(grid, {
 			Name = def.DisplayName,
 			Detail = "",
@@ -58,10 +71,7 @@ local function buildEggs(context: HubWindow.PageContext): HubWindow.Page
 			Order = index,
 			OnActivated = function()
 				if not price then
-					Toasts.Show(
-						string.format("Jump to %d m to find the %s!", def.MinY, def.DisplayName),
-						def.BeaconColor
-					)
+					Toasts.Show(hint, def.BeaconColor)
 				elseif HubState.GetCash() < price then
 					HubCards.SayTooPoor(price)
 				else
@@ -78,7 +88,7 @@ local function buildEggs(context: HubWindow.PageContext): HubWindow.Page
 			if price then
 				HubCards.ShowOffer(card.Button, { Cost = price })
 			else
-				card.Button.SetText(string.format("%d m", def.MinY))
+				card.Button.SetText(height)
 				card.Button.SetTone("Purple")
 			end
 			local profile = HubState.Profile

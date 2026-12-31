@@ -1,0 +1,37 @@
+# Giant tentacle: 8 segments in a chain, straight up, suckers to the viewer. Studs, front = +Y (Roblox -Z), floor z = 0.
+# Every segment ends in a ball that sits inside the next one, so it can bend by about 30 degrees per joint.
+#@joint seg1 0 0 0
+#@joint seg2 0 0 2.7 seg1
+#@joint seg3 0 0 5.2 seg2
+#@joint seg4 0 0 7.5 seg3
+#@joint seg5 0 0 9.6 seg4
+#@joint seg6 0 0 11.5 seg5
+#@joint seg7 0 0 13.2 seg6
+#@joint seg8 0 0 14.7 seg7
+s = 0.28
+V = 0.1
+def z(i) = [0, 2.7, 5.2, 7.5, 9.6, 11.5, 13.2, 14.7, 16.9][i]
+def w(h) = 1.55 * (1 - h / 17.6) ** 0.72
+def rnd(r, n=22) = [(r * cos(2 * pi * i / n), r * 0.93 * sin(2 * pi * i / n)) for i in range(n)]
+def fin(m, r, n) = m | decimate(ratio=r) | scale(s, s, s) | smooth(angle=50) | mat(n, color=(0.62, 0.42, 0.68) if n == "skin" else (0.98, 0.84, 0.88), roughness=0.4)
+def cup(r, x, h) = torus(r * 0.72, r * 0.3, segs=14, rings=7) | rot(90, 0, 0) | rot(0, 0, -24 if x > 0 else 24) | move(x * w(h) * 0.42, w(h) * 0.82, h)
+# Soft rings: the skin swells between two folds
+def skin(a, b) = loft([(a + (b - a) * k / 8, rnd(w(a + (b - a) * k / 8) * (0.97 + 0.045 * sin(pi * (k / 8 * 2 % 1)))) ) for k in range(9)]) | add(sphere(w(b) * 0.945, segs=20, rings=12) | scale(1, 0.93, 1) | move(0, 0, b)) | add(sphere(w(a) * 0.945, segs=20, rings=12) | scale(1, 0.93, 1) | move(0, 0, a))
+def cups(a, b, n, first) = union([cup(w(a + (b - a) * (k + 0.5) / n) * 0.40, 1 if (k + first) % 2 == 0 else -1, a + (b - a) * (k + 0.5) / n) for k in range(n)])
+seg1__skin = fin(skin(z(0), z(1)) | cut(box(9, 9, 4) | move(0, 0, -2)), 0.5, "skin")
+seg1__cup = fin(cups(z(0) + 0.4, z(1), 3, 0), 0.7, "cup")
+seg2__skin = fin(skin(z(1), z(2)), 0.5, "skin")
+seg2__cup = fin(cups(z(1), z(2), 4, 1), 0.7, "cup")
+seg3__skin = fin(skin(z(2), z(3)), 0.5, "skin")
+seg3__cup = fin(cups(z(2), z(3), 4, 1), 0.7, "cup")
+seg4__skin = fin(skin(z(3), z(4)), 0.5, "skin")
+seg4__cup = fin(cups(z(3), z(4), 4, 1), 0.7, "cup")
+seg5__skin = fin(skin(z(4), z(5)), 0.5, "skin")
+seg5__cup = fin(cups(z(4), z(5), 4, 1), 0.6, "cup")
+seg6__skin = fin(skin(z(5), z(6)), 0.5, "skin")
+seg6__cup = fin(cups(z(5), z(6), 4, 1), 0.6, "cup")
+seg7__skin = fin(skin(z(6), z(7)), 0.5, "skin")
+seg7__cup = fin(cups(z(6), z(7), 4, 1), 0.6, "cup")
+_end = loft([(14.7 + 2.2 * k / 8, rnd(max(w(14.7 + 2.2 * k / 8) * (1 - (k / 8) ** 4), 0.05), 16)) for k in range(9)]) | add(sphere(w(14.7) * 0.955, segs=18, rings=10) | scale(1, 0.93, 1) | move(0, 0, 14.7))
+seg8__skin = fin(_end, 0.6, "skin")
+seg8__cup = fin(cups(14.7, 16.1, 4, 1), 0.7, "cup")

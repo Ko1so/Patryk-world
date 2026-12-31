@@ -1,0 +1,7 @@
+#@joints only: the model comes from giants.py, this file tells pack.py where it turns (Sculta axes: front = +Y)
+#@joint ball 0 0 0
+#@joint iris 0 5.03 0 ball
+#@joint pupil 0 5.11 0 iris
+#@joint shine 0 0 0
+#@joint lidT 0 0 0
+#@joint lidB 0 0 0

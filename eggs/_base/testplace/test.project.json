@@ -1,0 +1,137 @@
+{
+ "name": "EggHatchTest",
+ "tree": {
+  "$className": "DataModel",
+  "Workspace": {
+   "$className": "Workspace",
+   "$properties": {
+    "Gravity": 196.2,
+    "StreamingEnabled": true,
+    "StreamingMinRadius": 64,
+    "StreamingTargetRadius": 1024
+   },
+   "World": {
+    "$path": "World.rbxm"
+   }
+  },
+  "Lighting": {
+   "$className": "Lighting",
+   "$properties": {
+    "Ambient": [
+     0.43137254901960786,
+     0.5019607843137255,
+     0.6352941176470588
+    ],
+    "OutdoorAmbient": [
+     0.45098039215686275,
+     0.5411764705882353,
+     0.7254901960784313
+    ],
+    "Brightness": 3,
+    "ClockTime": 10.5,
+    "GeographicLatitude": 0,
+    "EnvironmentDiffuseScale": 1,
+    "EnvironmentSpecularScale": 1,
+    "ExposureCompensation": 0.08,
+    "GlobalShadows": true,
+    "ShadowSoftness": 0.2
+   },
+   "SunnyCloudCanyonAtmosphere": {
+    "$className": "Atmosphere",
+    "$properties": {
+     "Density": 0.2,
+     "Offset": 0.25,
+     "Glare": 0.14,
+     "Haze": 0.65,
+     "Color": [
+      0.7843137254901961,
+      0.8627450980392157,
+      0.9607843137254902
+     ],
+     "Decay": [
+      0.5098039215686274,
+      0.6588235294117647,
+      0.8627450980392157
+     ]
+    }
+   },
+   "SunnyCloudCanyonBloom": {
+    "$className": "BloomEffect",
+    "$properties": {
+     "Intensity": 0.28,
+     "Size": 18,
+     "Threshold": 1.15
+    }
+   },
+   "SunnyCloudCanyonColor": {
+    "$className": "ColorCorrectionEffect",
+    "$properties": {
+     "Brightness": 0,
+     "Contrast": 0.06,
+     "Saturation": 0.14,
+     "TintColor": [
+      1.0,
+      0.9921568627450981,
+      0.9725490196078431
+     ]
+    }
+   },
+   "SunRays": {
+    "$className": "SunRaysEffect",
+    "$properties": {
+     "Intensity": 0.01,
+     "Spread": 0.1
+    }
+   },
+   "Sky": {
+    "$className": "Sky",
+    "$properties": {
+     "SkyboxBk": "rbxassetid://6444884337",
+     "SkyboxDn": "rbxassetid://6444884785",
+     "SkyboxFt": "rbxassetid://6444884337",
+     "SkyboxLf": "rbxassetid://6444884337",
+     "SkyboxRt": "rbxassetid://6444884337",
+     "SkyboxUp": "rbxassetid://6412503613",
+     "StarCount": 3000,
+     "SunAngularSize": 11
+    }
+   }
+  },
+  "ReplicatedStorage": {
+   "$className": "ReplicatedStorage",
+   "Shared": {
+    "$path": "../../../src/shared"
+   },
+   "HatchDevMeshes": {
+    "$path": "dev"
+   },
+   "HatchTests": {
+    "$path": "../tests"
+   }
+  },
+  "ServerScriptService": {
+   "$className": "ServerScriptService",
+   "Server": {
+    "$path": "../../../src/server"
+   }
+  },
+  "StarterPlayer": {
+   "$className": "StarterPlayer",
+   "$properties": {
+    "CharacterUseJumpPower": false
+   },
+   "StarterPlayerScripts": {
+    "$className": "StarterPlayerScripts",
+    "Client": {
+     "$path": "../../../src/client"
+    }
+   }
+  },
+  "ReplicatedFirst": {
+   "$className": "ReplicatedFirst",
+   "HatchDevMeshes": {
+    "$path": "DevMeshes.client.luau"
+   }
+  }
+ }
+}

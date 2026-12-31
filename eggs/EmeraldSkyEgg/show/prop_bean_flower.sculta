@@ -1,0 +1,50 @@
+# The bean flower under the egg: opens around it at the Pop. Modelled OPEN and low, so that the pet is free.
+# Studs, front = +Y. petal1 at the front, the others follow towards +X. To close: turn petal k inwards (upwards) by 70 degrees.
+#@tris 2900
+#@shade coral #ef5f49 #ff9a6b
+#@shade blush #ffc58e #ffe6bd
+#@shade cream #ffe9bd #fff9dc
+#@shade green #1d7a52 #46cf78
+#@joint base 0 0 0
+#@joint ring 0 0 0.3
+#@joint petal1 0.000 1.350 0.32
+#@joint petal2 1.169 0.675 0.32
+#@joint petal3 1.169 -0.675 0.32
+#@joint petal4 0.000 -1.350 0.32
+#@joint petal5 -1.169 -0.675 0.32
+#@joint petal6 -1.169 0.675 0.32
+s = 0.28
+def fin(m, a=50) = m | scale(s, s, s) | smooth(angle=a)
+# v = 0 at the hinge, 1 at the tip; heart-shaped tip with a notch, edges bent up like a shell
+def wide(v) = 0.62 + 1.18 * sin(pi * v ** 0.85 * 0.62)
+def long_(u, v) = 1.35 + v * (3.0 + 0.55 * u * u - 0.7 * u ** 6) 
+def high(u, v) = 0.34 + 1.25 * v * v - 0.45 * v ** 6 * (1 - u * u * 0.6) + 0.42 * u * u * sin(pi * v * 0.62)
+def pt(u, v, g) = (u * wide(v), long_(u, v), high(u, v) + g)
+_us = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]
+_vs = [0, 0.15, 0.32, 0.5, 0.68, 0.84, 1]
+_petal = sheet([[pt(u, v, 0) for u in _us] for v in _vs], t=0.2)
+_streak = sheet([[pt(u * (0.55 - 0.45 * v), 0.04 + 0.62 * v, 0.12) for u in [-1, -0.5, 0, 0.5, 1]] for v in _vs], t=0.1)
+_edge = tube([pt(-1, v, 0.02) for v in _vs] + [pt(u, 1, 0.02) for u in [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75]] + [pt(1, v, 0.02) for v in [1, 0.84, 0.68, 0.5, 0.32, 0.15, 0]], r=0.09, segs=6)
+petal1__coral = fin(_petal | rot(0, 0, 0)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal1__blush = fin(_streak | rot(0, 0, 0)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal1__cream = fin(_edge | rot(0, 0, 0)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+petal2__coral = fin(_petal | rot(0, 0, -60)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal2__blush = fin(_streak | rot(0, 0, -60)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal2__cream = fin(_edge | rot(0, 0, -60)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+petal3__coral = fin(_petal | rot(0, 0, -120)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal3__blush = fin(_streak | rot(0, 0, -120)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal3__cream = fin(_edge | rot(0, 0, -120)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+petal4__coral = fin(_petal | rot(0, 0, -180)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal4__blush = fin(_streak | rot(0, 0, -180)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal4__cream = fin(_edge | rot(0, 0, -180)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+petal5__coral = fin(_petal | rot(0, 0, -240)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal5__blush = fin(_streak | rot(0, 0, -240)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal5__cream = fin(_edge | rot(0, 0, -240)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+petal6__coral = fin(_petal | rot(0, 0, -300)) | mat("coral", color=(1.0, 0.54, 0.36), roughness=0.5)
+petal6__blush = fin(_streak | rot(0, 0, -300)) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.5)
+petal6__cream = fin(_edge | rot(0, 0, -300)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+# The cushion on which the egg stands, a ring of light in it, and six leaves on the grass between the petals
+base__cream = fin(revolve([(0, 0), (1.55, 0), (1.72, 0.12), (1.7, 0.3), (1.5, 0.4), (1.2, 0.36), (0, 0.32)], segs=30)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.5)
+_leaf = sheet([[(w * u, 1.4 + r, 0.12 + h + 0.1 * u * u) for u in [-1, -0.5, 0, 0.5, 1]] for (w, r, h) in [(0.4, 0, 0), (0.8, 0.8, 0.12), (0.85, 1.6, 0.18), (0.5, 2.4, 0.14), (0.07, 2.95, 0.02)]], t=0.16)
+base__green = fin(union([_leaf | rot(0, 0, 30 + 60 * i) for i in range(6)])) | mat("green", color=(0.18, 0.75, 0.44), roughness=0.6)
+ring__glowring = fin(torus(1.42, 0.13, segs=36, rings=8) | move(0, 0, 0.42)) | mat("glowring", color=(0.9, 1.0, 0.62), roughness=0.4, emissive=(0.9, 1.0, 0.62))

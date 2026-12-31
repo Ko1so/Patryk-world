@@ -1,0 +1,4 @@
+.blender_lock/
+.blender_lock.*/
+.blender_queue/
+__pycache__/

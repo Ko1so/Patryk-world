@@ -8,6 +8,7 @@ local SharedFolder = ConfigFolder.Parent
 local DailyRewards =
 	require(SharedFolder:WaitForChild("Data"):WaitForChild("DailyRewards") :: ModuleScript)
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
+local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local GlobalEventConfig = require(ConfigFolder:WaitForChild("GlobalEventConfig") :: ModuleScript)
 local PetMutationConfig = require(ConfigFolder:WaitForChild("PetMutationConfig") :: ModuleScript)
 local RewardConfig = require(ConfigFolder:WaitForChild("RewardConfig") :: ModuleScript)
@@ -16,8 +17,16 @@ local SkyBiomeConfig = require(ConfigFolder:WaitForChild("SkyBiomeConfig") :: Mo
 export type OddsSection = { Title: string, Rows: { string } }
 export type Disclosure = { Note: string, Sections: { OddsSection } }
 
--- Must match the event chances in PetMutationConfig.RollMutation
-local EVENT_MUTATION_PERCENT = table.freeze({ KapustochkaBlessed = 20, PhonkOvercharged = 25 })
+local MUTATION_CHANCES = PetMutationConfig.MutationChances
+-- In the order of PetMutationConfig.RollMutation
+local MUTATION_ROLLS: { { Id: PetMutationConfig.MutationId, When: string } } = {
+	{ Id = "KapustochkaBlessed", When = "in a Meteor Shower" },
+	{ Id = "VoidTouched", When = "at the Mythic Gate with 1 shield or less" },
+	{ Id = "PhonkOvercharged", When = "in Phonk Fever or Brainrot Invasion" },
+	{ Id = "Radioactive", When = "in every heist egg" },
+}
+local MAX_STREAK_LUCK = 1
+	+ GameConfig.StreakMaxBonusStacks * GameConfig.StreakWeightMutationLuckPerStack
 local ROUNDING_NOTE =
 	"Probabilities are rounded; the displayed total of individual probabilities may not equal 100%."
 
@@ -81,17 +90,77 @@ local function eventMutationSection(
 	mutationId: "KapustochkaBlessed" | "PhonkOvercharged"
 ): OddsSection
 	local def = PetMutationConfig.Mutations[mutationId]
-	return {
-		Title = "Heist eggs extracted during the event",
-		Rows = {
+	local chance = MUTATION_CHANCES[mutationId]
+	local rows = {
+		string.format(
+			"%s (%gx Cash) — %s instead of 0%%",
+			def.DisplayName,
+			def.CashMultiplier,
+			percent(chance * 100)
+		),
+	}
+	if mutationId == "PhonkOvercharged" then
+		local void = PetMutationConfig.Mutations.VoidTouched
+		table.insert(
+			rows,
 			string.format(
-				"%s (%gx Cash) — %s instead of 0%%",
+				"Same, at the Mythic Gate with 1 shield or less, where %s (%gx Cash, %s) is rolled first — %s",
+				void.DisplayName,
+				void.CashMultiplier,
+				percent(MUTATION_CHANCES.VoidTouched * 100),
+				percent((1 - MUTATION_CHANCES.VoidTouched) * chance * 100)
+			)
+		)
+	end
+	table.insert(
+		rows,
+		string.format("A Hot Streak raises these chances, up to %gx", MAX_STREAK_LUCK)
+	)
+	return { Title = "Heist eggs extracted during the event", Rows = rows }
+end
+
+-- What a Hot Streak does to the pet of a heist egg: the rolls of PetMutationConfig.RollWeight and RollMutation
+local function streakWeightSection(streakName: string, luck: number): OddsSection
+	local tiers = PetMutationConfig.WeightTiers
+	local rows: { string } = {}
+	for index, tier in tiers do
+		-- Luck raises Giant and Titanic; Standard gets what is left
+		local boosted = if index == 1
+			then 1 - tiers[2].Chance - (tiers[3].Chance + tiers[4].Chance) * luck
+			elseif index == 2 then tier.Chance
+			else tier.Chance * luck
+		table.insert(
+			rows,
+			string.format(
+				"%s (%gx Cash) — %s to %s",
+				tier.Label,
+				tier.CashMultiplier,
+				percent(tier.Chance * 100),
+				percent(boosted * 100)
+			)
+		)
+	end
+	return { Title = "Weight of heist pets, " .. streakName, Rows = rows }
+end
+
+local function streakMutationSection(streakName: string, luck: number): OddsSection
+	local rows: { string } = { "Rolled in this order. The first hit counts." }
+	for _, entry in MUTATION_ROLLS do
+		local def = PetMutationConfig.Mutations[entry.Id]
+		local chance = MUTATION_CHANCES[entry.Id] * 100
+		table.insert(
+			rows,
+			string.format(
+				"%s (%gx Cash), %s — %s to %s",
 				def.DisplayName,
 				def.CashMultiplier,
-				percent(EVENT_MUTATION_PERCENT[mutationId])
-			),
-		},
-	}
+				entry.When,
+				percent(chance),
+				percent(chance * luck)
+			)
+		)
+	end
+	return { Title = "Mutations of heist pets, " .. streakName, Rows = rows }
 end
 
 local function wheelSection(): OddsSection
@@ -169,6 +238,38 @@ end
 
 local LUCK_NOTE =
 	"Shown at stage I with starter legs. Better legs, stages and other luck raise both (max 92%)."
+
+-- One block of odds for every streak length that this product can bring back
+local function streakRestore(minStreak: number, maxStreak: number): Disclosure
+	local top = GameConfig.StreakMaxBonusStacks
+	local sections: { OddsSection } = {}
+	for streak = math.min(minStreak, top), math.min(maxStreak, top) do
+		local luck = 1 + streak * GameConfig.StreakWeightMutationLuckPerStack
+		local name =
+			string.format(if streak == top then "%dx streak or more" else "%dx streak", streak)
+		table.insert(sections, streakWeightSection(name, luck))
+		table.insert(sections, streakMutationSection(name, luck))
+		table.insert(sections, luckSection("Space eggs, " .. name, luck))
+	end
+	-- What HotStreakService gives when the streak cannot be brought back any more
+	table.insert(sections, luckSection("Instead of the streak: 2x Luck", 2))
+	for _, rarity in { "Common", "Rare", "Festive" } do
+		table.insert(sections, eggSection(rarity))
+	end
+	table.insert(sections, weightSection())
+	table.insert(sections, traitSection())
+	return {
+		Note = string.format(
+			"Brings back your lost Hot Streak. While you keep it, it raises the luck of your space eggs and of the "
+				.. "heist eggs you bring home, up to %gx. If the offer is over before your purchase arrives, you get "
+				.. "%d minutes of 2x Luck and Cash instead. Cash can be spent on random eggs and pet Enchants. %s",
+			MAX_STREAK_LUCK,
+			GameConfig.StreakRestoreFallbackLuckSeconds // 60,
+			LUCK_NOTE
+		),
+		Sections = sections,
+	}
+end
 
 local BUILDERS: { [string]: () -> Disclosure } = {
 	StarterPack99 = function()
@@ -292,6 +393,12 @@ local BUILDERS: { [string]: () -> Disclosure } = {
 		}
 	end,
 }
+
+for _, tier in GameConfig.StreakRestoreTiers do
+	BUILDERS[tier.TierKey] = function()
+		return streakRestore(tier.MinStreak, tier.MaxStreak)
+	end
+end
 
 -- Gift products disclose the same odds as the item they send.
 for giftId, sourceId in

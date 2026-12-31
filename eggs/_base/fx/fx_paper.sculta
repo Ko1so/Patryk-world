@@ -1,0 +1,10 @@
+# Torn piece of wrapping paper, torn edge up, lower edge curls to the front
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.9897
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+tear = [0.86, 0.97, 0.84, 0.93, 0.78, 0.9, 0.8, 1, 0.9]
+def across(i, j) = (j - 4) / 4 * (0.36 + 0.03 * sin(i * 2.1))
+def up(i, j) = (i / 8) * tear[j]
+def curl(i, j) = 0.24 * max(0, 0.5 - i / 8) ** 1.5 * 2.4 + 0.05 * sin(j * 1.1 + i * 0.5)
+body__body = fin(sheet([[(across(i, j), curl(i, j), up(i, j)) for j in range(9)] for i in range(9)], t=0.028), 45) | mat("body", color=(1, 1, 1), roughness=0.6)

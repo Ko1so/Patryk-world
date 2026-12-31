@@ -1,0 +1,77 @@
+# Comet Fennec - sample pet for the M18 recipe. Units in the body are studs, front = +Y, floor z = 0.
+# Part names are "<part>__<slot>". Every colour patch is cut from a slightly inflated copy of the skin it lies on,
+# so its outline is a clean curve instead of two surfaces scraping through each other.
+# HI = 0: finished in Sculta (decimated here). HI = 1: dense meshes for finish_pet.py, which decimates in Blender.
+HI = 0
+# joints (studs: part x y z), read by pose_test.py; the pack script should copy them into SpaceModelLooks:
+#@joint torso 0 0 0.35
+#@joint head 0 0 1.5
+#@joint eyes 0 0.9 2.36
+#@joint earL 0.56 -0.02 2.95
+#@joint earR -0.56 -0.02 2.95
+#@joint armL 0.56 0.12 1.34
+#@joint armR -0.56 0.12 1.34
+#@joint legL 0.4 0.05 0.36
+#@joint legR -0.4 0.05 0.36
+#@joint tail 0 -0.5 0.62
+s = 0.28
+V = 0.05
+def ball(r, x, y, z, a=1, b=1, c=1) = sphere(r, segs=36, rings=20) | scale(a, b, c) | move(x, y, z)
+def fin(m, k=1) = m | decimate(ratio=1 if HI == 1 else k) | scale(s, s, s) | smooth(angle=70)
+def both(a, b) = union([a, b])
+def slab(pts, y0=0.3, y1=2) = extrude2d(pts, y0, y1, plane="xz")
+def star(r, x, z) = [(x + (r if i % 2 == 0 else r * 0.52) * sin(pi * i / 5), z + (r if i % 2 == 0 else r * 0.52) * cos(pi * i / 5)) for i in range(10)]
+def oval(x, z, rx, rz, n=28) = [(x + rx * cos(2 * pi * i / n), z + rz * sin(2 * pi * i / n)) for i in range(n)]
+
+# ---- skins as functions of an inflation g, so patches follow them exactly
+def headskin(g=0) = ball(1.05 + g, 0, 0, 2.2, 1.17, 1.0, 0.95) | smooth_add(both(ball(0.5 + g, 0.66, 0.26, 1.9), ball(0.5 + g, -0.66, 0.26, 1.9)), 0.4, voxel_size=V) | smooth_add(ball(0.3 + g, 0, 0.98, 1.88, 1.35, 0.8, 0.85), 0.22, voxel_size=V)
+def torsoskin(g=0) = ball(0.74 + g, 0, 0, 0.8, 1.02, 0.9, 0.95) | smooth_add(ball(0.5 + g, 0, 0.02, 1.3, 1, 0.9, 0.9), 0.35, voxel_size=V)
+def armskin(g=0) = ball(0.25 + g, 0, 0, 0, 0.9, 0.95, 1.35) | smooth_add(ball(0.24 + g, 0, 0.04, -0.36, 1.05, 1.1, 0.95), 0.2, voxel_size=0.04)
+def tailskin(g=0) = sweep(circle2d(1.0, segs=28), bezier([(0, -0.45, 0.6), (0.1, -1.5, 0.25), (0.35, -2.2, 1.3), (0.15, -1.55, 2.35)], segs=30), scales=[0.16 + g, 0.3 + g, 0.46 + g, 0.55 + g, 0.5 + g, 0.32 + g, 0.06 + g], cap="round")
+def earskin(g=0) = revolve([(0, -g)] + [((0.56 + g) * sin(pi * sqrt(i / 14)) ** 0.85, -g + (1.65 + 2 * g) * i / 14) for i in range(1, 14)] + [(0, 1.65 + g)], segs=32) | scale(1, 0.44, 1) | smooth_cut(ball(0.62 - g, 0, 0.6, 0.72, 0.68, 0.82, 1.25), 0.08, voxel_size=0.04)
+# Eye layers are domes whose pole faces the viewer: a round outline from few triangles, no decimation needed
+def dome(g, x, z, rx, rz, n) = sphere(1, segs=n, rings=6) | rot(90, 0, 0) | scale(rx, 0.17 + g, rz) | intersect(box(2, 1, 2) | move(0, 0.5 + g * 0.6, 0)) | move(x, 0, z)
+def earat(m, d) = m | rot(-8, 27 * d, 0) | move(0.7 * d, -0.02, 2.84)
+def armat(m, d) = m | rot(24, -26 * d, 0) | move(0.72 * d, 0.2, 1.12)
+def eyeat(m, d) = m | rot(4, 0, -25 * d) | move(0.55 * d, 0.89, 2.36)
+def eyes(m) = both(eyeat(m, 1), eyeat(m, -1))
+_h1 = headskin(0.02) | decimate(ratio=0.5)
+_h2 = headskin(0.04) | decimate(ratio=0.5)
+_smile = [(0.25 * cos(pi * i / 14), 1.79 - 0.24 * sin(pi * i / 14)) for i in range(15)] + [(-0.13, 1.745), (0, 1.8), (0.13, 1.745)]
+_eye0 = dome(0, 0, 0, 0.36, 0.45, 36)
+_iris = dome(0.025, 0, -0.03, 0.3, 0.375, 30)
+_pupil = dome(0.05, 0, 0.05, 0.235, 0.265, 28)
+_shine = both(sphere(1, segs=16, rings=6) | rot(90, 0, 0) | scale(0.105, 0.05, 0.13) | move(-0.1, 0.185, 0.17), sphere(1, segs=12, rings=6) | rot(90, 0, 0) | scale(0.05, 0.04, 0.055) | move(0.1, 0.2, -0.1))
+_ear = earskin()
+_inner = earskin(0.02) | intersect(slab([(0.33 * sin(pi * sqrt(i / 12)) ** 0.85, 0.2 + 1.12 * i / 12) for i in range(12)] + [(0, 1.32)] + [(-0.33 * sin(pi * sqrt((12 - i) / 12)) ** 0.85, 0.2 + 1.12 * (12 - i) / 12) for i in range(1, 12)], 0, 1))
+_arm = armskin()
+_paw = armskin(0.02) | intersect(ball(0.36, 0, 0.06, -0.52, 1.1, 1.1, 0.9))
+
+# ---- head
+head__body = fin(headskin(), 0.07) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+head__belly = fin(_h1 | intersect(both(ball(0.62, 0.4, 1.0, 1.67, 1.05, 1, 0.8), ball(0.62, -0.4, 1.0, 1.67, 1.05, 1, 0.8))), 0.2) | mat("belly", color=(1.0, 0.95, 0.86), roughness=0.4)
+head__blush = fin(_h2 | intersect(both(ball(0.2, 0.94, 0.8, 1.93, 1.15, 1.2, 0.8), ball(0.2, -0.94, 0.8, 1.93, 1.15, 1.2, 0.8))), 0.22) | mat("blush", color=(1.0, 0.45, 0.5), roughness=0.4)
+head__dark = fin(both(_h2 | intersect(slab(_smile, 0.9)), sphere(0.13, segs=18, rings=10) | scale(1.3, 0.75, 0.85) | move(0, 1.24, 2.03)), 0.6) | mat("dark", color=(0.13, 0.07, 0.14), roughness=0.1)
+head__tongue = fin(headskin(0.05) | intersect(slab(oval(0, 1.62, 0.12, 0.055, 20), 0.95)), 0.5) | mat("tongue", color=(1.0, 0.42, 0.5), roughness=0.4)
+head__glow = fin(headskin(0.07) | intersect(slab(fillet2d(star(0.27, 0, 2.93), 0.03, segs=2))), 0.4) | mat("glow", color=(0.45, 0.95, 1.0), roughness=0.2, emissive=(0.45, 0.95, 1.0))
+
+# ---- eyes: one part, so a blink is a squash of three meshes
+eyes__dark = fin(both(eyes(_eye0), eyes(_pupil))) | mat("dark", color=(0.1, 0.06, 0.16), roughness=0.08)
+eyes__iris = fin(eyes(_iris)) | mat("iris", color=(0.42, 0.5, 1.0), roughness=0.08)
+eyes__shine = fin(eyes(_shine)) | mat("shine", color=(1, 1, 1), roughness=0.08)
+
+# ---- ears, arms, legs, tail: separate parts with their own joint
+earL__body = fin(earat(_ear, 1), 0.07) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+earR__body = fin(earat(_ear, -1), 0.07) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+earL__belly = fin(earat(_inner, 1), 0.1) | mat("belly", color=(1.0, 0.95, 0.86), roughness=0.4)
+earR__belly = fin(earat(_inner, -1), 0.1) | mat("belly", color=(1.0, 0.95, 0.86), roughness=0.4)
+torso__body = fin(torsoskin(), 0.05) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+torso__belly = fin(torsoskin(0.02) | intersect(ball(0.52, 0, 0.6, 0.8, 0.95, 1, 1.15)), 0.1) | mat("belly", color=(1.0, 0.95, 0.86), roughness=0.4)
+armL__body = fin(armat(_arm, 1), 0.08) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+armR__body = fin(armat(_arm, -1), 0.08) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+armL__accent = fin(armat(_paw, 1), 0.08) | mat("accent", color=(0.35, 0.18, 0.2), roughness=0.4)
+armR__accent = fin(armat(_paw, -1), 0.08) | mat("accent", color=(0.35, 0.18, 0.2), roughness=0.4)
+legL__accent = fin(ball(0.34, 0.42, 0.16, 0.21, 0.95, 1.3, 0.62), 0.12) | mat("accent", color=(0.35, 0.18, 0.2), roughness=0.4)
+legR__accent = fin(ball(0.34, -0.42, 0.16, 0.21, 0.95, 1.3, 0.62), 0.12) | mat("accent", color=(0.35, 0.18, 0.2), roughness=0.4)
+tail__body = fin(tailskin(), 0.2) | mat("body", color=(1.0, 0.62, 0.3), roughness=0.4)
+tail__belly = fin(tailskin(0.02) | intersect(ball(0.75, 0.2, -1.7, 2.3, 1, 1, 0.9)), 0.15) | mat("belly", color=(1.0, 0.95, 0.86), roughness=0.4)

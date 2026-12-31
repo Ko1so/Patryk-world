@@ -1,0 +1,7 @@
+{ "rarity": "WorldTest",
+  "pets": { "Comet Fennec": "pet_comet_fennec" },
+  "props": [],
+  "domes": {
+    "dome": { "style": "clouds", "stops": [[-1, "#2a1d5c"], [-0.05, "#ff9f6e"], [0.12, "#e0609a"], [0.5, "#5a3aa8"], [1, "#1c1450"]], "detail": "#ffd9b0" },
+    "dome_night": { "style": "nebula", "stops": [[-1, "#06122e"], [-0.05, "#2f8fb0"], [0.15, "#1c4a8c"], [0.6, "#0d1f52"], [1, "#070c28"]], "detail": "#5fd0ff" },
+    "dome_gold": { "style": "embers", "stops": [[-1, "#7a3b12"], [-0.05, "#fff0b8"], [0.2, "#ffc85a"], [0.6, "#f08a3c"], [1, "#a8431f"]], "detail": "#fff6d0" } } }

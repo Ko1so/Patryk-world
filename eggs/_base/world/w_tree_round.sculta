@@ -1,0 +1,8 @@
+# Leafy tree: thick trunk with roots, crown of clumps. Studs, front = +Y (Roblox -Z), floor z = 0.
+s = 0.28
+def ball(r, x, y, z, c=0.86, n=10) = sphere(r, segs=n, rings=6) | rot(20 * x, 0, 37 * z) | scale(1, 1, c) | move(x, y, z)
+def limb(a, b, c, r0, r1) = sweep(circle2d(1, segs=6), bezier([a, b, c], segs=3), scales=[r0, (r0 + r1) * 0.45, r1])
+_trunk = union([limb((0, 0, -0.3), (0.25, 0, 2.2), (-0.1, 0, 5.2), 0.95, 0.5), limb((0, 0, 2.2), (0.6, 0.1, 3.4), (2.0, 0.2, 4.6), 0.42, 0.2), limb((0, 0, 2.6), (-0.6, 0.1, 3.6), (-1.9, 0.3, 4.7), 0.4, 0.2), limb((0, 0, 0.9), (0.9, 0.5, 0.45), (1.7, 0.9, -0.3), 0.5, 0.18), limb((0, 0, 0.9), (-0.9, 0.55, 0.45), (-1.6, 1.0, -0.3), 0.5, 0.18), limb((0, 0, 0.9), (0.1, -1.0, 0.45), (0.2, -1.7, -0.3), 0.5, 0.18)])
+trunk__bark = _trunk | cut(box(20, 20, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=40) | mat("bark", color=(0.78, 0.56, 0.42), roughness=0.8)
+_crown = union([ball(2.35, 0, 0, 7.0), ball(1.75, 2.1, 0.35, 5.8), ball(1.7, -2.1, 0.4, 5.9), ball(1.5, 0.2, 1.8, 5.7, 0.86, 9), ball(1.6, -0.2, -1.6, 6.0, 0.86, 7), ball(1.45, 1.5, -0.3, 8.0, 0.86, 8), ball(1.35, -1.45, 0.2, 8.2, 0.86, 9), ball(1.2, 0.35, 1.2, 8.5, 0.86, 7), ball(0.95, 3.0, 0.9, 5.0, 0.86, 7), ball(0.9, -3.05, -0.3, 5.05, 0.86, 7)])
+leaves__leaf = _crown | scale(s, s, s) | smooth(angle=50) | mat("leaf", color=(0.45, 0.80, 0.34), roughness=0.7)

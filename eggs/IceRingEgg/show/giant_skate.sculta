@@ -1,0 +1,78 @@
+# The Skate: one old-fashioned ice skate, as big as a ship, nobody in it. Shown about 4 times as big.
+# It shows its side to the viewer (+Y here, -Z in the game) and glides towards +X, screen-left. Studs, ice at z = 0.
+# The blade touches the ice at (-0.9, 0, 0). For the pirouette roll it forward over the curl: turn round the middle of the curl
+# (5.5, 0, 2.25) by up to 90 degrees and keep that point 2.05 above the ice, then nothing sinks in. Tipped it is 16 high.
+#@joint blade -0.9 0 0
+#@joint boot -1.4 0 2.4 blade
+#@joint tongue 0.1 0 5.6 boot
+#@joint cuff -1.5 0 8.35 boot
+#@joint lace 0.45 0 7.05 boot
+#@tris 8700
+#@shade ice #286873 #a5dcd3
+#@shade frost #a9d8d0 #f8fffc
+#@shade steel #1f4a5c #4f8791
+s = 0.28
+def min1(v) = v if v < 1 else 1
+def max0(v) = v if v > 0 else 0
+def fin(m, a=32) = m | move(-0.9, 0, 0) | scale(s, s, s) | smooth(angle=a)
+# Boot, every 0.4 of its height from 2: back, front, half width
+st = [(-2.8, 4.35, 1.15), (-2.944, 4.539, 1.27), (-3.033, 4.626, 1.357), (-3.05, 4.55, 1.4), (-3.0, 4.207, 1.396), (-2.878, 3.613, 1.353), (-2.7, 2.85, 1.28), (-2.528, 2.219, 1.201), (-2.381, 1.72, 1.116), (-2.269, 1.366, 1.034), (-2.224, 1.178, 1.002), (-2.236, 1.133, 1.012), (-2.269, 1.109, 1.03), (-2.329, 1.118, 1.061), (-2.4, 1.15, 1.1), (-2.478, 1.201, 1.146), (-2.561, 1.267, 1.196), (-2.637, 1.332, 1.242), (-2.706, 1.397, 1.283), (-2.771, 1.465, 1.323), (-2.835, 1.533, 1.361)]
+_unit = [((1 if cos(2 * pi * i / 32) > 0 else -1) * abs(cos(2 * pi * i / 32)) ** 0.85, (1 if sin(2 * pi * i / 32) > 0 else -1) * abs(sin(2 * pi * i / 32)) ** 0.8) for i in range(32)]
+def ring_(q, g) = [((q[0] + q[1]) / 2 + ((q[1] - q[0]) / 2 + g) * c[0], (q[2] + g) * c[1]) for c in _unit]
+# The boot from row i0 to row i1, g thicker than the skin
+def body(g, i0, i1) = loft([(2 + 0.4 * i, ring_(st[i], g)) for i in range(i0, i1 + 1)])
+def slice_(h, g) = ring_(st[(h - 2) // 0.4], g)
+# A point on the skin at height h, angle a from the toe
+def row_(i, f) = [st[i][k] + (st[i + 1][k] - st[i][k]) * f for k in range(3)]
+def put_(q, h, a, g) = ((q[0] + q[1]) / 2 + ((q[1] - q[0]) / 2 + g) * cos(a) ** 0.85, (q[2] + g) * (1 if a > 0 else -1) * abs(sin(a)) ** 0.8, h)
+def on_(h, a, g) = put_(row_((h - 2) // 0.4, (h - 2) / 0.4 - (h - 2) // 0.4), h, a, g)
+# Sole line: toe spring, arch, heel
+sole = [(5.4, 2.62), (4.6, 2.4), (3.4, 2.24), (2.0, 2.28), (0.8, 2.5), (-0.4, 2.9), (-1.4, 3.1), (-3.8, 3.14)]
+def under(d) = extrude2d([(p[0], p[1] + d) for p in sole] + [(-3.8, 0), (5.4, 0)], -3, 3, plane="xz")
+_boot = body(0, 0, 17) | cut(under(0)) | cut(body(-0.3, 11, 18))
+_band = body(0.07, 0, 16)
+def slab(p) = extrude2d(p, -3, 3, plane="xz")
+def bar(a, b, w) = [(a[0] - w * (b[1] - a[1]) / dist(a, b), a[1] + w * (b[0] - a[0]) / dist(a, b)), (a[0] + w * (b[1] - a[1]) / dist(a, b), a[1] - w * (b[0] - a[0]) / dist(a, b)), (b[0] + w * (b[1] - a[1]) / dist(a, b), b[1] - w * (b[0] - a[0]) / dist(a, b)), (b[0] - w * (b[1] - a[1]) / dist(a, b), b[1] + w * (b[0] - a[0]) / dist(a, b))]
+def dist(a, b) = sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+boot__ice = fin(_boot) | mat("ice", color=(0.35, 0.65, 0.67), roughness=0.25)
+# Toe cap and heel cap of pale ice, with a scalloped edge
+_caps = union([extrude2d(circle2d(2.35, at=(5.1, 2.6), segs=36), -3, 3, plane="xz"), extrude2d(circle2d(1.75, at=(-3.5, 3.3), segs=32), -3, 3, plane="xz")])
+boot__pale = fin(_band | intersect(_caps) | cut(under(0.01))) | mat("pale", color=(0.75, 0.91, 0.87), roughness=0.3)
+# Cracks deep in the ice
+_cr = [[(-2.6, 7.7), (-1.5, 7.2)], [(-1.5, 7.2), (-0.9, 7.7)], [(-1.5, 7.2), (-1.3, 6.5)], [(0.6, 3.0), (1.5, 3.7)], [(1.5, 3.7), (1.3, 4.4)], [(1.5, 3.7), (2.4, 3.6)], [(-1.4, 3.4), (-0.7, 4.0)]]
+boot__crack = fin(_band | intersect(union([slab(bar(c[0], c[1], 0.055)) for c in _cr]))) | mat("crack", color=(0.93, 1, 0.98), roughness=0.3)
+boot__coral = fin(union([body(0.22, 0, 4) | intersect(under(0.14)) | cut(under(-0.3)), loft([(1.72, rect2d(1.5, 1.9, at=(-2.05, 0), r=0.4, segs=4)), (2.0, rect2d(1.45, 1.8, at=(-2.05, 0), r=0.4, segs=4)), (2.98, rect2d(1.95, 2.5, at=(-2.1, 0), r=0.55, segs=4))])])) | mat("coral", color=(1.0, 0.478, 0.349), roughness=0.35)
+# Crossed laces
+lv = [4.35, 5.0, 5.7, 6.4, 7.1, 7.75]
+def cross_(i, d) = tube([on_(lv[i] + (lv[i + 1] - lv[i]) * j / 6, d * (0.95 - 1.9 * j / 6), 0.1) for j in range(7)], r=0.115)
+_eyelets = union([sphere(0.2, segs=10, rings=6) | move(on_(h, 0.98 * d, 0.03)[0], on_(h, 0.98 * d, 0.03)[1], h) for h in lv for d in [1, -1]])
+boot__white = fin(union([cross_(i, d) for i in range(5) for d in [1, -1]] + [_eyelets])) | mat("white", color=(0.96, 1, 0.99), roughness=0.5)
+# Snow crystal on the ankle: the bright spot
+def arm_(a) = [[(0, 0), (1.02 * cos(a), 1.02 * sin(a))], [(0.55 * cos(a), 0.55 * sin(a)), (0.55 * cos(a) + 0.36 * cos(a + 0.95), 0.55 * sin(a) + 0.36 * sin(a + 0.95))], [(0.55 * cos(a), 0.55 * sin(a)), (0.55 * cos(a) + 0.36 * cos(a - 0.95), 0.55 * sin(a) + 0.36 * sin(a - 0.95))]]
+def at_(p) = (p[0] - 0.75, p[1] + 5.45)
+boot__glow = fin(body(0.12, 4, 13) | intersect(union([slab(bar(at_(c[0]), at_(c[1]), 0.095)) for k in range(6) for c in arm_(pi / 6 + pi * k / 3)]))) | mat("glow", color=(0.9, 1, 0.98), roughness=0.4, emissive=(0.9, 1, 0.98))
+tongue__pale = fin(loft([(5.4 + 5.6 * j / 12, rect2d(0.42 * min1(0.35 + (12 - j) / 3), (1.6 + 0.6 * sin(pi * (j + 0.6) / 15)) * sqrt(1 - (max0(j - 8) / 4.25) ** 2), at=(0.98 + 0.42 * (j / 12) ** 3, 0), r=0.1, segs=3)) for j in range(13)])) | mat("pale", color=(0.75, 0.91, 0.87), roughness=0.3)
+# Turned-down cuff of frost with long teeth, hollow
+_cuffout = loft([(7.75, ring_(st[15], 0.3)), (8.4, ring_(st[16], 0.36)), (9.4, ring_(st[18], 0.42)), (10.05, ring_(st[19], 0.42)), (10.3, ring_(st[20], 0.3)), (10.4, ring_(st[20], 0.1))])
+_hem = union([extrude2d([(-3.5 + 0.8 * i, 7.0), (-2.7 + 0.8 * i, 7.0), (-3.1 + 0.8 * i, 8.75 - 0.35 * (i % 2))], -4, 4, plane="xz") for i in range(7)])
+_hemx = union([extrude2d([(-1.6 + 0.8 * i, 7.0), (-0.8 + 0.8 * i, 7.0), (-1.2 + 0.8 * i, 8.7)], -6, 6, plane="yz") for i in range(4)])
+cuff__frost = fin(_cuffout | cut(_hem) | cut(_hemx) | cut(loft([(7.0, ring_(st[14], 0.06)), (8.62, ring_(st[16], 0.05)), (8.7, ring_(st[16], -0.32)), (10.6, ring_(st[20], -0.12))]))) | mat("frost", color=(0.96, 1, 0.99), roughness=0.5)
+# Bow under the cuff; two long ends stream behind it
+def loop_(d) = torus(0.6, 0.18, segs=20, rings=8) | scale(1.5, 0.85, 1) | rot(90, 0, 0) | move(1.0, 0, 0) | rot(0, 30, 0) | rot(0, 0, 116 * d) | move(1.32, 0.1 * d, 7.0)
+def end_(d) = sweep(circle2d(0.19, segs=8), bezier([(1.3, 0.2 * d, 7.05), (1.4, 2.2 * d, 7.0), (0, 2.3 * d, 6.8), (-2.4, 1.8 * d, 8.1), (-4.4, 2.6 * d, 5.7), (-6.6, 1.9 * d, 7.3)], segs=24), scales=[1, 1, 1, 1, 0.5])
+lace__white = fin(union([sphere(0.4, segs=14, rings=8) | move(1.35, 0, 7.05), loop_(1), loop_(-1), end_(1), end_(-1) | scale(0.86, 1, 0.94) | move(0.17, 0, 0.75)])) | mat("white", color=(0.96, 1, 0.99), roughness=0.5)
+# Blade: runs low, then rolls up in front of the toe
+def cen(t) = (-6.0 + 12.4 * t / 0.55, 0.47 + 0.55 * (1 - min1(t / 0.09)) ** 2) if t < 0.55 else (6.4 + (1.78 - 1.22 * (t - 0.55) / 0.45) * cos(-pi / 2 + 2.75 * pi * (t - 0.55) / 0.45), 2.25 + (1.78 - 1.22 * (t - 0.55) / 0.45) * sin(-pi / 2 + 2.75 * pi * (t - 0.55) / 0.45))
+def hw(t) = (0.12 + 0.33 * min1(t / 0.12)) if t < 0.55 else 0.45 - 0.25 * (t - 0.55) / 0.45
+def side_(t, d) = bar(cen(t), cen(t + 0.004), hw(t))[0 if d > 0 else 1]
+ts = [0.55 * i / 16 for i in range(16)] + [0.55 + 0.446 * i / 40 for i in range(41)]
+_ribbon = extrude2d([side_(t, -1) for t in ts] + [side_(ts[56 - i], 1) for i in range(57)], -0.11, 0.11, plane="xz")
+def post(p, holes_) = extrude2d(p, -0.17, 0.17, plane="xz", holes=holes_)
+_posts = union([
+  post(fillet2d([(0.3, 0.7), (4.6, 0.7), (3.7, 1.45, 0.4), (4.1, 2.25), (0.9, 2.35), (1.25, 1.45, 0.4)], segs=5), [circle2d(0.42, at=(2.5, 1.5), segs=16)]),
+  post(fillet2d([(-4.1, 0.7), (-0.3, 0.7), (-1.15, 1.2, 0.3), (-1.3, 1.85), (-2.8, 1.85), (-3.1, 1.2, 0.3)], segs=5), [circle2d(0.27, at=(-2.05, 1.25), segs=14)]),
+  sphere(0.42, segs=16, rings=10) | scale(1, 0.75, 1) | move(6.35, 0, 2.3)])
+_plates = union([box(3.5, 1.7, 0.2) | bevel(all, 0.07) | move(2.5, 0, 2.08)])
+blade__steel = fin(union([_ribbon, _posts, _plates])) | mat("steel", color=(0.2, 0.4, 0.46), roughness=0.35)
+# The edge that draws
+blade__glow = fin(extrude2d([(p[0], p[1] - 0.02) for p in [side_(t, -1) for t in ts[2:34]]] + [(p[0], p[1]) for p in [bar(cen(ts[33 - i]), cen(ts[33 - i] + 0.004), hw(ts[33 - i]) - 0.17)[1] for i in range(32)]], -0.17, 0.17, plane="xz")) | mat("glow", color=(0.9, 1, 0.98), roughness=0.4, emissive=(0.9, 1, 0.98))

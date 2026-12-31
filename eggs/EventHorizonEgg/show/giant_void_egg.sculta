@@ -1,0 +1,61 @@
+# The giant of the Void show: the egg itself, grown by everything it eats. Smooth and black, 10 high here, 90 in the show (scale 9).
+# Studs, front = +Y, lowest point 0, middle at 5. At full size sink it about 22 studs into the empty ground: then the wall, not the
+# foot, stands behind the character, lid at 4 to 17 studs, and the crumbs fly over his head. Everything hangs on body (pivot = foot).
+# edge = the thin line of light round the outline, in 8 pieces: edge (from the foot), edge2 .. edge8, clockwise on the screen. Tint or
+# hide them one after the other and light runs round it; scale all 8 alike and the ring stays closed (same pivot, middle of the egg).
+# crumbsA, crumbsB: turn them round the upright axis, A and B at different speed. lid: pitch +20 to +50 lifts its foot like a curtain.
+#@joint body 0 0 0
+#@joint edge 0 1 5 body
+#@joint edge2 0 1 5 body
+#@joint edge3 0 1 5 body
+#@joint edge4 0 1 5 body
+#@joint edge5 0 1 5 body
+#@joint edge6 0 1 5 body
+#@joint edge7 0 1 5 body
+#@joint edge8 0 1 5 body
+#@joint crumbsA 0 0 6 body
+#@joint crumbsB 0 0 7.6 body
+#@joint lid 0 2.9 4.4 body
+#@tris 8900
+#@soft off
+#@fade shell #05020A #05020A #160930 #4A2282 #6B38B0 #2A1248
+#@shade crumb #1C0D36 #4B2A7E
+s = 0.28
+A = 3.85
+B = 3.0
+def fin(m, a=60) = m | scale(s, s, s) | smooth(angle=a)
+def half(t) = A * sin(t) * (1 - 0.13 * cos(t) * -1) * 0.985
+# Outline from the foot (t = 0) to the top (t = pi), a little wider below the middle
+def egg(g=0, n=68, m=34) = revolve([(0, -g)] + [(half(pi * i / m) + g * sin(pi * i / m), 5 - (5 + g) * cos(pi * i / m)) for i in range(1, m)] + [(0, 10 + g)], segs=n) | scale(1, B / A, 1)
+body__shell = fin(egg()) | mat("shell", color=(0.02, 0.01, 0.04), roughness=0.4)
+
+# ---- the lid: a flap in the wall like the one for a cat, and what is behind it: only darkness with a dim rim. No mouth.
+def flap(g, d0) = extrude2d(rect2d(1.36 + 2 * g, 1.5 + 2 * g, at=(0, 3.62), r=0.42 + g, segs=7), d0, 5, plane="xz")
+body__rim = fin(egg(0.015, 48, 24) | intersect(flap(0, 1.5))) | mat("rim", color=(0.36, 0.17, 0.62), roughness=0.6)
+body__dark = fin(egg(0.03, 48, 24) | intersect(flap(-0.05, 1.5))) | mat("dark", color=(0.008, 0.004, 0.016), roughness=0.9)
+lid__shell = fin(egg(0.075, 48, 24) | intersect(flap(0.03, 1.5)) | cut(egg(0.04, 48, 24))) | mat("shell", color=(0.02, 0.01, 0.04), roughness=0.4)
+
+# ---- the line of light
+_hoop = sweep(circle2d(0.055, segs=6), [(half(2 * pi * i / 56) * 0.99, 1, 5 - 4.94 * cos(2 * pi * i / 56)) if i < 28 else (0 - half(2 * pi - 2 * pi * i / 56) * 0.99, 1, 5 - 4.94 * cos(2 * pi * i / 56)) for i in range(56)], closed=true)
+def sector(k) = _hoop | intersect(extrude2d([(0, 5)] + [(12 * sin(pi / 4 * (k + j / 4)), 5 - 12 * cos(pi / 4 * (k + j / 4))) for j in range(5)], 0, 2, plane="xz"))
+def light(m) = fin(m) | mat("glow", color=(1.0, 0.48, 0.12), roughness=0.4, emissive=(1.0, 0.48, 0.12))
+edge__glow = light(sector(0))
+edge2__glow = light(sector(1))
+edge3__glow = light(sector(2))
+edge4__glow = light(sector(3))
+edge5__glow = light(sector(4))
+edge6__glow = light(sector(5))
+edge7__glow = light(sector(6))
+edge8__glow = light(sector(7))
+
+# ---- crumbs: what is left of land and plates, big ones first, each with one bright edge
+def tall(i) = 0.5 + 0.2 * ((i * 5) % 4)
+def chunk(i, z) = box(z * (1.25 + 0.25 * (i % 3)), z * 1.15, z * tall(i)) | intersect(box(z * 1.25, z * 1.2, z * 1.3) | rot(38 + 13 * i, 25, 40 + 41 * i)) | intersect(box(z * 1.3, z * 1.25, z * 1.3) | rot(24, 47 - 11 * i, 12 + 29 * i))
+def half_(m, t, low) = (m | cut(box(3, 3, 3) | move(0, 0, 1.5 + t))) if low else (m | intersect(box(3, 3, 3) | move(0, 0, 1.5 + t)))
+def put(m, i, r, h, a) = m | rot(20 * sin(1.7 * i), 24 * cos(2.3 * i), 0) | move(r, 0, h) | rot(0, 0, a)
+def size(i, n) = 0.95 - 0.72 * (i / n) ** 0.8
+def cloud(n, r, h, a0, low) = union([put(half_(chunk(i, size(i, n)), size(i, n) * tall(i) * 0.3, low), i, r + 0.35 * sin(2.1 * i), h + 0.55 * sin(1.3 * i + 0.5), a0 + 215 * (i / n) ** 0.85) for i in range(n)])
+crumbsA__crumb = fin(cloud(13, 4.85, 6.0, 20, true), 20) | mat("crumb", color=(0.2, 0.1, 0.36), roughness=0.7)
+crumbsA__bright = fin(cloud(13, 4.85, 6.0, 20, false), 20) | mat("bright", color=(0.80, 0.66, 1.0), roughness=0.6)
+crumbsB__crumb = fin(cloud(11, 4.3, 7.7, 200, true), 20) | mat("crumb", color=(0.2, 0.1, 0.36), roughness=0.7)
+crumbsB__bright = fin(cloud(11, 4.3, 7.7, 200, false), 20) | mat("bright", color=(0.80, 0.66, 1.0), roughness=0.6)

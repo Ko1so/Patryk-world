@@ -11,9 +11,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local EggConfig = require(Shared:WaitForChild("Config"):WaitForChild("EggConfig") :: ModuleScript)
 local SpaceEggConfig =
 	require(Shared:WaitForChild("Config"):WaitForChild("SpaceEggConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local DropInModels = require(script.Parent:WaitForChild("DropInModels"))
+local HatchModels = require(script.Parent:WaitForChild("HatchModels"))
 local SpaceModels = require(script.Parent:WaitForChild("SpaceModels") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
@@ -30,6 +33,16 @@ export type SavedPartLook = {
 	Material: Enum.Material,
 }
 
+-- What HatchPetIdle needs to move the parts of an M18 pet; Parts has one entry per mesh of Def
+export type HatchRig = {
+	Def: HatchModels.ModelDef,
+	BaseName: string,
+	Rarity: string,
+	Root: CFrame,
+	Scale: number,
+	Parts: { PetSubPart },
+}
+
 export type BuiltPetModel = {
 	Model: Model,
 	Body: BasePart,
@@ -41,6 +54,9 @@ export type BuiltPetModel = {
 	Scale: number,
 	IsCosmicPrismatic: boolean?,
 	PrismaticParts: { BasePart }?,
+	Hatch: HatchRig?,
+	-- Of a model whose height is not that of the bunny
+	Height: number?,
 }
 
 -- [DEV 3] Aura pieces orbit the pet: CFrame = root * Angles(0, clock * SpinSpeed, 0) * Offset
@@ -166,24 +182,61 @@ local HUGE_SCALE = 3.5
 local MAX_WEIGHT_SCALE = 2.4
 local MAX_SCALED_WEIGHT_KG = 100
 
+type TierLook = { Prefix: string, Tier: string, Color: Color3 }
+
+local TIER_LOOKS: { TierLook } = table.freeze({
+	{ Prefix = "Cosmic ", Tier = "CosmicPrismatic", Color = Color3.fromRGB(72, 245, 255) },
+	{ Prefix = "Dark Matter ", Tier = "DarkMatter", Color = Color3.fromRGB(142, 62, 255) },
+	{ Prefix = "Prismatic ", Tier = "Prismatic", Color = Color3.fromRGB(255, 95, 248) },
+	{ Prefix = "Rainbow ", Tier = "Prismatic", Color = Color3.fromRGB(255, 95, 248) },
+	{ Prefix = "Diamond ", Tier = "Diamond", Color = Color3.fromRGB(115, 235, 255) },
+	{ Prefix = "Golden ", Tier = "Golden", Color = Color3.fromRGB(255, 215, 65) },
+	{ Prefix = "Silver ", Tier = "Silver", Color = Color3.fromRGB(215, 228, 245) },
+})
+
+-- Only words in front of the pet's own name count, so "Prismatic Hare" is a normal pet
 local function detectTierPrefix(rawName: string): (string?, Color3?, string)
-	local petName = string.gsub(rawName, "^[Hh][Uu][Gg][Ee] ", "") -- "HUGE " (heist) or "Huge " (exclusive)
-	if string.sub(petName, 1, 17) == "Cosmic Prismatic " then
-		return "CosmicPrismatic", Color3.fromRGB(72, 245, 255), string.sub(petName, 18)
-	elseif string.sub(petName, 1, 12) == "Dark Matter " then
-		return "DarkMatter", Color3.fromRGB(142, 62, 255), string.sub(petName, 13)
-	elseif string.sub(petName, 1, 10) == "Prismatic " then
-		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 11)
-	elseif string.sub(petName, 1, 8) == "Rainbow " then
-		return "Prismatic", Color3.fromRGB(255, 95, 248), string.sub(petName, 9)
-	elseif string.sub(petName, 1, 8) == "Diamond " then
-		return "Diamond", Color3.fromRGB(115, 235, 255), string.sub(petName, 9)
-	elseif string.sub(petName, 1, 7) == "Golden " then
-		return "Golden", Color3.fromRGB(255, 215, 65), string.sub(petName, 8)
-	elseif string.sub(petName, 1, 7) == "Silver " then
-		return "Silver", Color3.fromRGB(215, 228, 245), string.sub(petName, 8)
+	local baseName = EggConfig.GetBasePetName(rawName)
+	local prefix = string.sub(rawName, 1, #rawName - #baseName)
+	prefix = string.gsub(prefix, "^[Hh][Uu][Gg][Ee] ", "") -- "HUGE " (heist) or "Huge " (exclusive)
+	for _, look in TIER_LOOKS do
+		if string.sub(prefix, 1, #look.Prefix) == look.Prefix then
+			return look.Tier, look.Color, baseName
+		end
 	end
-	return nil, nil, petName
+	return nil, nil, baseName
+end
+
+-- The names a pet's model may go by. The full saved name comes first: "Huge" belongs to the name of
+-- some exclusive pets, and an evolution puts its own word behind it ("Huge Dark Matter Cyber Patrik").
+local function getModelNames(petName: string): { string }
+	local fullName = EggConfig.GetCurrentPetName(petName)
+	local baseName = EggConfig.GetBasePetName(fullName)
+	local hugePrefix = string.match(fullName, "^Huge ") or ""
+	return { fullName, hugePrefix .. baseName, baseName }
+end
+
+-- The M18 model of a pet and the name it goes by
+local function findHatchModel(petName: string, rarity: string): (HatchModels.ModelDef?, string)
+	local names = getModelNames(petName)
+	for _, name in names do
+		local def = HatchModels.FindPet(name, rarity)
+		if def then
+			return def, name
+		end
+	end
+	return nil, names[#names]
+end
+
+-- A file that somebody put into Assets/PetModels
+local function findDropIn(petName: string): Instance?
+	for _, name in getModelNames(petName) do
+		local found = DropInModels.Find("PetModels", name)
+		if found then
+			return found
+		end
+	end
+	return nil
 end
 
 local function hasWord(text: string, word: string): boolean
@@ -202,6 +255,10 @@ local TIER_FINISHES: { [string]: { Color: Color3, Material: Enum.Material } } = 
 -- PlotPetMeadowController hangs the name tag this far (times scale) above "Head"
 local TAG_ABOVE_HEAD = 2.65
 local TAG_ABOVE_MODEL = 0.8
+-- An M18 pet of scale 1 fits in here, about as big as the bunny with its ears
+local HATCH_PET_HEIGHT = 3.7
+local HATCH_PET_WIDTH = 4.4
+local DROP_IN_PET = Vector3.new(HATCH_PET_WIDTH, HATCH_PET_HEIGHT, HATCH_PET_WIDTH)
 local PREVIEW_MAX_SIZE = Vector3.new(5.4, 4.1, 5.4)
 
 local PetVisualBuilder = {}
@@ -315,7 +372,12 @@ local function applyEvolutionAndCrownVFX(
 
 	-- Lv 99 Ascended Golden 3D Crown (zero raw Highlights!)
 	if typeof(level) == "number" and level >= 99 then
-		local crownBaseY = 1.02 * s
+		-- M18 pets can have horns or tall ears, so their crown floats just above them
+		local hatch = built.Hatch
+		local crownBaseY = if hatch
+			then hatch.Def.Size.Y * hatch.Scale + 0.22 * s - (headOffset.Y - hatch.Root.Y)
+			elseif built.Height then 0.22 * s + (TAG_ABOVE_HEAD - TAG_ABOVE_MODEL) * s
+			else 1.02 * s
 		local goldCol = Color3.fromRGB(255, 214, 48)
 		local gemCol = Color3.fromRGB(72, 245, 255)
 		local crownOrigin = CFrame.new(headOffset.Position + Vector3.new(0, crownBaseY, 0))
@@ -428,8 +490,171 @@ local function buildSpacePet(
 	}
 end
 
+-- A finish recolours the coat of an M18 pet; its face, clothes, glow and glass keep their own colours
+local function buildHatchPet(
+	model: Model,
+	def: HatchModels.ModelDef,
+	baseName: string,
+	rarity: string,
+	palette: RarityPalette,
+	tierPrefix: string?,
+	tierColor: Color3?,
+	s: number,
+	yShift: number
+): BuiltPetModel?
+	local fit = s
+		* math.min(
+			HATCH_PET_HEIGHT / def.Size.Y,
+			HATCH_PET_WIDTH / math.max(def.Size.X, def.Size.Z)
+		)
+	local root = CFrame.new(0, yShift, 0)
+	local finish = if tierPrefix then TIER_FINISHES[tierPrefix] else nil
+	local parts: { PetSubPart } = {}
+	local rigParts: { PetSubPart } = {}
+	local savedLooks: { SavedPartLook } = {}
+	local body: BasePart? = nil
+	local bodyVolume = 0
+	for _, mesh in def.Meshes do
+		local part = HatchModels.CloneMesh(mesh)
+		if not part then
+			return nil
+		end
+		part.Size = mesh.Size * fit
+		part.CastShadow = false
+		if mesh.Coat and finish then
+			part.Color = finish.Color
+			part.Material = finish.Material
+		end
+		if mesh.Kind == "skin" then
+			local volume = mesh.Size.X * mesh.Size.Y * mesh.Size.Z
+			if volume > bodyVolume then
+				body = part
+				bodyVolume = volume
+			end
+		end
+		local sub: PetSubPart = { Part = part, Offset = root * CFrame.new(mesh.Offset * fit) }
+		part.CFrame = sub.Offset
+		part.Parent = model
+		table.insert(parts, sub)
+		table.insert(rigParts, sub)
+		table.insert(savedLooks, { Part = part, Color = part.Color, Material = part.Material })
+	end
+
+	local head = makePart(
+		model,
+		"Head",
+		Vector3.one * 0.2,
+		palette.Accent,
+		Enum.Material.SmoothPlastic,
+		nil,
+		1
+	)
+	local headOffset = root
+		* CFrame.new(0, def.Size.Y * fit + (TAG_ABOVE_MODEL - TAG_ABOVE_HEAD) * s, 0)
+	head.CFrame = headOffset
+	table.insert(parts, { Part = head, Offset = headOffset })
+	model.PrimaryPart = body or head
+	return {
+		Model = model,
+		Body = body or head,
+		Head = head,
+		Parts = parts,
+		SavedLooks = savedLooks,
+		AccentColor = palette.Accent,
+		TierColor = tierColor,
+		Scale = s,
+		Hatch = {
+			Def = def,
+			BaseName = baseName,
+			Rarity = rarity,
+			Root = root,
+			Scale = fit,
+			Parts = rigParts,
+		},
+	}
+end
+
+local function volumeOf(part: BasePart): number
+	return part.Size.X * part.Size.Y * part.Size.Z
+end
+
+-- A finish recolours the parts with the attribute Coat; without any it takes the biggest part and all in its colour
+local function buildDropInPet(
+	model: Model,
+	copy: DropInModels.Copy,
+	palette: RarityPalette,
+	tierPrefix: string?,
+	tierColor: Color3?,
+	s: number,
+	yShift: number
+): BuiltPetModel
+	local root = CFrame.new(0, yShift, 0)
+	local finish = if tierPrefix then TIER_FINISHES[tierPrefix] else nil
+	local biggest: DropInModels.Piece? = nil
+	local hasCoat = false
+	for _, piece in copy.Pieces do
+		hasCoat = hasCoat or piece.Part:GetAttribute("Coat") == true
+		if piece.IsSeen and (not biggest or volumeOf(piece.Part) > volumeOf(biggest.Part)) then
+			biggest = piece
+		end
+	end
+	local coatColor = if biggest then biggest.Part.Color else nil
+	local parts: { PetSubPart } = {}
+	local savedLooks: { SavedPartLook } = {}
+	local body: BasePart? = nil
+	for _, piece in copy.Pieces do
+		local part = piece.Part
+		local isCoat = if hasCoat
+			then part:GetAttribute("Coat") == true
+			else part.Color == coatColor and part.Material ~= Enum.Material.Neon and piece.IsSeen
+		if finish and isCoat then
+			part = DropInModels.Paint(part, finish.Color, finish.Material)
+		end
+		if piece == biggest then
+			body = part
+		end
+		local offset = root * piece.Offset
+		part.CFrame = offset
+		part.Parent = model
+		table.insert(parts, {
+			Part = part,
+			Offset = offset,
+			EarSide = if string.find(part.Name, "^[Ee]ar")
+				then (if piece.Offset.X < 0 then -1 else 1)
+				else nil,
+		})
+		table.insert(savedLooks, { Part = part, Color = part.Color, Material = part.Material })
+	end
+	local head = makePart(
+		model,
+		"TagHolder",
+		Vector3.one * 0.2,
+		palette.Accent,
+		Enum.Material.SmoothPlastic,
+		nil,
+		1
+	)
+	local headOffset = root * CFrame.new(0, copy.Size.Y + (TAG_ABOVE_MODEL - TAG_ABOVE_HEAD) * s, 0)
+	head.CFrame = headOffset
+	table.insert(parts, { Part = head, Offset = headOffset })
+	model.PrimaryPart = body or head
+	return {
+		Model = model,
+		Body = body or head,
+		Head = head,
+		Parts = parts,
+		SavedLooks = savedLooks,
+		AccentColor = palette.Accent,
+		TierColor = tierColor,
+		Scale = s,
+	}
+end
+
 -- Largest scale (up to 1) at which the pet still fits the hatch screen
 function PetVisualBuilder.GetPreviewScale(petName: string): number
+	if findDropIn(petName) then
+		return 1
+	end
 	local _, _, baseName = detectTierPrefix(petName)
 	local pet = SpaceEggConfig.GetPet(baseName)
 	if not pet or not SpaceModels.IsReady(pet.Model) then
@@ -607,6 +832,42 @@ function PetVisualBuilder.Build(
 	elseif hasWord(baseName, "Getaway") then
 		bodyColor = Color3.fromRGB(150, 98, 60)
 		bellyColor = Color3.fromRGB(236, 60, 60)
+	end
+
+	local hatchDef, hatchName = findHatchModel(petName, rarity)
+	if hatchDef then
+		local hatchModel = Instance.new("Model")
+		hatchModel.Name = opts.ModelName or ("PetModel_" .. baseName)
+		hatchModel.Parent = parent
+		local hatchPet = buildHatchPet(
+			hatchModel,
+			hatchDef,
+			hatchName,
+			rarity,
+			pal,
+			tierPrefix,
+			tierColor,
+			s,
+			yShift
+		)
+		if hatchPet then
+			applyEvolutionAndCrownVFX(hatchPet, effectiveEvolution, opts.Level)
+			return hatchPet
+		end
+		hatchModel:Destroy()
+	end
+
+	local dropIn = findDropIn(petName)
+	local dropInCopy = if dropIn then DropInModels.Copy(dropIn, DROP_IN_PET, s) else nil
+	if dropInCopy then
+		local dropInModel = Instance.new("Model")
+		dropInModel.Name = opts.ModelName or ("PetModel_" .. baseName)
+		dropInModel.Parent = parent
+		local dropInPet =
+			buildDropInPet(dropInModel, dropInCopy, pal, tierPrefix, tierColor, s, yShift)
+		dropInPet.Height = dropInCopy.Size.Y
+		applyEvolutionAndCrownVFX(dropInPet, effectiveEvolution, opts.Level)
+		return dropInPet
 	end
 
 	local spacePet = SpaceEggConfig.GetPet(baseName)

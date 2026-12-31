@@ -1,0 +1,51 @@
+# Giant left hand, reaches up out of the ground, palm to the viewer (w_hand_r is its mirror image). Studs, front = +Y (Roblox -Z), floor z = 0.
+# Every finger has two joints; pitch around X closes it. Balls inside the joints keep them closed while they bend.
+#@joint palm 0 0 0.6
+#@joint thumbA 1.8 0.35 3.2 palm
+#@joint thumbB 3.08 0.76 4.62 thumbA
+#@joint indexA 1.8 0.05 6.55 palm
+#@joint indexB 2.03 0.05 8.54 indexA
+#@joint middleA 0.6 0.05 6.85 palm
+#@joint middleB 0.66 0.05 9.05 middleA
+#@joint ringA -0.64 0.05 6.7 palm
+#@joint ringB -0.75 0.05 8.75 ringA
+#@joint littleA -1.8 0.05 6.1 palm
+#@joint littleB -2.05 0.05 7.68 littleA
+s = 0.28
+V = 0.11
+def ball(r, x, y, z, a=1, b=1, c=1) = sphere(r, segs=28, rings=16) | scale(a, b, c) | move(x, y, z)
+# Rounded square, front (palm side) flatter than the back
+def sq(w, d, n=20) = [(w * (1 if cos(2 * pi * i / n) > 0 else -1) * abs(cos(2 * pi * i / n)) ** 0.62, d * (1 if sin(2 * pi * i / n) > 0 else -1) * abs(sin(2 * pi * i / n)) ** 0.68) for i in range(n)]
+def fin(m, r) = m | decimate(ratio=r) | scale(s, s, s) | smooth(angle=48) | mat("skin", color=(0.75, 0.72, 0.86), roughness=0.5)
+# A finger limb from z = 0 up: swells at the knuckle, soft pad on the palm side
+def limb(l, w, d) = loft([(-0.1, sq(w * 0.86, d * 0.86)), (l * 0.12, sq(w, d)), (l * 0.42, sq(w * 0.9, d * 0.92)), (l * 0.78, sq(w * 0.96, d * 0.98)), (l * 0.96, sq(w * 0.84, d * 0.86))]) | smooth_add(ball(w * 0.88, 0, 0, l * 0.98), 0.18, voxel_size=V) | smooth_add(ball(w * 0.9, 0, 0, 0), 0.18, voxel_size=V) | smooth_add(ball(w * 0.72, 0, d * 0.45, l * 0.46, 1, 0.75, 1.35), 0.2, voxel_size=V)
+def tip(l, w, d) = loft([(-0.1, sq(w * 0.82, d * 0.84)), (l * 0.16, sq(w * 0.94, d * 0.95)), (l * 0.5, sq(w * 0.9, d * 0.9)), (l * 0.82, sq(w * 0.74, d * 0.74))]) | smooth_add(ball(w * 0.8, 0, 0, 0), 0.16, voxel_size=V) | smooth_add(ball(w * 0.76, 0, 0.04, l * 0.84, 1, 0.95, 0.95), 0.2, voxel_size=V) | smooth_add(ball(w * 0.7, 0, d * 0.5, l * 0.6, 1, 0.7, 1.3), 0.2, voxel_size=V)
+# Nail on the back of the tip: a thick rounded plate that shows a little above the fingertip
+def nail(l, w, d) = loft([(0, sq(w * 0.42, 0.1, 14)), (l * 0.06, sq(w * 0.6, 0.15, 14)), (l * 0.3, sq(w * 0.62, 0.16, 14)), (l * 0.46, sq(w * 0.4, 0.12, 14)), (l * 0.52, sq(w * 0.12, 0.05, 14))]) | rot(-7, 0, 0) | move(0, -d * 0.8, l * 0.55)
+def horn(m) = m | scale(s, s, s) | smooth(angle=48) | mat("nail", color=(0.98, 0.93, 0.84), roughness=0.3)
+
+# ---- palm: a block with a heel of two pads, knuckles on the back, a wrist that goes into the ground
+_wrist = loft([(-0.3, sq(1.95, 1.45)), (0, sq(1.95, 1.45)), (1.1, sq(1.72, 1.24)), (2.1, sq(1.75, 1.12)), (3.0, sq(2.1, 1.05))])
+_block = loft([(2.0, sq(1.7, 1.0)), (3.2, sq(2.3, 1.1)), (4.8, sq(2.55, 1.06)), (6.0, sq(2.52, 0.92)), (6.6, sq(2.25, 0.68))])
+_pads = union([ball(1.0, 1.35, 0.72, 3.55, 1.0, 0.75, 1.45) | rot(0, 0, 0), ball(0.85, -1.4, 0.7, 3.7, 0.9, 0.7, 1.7), ball(0.8, 1.15, 0.7, 6.0, 1.35, 0.6, 0.75), ball(0.8, -1.15, 0.7, 5.85, 1.35, 0.6, 0.75)])
+_knuckles = union([ball(0.66, 1.72, -0.35, 6.6), ball(0.72, 0.55, -0.42, 6.85), ball(0.68, -0.62, -0.38, 6.7), ball(0.56, -1.72, -0.28, 6.25)])
+_palm = _wrist | smooth_add(_block, 0.35, voxel_size=V) | smooth_add(_pads, 0.28, voxel_size=V) | smooth_add(_knuckles, 0.3, voxel_size=V) | smooth_cut(ball(1.0, 0.1, 1.75, 4.9, 1.0, 0.8, 1.05), 0.4, voxel_size=V)
+palm__skin = fin(_palm | cut(box(8, 8, 2) | move(0, 0, -1)), 0.065)
+
+def at(m, x, z, lean) = m | rot(0, lean, 0) | move(x, 0.05, z)
+indexA__skin = fin(at(limb(2.0, 0.7, 0.69), 1.8, 6.55, 6.5), 0.12)
+indexB__skin = fin(at(tip(2.05, 0.68, 0.66), 2.03, 8.54, 6.5), 0.14)
+indexB__nail = horn(at(nail(2.05, 0.68, 0.66), 2.03, 8.54, 6.5))
+middleA__skin = fin(at(limb(2.2, 0.74, 0.73), 0.6, 6.85, 1.5), 0.12)
+middleB__skin = fin(at(tip(2.2, 0.72, 0.70), 0.66, 9.05, 1.5), 0.14)
+middleB__nail = horn(at(nail(2.2, 0.72, 0.70), 0.66, 9.05, 1.5))
+ringA__skin = fin(at(limb(2.05, 0.7, 0.69), -0.64, 6.7, -3.0), 0.12)
+ringB__skin = fin(at(tip(2.1, 0.68, 0.66), -0.75, 8.75, -3.0), 0.14)
+ringB__nail = horn(at(nail(2.1, 0.68, 0.66), -0.75, 8.75, -3.0))
+littleA__skin = fin(at(limb(1.6, 0.6, 0.59), -1.8, 6.1, -9.0), 0.12)
+littleB__skin = fin(at(tip(1.75, 0.58, 0.57), -2.05, 7.68, -9.0), 0.14)
+littleB__nail = horn(at(nail(1.75, 0.58, 0.57), -2.05, 7.68, -9.0))
+def thumb(m, x, y, z) = m | rot(-12, 0, 0) | rot(0, 42, 0) | move(x, y, z)
+thumbA__skin = fin(thumb(limb(1.95, 0.84, 0.8), 1.8, 0.35, 3.2), 0.12)
+thumbB__skin = fin(thumb(tip(2.0, 0.79, 0.76), 3.08, 0.76, 4.62), 0.14)
+thumbB__nail = horn(thumb(nail(2.0, 0.79, 0.76), 3.08, 0.76, 4.62))

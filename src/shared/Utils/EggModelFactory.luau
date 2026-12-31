@@ -8,6 +8,8 @@
 --   - Mythic:    Prismatic Mythic Egg (cosmic iridescent ovoid, twin interlocking gyro rings, cosmic wings & star halo)
 -- M16-01: the ten deep-space eggs are Sculta/Blender meshes (see SpaceModels). Until those are
 -- uploaded they fall back to the Cosmic part build in the area's own colour.
+-- M18: every egg uses its finished hatch pack as soon as that is in the place (HatchModels), then a model file from
+-- Shared/Assets/EggModels (DropInModels, docs/HATCH_MODELS.md), and only then the part build below.
 -- Works identically on Server (Carried/Sky/Dropped/Incubator) and Client (3D Hatching ViewportFrame).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,8 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local EggConfig = require(ConfigFolder:WaitForChild("EggConfig") :: ModuleScript)
 local SpaceEggConfig = require(ConfigFolder:WaitForChild("SpaceEggConfig") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
+local DropInModels = require(script.Parent:WaitForChild("DropInModels"))
+local HatchModels = require(script.Parent:WaitForChild("HatchModels"))
 local SpaceModels = require(script.Parent:WaitForChild("SpaceModels") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
@@ -946,6 +950,68 @@ end
 -- The meshes stand on the floor, while every egg is built around its centre
 local SPACE_EGG_CENTER = CFrame.new(0, -1.65, 0)
 
+-- M18: the egg of the hatch show. All eggs get about the same size, whatever ornaments they have.
+local HATCH_EGG_HEIGHT = 3.5
+local HATCH_EGG_WIDTH = 3.4
+local DROP_IN_EGG = Vector3.new(HATCH_EGG_WIDTH, HATCH_EGG_HEIGHT, HATCH_EGG_WIDTH)
+
+local function buildHatchEgg(ctx: BuilderCtx, def: HatchModels.ModelDef)
+	local fit = math.min(HATCH_EGG_HEIGHT / def.Size.Y, HATCH_EGG_WIDTH / def.Size.X)
+	-- The meshes face -Z. Everything that shows an egg looks from +Z, but a carried egg faces away from the player.
+	local turn = if ctx.IsCarried then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+	local floor = scaleCFrame(SPACE_EGG_CENTER, ctx.Scale) * turn
+	for _, mesh in def.Meshes do
+		local part = HatchModels.CloneMesh(mesh)
+		if not part then
+			continue
+		end
+		local place =
+			Vector3.new(mesh.Offset.X - def.Center.X, mesh.Offset.Y, mesh.Offset.Z - def.Center.Z)
+		local offset = floor * CFrame.new(place * fit * ctx.Scale)
+		part.Name = mesh.Part
+		part.Size = mesh.Size * fit * ctx.Scale
+		part.CFrame = ctx.BaseCf * offset
+		part.Anchored = ctx.Anchored
+		part.CastShadow = false
+		if ctx.IsCarried then
+			part:SetAttribute("IsCarriedEggVisual", true)
+		end
+		part.Parent = ctx.Model
+		if not ctx.Anchored then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = ctx.Core
+			weld.Part1 = part
+			weld.Parent = part
+		end
+		table.insert(ctx.SubParts, { Part = part, Offset = offset })
+	end
+end
+
+-- A model that somebody put into Assets/EggModels
+local function buildDropInEgg(ctx: BuilderCtx, copy: DropInModels.Copy)
+	-- Turned like the egg of a hatch pack
+	local turn = if ctx.IsCarried then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+	local floor = scaleCFrame(SPACE_EGG_CENTER, ctx.Scale) * turn
+	for _, piece in copy.Pieces do
+		local part = piece.Part
+		local offset = floor * piece.Offset
+		part.CFrame = ctx.BaseCf * offset
+		part.Anchored = ctx.Anchored
+		if ctx.IsCarried then
+			part:SetAttribute("IsCarriedEggVisual", true)
+		end
+		part.Parent = ctx.Model
+		if not ctx.Anchored then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = ctx.Core
+			weld.Part1 = part
+			weld.Parent = part
+		end
+		table.insert(ctx.SubParts, { Part = part, Offset = offset })
+	end
+	ctx.Model:SetAttribute("ShellColor", copy.Template:GetAttribute("ShellColor"))
+end
+
 local function buildSpaceEgg(ctx: BuilderCtx, area: SpaceEggConfig.SpaceAreaDef)
 	local slots = SpaceModels.Copy(area.EggModel, ctx.Scale)
 	if not slots then
@@ -1038,7 +1104,14 @@ function EggModelFactory.BuildEggModel(rarity: EggRarity, options: EggBuildOptio
 
 	local spaceArea = SpaceEggConfig.GetByRarity(rarity)
 	local isTopTier = EggConfig.IsAtLeast(rarity, "Mythic")
-	if spaceArea then
+	local hatchEgg = HatchModels.Find(rarity, "egg")
+	local dropIn = if hatchEgg then nil else DropInModels.Find("EggModels", rarity)
+	local dropInCopy = if dropIn then DropInModels.Copy(dropIn, DROP_IN_EGG, scale) else nil
+	if hatchEgg then
+		buildHatchEgg(ctx, hatchEgg)
+	elseif dropInCopy then
+		buildDropInEgg(ctx, dropInCopy)
+	elseif spaceArea then
 		buildSpaceEgg(ctx, spaceArea)
 	elseif rarity == "Cosmic" then
 		buildCosmicEgg(ctx)

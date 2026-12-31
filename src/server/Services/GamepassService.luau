@@ -20,13 +20,19 @@ local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PolicyGateService = require(script.Parent:WaitForChild("PolicyGateService") :: ModuleScript)
 
 type GamepassId = GamepassConfig.GamepassId
+-- `isNew` is true for a purchase or gift that happens now, false for a pass the player already had on join
+type UnlockCallback = (player: Player, passId: GamepassId, isNew: boolean) -> ()
 
 local PROMPT_COOLDOWN_SECONDS = 0.5
+local EXTRA_PET_SLOTS = 4
 
 local globalJanitor = Janitor.new()
 local ownedPasses: { [Player]: { [string]: boolean } } = {}
 local lastPromptAt: { [Player]: number } = {}
-local unlockCallbacks: { (Player, GamepassId) -> () } = {}
+local unlockCallbacks: { UnlockCallback } = {}
+-- Players whose passes Roblox has answered for without an error
+local checkedPlayers: { [Player]: boolean } = {}
+local checkedCallbacks: { (Player) -> () } = {}
 -- [DEV 3] Friend, live-event and personal boosts: each returns (cash bonus, luck bonus), 0 = none
 local bonusProviders: { (Player) -> (number, number) } = {}
 
@@ -56,7 +62,12 @@ local function notifyPlayer(player: Player, message: string, accent: Color3, suc
 	end
 end
 
-local function grantPassToPlayer(player: Player, passId: GamepassId, announceText: string?)
+local function grantPassToPlayer(
+	player: Player,
+	passId: GamepassId,
+	announceText: string?,
+	isNew: boolean
+)
 	local def = GamepassConfig.GetById(passId)
 	if not def or player.Parent ~= Players then
 		return
@@ -74,7 +85,7 @@ local function grantPassToPlayer(player: Player, passId: GamepassId, announceTex
 	end
 
 	for _, cb in unlockCallbacks do
-		task.spawn(cb, player, def.Id)
+		task.spawn(cb, player, def.Id, isNew)
 	end
 end
 
@@ -110,7 +121,8 @@ local function openCheckout(player: Player, passId: string)
 			string.format(
 				"STUDIO TEST UNLOCKED: %s! (Set GamePassId in GamepassConfig for live Robux)",
 				def.DisplayName
-			)
+			),
+			true
 		)
 	else
 		notifyPlayer(
@@ -164,17 +176,33 @@ end
 
 local GamepassService = {
 	Order = 13,
+	MaxExtraPetSlots = EXTRA_PET_SLOTS,
 }
 
-function GamepassService.OnPassUnlocked(callback: (Player, GamepassId) -> ())
+function GamepassService.OnPassUnlocked(callback: UnlockCallback)
 	table.insert(unlockCallbacks, callback)
 end
 
--- [DEV 3] Permanent unlock that did not come from buying the pass (gifts).
-function GamepassService.GrantEntitlement(player: Player, passId: string, announceText: string?)
+-- Runs once per join, when Roblox has answered for every pass. Never runs after a failed check.
+function GamepassService.OnPassesChecked(callback: (Player) -> ())
+	table.insert(checkedCallbacks, callback)
+end
+
+function GamepassService.HasCheckedPasses(player: Player): boolean
+	return checkedPlayers[player] == true
+end
+
+-- [DEV 3] Permanent unlock that did not come from buying the pass (gifts). `isNew` only when the gift arrives
+-- now, not when it is restored on a later join.
+function GamepassService.GrantEntitlement(
+	player: Player,
+	passId: string,
+	announceText: string?,
+	isNew: boolean?
+)
 	local def = GamepassConfig.GetById(passId)
 	if def and not GamepassService.OwnsPass(player, def.Id) then
-		grantPassToPlayer(player, def.Id, announceText)
+		grantPassToPlayer(player, def.Id, announceText, isNew == true)
 	end
 end
 
@@ -237,7 +265,7 @@ end
 
 function GamepassService.GetExtraPetSlots(player: Player): number
 	if GamepassService.OwnsPass(player, "ExtraPetSlots") then
-		return 4
+		return EXTRA_PET_SLOTS
 	end
 	return 0
 end
@@ -277,7 +305,8 @@ function GamepassService.Init()
 					string.format(
 						"UNLOCKED %s! Thank you for supporting Pupupomppu!",
 						def.DisplayName
-					)
+					),
+					true
 				)
 			end
 		)
@@ -296,6 +325,22 @@ function GamepassService.OnPlayerAdded(player: Player)
 	syncPlayerPasses(player)
 
 	-- Query live Roblox ownership per pass with retry + backoff so one transient error never drops a pass
+	local unanswered = 0
+	for _, def in GamepassConfig.List do
+		if def.GamePassId > 0 then
+			unanswered += 1
+		end
+	end
+	-- Only once Roblox has answered for every pass is it known which passes the player does not own
+	local function onAllAnswered()
+		checkedPlayers[player] = true
+		for _, callback in checkedCallbacks do
+			task.spawn(callback, player)
+		end
+	end
+	if unanswered == 0 then
+		onAllAnswered()
+	end
 	for _, def in GamepassConfig.List do
 		if def.GamePassId > 0 then
 			task.spawn(function()
@@ -317,8 +362,12 @@ function GamepassService.OnPlayerAdded(player: Player)
 							map[def.Id] = true
 							syncPlayerPasses(player)
 							for _, cb in unlockCallbacks do
-								task.spawn(cb, player, def.Id)
+								task.spawn(cb, player, def.Id, false)
 							end
+						end
+						unanswered -= 1
+						if unanswered == 0 then
+							onAllAnswered()
 						end
 						return
 					end
@@ -340,12 +389,14 @@ end
 
 function GamepassService.OnPlayerRemoving(player: Player)
 	ownedPasses[player] = nil
+	checkedPlayers[player] = nil
 	lastPromptAt[player] = nil
 end
 
 function GamepassService.OnShutdown()
 	globalJanitor:Cleanup()
 	table.clear(ownedPasses)
+	table.clear(checkedPlayers)
 	table.clear(lastPromptAt)
 end
 

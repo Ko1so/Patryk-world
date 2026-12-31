@@ -1,0 +1,10 @@
+{ "rarity": "ShowCommon",
+  "shared": true,
+  "pets": {},
+  "props": ["giant_sleeper", "prop_dream_moon", "prop_pillow", "prop_moon_lamp"],
+  "giants": { "Sleeper": ["giant_sleeper"], "Dream Moon": ["prop_dream_moon"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "clouds", "stops": [[-1, "#fff3dc"], [-0.05, "#ffd9c2"], [0.12, "#fbd7dc"], [0.6, "#cdc3ee"], [1, "#a9a8e4"]],
+              "detail": "#fffdf4", "detail2": "#c9c4f0", "clear": 40, "seed": 5 },
+    "dome_dream": { "radius": 150, "style": "clouds", "stops": [[-1, "#5a66b4"], [0, "#7f8cd0"], [0.3, "#5564ae"], [1, "#2b3a7a"]],
+              "detail": "#a9b4ec", "detail2": "#4d5aa6", "clear": 26, "seed": 8 } } }

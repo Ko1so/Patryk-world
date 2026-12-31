@@ -1,0 +1,20 @@
+# One sun blade of the fan behind the egg; eleven copies open like a hand of cards. It turns (roll) around its foot at 0 0 0.
+# Real gold and lapis: until the gold light the show tints it (#B58295), then it looks like bronze. Studs, front = +Y.
+#@joint blade 0 0 0
+#@tris 640
+#@shade gold #D9822A #FFCB5C
+#@shade rim #F0A83C #FFF1CC
+#@shade blue #173F8C #2C74DA
+s = 0.28
+def fin(m, a=28) = m | scale(s, s, s) | smooth(angle=a)
+def min_(p, q) = p if p < q else q
+# Half width of the blade from the foot (0) to the tip (1): slim neck, belly like a leaf, long point
+def widths(u) = 0.17 + 0.47 * sin(pi * min_(u / 0.66, 1) / 2) ** 2.4 if u < 0.66 else 0.64 * ((1 - u) / 0.34) ** 0.95 + 0.006
+# Two faces with a ridge in the middle; e = thickness of the edge as a share of d
+def cut_(w, d, e) = [(w, d * e), (w * 0.1, d), (-w * 0.1, d), (-w, d * e), (-w, -d * e), (-w * 0.1, -d), (w * 0.1, -d), (w, -d * e)]
+def leaf(z0_, l, k, d, e) = loft([(z0_ + l * u, cut_(widths(u) * k, d * (1 - 0.6 * u), e)) for u in [0, 0.12, 0.26, 0.4, 0.52, 0.62, 0.7, 0.78, 0.86, 0.93, 1]])
+def slab(u, h, k, d) = loft([(0.1 + 4.6 * u - h, cut_(widths(u) * k * 0.94, d * 0.9, 0.5)), (0.1 + 4.6 * u, cut_(widths(u) * k, d, 0.5)), (0.1 + 4.6 * u + h, cut_(widths(u + 0.03) * k * 0.94, d * 0.9, 0.5))])
+def drop(k, y0, y1) = extrude2d([(0.26 * k * sin(2 * pi * i / 16) * (1 - 0.3 * cos(2 * pi * i / 16)), 2.95 - 0.46 * k * cos(2 * pi * i / 16) + 0.08 * k) for i in range(16)], y0, y1, plane="xz")
+blade__gold = fin(leaf(0.3, 4.1, 0.72, 0.21, 0.5)) | mat("gold", color=(1.0, 0.76, 0.29), roughness=0.35)
+blade__rim = fin(union([leaf(0.1, 4.6, 1, 0.125, 0.35), cyl(0.27, 0.36, segs=14, axis=y) | bevel(all, 0.05) | move(0, 0, 0.14), drop(1.36, -0.19, 0.19)])) | mat("rim", color=(1.0, 0.9, 0.6), roughness=0.35)
+blade__blue = fin(union([drop(1, -0.24, 0.24), slab(0.15, 0.075, 1.16, 0.27), slab(0.215, 0.075, 1.16, 0.27), slab(0.28, 0.075, 1.16, 0.27)])) | mat("blue", color=(0.12, 0.37, 0.75), roughness=0.35)

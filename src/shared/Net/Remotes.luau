@@ -51,7 +51,6 @@ local EventNames = table.freeze({
 	SkyLaunchApproved = "Pupu_SkyLaunchApproved",
 	RequestClaimApexEgg = "Pupu_RequestClaimApexEgg",
 	RequestInterceptLaunch = "Pupu_RequestInterceptLaunch",
-	RequestPickupEgg = "Pupu_RequestPickupEgg",
 	RequestUseTool = "Pupu_RequestUseTool",
 	SkyDropApproved = "Pupu_SkyDropApproved",
 	InterceptApproved = "Pupu_InterceptApproved",

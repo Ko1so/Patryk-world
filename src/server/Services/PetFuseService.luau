@@ -3,7 +3,7 @@
 -- Fuels pet-collection demand and egg hatching by letting players fuse:
 --   - 5x Standard pets of the same rarity -> 1x GOLDEN pet (2.5x Cash/s!)
 --   - 5x GOLDEN pets of the same rarity   -> 1x RAINBOW (Prismatic) pet (5.0x Cash/s!)
--- Protected by atomic per-player locks (zero duplication exploits!) and fires the 3D Hatch Reveal!
+-- One fuse per second and player; equipped pets, the Active Buddy and locked pets are never used up.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -29,13 +29,12 @@ type EggRarity = PupupomppuTypes.EggRarity
 local FUSE_REQUIRED_COUNT = 5
 local GOLDEN_MULT = 2.5
 local RAINBOW_MULT = 2.0 -- On top of Golden (2.5x * 2.0 = 5.0x base!)
+local FUSE_COOLDOWN_SECONDS = 1
 
 local globalJanitor = Janitor.new()
-local fuseLocks: { [Player]: boolean } = {}
-local rng = Random.new()
+local lastFuseAt: { [Player]: number } = {}
 
 local fuseResultRemote: RemoteEvent? = nil
-local eggHatchedRemote: RemoteEvent? = nil
 
 local cachedEventBus: any = nil
 local checkedEventBus = false
@@ -87,19 +86,30 @@ local function sendResult(player: Player, ok: boolean, message: string, accent: 
 end
 
 local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
-	if fuseLocks[player] or player:GetAttribute("InRunZone") == true then
+	local now = os.clock()
+	if
+		now - (lastFuseAt[player] or 0) < FUSE_COOLDOWN_SECONDS
+		or player:GetAttribute("InRunZone") == true
+	then
 		return
 	end
 	local profile = PlotAndEconomyService.GetProfile(player)
 	if not profile then
 		return
 	end
-	fuseLocks[player] = true
+	lastFuseAt[player] = now
+	local buddyUid = player:GetAttribute("ActiveBuddyPetId") or profile.ActiveBuddyPetId
 
 	-- Group eligible unlocked non-Huge/non-Secret pets by rarity!
 	local byRarity: { [EggRarity]: { HatchedPetRecord } } = {}
 	for _, pet in profile.Pets do
-		if pet.Locked == true or pet.IsHuge == true or pet.IsSecret == true then
+		if
+			pet.Locked == true
+			or pet.IsHuge == true
+			or pet.IsSecret == true
+			or pet.Uid == buddyUid
+			or table.find(profile.EquippedPetUids, pet.Uid)
+		then
 			continue
 		end
 		local eligible = if targetTier == "Golden"
@@ -128,21 +138,27 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	end
 
 	if not chosenRarity or not chosenGroup then
-		fuseLocks[player] = nil
 		sendResult(
 			player,
 			false,
 			if targetTier == "Golden"
-				then "Need 5 standard pets of the same rarity to fuse a GOLDEN Pet (2.5x)!"
-				else "Need 5 GOLDEN pets of the same rarity to fuse a RAINBOW Pet (5.0x)!",
+				then "Need 5 unequipped standard pets of the same rarity to fuse a GOLDEN Pet (2.5x)!"
+				else "Need 5 unequipped GOLDEN pets of the same rarity to fuse a RAINBOW Pet (5.0x)!",
 			Color3.fromRGB(255, 130, 82)
 		)
 		return
 	end
 
 	-- Consume the 5 lowest-earning pets in that group so players keep their strongest variants!
-	table.sort(chosenGroup, function(a, b)
-		return a.CashPerSec < b.CashPerSec
+	local rates: { [HatchedPetRecord]: number } = {}
+	for _, pet in chosenGroup do
+		rates[pet] = PlotAndEconomyService.GetEffectivePetRateForProfile(profile, pet)
+	end
+	table.sort(chosenGroup, function(a: HatchedPetRecord, b: HatchedPetRecord): boolean
+		if rates[a] ~= rates[b] then
+			return rates[a] < rates[b]
+		end
+		return a.Uid < b.Uid
 	end)
 
 	local consumeSet: { [string]: boolean } = {}
@@ -152,6 +168,7 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	local bestMutation: string? = nil
 	local bestMutMult = 1.0
 	local inheritedTrait: string? = nil
+	local inheritedTraitTier: number? = nil
 	for i = 1, FUSE_REQUIRED_COUNT do
 		local p = chosenGroup[i]
 		consumeSet[p.Uid] = true
@@ -166,21 +183,16 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 				bestMutation = p.Mutation
 			end
 		end
-		if p.Trait and not inheritedTrait then
+		if p.Trait and (not inheritedTrait or (p.TraitTier or 1) > (inheritedTraitTier or 1)) then
 			inheritedTrait = p.Trait
+			inheritedTraitTier = p.TraitTier
 		end
 	end
 	avgRate /= FUSE_REQUIRED_COUNT
 
-	-- Remove consumed pets from Pets & EquippedPetUids atomically
 	for i = #profile.Pets, 1, -1 do
 		if consumeSet[profile.Pets[i].Uid] then
 			table.remove(profile.Pets, i)
-		end
-	end
-	for i = #profile.EquippedPetUids, 1, -1 do
-		if consumeSet[profile.EquippedPetUids[i]] then
-			table.remove(profile.EquippedPetUids, i)
 		end
 	end
 
@@ -188,11 +200,9 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 	local newMult = if targetTier == "Golden" then GOLDEN_MULT else RAINBOW_MULT
 	local newName = newPrefix .. bestBaseName
 	local newRate = math.max(2, math.floor(avgRate * newMult + 0.5))
-	local newUid =
-		string.format("fuse_%d_%d_%d", player.UserId, os.time(), rng:NextInteger(1000, 9999))
 
 	local fusedPet: HatchedPetRecord = {
-		Uid = newUid,
+		Uid = PlotAndEconomyService.NewPetUid(player),
 		Name = newName,
 		Rarity = chosenRarity,
 		CashPerSec = newRate,
@@ -200,14 +210,12 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 		WeightKg = bestWeightKg,
 		Mutation = bestMutation,
 		Trait = inheritedTrait,
+		TraitTier = inheritedTraitTier,
 		Locked = targetTier == "Rainbow",
 	}
-	table.insert(profile.Pets, fusedPet)
-	local isNew = profile.DiscoveredPetNames[newName] ~= true
-	profile.DiscoveredPetNames[newName] = true
-
-	-- Auto-equip best pets so the shiny new Golden/Rainbow pet hops straight into the Meadow!
-	PlotAndEconomyService.EquipBestPets(player)
+	-- The rest of the team stays as the player picked it: an unequipped pet could be eaten by the next fuse
+	local isNew = PlotAndEconomyService.AddPet(player, fusedPet)
+	PlotAndEconomyService.SyncProfileNow(player)
 	emitPetHatched(player, fusedPet)
 
 	local accent = if targetTier == "Golden"
@@ -224,26 +232,7 @@ local function tryFuse(player: Player, targetTier: "Golden" | "Rainbow")
 		accent
 	)
 
-	if eggHatchedRemote and player.Parent == Players then
-		eggHatchedRemote:FireClient(player, {
-			PetName = newName,
-			Rarity = chosenRarity,
-			CashPerSec = newRate,
-			IsNew = isNew,
-			AutoEquipped = true,
-			SoldForOverflow = false,
-			SellValue = 0,
-			WeightKg = bestWeightKg,
-			WeightLabel = if bestWeightKg
-				then PetMutationConfig.GetWeightLabel(bestWeightKg)
-				else nil,
-			Mutation = bestMutation,
-			IsHuge = false,
-			IsSecret = false,
-		})
-	end
-
-	fuseLocks[player] = nil
+	PlotAndEconomyService.FireEggHatched(player, fusedPet, { Source = "Fuse", IsNew = isNew })
 end
 
 local function bindFuseMachine(machine: Instance)
@@ -270,7 +259,6 @@ local PetFuseService = {
 
 function PetFuseService.Init()
 	fuseResultRemote = Remotes.GetEvent(Remotes.EventNames.PetFuseResult)
-	eggHatchedRemote = Remotes.GetEvent(Remotes.EventNames.EggHatched)
 
 	local reqRemote = Remotes.GetEvent(Remotes.EventNames.RequestFusePets)
 	globalJanitor:Add(reqRemote.OnServerEvent:Connect(function(player: Player, rawTier: unknown)
@@ -290,7 +278,7 @@ function PetFuseService.Start()
 end
 
 function PetFuseService.OnPlayerRemoving(player: Player)
-	fuseLocks[player] = nil
+	lastFuseAt[player] = nil
 end
 
 function PetFuseService.TryFuse(player: Player, targetTier: "Golden" | "Rainbow")
@@ -299,7 +287,7 @@ end
 
 function PetFuseService.OnShutdown()
 	globalJanitor:Cleanup()
-	table.clear(fuseLocks)
+	table.clear(lastFuseAt)
 end
 
 return table.freeze(PetFuseService)

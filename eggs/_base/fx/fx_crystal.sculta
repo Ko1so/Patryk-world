@@ -1,0 +1,9 @@
+# Tall crystal cluster, points up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.9651
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def ring(r) = [(r * cos(pi * i / 3), r * sin(pi * i / 3)) for i in range(6)]
+def rod(h, r) = loft([(0, ring(r * 0.75)), (h * 0.72, ring(r)), (h, ring(r * 0.06))])
+_c = rod(1, 0.15) | add(rod(0.7, 0.12) | rot(0, 22, 0) | move(0.12, 0.03, 0)) | add(rod(0.6, 0.11) | rot(0, -26, 12) | move(-0.12, 0.02, 0)) | add(rod(0.45, 0.1) | rot(-26, 6, 0) | move(0.03, 0.13, 0)) | add(rod(0.4, 0.09) | rot(28, -10, 0) | move(-0.03, -0.1, 0))
+body__body = fin(_c) | flat() | mat("body", color=(1, 1, 1), roughness=0.4)

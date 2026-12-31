@@ -1,0 +1,43 @@
+# The last plate of the plaza, torn out of the floor: the character stands on it, holds on to it, or it tips over and slides away.
+# Studs, front = +Y, underside 0, top at 1.25. chipA, chipB: two corners that break off and go first (their gap is modelled).
+#@joint plate 0 0 0.6
+#@joint chipA 2.6 1.75 0.9 plate
+#@joint chipB -2.45 -1.9 0.9 plate
+#@tris 1480
+#@soft off
+#@shade side #958B7F #C4BCB0
+#@shade pale #A0968A #D3CCC1
+#@shade rock #3A2C5C #7A6C98
+s = 0.28
+def fin(m, a=28) = m | scale(s, s, s) | smooth(angle=a)
+_way = [(-3.2, -0.9), (-2.35, -2.35), (-0.5, -2.75), (1.5, -2.6), (3.05, -1.5), (3.35, 0.4), (2.7, 2.2), (0.9, 2.75), (-1.3, 2.6), (-2.8, 1.5)]
+# Three slabs of pavement with open joints between them, each a little higher or lower
+_c = (0.35, 0.2)
+_l = (-3.03, 0.2)
+_r = (3.2, -0.55)
+_f = (-0.2, 2.68)
+def slab(p, z1) = extrude2d(p | offset2d(-0.06) | fillet2d(0.2, segs=3), 0.7, z1) | bevel(top_rim, 0.15)
+_s1 = slab([_c, _l, _way[0], _way[1], _way[2], _way[3], _way[4], _r], 1.25)
+_s2 = slab([_c, _r, _way[5], _way[6], _way[7], _f], 1.31)
+_s3 = slab([_c, _f, _way[8], _way[9], _l], 1.2)
+# Torn earth below: uneven steps and hanging lumps
+def ring(w, k) = [(_way[i][0] * (w + (k if i % 2 else 0)), _way[i][1] * (w + (0 if i % 2 else k))) for i in range(10)]
+_under = loft([(0.42, ring(0.66, 0.1)), (0.62, ring(0.93, -0.08)), (0.8, ring(0.95, -0.03)), (0.96, ring(0.93, 0))])
+_lumps = union([cone(0.95, 0.2, 0.75, segs=7) | rot(180, 0, 25) | move(-1.2, 0.5, 0.375), cone(0.8, 0.18, 0.6, segs=6) | rot(180, 0, 0) | move(1.3, -0.5, 0.36), cone(0.6, 0.14, 0.5, segs=6) | rot(180, 0, 40) | move(0.7, 1.3, 0.4), cone(0.55, 0.14, 0.44, segs=6) | rot(180, 0, 10) | move(-0.7, -1.4, 0.42)])
+def corner(t, u, w) = box(3, 3, 6) | rot(0, 0, 45 + w) | move(t, u, 0)
+_cutA = corner(3.72, 2.62, 12)
+_cutB = corner(-3.6, -2.75, 8)
+_away = union([corner(3.65, 2.55, 12), corner(-3.53, -2.68, 8)])
+def top(m) = fin(m) | mat("side", color=(0.82, 0.79, 0.75), roughness=0.75)
+def pale(m) = fin(m) | mat("pale", color=(0.86, 0.83, 0.78), roughness=0.75)
+def rock(m) = fin(m, 14) | mat("rock", color=(0.42, 0.36, 0.55), roughness=0.85)
+plate__side = top(_s1 | cut(_away))
+plate__pale = pale(union([_s2 | cut(_away), _s3]))
+plate__rock = rock(_under | add(_lumps) | cut(_away))
+chipA__pale = pale(_s2 | intersect(_cutA))
+chipA__rock = rock(_under | intersect(_cutA))
+chipB__side = top(_s1 | intersect(_cutB))
+chipB__rock = rock(_under | intersect(_cutB))
+# A bit of green that has held on: the last colour of the plaza
+def blade(i, x0, y0, h) = cone(0.13, 0.02, h, segs=5, z0=0) | scale(1, 0.6, 1) | rot(26 * sin(2.6 * i), 26 * cos(1.9 * i), 50 * i) | move(x0 + 0.16 * sin(2.4 * i), y0 + 0.16 * cos(2.4 * i), 1.18)
+plate__moss = fin(union([sphere(1, segs=12, rings=6) | scale(0.62, 0.42, 0.12) | move(-1.7, 1.45, 1.25), sphere(1, segs=10, rings=6) | scale(0.34, 0.3, 0.1) | move(-0.95, 1.7, 1.25)] + [blade(i, -1.75, 1.45, 0.55 + 0.14 * (i % 3)) for i in range(6)]), 50) | mat("moss", color=(0.41, 0.73, 0.40), roughness=0.8)

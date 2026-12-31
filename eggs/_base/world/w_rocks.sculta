@@ -1,0 +1,7 @@
+# Group of boulders, chiselled. Studs, front = +Y (Roblox -Z), floor z = 0.
+s = 0.28
+# A stone: three turned boxes cut into each other, edges knocked off
+def stone(a, b, c, t) = box(a, b, c) | intersect(box(a * 1.02, b * 1.02, c * 1.02) | rot(38 + t, 21, 12)) | intersect(box(a * 1.08, b * 1.08, c * 1.08) | rot(-17, 44 - t, 51)) | intersect(box(a * 1.12, b * 1.12, c * 1.1) | rot(9 + t, -33, 77)) | bevel(sharp, 0.085)
+def put(m, x, y, z, r) = m | rot(0, 0, r) | move(x, y, z)
+_all = [put(stone(3.9, 3.6, 3.9, 0) | rot(24, 14, 0), 0.2, -0.5, 1.2, 48), put(stone(2.7, 2.5, 2.3, 9), 2.3, 0.45, 0.7, 60), put(stone(2.3, 2.6, 1.9, 4), -2.15, 0.35, 0.55, 130), put(stone(1.5, 1.4, 1.2, 12), 0.95, 1.75, 0.35, 20), put(stone(1.0, 1.1, 0.9, 6), -0.85, 1.85, 0.25, 95), put(stone(0.8, 0.8, 0.7, 2), 3.35, 1.5, 0.2, 200)]
+rock__rock = union(_all) | cut(box(20, 20, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=12) | mat("rock", color=(0.66, 0.66, 0.74), roughness=0.7)

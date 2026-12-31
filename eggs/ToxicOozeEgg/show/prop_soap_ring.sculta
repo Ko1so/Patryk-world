@@ -1,0 +1,24 @@
+# The colours of the burst bubble: a wavy ring of soap that flies out over the desk. Lies flat, pivot in the middle.
+# Studs, 12 wide. ring and drops turn against each other; film is the thin skin that is left inside.
+#@joint ring 0 0 0
+#@joint film 0 0 0 ring
+#@joint drops 0 0 0
+#@tris 3100
+s = 0.28
+N = 40
+def fin(m, a=70) = m | scale(s, s, s) | smooth(angle=a)
+def rr(i, r) = r + 0.22 * sin(2 * pi * i * 5 / N)
+def zz(i, h) = h + 0.32 * sin(2 * pi * i * 3 / N + 0.6)
+def ringat(r, h, w) = sweep(circle2d(w, segs=8), [(rr(i, r) * cos(2 * pi * i / N), rr(i, r) * sin(2 * pi * i / N), zz(i, h)) for i in range(N)], closed=true)
+def ball(r, x, y, z, n=10) = sphere(r, segs=n, rings=n // 2 + 1) | move(x, y, z)
+ring__lime = fin(ringat(5.55, 0, 0.32)) | mat("lime", color=(0.72, 0.96, 0.32), roughness=0.15)
+ring__cream = fin(ringat(5.1, 0.16, 0.24)) | mat("cream", color=(1.0, 0.98, 0.76), roughness=0.15)
+ring__mint = fin(ringat(4.72, 0.24, 0.24)) | mat("mint", color=(0.50, 0.93, 0.76), roughness=0.15)
+ring__violet = fin(ringat(4.32, 0.2, 0.27)) | mat("violet", color=(0.66, 0.44, 0.96), roughness=0.15)
+_wide = [(rr(i, 4.2) * cos(2 * pi * i / N), rr(i, 4.2) * sin(2 * pi * i / N)) for i in range(N)]
+_slim = [(3.0 * cos(2 * pi * i / N), 3.0 * sin(2 * pi * i / N)) for i in range(N)]
+film__glass = fin(extrude2d(_wide, 0.02, 0.16) | cut(extrude2d(_slim, -1, 1))) | mat("glass", color=(0.80, 1.0, 0.80, 0.35), roughness=0.05, transmission=0.85)
+_beads = [ball([0.34, 0.2, 0.26][i % 3], (6.15 + [0.15, 0.4, 0.0][i % 3]) * cos(2 * pi * i / 15 + 0.1 * (i % 2)), (6.15 + [0.15, 0.4, 0.0][i % 3]) * sin(2 * pi * i / 15 + 0.1 * (i % 2)), 0.1 + [0.35, -0.2, 0.1][i % 3]) for i in range(15)]
+drops__lime = fin(union([_beads[i] for i in [0, 3, 6, 9, 12]])) | mat("lime", color=(0.72, 0.96, 0.32), roughness=0.15)
+drops__violet = fin(union([_beads[i] for i in [1, 4, 7, 10, 13]])) | mat("violet", color=(0.66, 0.44, 0.96), roughness=0.15)
+drops__mint = fin(union([_beads[i] for i in [2, 5, 8, 11, 14]])) | mat("mint", color=(0.50, 0.93, 0.76), roughness=0.15)

@@ -38,14 +38,16 @@ type ActiveSkyEgg = {
 	Rarity: EggRarity,
 	Anchor: BasePart,
 	Part: Part,
-	Claimed: boolean,
+	RespawnSeconds: number,
 	Janitor: Janitor.Janitor,
 }
 
 type PendingSkyLaunch = {
 	LaunchId: number,
 	Character: Model?,
+	StartY: number,
 	TargetApexY: number,
+	StartedAt: number,
 	Duration: number,
 	ReadyAt: number,
 	RewardRarity: EggRarity,
@@ -616,6 +618,22 @@ local function updateMythicLobbyBoard(remainingSeconds: number, isActive: boolea
 	end
 end
 
+-- [M15 DEV 1] Endless Deep Space luck of the carried egg, read by ExtractionService. Nil removes it.
+local function setEndlessRunBonus(player: Player, launch: PendingSkyLaunch?)
+	player:SetAttribute(
+		"ActiveRunEndlessTiers",
+		if launch then launch.EndlessDeepSpaceTiers else nil
+	)
+	player:SetAttribute(
+		"ActiveRunEndlessWeightMult",
+		if launch then launch.EndlessWeightBonusMult else nil
+	)
+	player:SetAttribute(
+		"ActiveRunEndlessHugeSecretMult",
+		if launch then launch.EndlessHugeSecretMult else nil
+	)
+end
+
 local BounceAndEggService = {
 	Order = 26,
 }
@@ -688,6 +706,8 @@ function BounceAndEggService.AssignCarriedEgg(
 	end
 
 	carriedLocks[player] = true
+	-- The Endless Space luck belongs to the egg it was earned with, not to the next one
+	setEndlessRunBonus(player, nil)
 	local now = os.clock()
 	local maxShields = eggDef.ShieldCount
 	local state: CarriedEggState = {
@@ -810,7 +830,7 @@ local function spawnEggAtAnchor(anchor: BasePart)
 		Rarity = rarity,
 		Anchor = anchor,
 		Part = eggPart,
-		Claimed = false,
+		RespawnSeconds = eggDef.RespawnSeconds,
 		Janitor = eJan,
 	}
 	activeSkyEggs[eggId] = entry
@@ -820,11 +840,12 @@ local function spawnEggAtAnchor(anchor: BasePart)
 		mythicActive = true
 		nextMythicSpawnAt = 0
 		if heistAlertRemote then
+			local sureY = SkyBiomeConfig.GetEggHeights(rarity)
 			heistAlertRemote:FireAllClients({
 				Kind = "MythicSpawned",
 				PlayerName = "SKY RING",
 				Rarity = "Mythic",
-				Message = "MYTHIC EGG SPAWNED AT Y=1650! JUMP NOW!",
+				Message = `MYTHIC EGG SPAWNED! JUMP TO {sureY} M!`,
 				AccentColor = eggDef.BeaconColor,
 			})
 		end
@@ -842,87 +863,43 @@ local function spawnEggAtAnchor(anchor: BasePart)
 	end))
 end
 
+-- How high the server's own clock says the jump is by now. The client flies the same curve a moment later.
+local function getLaunchAltitude(launch: PendingSkyLaunch): number
+	return SkyBiomeConfig.GetAscentAltitude(
+		launch.StartY,
+		launch.TargetApexY,
+		(os.clock() - launch.StartedAt) / launch.Duration
+	)
+end
+
+-- A jump that flies through a ring takes the ring's egg along and brings it home at its own apex, so the player never
+-- gets less than the egg the jump showed. The client moves the character, so standing next to an egg proves nothing:
+-- the jump must have been launched by the server and be up there by now.
 function BounceAndEggService.TryPickupSkyEgg(player: Player, eggId: string): boolean
-	if typeof(eggId) ~= "string" or #eggId == 0 or #eggId > 64 then
-		return false
-	end
 	local entry = activeSkyEggs[eggId]
-	if not entry or entry.Claimed or not entry.Part.Parent then
-		return false
-	end
-	if carriedEggs[player] ~= nil or carriedLocks[player] then
-		return false
-	end
-
+	local launch = activeSkyLaunches[player]
 	local root = getCharacterRoot(player)
-	if not root then
+	if not entry or not launch or not root or launch.Character ~= player.Character then
+		return false
+	end
+	local eggPosition = entry.Part.Position
+	if
+		(root.Position - eggPosition).Magnitude > EGG_PICKUP_MAX_DIST_STUDS
+		or getLaunchAltitude(launch) < eggPosition.Y - EGG_PICKUP_MAX_DIST_STUDS
+	then
 		return false
 	end
 
-	-- Spatial proximity check
-	if (root.Position - entry.Part.Position).Magnitude > EGG_PICKUP_MAX_DIST_STUDS then
-		return false
-	end
-
-	local eggDef = EggConfig.GetByRarity(entry.Rarity)
-	if not eggDef then
-		return false
-	end
-
-	-- AntiCheat vertical reachability validation (uses AntiCheatService if present, else built-in LegUpgradeConfig check)
-	local antiCheat = getOptionalService("AntiCheatService")
-	if antiCheat and typeof(antiCheat.ValidateEggPickupHeight) == "function" then
-		local ok = antiCheat.ValidateEggPickupHeight(player, eggDef.MinY)
-		if ok == false then
-			return false
-		end
-	else
-		local legsDef = getPlayerLegsDef(player)
-		local maxReachY = LegUpgradeConfig.GetMaxReachableY(legsDef.Id, Workspace.Gravity)
-			* GameConfig.AntiCheatHeightTolerance
-		if eggDef.MinY > maxReachY + 25 then
-			return false
-		end
-	end
-
-	-- Atomic claim! Zero possibility of duplicate eggs
-	entry.Claimed = true
 	activeSkyEggs[eggId] = nil
 	local anchor = entry.Anchor
-	if anchorToEggId[anchor] == eggId then
-		anchorToEggId[anchor] = nil
-	end
+	anchorToEggId[anchor] = nil
 	entry.Janitor:Destroy()
-
-	-- Grant server-side SkyDrop exemption window so AntiCheat accepts the Bezier drop to DropInRamp
-	if antiCheat and typeof(antiCheat.GrantExemptionWindow) == "function" then
-		pcall(
-			antiCheat.GrantExemptionWindow,
-			player,
-			"InSkyDrop",
-			GameConfig.DropInDuration + GameConfig.DropInExemptionPadding,
-			DROP_IN_CHECK_POS
-		)
-	end
-
-	local assigned = BounceAndEggService.AssignCarriedEgg(player, eggId, entry.Rarity, false)
-	if not assigned then
-		return false
-	end
-
-	-- Approve client Sky-Drop Bezier arc straight onto DropInRamp (0, 95, -125)
-	if skyDropApprovedRemote and player.Parent == Players then
-		skyDropApprovedRemote:FireClient(player, {
-			StartPos = root.Position,
-			TargetPos = GameConfig.WorldCoordinates.DropInStart,
-			Duration = GameConfig.DropInDuration,
-			DropInSpeed = GameConfig.DropInSpeed,
-			Rarity = entry.Rarity,
-		})
+	if EggConfig.GetRank(entry.Rarity) > EggConfig.GetRank(launch.RewardRarity) then
+		launch.RewardRarity = entry.Rarity
 	end
 
 	-- Schedule anchor respawn
-	local respawnSec = eggDef.RespawnSeconds
+	local respawnSec = entry.RespawnSeconds
 	if entry.Rarity == "Mythic" then
 		mythicActive = false
 		nextMythicSpawnAt = os.clock() + respawnSec
@@ -980,16 +957,12 @@ local function completeApexEggClaim(player: Player, launchId: number?): boolean
 		end
 	end
 
-	-- [M15 DEV 1] Store Endless Deep Space run bonuses on player for ExtractionService -> Hatching!
-	player:SetAttribute("ActiveRunEndlessTiers", launch.EndlessDeepSpaceTiers)
-	player:SetAttribute("ActiveRunEndlessWeightMult", launch.EndlessWeightBonusMult)
-	player:SetAttribute("ActiveRunEndlessHugeSecretMult", launch.EndlessHugeSecretMult)
-
 	local eggId = string.format("Apex_%d_%d", player.UserId, launch.LaunchId)
 	local assigned = BounceAndEggService.AssignCarriedEgg(player, eggId, launch.RewardRarity, false)
 	if not assigned then
 		return false
 	end
+	setEndlessRunBonus(player, launch)
 
 	-- Grant server-side SkyDrop exemption window so AntiCheat accepts the Bezier plunge onto DropInRamp
 	local antiCheat = getOptionalService("AntiCheatService")
@@ -1359,7 +1332,9 @@ local function handleBounceRequest(player: Player, chargeAlphaArg: unknown)
 	activeSkyLaunches[player] = {
 		LaunchId = myLaunchId,
 		Character = player.Character,
+		StartY = root.Position.Y,
 		TargetApexY = targetApexY,
+		StartedAt = now,
 		Duration = duration,
 		ReadyAt = now + duration * 0.85,
 		RewardRarity = rewardRarity,
@@ -1703,7 +1678,6 @@ function BounceAndEggService.Init()
 	local reqClaimApex = Remotes.GetEvent(Remotes.EventNames.RequestClaimApexEgg)
 	local reqIntercept = Remotes.GetEvent(Remotes.EventNames.RequestInterceptLaunch)
 	local reqLiveIntercept = Remotes.GetEvent(Remotes.EventNames.RequestIntercept)
-	local reqPickup = Remotes.GetEvent(Remotes.EventNames.RequestPickupEgg)
 
 	globalJanitor:Add(reqBounce.OnServerEvent:Connect(function(player: Player, payload: unknown)
 		local alpha: unknown = if typeof(payload) == "table"
@@ -1736,14 +1710,6 @@ function BounceAndEggService.Init()
 			handleLiveInterceptAlertClick(player, payload)
 		end)
 	)
-	globalJanitor:Add(reqPickup.OnServerEvent:Connect(function(player: Player, payload: unknown)
-		local eggId = if typeof(payload) == "table"
-			then (payload :: { [string]: unknown }).EggId
-			else payload
-		if typeof(eggId) == "string" then
-			BounceAndEggService.TryPickupSkyEgg(player, eggId)
-		end
-	end))
 end
 
 function BounceAndEggService.Start()

@@ -39,7 +39,6 @@ local GameConfig = {
 	-- Edge cases & physics safety
 	VoidFallY = -80,
 	CombatLogEggLifetimeSeconds = 15,
-	AntiCheatHeightTolerance = 1.15,
 	AntiCheatMinTimeTolerance = 0.82,
 
 	-- Physics-free CFrame AI scaling thresholds

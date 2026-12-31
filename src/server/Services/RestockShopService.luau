@@ -107,6 +107,11 @@ local function syncPlayer(player: Player, toastMessage: string?, toastColor: Col
 	restockSyncRemote:FireClient(player, payload)
 end
 
+local function refuse(player: Player, message: string): (boolean, string)
+	syncPlayer(player, message, Color3.fromRGB(255, 118, 84))
+	return false, message
+end
+
 local function refreshCycle(announce: boolean)
 	local now = getServerTime()
 	currentCycleId = RestockShopConfig.GetCycleId(now)
@@ -153,15 +158,15 @@ end
 
 function RestockShopService.BuyItem(player: Player, offerId: string): (boolean, string)
 	if buyLocks[player] or player:GetAttribute("InRunZone") == true then
-		return false, "Cannot buy from Restock Shop during a run!"
+		return refuse(player, "Finish your run before you shop!")
 	end
 	local offer = findOffer(offerId)
 	if not offer then
-		return false, "Item is no longer in this restock cycle!"
+		return refuse(player, "The shop just restocked! That item is gone.")
 	end
 	local profile = PlotAndEconomyService.GetProfile(player)
 	if not profile then
-		return false, "Profile still loading..."
+		return refuse(player, "Your data is still loading. Try again in a moment!")
 	end
 
 	buyLocks[player] = true
@@ -205,7 +210,7 @@ function RestockShopService.BuyItem(player: Player, offerId: string): (boolean, 
 		bought[offer.Id] = used
 		PlotAndEconomyService.AddCash(player, offer.PriceCash)
 		buyLocks[player] = nil
-		return false, "Purchase failed and refunded!"
+		return refuse(player, "That did not work. You got your Cash back!")
 	end
 
 	buyLocks[player] = nil

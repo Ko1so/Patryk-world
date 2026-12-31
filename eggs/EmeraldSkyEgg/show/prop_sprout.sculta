@@ -1,0 +1,26 @@
+# The little sprout that comes out of the joint of the plaza, looks left and right and waves. Later it is the stalk.
+# Studs, front = +Y, floor 0; the stem goes 0.6 below it when it is raised, so scale it from the foot.
+#@tris 1100
+#@joint stem 0 0 0
+#@joint head 0 0.12 1.5 stem
+#@joint eyes 0 0.4 1.62 head
+#@joint leafL 0.1 0.14 1.62 head
+#@joint leafR -0.1 0.14 1.62 head
+#@shade green #1d8a52 #7fdc62
+#@shade leaf #2fbf71 #a8ee6e
+s = 0.28
+def fin(m, a=50) = m | scale(s, s, s) | smooth(angle=a)
+stem__green = fin(sweep(circle2d(1, segs=10), bezier([(0, 0, 0), (0.02, -0.02, 0.6), (-0.05, -0.3, 1.05), (0, 0.12, 1.52)], segs=8), scales=[0.3, 0.2, 0.17, 0.17, 0.19])) | mat("green", color=(0.4, 0.85, 0.42), roughness=0.5)
+# Head: the bean itself, still with its coral-brown skin like a cap on the back
+head__cream = fin(sphere(0.36, segs=20, rings=12) | scale(1.18, 0.86, 0.82) | move(0, 0.14, 1.6)) | mat("cream", color=(0.93, 1.0, 0.68), roughness=0.45)
+head__skin = fin(sphere(0.4, segs=20, rings=12) | scale(1.2, 0.9, 0.84) | move(0, 0.12, 1.6) | cut(box(2, 1, 2) | rot(24, 0, 0) | move(0, 0.7, 1.75))) | mat("skin", color=(1.0, 0.54, 0.36), roughness=0.45)
+def shape_(v) = 0.42 * sin(pi * v ** 0.7) ** 0.75 + 0.1
+def leaf(u, v, g) = (0.06 + 1.15 * v, 0.14 + shape_(v) * u * 0.8 - 0.16 * v, 1.72 + 1.0 * v - 0.62 * v * v + 0.36 * u * u * shape_(v) + g)
+_leaf = sheet([[leaf(u, v, 0) for u in [-1, -0.6, 0, 0.6, 1]] for v in [0, 0.15, 0.32, 0.5, 0.68, 0.85, 1]], t=0.12)
+_rib = tube([leaf(0, v, 0.04) for v in [0, 0.15, 0.32, 0.5, 0.68, 0.85]], r=0.055, segs=5)
+leafL__leaf = fin(_leaf) | mat("leaf", color=(0.45, 0.88, 0.45), roughness=0.5)
+leafR__leaf = fin(_leaf | scale(-1, 1, 1)) | mat("leaf", color=(0.45, 0.88, 0.45), roughness=0.5)
+leafL__pale = fin(_rib) | mat("pale", color=(0.9, 1.0, 0.66), roughness=0.5)
+leafR__pale = fin(_rib | scale(-1, 1, 1)) | mat("pale", color=(0.9, 1.0, 0.66), roughness=0.5)
+# Two dark seeds as eyes: it looks left and right before it waves
+eyes__dark = fin(union([icosphere(0.085, subdiv=2) | scale(0.85, 0.5, 1.25) | move(px, 0.435, 1.62) for px in [-0.17, 0.17]])) | mat("dark", color=(0.08, 0.3, 0.23), roughness=0.3)

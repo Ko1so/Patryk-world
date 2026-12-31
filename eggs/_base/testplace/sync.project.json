@@ -1,0 +1,12 @@
+{
+ "name": "M18Sync",
+ "tree": {
+  "$className": "Folder",
+  "Server": { "$path": "../../../src/server" },
+  "Client": { "$path": "../../../src/client" },
+  "Shared": { "$path": "../../../src/shared" },
+  "HatchTests": { "$path": "../tests" },
+  "DevMeshData": { "$path": "dev" },
+  "DevMeshLoader": { "$path": "DevMeshes.client.luau" }
+ }
+}

@@ -1,0 +1,56 @@
+# A fruit of the sky tree: a glass ball on a stem with a whole small sky in it. One model, four skies in it: day, storm, sunset, night.
+# SHOW ONE AND HIDE THE OTHER THREE. Studs, front = +Y (the sky is open to the front), lowest point 0, hangs from (0, 0, 3.55).
+# Everything hangs on stem, whose pivot is the point that touches the branch: swing it there. 3 meshes when one sky is shown.
+#@joint stem 0 0 3.55
+#@joint shell 0 0 1.5 stem
+#@joint day 0 0 1.5 stem
+#@joint storm 0 0 1.5 stem
+#@joint sunset 0 0 1.5 stem
+#@joint night 0 0 1.5 stem
+#@tris 3180
+#@soft off
+#@shade pearl #7B6EA8 #D9CFF0
+#@shade glowday #D6F3FF #3FA0E8
+#@shade glowstorm #8C86B8 #2C2850
+#@shade glowsunset #FFB27A #6A3F98
+#@shade glownight #3A3C92 #0D0A2E
+# One colour, but as a gradient: only painted glow of one part becomes one mesh
+#@shade glowsun #FFE08A #FFE08A
+#@shade glowcloud #FFFDF4 #FFFDF4
+#@shade glowhill #7FD276 #7FD276
+#@shade glowgrey #B8AEE0 #B8AEE0
+#@shade glowrain #BFEBFF #BFEBFF
+#@shade glowred #FFCB85 #FFCB85
+#@shade glowsea #6E4A9E #6E4A9E
+#@shade glowfoam #FFC08C #FFC08C
+#@shade glowmoon #FFF4D0 #FFF4D0
+#@shade glowstar #FFFAEA #FFFAEA
+s = 0.28
+C = 1.5
+def fin(m, a=60) = m | scale(s, s, s) | smooth(angle=a)
+def light(m, n, r, g, b) = fin(m) | mat(n, color=(r, g, b), roughness=0.4, emissive=(r, g, b))
+def ball(r, x0, y0, z0, a=1, b=1, c=1, n=12) = sphere(r, segs=n, rings=n // 2 + 1) | scale(a, b, c) | move(x0, y0, z0)
+# Stem with a cap of five sepals above and a small crown below, like a pomegranate
+def sepal(i) = loft([(0, circle2d(0.2, segs=6)), (0.45, circle2d(0.26, segs=6)), (0.95, circle2d(0.03, segs=6))]) | scale(1, 0.32, 1) | rot(-118, 0, 0) | move(0, 0.12, C + 1.36) | rot(0, 0, 72 * i)
+def tooth(i) = cone(0.14, 0.02, 0.36, segs=5, z0=0) | scale(1, 0.5, 1) | rot(204, 0, 0) | move(0, 0.16, 0.33) | rot(0, 0, 72 * i + 36)
+_stalk = sweep(circle2d(1, segs=7), bezier([(0, 0, C + 1.2), (0.05, 0, C + 1.6), (-0.12, 0, C + 1.85), (0, 0, C + 2.05)], segs=6), scales=[0.2, 0.13, 0.1, 0.1, 0.1, 0.11, 0.13], cap="round")
+stem__pearl = fin(union([_stalk, ball(0.34, 0, 0, C + 1.32, 1, 1, 0.45), ball(0.27, 0, 0, 0.27, 1, 1, 0.5)] + [sepal(i) for i in range(5)] + [tooth(i) for i in range(5)]), 45) | mat("pearl", color=(0.8, 0.75, 0.92), roughness=0.35)
+shell__glass = fin(ball(1.3, 0, 0, C, n=26)) | mat("glass", color=(0.82, 0.78, 0.96, 0.3), roughness=0.05, transmission=0.8)
+# The sky is a bowl, deep at the back
+_bowl = ball(1.21, 0, 0, C, n=16) | cut(ball(1.12, 0, 0, C, n=16)) | cut(box(4, 4, 4) | move(0, 2.3, C))
+# What stands inside is cut to the ball
+_in = ball(1.13, 0, 0, C, n=20)
+day__glowday = light(_bowl, "glowday", 0.6, 0.85, 1.0)
+day__glowsun = light(ball(0.3, 0.36, -0.35, C + 0.4), "glowsun", 1.0, 0.88, 0.5)
+day__glowcloud = light(union([ball(0.26, -0.45, 0.05, C - 0.05, 1.2), ball(0.19, -0.15, 0.08, C - 0.12), ball(0.17, -0.74, 0.05, C - 0.13)]), "glowcloud", 1.0, 0.99, 0.96)
+day__glowhill = light(ball(1.3, 0.3, -0.1, C - 1.85, 1.1, 1, 1, 16) | intersect(_in), "glowhill", 0.5, 0.82, 0.46)
+storm__glowstorm = light(_bowl, "glowstorm", 0.35, 0.33, 0.55)
+storm__glowgrey = light(union([ball(0.34, 0, 0, C + 0.36, 1.25), ball(0.27, 0.42, 0.02, C + 0.27), ball(0.26, -0.44, 0.02, C + 0.28)]), "glowgrey", 0.72, 0.68, 0.88)
+storm__glowrain = light(union([cone(0.055, 0.02, 0.34, segs=5) | rot(0, 12, 0) | move(-0.52 + 0.26 * i, 0.05, C - 0.18 - 0.24 * (i % 2)) for i in range(5)]), "glowrain", 0.75, 0.92, 1.0)
+sunset__glowsunset = light(_bowl, "glowsunset", 0.95, 0.6, 0.55)
+sunset__glowred = light(ball(0.46, 0, -0.4, C - 0.2, n=16), "glowred", 1.0, 0.80, 0.52)
+sunset__glowsea = light(extrude2d([(-1.3 + 2.6 * i / 12, C - 0.3 + 0.05 * (i % 2)) for i in range(13)] + [(1.3, C - 1.4), (-1.3, C - 1.4)], -0.1, 0.12, plane="xz") | intersect(_in), "glowsea", 0.45, 0.28, 0.62)
+sunset__glowfoam = light(union([box(0.7, 0.08, 0.06) | move(0, 0.14, C - 0.46), box(0.44, 0.08, 0.06) | move(0.08, 0.14, C - 0.64), box(0.22, 0.08, 0.06) | move(-0.04, 0.14, C - 0.8)]), "glowfoam", 1.0, 0.75, 0.55)
+night__glownight = light(_bowl, "glownight", 0.12, 0.1, 0.35)
+night__glowmoon = light(ball(0.42, 0.24, -0.05, C + 0.2, 1, 0.5, 1, 16) | cut(ball(0.38, 0.05, 0.05, C + 0.32, 1, 1.6, 1, 16)), "glowmoon", 1.0, 0.96, 0.82)
+night__glowstar = light(union([extrude2d([(p[0] + p[2] * (1.35 if k % 2 == 0 else 0.5) * sin(pi * k / 4), C + p[1] + p[2] * (1.35 if k % 2 == 0 else 0.5) * cos(pi * k / 4)) for k in range(8)], -0.28, -0.2, plane="xz") for p in [(-0.5, 0.45, 0.13), (-0.25, -0.1, 0.09), (-0.68, -0.05, 0.08), (0.05, -0.55, 0.11), (0.55, -0.35, 0.08), (-0.4, -0.52, 0.07)]]), "glowstar", 1.0, 0.98, 0.92)

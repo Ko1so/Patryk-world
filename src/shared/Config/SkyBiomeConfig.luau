@@ -8,6 +8,7 @@ local PupupomppuTypes =
 	require(script.Parent.Parent:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
 local EggConfig = require(script.Parent:WaitForChild("EggConfig") :: ModuleScript)
+local GameConfig = require(script.Parent:WaitForChild("GameConfig") :: ModuleScript)
 local SpaceEggConfig = require(script.Parent:WaitForChild("SpaceEggConfig") :: ModuleScript)
 
 type EggRarity = PupupomppuTypes.EggRarity
@@ -332,6 +333,8 @@ local SkyBiomeConfig = {
 	EndlessStartY = SpaceEggConfig.EndlessStartY,
 	MaxVisualApexY = 100_000,
 	MaxUpgradeChance = 0.92,
+	-- Fast start, slow arrival: how the ascent eases out towards its top
+	AscentEasePower = 2.35,
 }
 
 function SkyBiomeConfig.GetDancePadUpgrade(level: number): DancePadUpgradeDef
@@ -397,6 +400,33 @@ function SkyBiomeConfig.ComputeAscentDuration(apexY: number): number
 	-- One more second-and-a-bit for the ten areas above The Multiverse
 	local deep = math.clamp(math.log(math.max(apexY, 1) / 3200) / math.log(75_000 / 3200), 0, 1)
 	return 2.4 + norm * 2.8 + deep * 1.2
+end
+
+-- Height of the character `progress` (0..1) into the ascent. The client flies this curve and the server checks
+-- against it. Endless jumps have no height limit, but the character never flies so far up that rendering and physics
+-- lose their precision.
+function SkyBiomeConfig.GetAscentAltitude(startY: number, apexY: number, progress: number): number
+	local eased = 1 - (1 - math.clamp(progress, 0, 1)) ^ SkyBiomeConfig.AscentEasePower
+	return startY + (math.min(apexY, SkyBiomeConfig.MaxVisualApexY) - startY) * eased
+end
+
+-- Where a jump finds this egg, read from the rules of the roll: from the first height every jump gives it (or a better
+-- one), and from the second it is the next egg up. The first is nil for an egg no area gives for sure, the second for
+-- one that is never the next egg.
+function SkyBiomeConfig.GetEggHeights(rarity: EggRarity): (number?, number?)
+	local sureY: number?, chanceY: number? = nil, nil
+	for _, biome in BIOMES do
+		if biome.RewardRarity == rarity then
+			sureY = sureY or biome.MinY
+		elseif biome.UpgradeRarity == rarity then
+			chanceY = chanceY or biome.MinY
+		end
+	end
+	if not sureY and rarity == EggConfig.Order[#EggConfig.Order] then
+		-- The first Endless bonus tier always gives the top egg
+		sureY = SkyBiomeConfig.EndlessStartY + GameConfig.EndlessDeepSpaceTierStepStuds
+	end
+	return sureY, chanceY
 end
 
 -- Returns the BiomeDef, Stage (1..3 -> I/II/III), and next BiomeDef for any altitude Y.

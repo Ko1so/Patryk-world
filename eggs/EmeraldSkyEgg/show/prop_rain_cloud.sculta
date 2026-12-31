@@ -1,0 +1,14 @@
+# Small round summer rain cloud with five fat drops below it. The lawn flies through a layer of these.
+# Studs, front = +Y. The drops are a part of their own: let them fall and grow again.
+#@tris 1480
+#@joint cloud 0 0 4
+#@joint drops 0 0 2.2
+#@shade cloud #7fc4d6 #fffdf4
+#@shade drop #45b9c9 #c6f5f0
+s = 0.28
+def fin(m, a=55) = m | scale(s, s, s) | smooth(angle=a)
+def b(r, px, py, pz, a=1, c=1) = sphere(r, segs=20, rings=12) | scale(a, 0.92, c) | move(px, py, pz)
+_puffs = union([b(1.75, -0.3, 0, 4.5), b(1.35, 1.75, -0.1, 3.95), b(1.25, -2.15, 0.05, 3.8), b(0.8, 3.0, 0, 3.35, 1.15), b(0.75, -3.25, 0, 3.25, 1.15), b(0.95, 0.75, 1.05, 3.6, 1.1), b(0.85, -1.05, 1.15, 3.45, 1.1), b(1.1, 0.2, -0.8, 3.7, 2.2, 0.9)])
+cloud__cloud = fin(_puffs | smooth_add(b(0.6, 2.1, 0.9, 3.3), 0.15, voxel_size=0.22) | cut(box(20, 20, 4) | move(0, 0, 0.85)) | decimate(ratio=0.2)) | mat("cloud", color=(0.95, 0.99, 1.0), roughness=0.85)
+_drop = revolve([(0, 0), (0.2, 0.05), (0.34, 0.24), (0.33, 0.46), (0.17, 0.82), (0.05, 1.12), (0, 1.2)], segs=10)
+drops__drop = fin(union([_drop | scale(k, k, k) | move(px, py, pz) for (px, py, pz, k) in [(0.15, 0.4, 1.25, 1.15), (-1.35, 0.2, 0.55, 1), (1.55, 0.1, 0.35, 1), (-2.6, 0, 1.45, 0.85), (2.75, 0.2, 1.5, 0.8), (-0.55, -0.3, 0, 0.75)]])) | mat("drop", color=(0.4, 0.8, 0.88), roughness=0.2)

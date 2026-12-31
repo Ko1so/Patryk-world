@@ -1,0 +1,23 @@
+# A clock under a glass bell: no dial, only a small wheel and four balls that twist to and fro. Studs, front = +Y.
+# The bell alone (hide works, wheel, balls) also fits over the egg: 5 wide and 6 high inside.
+#@joint base 0 0 0
+#@joint bell 0 0 0.7 base
+#@joint works 0 0 0.9 base
+#@joint wheel 0 0.3 4.7 works
+#@joint balls 0 0 3.4 works
+#@tris 3000
+#@shade teal #0f3a48 #2a8a8e
+s = 0.28
+def fin(m, a=35) = m | scale(s, s, s) | smooth(angle=a)
+_out = [(2.75, 0.75), (2.75, 3.4), (2.66, 4.5), (2.36, 5.5), (1.82, 6.3), (1.05, 6.85), (0, 7.05)]
+_in = [(0, 6.9), (0.98, 6.71), (1.72, 6.19), (2.22, 5.43), (2.52, 4.45), (2.61, 3.4), (2.61, 0.75)]
+bell__glass = fin(revolve([(0, 0.75)] + _out, segs=28) | cut(revolve([(0, 0.3), (2.61, 0.3)] + [_in[len(_in) - 1 - i] for i in range(len(_in))], segs=28)), 60) | mat("glass", color=(0.5, 0.82, 0.82, 0.35), roughness=0.08, transmission=0.8)
+bell__metal = fin(union([revolve([(2.5, 0.68), (2.95, 0.68), (3.0, 0.95), (2.82, 1.1), (2.5, 1.1), (2.5, 0.68)], segs=28), revolve([(0, 6.85), (0.62, 6.88), (0.66, 7.08), (0.3, 7.22), (0.3, 7.4), (0.56, 7.62), (0.58, 7.95), (0.34, 8.25), (0, 8.34)], segs=14)])) | mat("metal", color=(0.82, 0.6, 0.36), roughness=0.35, metallic=0.6)
+base__teal = fin(revolve([(0, 0), (3.35, 0), (3.5, 0.14), (3.5, 0.36), (3.25, 0.52), (3.2, 0.68), (0, 0.72)], segs=28)) | mat("teal", color=(0.12, 0.48, 0.5), roughness=0.4)
+base__ivory = fin(revolve([(0, 0.6), (2.3, 0.6), (2.25, 0.84), (2.05, 0.92), (0, 0.92)], segs=24)) | mat("ivory", color=(1.0, 0.94, 0.82), roughness=0.5)
+def post(px) = revolve([(0, 0.85), (0.34, 0.85), (0.34, 1.05), (0.16, 1.2), (0.16, 3.2), (0.3, 3.35), (0.3, 3.55), (0, 3.6)], segs=8) | move(px, 0, 0)
+works__metal = fin(union([post(1.75), post(-1.75), box(4.3, 1.1, 0.32) | bevel(all, 0.08) | move(0, 0, 3.6), box(1.1, 0.4, 1.5) | bevel(all, 0.1) | move(0, -0.25, 4.4), cyl(0.2, 0.8, segs=8) | rot(90, 0, 0) | move(0, 0.05, 4.7)])) | mat("metal", color=(0.82, 0.6, 0.36), roughness=0.35, metallic=0.6)
+def teeth(k) = [(k * [1.02, 1.3, 1.3, 1.02][i % 4] * cos(2 * pi * (i // 4 + [0.12, 0.27, 0.53, 0.68][i % 4]) / 12), k * [1.02, 1.3, 1.3, 1.02][i % 4] * sin(2 * pi * (i // 4 + [0.12, 0.27, 0.53, 0.68][i % 4]) / 12)) for i in range(48)]
+wheel__copper = fin(loft([(-0.16, teeth(0.96)), (-0.1, teeth(1)), (0.1, teeth(1)), (0.16, teeth(0.96))]) | cut(union([cyl(0.27, 1, segs=10) | move(0.62 * cos(2 * pi * i / 5), 0.62 * sin(2 * pi * i / 5), 0) for i in range(5)])) | add(cyl(0.28, 0.5, segs=10)) | rot(90, 0, 0) | move(0, 0.38, 4.7)) | mat("copper", color=(0.93, 0.72, 0.46), roughness=0.4)
+def orb(a) = union([sphere(0.5, segs=12, rings=8) | move(1.05, 0, 1.75), cyl(0.09, 1.05, segs=6) | rot(0, 90, 0) | move(0.52, 0, 1.75)]) | rot(0, 0, a)
+balls__metal = fin(union([orb(45), orb(135), orb(225), orb(315), cyl(0.09, 2.2, segs=6) | move(0, 0, 2.45), sphere(0.26, segs=8, rings=6) | move(0, 0, 1.75)])) | mat("metal", color=(0.95, 0.76, 0.5), roughness=0.3, metallic=0.6)

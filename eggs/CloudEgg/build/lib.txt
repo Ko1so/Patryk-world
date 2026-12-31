@@ -1,0 +1,19 @@
+# HI = 1 is set by build.py: dense meshes, made light in Blender
+HI = 0
+s = 0.28
+V = 0.05
+def fin(m, k=1, a=70) = m | decimate(ratio=1 if HI == 1 else k) | scale(s, s, s) | smooth(angle=a)
+def ball(r, x, y, z, a=1, b=1, c=1, n=32) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def both(a, b) = union([a, b])
+def slab(pts, y0=0.3, y1=2.4) = extrude2d(pts, y0, y1, plane="xz")
+def oval(x, z, rx, rz, n=28) = [(x + rx * cos(2 * pi * i / n), z + rz * sin(2 * pi * i / n)) for i in range(n)]
+# Front half of an ellipsoid with its pole at the viewer: round outline, few triangles
+def dome(rx, ry, rz, n=22, m=6) = sphere(1, segs=n, rings=m) | rot(90, 0, 0) | scale(rx, ry, rz) | intersect(box(4, 2, 4) | move(0, 0.985, 0))
+# Sleepy eye of the bedtime family, looking to +Y, centre of its base at 0. up: how far the heavy lid is open, lean: its slant
+def eyebase(rx, rz) = dome(rx, 0.17, rz, 26)
+def eyeiris(rx, rz) = dome(rx * 0.8, 0.195, rz * 0.8, 22) | move(0, 0, -rz * 0.1)
+def eyepupil(rx, rz) = dome(rx * 0.56, 0.215, rz * 0.56, 18) | move(0, 0, -rz * 0.02)
+def eyeshine(rx, rz) = both(dome(rx * 0.27, 0.07, rx * 0.31, 12, 6) | move(-rx * 0.3, 0.17, rz * 0.16), dome(rx * 0.14, 0.05, rx * 0.15, 10, 6) | move(rx * 0.3, 0.165, -rz * 0.38))
+def over(up, lean, t=2) = box(3, 3, t) | move(0, 0, t / 2) | rot(0, lean, 0) | move(0, 0, up)
+def eyelid(rx, rz, up, lean) = dome(rx * 1.08, 0.235, rz * 1.07, 24) | intersect(over(up * rz, lean))
+def eyelash(rx, rz, up, lean) = dome(rx * 1.13, 0.255, rz * 1.1, 24) | intersect(over(up * rz - 0.035, lean, 0.075))

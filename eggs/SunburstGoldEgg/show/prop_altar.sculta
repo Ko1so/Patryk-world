@@ -1,0 +1,27 @@
+# The altar at the end of the aisle: two steps, a carved block, a table 1.6 studs high. The egg stands on the table.
+# "sun" is the inlay in the table that takes the light; hide it until the light is there. Studs, front = +Y, floor z = 0.
+#@joint stone 0 0 0
+#@joint sun 0 0 1.6
+#@tris 2400
+#@shade stone #9A5630 #DDB488
+#@shade light #C98F5E #EFCFA6
+#@shade glow #FF7A66 #FF8F7D
+s = 0.28
+def fin(m, a=28) = m | scale(s, s, s) | smooth(angle=a)
+# Rounded rectangle plan with cut corners
+def plan(w, d, c) = [(-w + c, -d), (w - c, -d), (w, -d + c), (w, d - c), (w - c, d), (-w + c, d), (-w, d - c), (-w, -d + c)]
+def step(w, d, z0_, z1_, c=0.55) = extrude2d(plan(w, d, c), z0_, z1_) | bevel(all, 0.07)
+# Every step is made of single stones: joints cut into its front, sides and back
+def joints(w, d, z0_, z1_, n) = union([box(0.07, 2 * d + 1, z1_ - z0_ + 0.2) | cut(box(1, 2 * d - 0.16, 3)) | move(-w + 2 * w * (i + 0.5) / n, 0, (z0_ + z1_) / 2) for i in range(n)])
+_low = step(5.2, 4.7, 0, 0.36) | cut(joints(5.2, 4.7, 0, 0.36, 6)) | cut(box(1.2, 1.2, 1) | rot(20, 25, 40) | move(4.9, 4.4, 0.75))
+_mid = step(4.1, 3.6, 0.3, 0.72) | cut(joints(4.1, 3.6, 0.3, 0.72, 5)) | cut(box(1, 1, 1) | rot(30, 15, 40) | move(-3.95, 3.4, 1.05))
+_block = loft([(0.66, plan(2.75, 2.45, 0.35)), (0.8, plan(2.75, 2.45, 0.35)), (0.92, plan(2.5, 2.2, 0.35)), (1.2, plan(2.42, 2.12, 0.35)), (1.27, plan(2.5, 2.2, 0.35))])
+_table = extrude2d(plan(2.95, 2.65, 0.5), 1.24, 1.6) | bevel(all, 0.08)
+# Lapis scales round the block, sandstone sun rays on the front of the table
+_scale = [box(0.44, 0.2, 0.26) | bevel(all, 0.05) | move(-1.95 + 0.65 * i, 2.12, 1.06) for i in range(7)] + [box(0.44, 0.2, 0.26) | bevel(all, 0.05) | move(-1.95 + 0.65 * i, -2.12, 1.06) for i in range(7)] + [box(0.2, 0.44, 0.26) | bevel(all, 0.05) | move(2.43 * q, -1.62 + 0.65 * i, 1.06) for q in [-1, 1] for i in range(6)]
+_ring = pipe(2.05, 1.83, 0.14) | move(0, 0, 1.58)
+_sun = union([cyl(1.05, 0.12, segs=28) | move(0, 0, 1.58)] + [extrude2d([(-0.15, 1.17), (0.15, 1.17), (0.03, 1.72), (-0.03, 1.72)], 1.52, 1.64) | rot(0, 0, 30 * i) for i in range(12)])
+stone__stone = fin(union([_low, _mid, _block])) | mat("stone", color=(0.88, 0.71, 0.52), roughness=0.75)
+stone__light = fin(_table) | mat("light", color=(0.91, 0.79, 0.63), roughness=0.7)
+stone__blue = fin(union(_scale + [_ring])) | mat("blue", color=(0.12, 0.37, 0.75), roughness=0.45)
+sun__glow = fin(_sun) | mat("glow", color=(1.0, 0.56, 0.49), roughness=0.4, emissive=(1.0, 0.56, 0.49))

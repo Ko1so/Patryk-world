@@ -6,13 +6,13 @@
 --   - Losing a 2+ Streak emits a 12s StreakRestoreOfferEvent (29..399 R$ across 5 deterministic tiers)
 --     with a 75s ProcessReceipt grace window and guaranteed fallback compensation (never loses Robux).
 
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local DevProductConfig = require(ConfigFolder:WaitForChild("DevProductConfig") :: ModuleScript)
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
@@ -20,8 +20,10 @@ local UtilsFolder = Shared:WaitForChild("Utils")
 local Janitor = require(UtilsFolder:WaitForChild("Janitor") :: ModuleScript)
 local PupupomppuTypes = require(Shared:WaitForChild("PupupomppuTypes") :: ModuleScript)
 
+local DevProductService = require(script.Parent:WaitForChild("DevProductService") :: ModuleScript)
 local PlotAndEconomyService =
 	require(script.Parent:WaitForChild("PlotAndEconomyService") :: ModuleScript)
+local PolicyGateService = require(script.Parent:WaitForChild("PolicyGateService") :: ModuleScript)
 
 type StreakRestoreTierKey = PupupomppuTypes.StreakRestoreTierKey
 
@@ -59,17 +61,6 @@ local initialized = false
 
 local function getOptionalService(name: string): { [string]: any }?
 	local inst = script.Parent:FindFirstChild(name)
-	if inst and inst:IsA("ModuleScript") then
-		local ok, mod = pcall(require, inst)
-		if ok and typeof(mod) == "table" then
-			return mod :: { [string]: any }
-		end
-	end
-	return nil
-end
-
-local function getOptionalConfig(name: string): { [string]: any }?
-	local inst = ConfigFolder:FindFirstChild(name)
 	if inst and inst:IsA("ModuleScript") then
 		local ok, mod = pcall(require, inst)
 		if ok and typeof(mod) == "table" then
@@ -138,10 +129,13 @@ local function hydrateFromProfile(player: Player): (number, number)
 	end
 
 	local profile = PlotAndEconomyService.GetProfile(player)
-	local savedCur = if profile and typeof(profile.CurrentStreak) == "number"
+	if not profile then
+		return 0, 0 -- not loaded yet: remembering 0 here would hide the saved streak
+	end
+	local savedCur = if typeof(profile.CurrentStreak) == "number"
 		then math.max(0, math.floor(profile.CurrentStreak))
 		else 0
-	local savedBest = if profile and typeof(profile.BestStreak) == "number"
+	local savedBest = if typeof(profile.BestStreak) == "number"
 		then math.max(savedCur, math.floor(profile.BestStreak))
 		else savedCur
 
@@ -295,21 +289,18 @@ function HotStreakService.OnStreakLost(player: Player, _reason: string?): number
 	syncStreakState(player, 0, best, true)
 	fireBus("StreakUpdated", player, 0, false)
 
-	if cur >= GameConfig.StreakRestoreMinLostStreak and player.Parent == Players then
+	-- The streak raises hatch odds, so the offer follows the rules for paid random items
+	if
+		cur >= GameConfig.StreakRestoreMinLostStreak
+		and player.Parent == Players
+		and not PolicyGateService.IsRestricted(player)
+	then
 		local now = os.clock()
 		local tierKey, priceRobux = HotStreakService.GetRestoreTierForStreak(cur)
 		-- Do not send a restore offer on live servers while its Creator Hub ProductId is still 0
 		if not RunService:IsStudio() then
-			local devProductCfg = getOptionalConfig("DevProductConfig")
-			local productDef: any = if devProductCfg
-					and typeof(devProductCfg.GetById) == "function"
-				then devProductCfg.GetById(tierKey)
-				else nil
-			local prodId = if typeof(productDef) == "table"
-					and typeof(productDef.ProductId) == "number"
-				then productDef.ProductId
-				else 0
-			if prodId <= 0 then
+			local def = DevProductConfig.GetById(tierKey)
+			if not def or def.ProductId <= 0 then
 				return cur
 			end
 		end
@@ -493,47 +484,30 @@ local function handleRequestStreakRestorePrompt(player: Player)
 
 	lastPromptAt[player.UserId] = now
 	pending.PromptOpenedAt = now
-	pending.ReceiptGraceUntil =
-		math.max(pending.ReceiptGraceUntil, now + GameConfig.StreakRestoreReceiptGraceSeconds)
+	-- The player first reads the odds, and only then the checkout opens
+	pending.ReceiptGraceUntil = math.max(
+		pending.ReceiptGraceUntil,
+		now
+			+ PolicyGateService.DisclosureLifetimeSeconds
+			+ GameConfig.StreakRestoreReceiptGraceSeconds
+	)
 
 	-- Zero-Trust: server strictly uses its own pending.TierKey (never trusts client price/tier!)
-	local devProductSvc = getOptionalService("DevProductService")
-	local devProductCfg = getOptionalConfig("DevProductConfig")
+	DevProductService.PromptProduct(player, pending.TierKey)
+end
 
-	local productDef: any = nil
-	if devProductCfg and typeof(devProductCfg.GetById) == "function" then
-		local ok, def = pcall(devProductCfg.GetById, pending.TierKey)
-		if ok then
-			productDef = def
-		end
-	end
-
-	-- Route through DevProductService if it already knows this product id
-	if productDef ~= nil then
-		if devProductSvc and typeof(devProductSvc.PromptProduct) == "function" then
-			pcall(devProductSvc.PromptProduct, player, pending.TierKey)
-			return
-		end
-		local prodId = if typeof(productDef) == "table"
-				and typeof(productDef.ProductId) == "number"
-			then productDef.ProductId
-			else 0
-		if prodId > 0 then
-			pcall(function()
-				MarketplaceService:PromptProductPurchase(player, prodId)
-			end)
-			return
-		end
-	end
-
-	-- Studio test fallback before DEV 3 registers the 5 StreakRestore DevProduct IDs
-	if RunService:IsStudio() then
-		HotStreakService.RestoreStreakFromReceipt(player, pending.TierKey)
-	elseif devProductNoticeRemote then
-		devProductNoticeRemote:FireClient(player, {
-			Message = "Streak Restore is coming soon!",
-			AccentColor = Color3.fromRGB(255, 195, 72),
-			Success = false,
+local function registerProducts()
+	for _, tier in GameConfig.StreakRestoreTiers do
+		local tierKey = tier.TierKey :: StreakRestoreTierKey
+		DevProductService.Register(tierKey, {
+			-- Asked again after the odds were read: by then a new extraction may have ended the offer
+			CanBuy = function(player: Player): (boolean, string?)
+				local pending = HotStreakService.GetPendingLostStreak(player)
+				return pending ~= nil and pending.TierKey == tierKey, "This streak offer is over!"
+			end,
+			Grant = function(player: Player): boolean
+				return HotStreakService.RestoreStreakFromReceipt(player, tierKey)
+			end,
 		})
 	end
 end
@@ -559,6 +533,8 @@ function HotStreakService.Init()
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
 	devProductNoticeRemote = Remotes.GetEvent(Remotes.EventNames.DevProductNotice)
 
+	registerProducts()
+
 	local reqPrompt = Remotes.GetEvent(Remotes.EventNames.RequestStreakRestorePrompt)
 	local dismissRemote = Remotes.GetEvent(Remotes.EventNames.DismissStreakRestore)
 
@@ -568,13 +544,6 @@ function HotStreakService.Init()
 	globalJanitor:Add(dismissRemote.OnServerEvent:Connect(function(player: Player)
 		handleDismissStreakRestore(player)
 	end))
-end
-
-function HotStreakService.Start()
-	for _, player in Players:GetPlayers() do
-		local cur, best = hydrateFromProfile(player)
-		syncStreakState(player, cur, best, false)
-	end
 end
 
 function HotStreakService.OnPlayerAdded(player: Player)

@@ -1,0 +1,10 @@
+# Comet Egg - sample egg for the crack stages. Studs, front = +Y, floor z = 0, 3.3 tall like the shipped eggs.
+s = 0.28
+def fin(m, k=1) = m | decimate(ratio=k) | scale(s, s, s) | smooth(angle=60)
+def egg(g=0, n=28) = revolve([(0, -g)] + [((1.3 + g) * sin(pi * i / 16) * (1 + 0.13 * cos(pi * i / 16)), 1.65 - (1.65 + g) * cos(pi * i / 16)) for i in range(1, 16)] + [(0, 3.3 + g)], segs=n)
+def star(r, z, a) = extrude2d(fillet2d([((r if i % 2 == 0 else r * 0.5) * sin(pi * i / 5), (r if i % 2 == 0 else r * 0.5) * cos(pi * i / 5)) for i in range(10)], 0.03, segs=2), 0.3, 2, plane="xz") | move(0, 0, z) | rot(0, 0, a)
+_band = union([box(0.34, 1.7, 0.34) | rot(0, 45, 0) | move(0, 0.95, 1.02) | rot(0, 0, 30 * i) for i in range(12)])
+_deco = egg(-0.05)
+body = fin(egg()) | mat("body", color=(0.36, 0.3, 0.85), roughness=0.4)
+belly = fin(egg(0.05) | intersect(_band) | cut(_deco), 0.7) | mat("belly", color=(1, 0.95, 0.86), roughness=0.4)
+accent = fin(egg(0.07) | intersect(union([star(0.36, 2.0, 60 * i) for i in range(6)] + [star(0.22, 2.7, 60 * i + 30) for i in range(6)])) | cut(_deco), 0.7) | mat("accent", color=(1.0, 0.62, 0.3), roughness=0.4)

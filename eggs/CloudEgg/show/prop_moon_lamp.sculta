@@ -1,0 +1,34 @@
+# Bedside lamp of the Cloud Egg: a crescent moon that naps on a cloud, a little star hangs from its tip. It shows the rarity light in
+# the Common show, so moon and star are glow: PartTint both. Studs, front = +Y, floor z = 0.
+#@joint lamp 0 0 0
+#@joint moon 0.55 0 1.1
+#@joint face 0.55 0 1.1 moon
+#@joint star -0.66 0 2.95 moon
+#@tris 2700
+#@shade cloud #aebdf3 #fffaf0
+#@shade glow #ffcf7a #fff6cf
+s = 0.28
+def fin(m) = m | scale(s, s, s) | smooth(angle=60)
+def ball(r, x, y, z, a=1, b=1, c=1, n=26) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+_puffs = [ball(0.62, 0.95, 0.05, 0.42), ball(0.5, -0.85, 0.1, 0.36), ball(0.42, 1.5, 0, 0.26), ball(0.36, -1.35, 0, 0.22), ball(0.46, 0.45, 0.5, 0.3), ball(0.42, -0.3, 0.55, 0.26), ball(0.5, 0.1, -0.45, 0.35)]
+_cloud = ball(0.8, 0.25, 0, 0.55) | smooth_add(union(_puffs), 0.1, voxel_size=0.05) | cut(box(9, 9, 2) | move(0, 0, -1))
+lamp__cloud = fin(_cloud) | mat("cloud", color=(1.00, 0.96, 0.92), roughness=0.7)
+# The crescent: a croissant, fat on screen-left (+X)
+R = 1.02
+def way(a) = (R * cos(a) * 0.92, 0, 2.28 + R * sin(a))
+def thick(u) = 0.05 + 0.56 * sin(pi * u) ** 0.8
+def spot(i, n=24) = way(0.12 - 2.25 + 4.5 * i / n)
+moon__glow = fin(sweep(circle2d(1, segs=18), [spot(i) for i in range(25)], scales=[thick(i / 24) for i in range(25)], cap="round", up=(0, 1, 0)) | scale(1, 0.86, 1)) | mat("glow", color=(1.0, 0.93, 0.68), roughness=0.4, emissive=(1.0, 0.93, 0.68))
+# ---- face on the fat side
+def skin(px, pz) = 0.86 * sqrt(0.61 ** 2 - (sqrt((px / 0.92) ** 2 + (pz - 2.28) ** 2) - R) ** 2)
+def lid(cx, a) = (cx + 0.19 * cos(a), skin(cx + 0.19 * cos(a), 2.5 - 0.12 * sin(a)) + 0.02, 2.5 - 0.12 * sin(a))
+def eye(cx) = sweep(circle2d(1, segs=7), [lid(cx, pi * i / 8) for i in range(9)], scales=[0.04, 0.06, 0.068, 0.07, 0.07, 0.07, 0.068, 0.06, 0.04], cap="round")
+def smile(a) = (0.92 + 0.12 * cos(a), skin(0.92 + 0.12 * cos(a), 2.14 - 0.08 * sin(a)) + 0.02, 2.14 - 0.08 * sin(a))
+face__dark = fin(union([eye(0.69), eye(1.23), sweep(circle2d(1, segs=7), [smile(pi * i / 6) for i in range(7)], scales=[0.03, 0.045, 0.05, 0.05, 0.05, 0.045, 0.03], cap="round")])) | mat("dark", color=(0.20, 0.27, 0.50), roughness=0.5)
+def rose(cx, cz) = ball(0.12, cx, skin(cx, cz) - 0.01, cz, 1.2, 0.45, 0.75, 16)
+face__blush = fin(union([rose(0.63, 2.2), rose(1.3, 2.2)])) | mat("blush", color=(1.00, 0.62, 0.71), roughness=0.6)
+# ---- star on a cord; its joint is the tip of the moon
+def point(i, r) = ((r if i % 2 == 0 else r * 0.52) * sin(pi * i / 5), (r if i % 2 == 0 else r * 0.52) * cos(pi * i / 5))
+_star = extrude2d(fillet2d([point(i, 0.46) for i in range(10)], r=0.06, segs=3), -0.13, 0.13, plane="xz") | bevel(outer_rim, 0.05, segs=2)
+star__glowstar = fin(_star | move(-0.66, 0, 2.24)) | mat("glowstar", color=(1.0, 0.93, 0.68), roughness=0.4, emissive=(1.0, 0.93, 0.68))
+star__cord = fin(cyl(0.045, 0.4, segs=8) | move(-0.66, 0, 2.78)) | mat("cord", color=(0.49, 0.56, 0.87), roughness=0.6)

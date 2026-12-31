@@ -28,8 +28,10 @@ local WHEEL_STORE_NAME = "PatrykWorld_DailyWheel_v1"
 local SPIN_RATE_LIMIT_SECONDS = 1.5
 local MEGA_TURBO_MULTIPLIER = 1.35
 local MEGA_TURBO_DURATION = 15.0
+local MAX_STORE_ATTEMPTS = 3
 
 local rng = Random.new()
+-- No entry = not loaded, or the load failed. That is not the same as "ready", or every join would give a free spin.
 local nextFreeSpinAt: { [Player]: number } = {}
 local globalConnections: { RBXScriptConnection } = {}
 
@@ -61,22 +63,30 @@ local function rollWheelSector(isPupupomppu: boolean): DailyRewards.WheelSectorD
 	return sectors[1]
 end
 
-local function loadNextSpinTime(userId: number): number
-	if memoryFallback or not wheelStore then
-		return 0
+-- Nil = the saved time could not be read
+local function loadNextSpinTime(userId: number): number?
+	for attempt = 1, MAX_STORE_ATTEMPTS do
+		if memoryFallback then
+			return 0
+		end
+		local store = wheelStore
+		if not store then
+			return nil
+		end
+		local ok, val = pcall(function()
+			return store:GetAsync(string.format("wheel_%d", userId))
+		end)
+		if ok then
+			local isTime = typeof(val) == "number" and val == val and math.abs(val) < math.huge
+			return if isTime then math.max(0, math.floor(val)) else 0
+		end
+		if RunService:IsStudio() then
+			memoryFallback = true
+		else
+			task.wait(0.5 * attempt)
+		end
 	end
-
-	local store = wheelStore :: DataStore
-	local ok, val = pcall(function()
-		return store:GetAsync(string.format("wheel_%d", userId))
-	end)
-	if ok and typeof(val) == "number" and val == val and math.abs(val) < math.huge then
-		return math.max(0, math.floor(val))
-	end
-	if not ok and RunService:IsStudio() then
-		memoryFallback = true
-	end
-	return 0
+	return nil
 end
 
 local function saveNextSpinTime(userId: number, timestamp: number)
@@ -85,11 +95,18 @@ local function saveNextSpinTime(userId: number, timestamp: number)
 	end
 
 	local store = wheelStore :: DataStore
-	local ok = pcall(function()
-		store:SetAsync(string.format("wheel_%d", userId), timestamp)
-	end)
-	if not ok and RunService:IsStudio() then
-		memoryFallback = true
+	for attempt = 1, MAX_STORE_ATTEMPTS do
+		local ok = pcall(function()
+			store:SetAsync(string.format("wheel_%d", userId), timestamp)
+		end)
+		if ok then
+			return
+		end
+		if RunService:IsStudio() then
+			memoryFallback = true
+			return
+		end
+		task.wait(0.5 * attempt)
 	end
 end
 
@@ -150,7 +167,7 @@ local function grantWheelSectorReward(
 	return sector.Label
 end
 
-local function sendWheelError(player: Player, message: string, freeAt: number)
+local function sendWheelError(player: Player, message: string, freeAt: number?)
 	if wheelResultRemote and player.Parent == Players then
 		wheelResultRemote:FireClient(player, {
 			Error = message,
@@ -180,9 +197,25 @@ local function onRequestSpinDailyWheel(player: Player)
 	local pupuMode = isPupupomppuMode()
 	local now = os.time()
 	local freeAt = nextFreeSpinAt[player]
+
+	-- A prize would be lost without a profile that gets saved
+	if pupuMode and not MonetizationProfileService.Get(player) then
+		sendWheelError(
+			player,
+			if PlotAndEconomyService.DidLoadFail(player)
+				then "Your save did not load, so prizes would be lost. Please rejoin!"
+				else "Your data is still loading. Try again in a moment!",
+			freeAt
+		)
+		return
+	end
 	if not freeAt then
 		-- The saved time is still loading; a spin now would be free on every rejoin
-		sendWheelError(player, "Loading. Try again soon!", now)
+		sendWheelError(
+			player,
+			"Your free spin is still loading. Try again in a moment, or rejoin!",
+			nil
+		)
 		return
 	end
 
@@ -247,7 +280,7 @@ function DailyWheelService.Init()
 	if ok and storeOrErr then
 		wheelStore = storeOrErr :: DataStore
 	else
-		memoryFallback = true
+		memoryFallback = RunService:IsStudio()
 	end
 end
 
@@ -255,7 +288,7 @@ function DailyWheelService.Start() end
 
 function DailyWheelService.OnPlayerAdded(player: Player)
 	local nextAt = loadNextSpinTime(player.UserId)
-	if player.Parent ~= Players then
+	if not nextAt or player.Parent ~= Players then
 		return
 	end
 	-- Times saved when the wait was a whole day must not outlast the present one

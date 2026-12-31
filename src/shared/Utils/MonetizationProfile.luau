@@ -54,6 +54,7 @@ function MonetizationProfile.ReconcileInto(base: PupupomppuProfile, raw: unknown
 	base.LifetimeRobuxSpent = readCount(data.LifetimeRobuxSpent) or 0
 	base.BonusWheelSpins = readCount(data.BonusWheelSpins) or 0
 	base.PersonalLuckUntil = readCount(data.PersonalLuckUntil) or 0
+	base.InstantHatchCredits = readCount(data.InstantHatchCredits) or 0
 
 	local targets: { [string]: PupupomppuTypes.PendingGiftTarget } = {}
 	if typeof(data.PendingGiftTargets) == "table" then

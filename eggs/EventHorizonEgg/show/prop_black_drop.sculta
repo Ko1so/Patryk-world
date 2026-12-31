@@ -1,0 +1,32 @@
+# The last thing on the empty page: one black drop. It falls, and the smallest sound of all shows is the biggest hit.
+# Studs, front = +Y, floor 0. drop: hangs 1.35 above the floor here, pivot in its middle (0, 0, 2.1); let it fall until its foot is at 0.
+# Hide puddle and crown until then. puddle: scale from 0.1 outwards. crown: height from 0 to 1.2 and back to 0.
+#@joint drop 0 0 2.1
+#@joint puddle 0 0 0
+#@joint crown 0 0 0.06
+#@tris 2950
+#@soft off
+#@shade ink #4A2480 #0B0516
+#@shade pool #0B0516 #2A1248
+#@shade splash #0B0516 #5B2A96
+s = 0.28
+def fin(m, a=60) = m | scale(s, s, s) | smooth(angle=a)
+def bright(m, a=60) = fin(m, a) | mat("bright", color=(0.92, 0.86, 1.0), roughness=0.3)
+# Round below, the tip bends a little, like a comma
+_body = loft([(1.35 + 0.72 * (1 - cos(pi * i / 16)) if i <= 8 else 2.07 + 1.13 * ((i - 8) / 10) ** 0.85, [((0.72 * sin(pi * i / 16) if i <= 8 else 0.72 * (1 - ((i - 8) / 10) ** 1.25) ** 1.35 + 0.02) * cos(2 * pi * k / 28) + (0.16 * ((i - 8) / 10) ** 2 if i > 8 else 0), (0.72 * sin(pi * i / 16) if i <= 8 else 0.72 * (1 - ((i - 8) / 10) ** 1.25) ** 1.35 + 0.02) * sin(2 * pi * k / 28)) for k in range(28)]) for i in range(1, 19)])
+drop__ink = fin(_body) | mat("ink", color=(0.05, 0.02, 0.09), roughness=0.15)
+# Shine: one big and one small light on its shoulder, a violet glimmer low on the other side
+def spot(yaw, h, a, b, c) = sphere(1, segs=16, rings=10) | scale(a, 0.06, b) | rot(0, c, 0) | move(0, 0.69, 0) | rot(0, 0, yaw) | move(0, 0, h)
+drop__bright = bright(union([spot(38, 2.3, 0.12, 0.23, 14), spot(33, 1.93, 0.07, 0.075, 0)]))
+_low = sweep(circle2d(1, segs=8), [(0.62 * cos(pi * (-0.42 + 0.34 * i / 8)) * -0.95, 0.42, 2.07 + 0.62 * sin(pi * (-0.42 + 0.34 * i / 8))) for i in range(9)], scales=[0.02, 0.045, 0.06, 0.065, 0.07, 0.065, 0.06, 0.045, 0.02], cap="round")
+drop__violet = fin(_low) | mat("violet", color=(0.61, 0.36, 1.0), roughness=0.4)
+
+# ---- the puddle: a flat mirror of ink with a soft rim and one ring already running out
+puddle__pool = fin(revolve([(0, 0), (1.72, 0), (1.8, 0.05), (1.74, 0.12), (1.6, 0.14), (1.45, 0.09), (1.2, 0.07), (0, 0.07)], segs=36)) | mat("pool", color=(0.06, 0.03, 0.11), roughness=0.15)
+puddle__violet = fin(revolve([(1.0, 0.04), (1.12, 0.04), (1.12, 0.1), (1.06, 0.13), (1.0, 0.1)], segs=36)) | mat("violet", color=(0.61, 0.36, 1.0), roughness=0.4)
+puddle__bright = bright(union([arc_tube(center=(0, 0, 0), rx=1.62, rz=1.62, start=118, end=152, r=0.045) | rot(90, 0, 0) | move(0, 0, 0.13)]))
+
+# ---- the little crown
+def drip(i) = sweep(circle2d(1, segs=8), bezier([(0.62, 0, 0.0), (0.72, 0, 0.35 + 0.1 * (i % 2)), (0.98 + 0.08 * (i % 3), 0, 0.62 + 0.22 * (i % 2))], segs=6), scales=[0.24, 0.2, 0.15, 0.11, 0.09, 0.08, 0.07], cap="round") | add(sphere(0.135 + 0.02 * (i % 3), segs=10, rings=7) | move(1.0 + 0.08 * (i % 3), 0, 0.66 + 0.22 * (i % 2)))
+_wall = revolve([(0.5, 0.02), (0.68, 0.02), (0.76, 0.24), (0.74, 0.34), (0.66, 0.26), (0.55, 0.12)], segs=32)
+crown__splash = fin(union([_wall] + [drip(i) | rot(0, 0, 360 * i / 8 + 12) for i in range(8)])) | mat("splash", color=(0.2, 0.1, 0.36), roughness=0.2)

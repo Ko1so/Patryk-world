@@ -1,0 +1,71 @@
+# The giant of the dream: a full moon that sleeps like the egg, with the same face and nightcap. Shown 3 to 5 times as big.
+# Studs, front = +Y, lowest point of the ball 0. Hide until needed: ring (thin, for the rarity light) and crescent1..3. The crescents
+# lie inside the ball around its middle: scale all three from 1 to 3 at the sneeze and they fly out as a ring in three pieces.
+# mouth is modelled half open: height 0.35 = asleep, 1.5 = "ah".
+#@joint moon 0 0 4.5
+#@joint eyes 0 3.9 5.0 moon
+#@joint nose 0 3.9 4.35 moon
+#@joint mouth 0 3.9 2.75 moon
+#@joint cap 0 -0.2 7.2 moon
+#@joint captip 1.1 -0.2 10.4 cap
+#@joint ring 0 -0.6 4.5
+#@joint crescent1 0 0 4.5
+#@joint crescent2 0 0 4.5
+#@joint crescent3 0 0 4.5
+#@tris 8900
+#@shade glowmoon #f0b088 #ffefbc
+#@shade blue #5f73d0 #8fa1ee
+#@shade nose #f5809f #ffc0ce
+s = 0.28
+R = 4.4
+CZ = 4.5
+def fin(m) = m | scale(s, s, s) | smooth(angle=60)
+def ball(r, x, y, z, a=1, b=1, c=1, n=32) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def ry(px, pz, g=0) = sqrt((R + g) ** 2 - px * px - (pz - CZ) ** 2)
+_dent = [(2.6, 1.7, 0.8), (-2.75, 2.1, 0.55), (-1.5, 0.95, 0.42), (3.95, 4.3, 0.4), (-3.05, 5.95, 0.45), (-3.95, 3.9, 0.42)]
+_ball = ball(R, 0, 0, CZ, n=64)
+# Shallow craters: cut by balls that stand outside, floor in a darker tone
+def away(d, o) = (d[0], ry(d[0], d[1]), d[1] - CZ, o)
+def crater(d, r, o) = sphere(r, segs=24, rings=14) | move(d[0] * o, ry(d[0], d[1]) * o, CZ + (d[1] - CZ) * o)
+moon__glowmoon = fin(_ball | cut(union([crater(d, d[2] * 1.25, 1 + 0.17 * d[2]) for d in _dent]))) | mat("glowmoon", color=(1.0, 0.93, 0.72), roughness=0.5, emissive=(1.0, 0.93, 0.72))
+moon__floor = fin(ball(R - 0.03, 0, 0, CZ, n=64) | intersect(union([crater(d, d[2] * 0.98, 0.99) for d in _dent])) | cut(union([crater(d, d[2] * 1.25, 1 + 0.19 * d[2]) for d in _dent]))) | mat("floor", color=(0.95, 0.75, 0.56), roughness=0.7)
+def cheek(d) = ball(R + 0.06, 0, 0, CZ, n=64) | intersect(extrude2d([(2.55 * d + 0.78 * cos(2 * pi * i / 24), 3.55 + 0.5 * sin(2 * pi * i / 24)) for i in range(24)], 1, 9, plane="xz"))
+moon__blush = fin(union([cheek(1), cheek(-1)])) | mat("blush", color=(1.00, 0.62, 0.71), roughness=0.6)
+
+# ---- shut eyes, the same arcs as the egg
+def at(px, pz, g=0.03) = (px, ry(px, pz) + g, pz)
+def arc(d, a) = at(d * (1.85 + 0.95 * cos(a)), 5.15 - 0.62 * sin(a))
+def eye(d) = sweep(circle2d(1, segs=9), [arc(d, pi * i / 12) for i in range(13)], scales=[0.12, 0.18, 0.22, 0.24, 0.25, 0.25, 0.25, 0.25, 0.25, 0.24, 0.22, 0.18, 0.12], cap="round")
+def lash(d, a, dx, dz) = sweep(circle2d(1, segs=8), [arc(d, a), at(arc(d, a)[0] + d * dx * 0.55, arc(d, a)[2] + dz * 0.7, 0.07), at(arc(d, a)[0] + d * dx, arc(d, a)[2] + dz, 0.08)], scales=[0.19, 0.14, 0.07], cap="round")
+def look(d) = union([eye(d), lash(d, 0.3, 0.6, -0.05), lash(d, 0.75, 0.5, -0.4), lash(d, 1.25, 0.22, -0.52)])
+eyes__dark = fin(union([look(1), look(-1)])) | mat("dark", color=(0.20, 0.27, 0.50), roughness=0.5)
+nose__nose = fin(ball(0.62, 0, R + 0.1, 4.35, 1.25, 0.9, 0.9, 28)) | mat("nose", color=(1.00, 0.56, 0.66), roughness=0.4)
+MZ = 2.75
+def tilt(m) = m | rot(-23, 0, 0) | move(0, ry(0, MZ) - 0.02, MZ)
+mouth__lip = fin(tilt(torus(0.62, 0.15, segs=28, rings=9) | rot(90, 0, 0) | scale(1.1, 1, 0.82))) | mat("lip", color=(0.96, 0.55, 0.63), roughness=0.5)
+mouth__inside = fin(tilt(ball(1, 0, 0, 0, 0.66, 0.13, 0.49, 24))) | mat("inside", color=(0.42, 0.21, 0.38), roughness=0.7)
+mouth__tongue = fin(tilt(ball(1, 0, 0.09, -0.2, 0.36, 0.1, 0.2, 18))) | mat("tongue", color=(1.00, 0.56, 0.65), roughness=0.5)
+
+# ---- nightcap, over to screen-left (+X)
+_rim = [ball(0.72, 3.1 * cos(2 * pi * i / 12), 3.1 * sin(2 * pi * i / 12), 0, 1.25, 1.25, 1, 20) for i in range(12)]
+cap__cloud = fin(_rim[0] | smooth_add(union([_rim[i] for i in range(1, 12)]), 0.2, voxel_size=0.1) | rot(-5, 0, 0) | move(0, -0.2, 7.5)) | mat("cloud", color=(1.00, 0.98, 0.94), roughness=0.7)
+_way = bezier([(0, -0.2, 7.3), (0, -0.2, 9.0), (0.5, -0.2, 10.4), (3.4, -0.1, 12.0), (6.2, 0.2, 10.4), (6.5, 0.6, 7.6)], segs=40)
+def wide(u) = 3.15 - 2.0 * u ** 0.62 * (1 - 0.1 * u) - 0.62 * u
+def bead(i, g=0) = ball(wide(i / 40) + g, _way[i][0], _way[i][1], _way[i][2], 1, 1, 1, 28)
+def tube_(i0, i1, g=0) = bead(i0, g) | smooth_add(union([bead(i, g) for i in range(i0 + 1, i1 + 1)]), 0.4, voxel_size=0.13)
+def slab(i, w, r) = cyl(r, w, segs=32) | rot(0, 180 / pi * atan2(_way[i + 1][0] - _way[i - 1][0], _way[i + 1][2] - _way[i - 1][2]), 0) | move(_way[i][0], _way[i][1], _way[i][2])
+cap__blue = fin(tube_(0, 16) | cut(box(40, 40, 10) | move(0, 0, 2.5))) | mat("blue", color=(0.49, 0.56, 0.87), roughness=0.6)
+cap__white = fin(tube_(0, 16, 0.07) | intersect(slab(9, 1.0, 5))) | mat("white", color=(1.00, 0.98, 0.94), roughness=0.6)
+captip__blue = fin(tube_(16, 40)) | mat("blue", color=(0.49, 0.56, 0.87), roughness=0.6)
+_tipfat = tube_(16, 40, 0.07)
+captip__white = fin(union([_tipfat | intersect(slab(25, 1.0, 2.4)), _tipfat | intersect(slab(33, 0.9, 1.7))])) | mat("white", color=(1.00, 0.98, 0.94), roughness=0.6)
+_pom = [ball(0.52, 6.55 + 0.42 * cos(2 * pi * i / 5), 0.45 + 0.35 * (i % 2), 7.3 + 0.42 * sin(2 * pi * i / 5), n=18) for i in range(5)]
+captip__pom = fin(ball(0.7, 6.55, 0.6, 7.3, n=20) | smooth_add(union(_pom), 0.12, voxel_size=0.08)) | mat("pom", color=(1.00, 0.72, 0.79), roughness=0.7)
+
+# ---- light: ring and the three crescents of the sneeze
+def glowing(m, n) = fin(m) | mat(n, color=(1.0, 0.95, 0.74), roughness=0.4, emissive=(1.0, 0.95, 0.74))
+ring__glowring = glowing(torus(5.5, 0.11, segs=56, rings=5) | rot(90, 0, 0) | move(0, -0.6, CZ), "glowring")
+def crescent(a0) = sweep(circle2d(1, segs=10), [(3.45 * cos(a0 + 1.9 * (i / 16 - 0.5)), 0, CZ + 3.45 * sin(a0 + 1.9 * (i / 16 - 0.5))) for i in range(17)], scales=[0.05 + 0.6 * sin(pi * i / 16) for i in range(17)], cap="round")
+crescent1__glowa = glowing(crescent(pi / 2), "glowa")
+crescent2__glowb = glowing(crescent(pi / 2 + 2 * pi / 3), "glowb")
+crescent3__glowc = glowing(crescent(pi / 2 - 2 * pi / 3), "glowc")

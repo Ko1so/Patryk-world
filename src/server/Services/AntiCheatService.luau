@@ -1,7 +1,6 @@
 --!strict
 -- Lane C (JUOKSU Server): AntiCheatService (Order = 14)
 -- Zero-Trust server-side validation for PUPUPOMPPU:
---   - ValidateEggPickupHeight: verifies egg MinY against owned bunny legs max bounce height (+15% tolerance)
 --   - ValidateExtractionTime: verifies escape run duration against physical max flow speed (0.82 tolerance)
 --   - GrantExemptionWindow: time-stamped server windows for legitimate Sky-Drop & InterceptLaunch Bezier arcs
 --   - Lightweight horizontal teleport guard during InRun (0 false positives, 0 per-frame allocations)
@@ -9,12 +8,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GameConfig = require(ConfigFolder:WaitForChild("GameConfig") :: ModuleScript)
-local LegUpgradeConfig = require(ConfigFolder:WaitForChild("LegUpgradeConfig") :: ModuleScript)
 local NetFolder = Shared:WaitForChild("Net")
 local Remotes = require(NetFolder:WaitForChild("Remotes") :: ModuleScript)
 local UtilsFolder = Shared:WaitForChild("Utils")
@@ -49,8 +46,6 @@ local STRIKE_RESET_SECONDS = 4.0
 -- Space ascent + the longest egg reveal (a 1 in 10 trillion roll) + Sky-Drop
 local MAX_EXEMPTION_SECONDS = 40
 local MAX_STRIKES_BEFORE_CORRECT = 3
-local BOUNCE_BASE_HEIGHT_MARGIN = 12
-local PICKUP_PROXIMITY_Y_MARGIN = 36
 
 local globalJanitor = Janitor.new()
 local playerJanitors: { [Player]: Janitor.Janitor } = {}
@@ -61,17 +56,6 @@ local initialized = false
 
 local function isFiniteNumber(v: unknown): boolean
 	return typeof(v) == "number" and v == v and math.abs(v) < math.huge
-end
-
-local function getOptionalService(name: string): { [string]: any }?
-	local inst = script.Parent:FindFirstChild(name)
-	if inst and inst:IsA("ModuleScript") then
-		local ok, mod = pcall(require, inst)
-		if ok and typeof(mod) == "table" then
-			return mod :: { [string]: any }
-		end
-	end
-	return nil
 end
 
 local function getCharacterRoot(player: Player): BasePart?
@@ -88,17 +72,6 @@ local function getCharacterRoot(player: Player): BasePart?
 		return root
 	end
 	return nil
-end
-
-local function getEquippedLegsId(player: Player): string
-	local plotSvc = getOptionalService("PlotAndEconomyService")
-	if plotSvc and typeof(plotSvc.GetProfile) == "function" then
-		local ok, profile = pcall(plotSvc.GetProfile, player)
-		if ok and typeof(profile) == "table" and typeof(profile.EquippedLegs) == "string" then
-			return profile.EquippedLegs
-		end
-	end
-	return LegUpgradeConfig.DefaultId
 end
 
 local function resetMotionSample(player: Player, pos: Vector3)
@@ -273,28 +246,6 @@ end
 local AntiCheatService = {
 	Order = 14,
 }
-
--- Rejects egg pickup if eggMinY exceeds owned Bunny Legs max theoretical bounce apex (+15% tolerance)
-function AntiCheatService.ValidateEggPickupHeight(player: Player, eggMinY: number): boolean
-	if not isFiniteNumber(eggMinY) or eggMinY < 0 then
-		return false
-	end
-
-	local legId = getEquippedLegsId(player)
-	local maxReachableY = LegUpgradeConfig.GetMaxReachableY(legId, Workspace.Gravity)
-	local allowedY = maxReachableY * GameConfig.AntiCheatHeightTolerance + BOUNCE_BASE_HEIGHT_MARGIN
-	if eggMinY > allowedY then
-		return false
-	end
-
-	-- Also check player's actual server altitude is plausibly near the egg tier
-	local root = getCharacterRoot(player)
-	if root and root.Position.Y < (eggMinY - PICKUP_PROXIMITY_Y_MARGIN) then
-		return false
-	end
-
-	return true
-end
 
 -- Rejects impossible extraction speeds while cleanly supporting both full Sky-Drop runs and mid-track steals
 function AntiCheatService.ValidateExtractionTime(

@@ -1,0 +1,42 @@
+# Pressure gauge on a bent pipe that comes out of the slime. Studs, front = +Y, floor z = 0.
+# needle points straight up at rest; roll it: +118 = empty (lower left on the screen), -118 = at the stop (lower right).
+#@joint case 0 0 0
+#@joint needle 0 1.2 5.6 case
+#@joint wheel 2.95 0 5.6 case
+#@tris 3100
+#@shade lime #5fae22 #c4f25a
+#@shade brass #a8552a #e8925a
+s = 0.28
+CZ = 5.6
+def fin(m, a=40) = m | scale(s, s, s) | smooth(angle=a)
+def ball(r, x, y, z, a=1, b=1, c=1, n=16) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def face(m) = m | rot(-90, 0, 0) | move(0, 0, CZ)
+def brass(m) = m | mat("brass", color=(0.83, 0.48, 0.24), roughness=0.35)
+def strap(m) = m | mat("strap", color=(0.30, 0.22, 0.45), roughness=0.4)
+# Housing: a fat drum with a rolled rim, a violet back
+case__brass = brass(fin(union([face(revolve([(2.12, 0.5), (2.3, 0.35), (2.62, 0.35), (2.78, 0.55), (2.78, 1.0), (2.62, 1.28), (2.36, 1.38), (2.12, 1.25)] + [(2.12, 0.5)], segs=36)), revolve([(0, 2.2), (0.95, 2.2), (1.02, 2.32), (1.02, 2.62), (0.92, 2.74), (0, 2.74)], segs=8) | move(0, 0, 0.12), cyl(0.36, 0.7, segs=12) | rot(0, 90, 0) | move(2.7, 0, CZ), revolve([(0, 7.9), (0.6, 7.9), (0.62, 8.35), (0.36, 8.6), (0.3, 8.9), (0, 8.95)], segs=12)])))
+case__strap = strap(fin(cut(union([face(revolve([(0, -1.05), (1.7, -1.05), (2.3, -0.7), (2.5, 0), (2.45, 0.9), (0, 0.9)], segs=32)), sweep(circle2d(0.5, segs=14), [(-1.5, -0.4, -0.3), (-1.45, -0.3, 0.7), (-0.9, -0.12, 1.35), (-0.2, 0, 1.9), (0, 0, 2.8), (0, 0, 3.4)], cap="round")]), box(20, 20, 4) | move(0, 0, -2))))
+# Dial: cream, three zones without any writing, thick marks
+def ringpart(a, b, r0, r1, n) = extrude2d([(r1 * sin((a + (b - a) * i / n) * pi / 180), CZ + r1 * cos((a + (b - a) * i / n) * pi / 180)) for i in range(n + 1)] + [(r0 * sin((b - (b - a) * i / n) * pi / 180), CZ + r0 * cos((b - (b - a) * i / n) * pi / 180)) for i in range(n + 1)], 0.8, 1.02, plane="xz")
+case__cream = fin(face(cyl(2.2, 0.2, segs=32) | move(0, 0, 0.86))) | mat("cream", color=(0.97, 1.0, 0.86), roughness=0.4)
+case__zonea = fin(ringpart(118, 28, 1.42, 1.9, 8)) | mat("zonea", color=(0.53, 0.85, 0.17), roughness=0.4)
+case__zoneb = fin(ringpart(26, -52, 1.42, 1.9, 7)) | mat("zoneb", color=(0.90, 0.93, 0.25), roughness=0.4)
+case__zonec = fin(ringpart(-54, -118, 1.42, 1.9, 6)) | mat("zonec", color=(0.56, 0.31, 0.88), roughness=0.4)
+_marks = [box(0.13, 0.16, 0.42) | move(0, 1.0, 1.24) | rot(0, 118 - 29.5 * i, 0) | move(0, 0, CZ) for i in range(9)]
+case__dark = fin(union(_marks)) | mat("dark", color=(0.16, 0.14, 0.25), roughness=0.4)
+# The stop: a thick pin
+case__pin = fin(ball(0.2, -1.62 * sin(126 * pi / 180), 1.08, CZ + 1.62 * cos(126 * pi / 180), 1, 1.4, 1, 10)) | mat("cap", color=(0.80, 0.62, 1.0), roughness=0.3)
+_riv = [ball(0.17, 2.52 * cos(pi * i / 4 + 0.39), 1.26, CZ + 2.52 * sin(pi * i / 4 + 0.39), 1, 0.7, 1, 8) for i in range(8)]
+case__rivet = fin(union(_riv), 70) | mat("rivet", color=(1.0, 0.80, 0.54), roughness=0.3)
+case__shine = fin(extrude2d([(1.05 * sin(a * pi / 18), CZ + 1.05 * cos(a * pi / 18)) for a in range(2, 8)] + [(0.82 * sin((7 - a) * pi / 18), CZ + 0.82 * cos((7 - a) * pi / 18)) for a in range(0, 6)], 0.8, 0.99, plane="xz")) | mat("shine", color=(1.0, 1.0, 0.97), roughness=0.3)
+# Slime puddle at the foot and a tongue over the rim
+_pud = ball(1, -1.2, -0.2, 0, 2.3, 1.7, 0.5, 26) | smooth_add(union([ball(0.7, 0.9, 0.5, 0, 1.3, 1, 0.5), ball(0.6, -2.9, 0.6, 0, 1.2, 1, 0.5), ball(0.75, -1.5, -0.35, 0.35, 1, 1, 0.7)]), 0.4, voxel_size=0.14) | cut(box(20, 20, 4) | move(0, 0, -2)) | decimate(ratio=0.13)
+def drip(x0, z1, r) = sweep(circle2d(1, segs=8), [(x0, 0.55, CZ + 2.68), (x0 * 1.03, 1.28, CZ + 2.5), (x0 * 1.06, 1.42, z1)], scales=[r, r * 0.95, r], cap="round") | add(ball(r * 1.2, x0 * 1.06, 1.42, z1, n=10))
+_over = ball(1, 0.1, 0.5, CZ + 2.62, 1.25, 0.85, 0.34, 20) | smooth_add(union([drip(-0.85, 7.72, 0.25), drip(-0.1, 7.45, 0.28), drip(0.75, 7.85, 0.25)]), 0.25, voxel_size=0.11) | decimate(ratio=0.13)
+case__lime = fin(union([_pud, _over]), 65) | mat("lime", color=(0.6, 0.88, 0.22), roughness=0.2)
+# Needle and valve wheel
+needle__dark = fin(union([extrude2d(fillet2d([(-0.2, CZ - 0.6, 0.08), (0.2, CZ - 0.6, 0.08), (0.17, CZ + 0.6, 0.02), (0.0, CZ + 1.72, 0.03), (-0.17, CZ + 0.6, 0.02)], segs=3), 1.12, 1.3, plane="xz") | bevel(all, 0.03)])) | mat("dark", color=(0.16, 0.14, 0.25), roughness=0.3)
+needle__violet = fin(face(revolve([(0, 1.1), (0.4, 1.1), (0.4, 1.36), (0.28, 1.46), (0, 1.48)], segs=16))) | mat("knob", color=(0.56, 0.31, 0.88), roughness=0.3)
+def wh(m) = m | rot(0, 90, 0) | move(3.15, 0, CZ)
+wheel__brass = brass(fin(wh(union([torus(1.0, 0.19, segs=20, rings=8), box(1.9, 0.26, 0.2) | bevel(all, 0.05), box(0.26, 1.9, 0.2) | bevel(all, 0.05)])), 60))
+wheel__strap = strap(fin(wh(cyl(0.34, 0.5, segs=12) | bevel(all, 0.08))))

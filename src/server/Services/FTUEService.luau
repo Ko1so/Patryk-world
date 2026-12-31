@@ -365,6 +365,11 @@ function FTUEService.IsInFTUE(player: Player): boolean
 	return step == "LAUNCH" or step == "ESCAPE" or step == "HATCH"
 end
 
+-- Where the arrow of the "hatch your first pet" step points
+function FTUEService.GetHatchTargetPosition(player: Player): Vector3
+	return getPlayerIncubator1Position(player)
+end
+
 -- Called by BounceAndEggService when the player grabs their egg from Space Jump
 function FTUEService.OnEggClaimed(player: Player, _rarity: string)
 	if activeStepByPlayer[player] == "LAUNCH" then

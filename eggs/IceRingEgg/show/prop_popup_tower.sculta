@@ -1,0 +1,33 @@
+# Tower of the pop-up palace: two hollow storeys of paper-thin ice with cut-out windows and a pleated roof. Studs, front = +Y, lake at z = 0.
+# Storey after storey: slide mid down by 6.6 and roof by 4.6 (they hide inside the storey below), low down by 8.7 (all under the lake), and let them come up with a click.
+#@joint low 0 0 0
+#@joint mid 0 0 6.9 low
+#@joint roof 0 0 11.7 mid
+#@tris 1450
+#@soft off
+#@shade paper #a9d6cf #ffffff
+#@shade fold #6fb0ab #9ed4cb
+s = 0.28
+def fin(m) = m | scale(s, s, s) | smooth(angle=22)
+# Cuts the tip off every inner corner of a page (k = 1: outline, k = -1: hole), else the shading smears over the flat page
+def nx_(p, i, d) = p[(i + d + len(p)) % len(p)]
+def far_(a, b) = sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+def turn_(p, i) = ((p[i][0] - nx_(p, i, -1)[0]) * (nx_(p, i, 1)[1] - p[i][1]) - (p[i][1] - nx_(p, i, -1)[1]) * (nx_(p, i, 1)[0] - p[i][0])) / (far_(p[i], nx_(p, i, -1)) * far_(p[i], nx_(p, i, 1)))
+def inner_(p, i, k) = turn_(p, i) * k < -0.72
+def go_(a, b, d) = (a[0] + (b[0] - a[0]) * d / far_(a, b), a[1] + (b[1] - a[1]) * d / far_(a, b))
+def tips(p, k) = [go_(p[i], nx_(p, i, j), 0.07) if inner_(p, i, k) else p[i] for i in range(len(p)) for j in [-1, 1] if j == 1 or inner_(p, i, k)]
+def win(w, h, u=0, v=0) = [(u + p[0], v + p[1]) for p in [(-w, 0), (w, 0), (w, h - w * 1.3), (w * 0.62, h - w * 0.5), (0, h), (-w * 0.62, h - w * 0.5), (-w, h - w * 1.3)]]
+def through(q) = union([extrude2d(q, -6, 6, plane="xz"), extrude2d(q, -6, 6, plane="yz")])
+def star(v, r) = [(-r * (1 if i % 2 == 0 else 0.42) * sin(pi * i / 6), v + r * (1 if i % 2 == 0 else 0.42) * cos(pi * i / 6)) for i in range(12)]
+# Hollow storey; its upper edge is a row of points
+def storey(w, z0, z1, t) = extrude2d(rect2d(w, w), z0, z1, holes=[rect2d(w - 2 * t, w - 2 * t)])
+def points_(w, z1, n, d) = through([(-w / 2 - 1, z1 + 1), (-w / 2 - 1, z1)] + [(-w / 2 + w * i / (2 * n) + e, z1 - (d if i % 2 == 1 else 0)) for i in range(2 * n + 1) for e in ([-0.07, 0.07] if i % 2 == 1 else [0])] + [(w / 2 + 1, z1), (w / 2 + 1, z1 + 1)])
+def ledge(w, i, z0) = extrude2d(rect2d(w, w), z0, z0 + 0.3, holes=[rect2d(i, i)])
+low__paper = fin(storey(5.4, 0, 7.6, 0.24) | cut(through(tips(win(0.95, 4.0, 0, 1.4), -1))) | cut(points_(5.4, 7.6, 4, 0.55))) | mat("paper", color=(0.95, 1, 0.98), roughness=0.55)
+low__fold = fin(union([ledge(6.0, 5.2, 0), ledge(5.9, 5.2, 6.1)])) | mat("fold", color=(0.75, 0.93, 0.89), roughness=0.55)
+mid__paper = fin(storey(4.0, 6.7, 12.4, 0.22) | cut(through(tips(star(9.6, 1.15), -1))) | cut(points_(4.0, 12.4, 3, 0.5))) | mat("paper", color=(0.95, 1, 0.98), roughness=0.55)
+mid__fold = fin(ledge(4.45, 3.8, 11.2)) | mat("fold", color=(0.75, 0.93, 0.89), roughness=0.55)
+# Pleated roof: a star of 16 folds that runs to a point
+def pleat(r) = [(-r * (1 if i % 2 == 0 else 0.74) * cos(pi * i / 8 + pi / 8), r * (1 if i % 2 == 0 else 0.74) * sin(pi * i / 8 + pi / 8)) for i in range(16)]
+roof__paper = fin(loft([(11.75, pleat(2.5)), (13.6, pleat(1.45)), (15.8, pleat(0.62)), (18.2, pleat(0.12))])) | mat("paper", color=(0.95, 1, 0.98), roughness=0.55)
+roof__coral = fin(union([sphere(0.27, segs=12, rings=8) | move(0, 0, 18.2), extrude2d([(0, 18.35), (0.25, 18.35), (0.25, 18.7), (1.7, 19.1), (0.25, 19.55), (0.25, 19.8), (0, 19.8)], -0.09, 0.09, plane="xz")])) | mat("coral", color=(1, 0.478, 0.349), roughness=0.4)

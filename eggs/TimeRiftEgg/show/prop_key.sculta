@@ -1,0 +1,18 @@
+# The key that winds the hall: stands upright in a lock in the floor and turns around its own axis (part key, yaw).
+# Without the lock (hide socket) it is a loose key; it also slides out upwards by 1.2. Studs, front = +Y.
+#@joint key 0 0 0.6
+#@joint socket 0 0 0
+#@tris 1480
+#@shade copper #7e4c2c #ecbd82
+#@shade teal #0f3a48 #2a8a8e
+s = 0.28
+def fin(m, a=35) = m | scale(s, s, s) | smooth(angle=a)
+def both(m) = union([m, m | mirror(x)])
+def oval(r0, r1, n=20) = [(r0 * cos(2 * pi * i / n), r1 * sin(2 * pi * i / n)) for i in range(n)]
+# One wing of the handle: a fat leaf with a hole
+_wing = loft([(-0.42, oval(1.32, 1.02)), (-0.24, oval(1.5, 1.2)), (0.24, oval(1.5, 1.2)), (0.42, oval(1.32, 1.02))]) | cut(loft([(-1, oval(0.86, 0.62, 14)), (1, oval(0.86, 0.62, 14))]) | move(0.18, 0, 0)) | rot(90, 0, 0) | rot(0, -28, 0) | move(1.5, 0, 6.5)
+key__copper = fin(union([both(_wing), revolve([(0, 0.35), (0.5, 0.35), (0.5, 3.9), (0.82, 4.1), (0.82, 4.5), (0.52, 4.7), (0.62, 5.4), (0.72, 6.2), (0.5, 6.75), (0, 6.95)], segs=14)])) | mat("copper", color=(0.8, 0.59, 0.36), roughness=0.4)
+key__ivory = fin(union([revolve([(0.4, 2.9), (0.72, 2.95), (0.72, 3.3), (0.4, 3.35), (0.4, 2.9)], segs=14), revolve([(0.4, 1.6), (0.72, 1.65), (0.72, 2.0), (0.4, 2.05), (0.4, 1.6)], segs=14)])) | mat("ivory", color=(1.0, 0.94, 0.82), roughness=0.5)
+def lobes(k) = [(k * (1.95 + 0.22 * cos(8 * 2 * pi * i / 32)) * cos(2 * pi * i / 32), k * (1.95 + 0.22 * cos(8 * 2 * pi * i / 32)) * sin(2 * pi * i / 32)) for i in range(32)]
+socket__teal = fin(loft([(0, lobes(1)), (0.3, lobes(1)), (0.5, lobes(0.88))])) | mat("teal", color=(0.12, 0.48, 0.5), roughness=0.45)
+socket__trim = fin(revolve([(0, 0.4), (1.25, 0.4), (1.2, 0.85), (1.0, 1.0), (0.72, 1.0), (0.66, 0.8), (0, 0.8)], segs=18)) | mat("trim", color=(0.89, 0.68, 0.43), roughness=0.4)

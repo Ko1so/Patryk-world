@@ -172,7 +172,7 @@ local function claimInbox(player: Player)
 					local passes = profile.GiftedPasses or {}
 					passes[def.GiftPassId] = true
 					profile.GiftedPasses = passes
-					GamepassService.GrantEntitlement(player, def.GiftPassId, nil)
+					GamepassService.GrantEntitlement(player, def.GiftPassId, nil, true)
 					granted = true
 				end
 			else

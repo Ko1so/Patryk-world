@@ -1,0 +1,7 @@
+# City block: three stepped bodies, roof machines, a mast. Windows are a part of their own and glow. Studs, front = +Y, floor z = 0.
+s = 0.28
+def body(w, d, z0, z1, x=0, y=0) = box(w, d, z1 - z0) | bevel(vertical, 0.18) | move(x, y, (z0 + z1) / 2)
+def ledge(w, d, z, x=0, y=0) = box(w + 0.34, d + 0.34, 0.3) | bevel(all, 0.08) | move(x, y, z)
+_all = [body(6.6, 6.0, -0.2, 7.2), ledge(6.6, 6.0, 7.2), body(4.9, 4.5, 7.2, 13.4, -0.4, -0.3), ledge(4.9, 4.5, 13.4, -0.4, -0.3), body(3.0, 2.8, 13.4, 17.0, -0.7, -0.4), ledge(3.0, 2.8, 17.0, -0.7, -0.4), box(6.9, 6.3, 0.9) | bevel(all, 0.12) | move(0, 0, 0.4),
+  box(1.1, 0.9, 0.8) | bevel(all, 0.08) | move(2.55, 1.9, 7.7), cyl(0.55, 1.1, segs=8) | move(-2.6, 2.0, 7.9), box(0.9, 1.2, 0.7) | bevel(all, 0.08) | move(1.2, 0.9, 13.8), cone(0.2, 0.05, 4.0, segs=6) | move(-0.7, -0.4, 19.0), box(1.0, 1.0, 0.7) | bevel(all, 0.08) | move(-0.7, -0.4, 17.4)]
+wall__wall = union(_all) | cut(box(30, 30, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=20) | mat("wall", color=(0.52, 0.56, 0.72), roughness=0.7)

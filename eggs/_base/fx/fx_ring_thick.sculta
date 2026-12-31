@@ -1,0 +1,6 @@
+# Round ring, lies on the ground
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), outer radius exactly 1, tube 0.12.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+body__glow = fin(torus(0.88, 0.12, segs=32, rings=6)) | mat("glow", color=(1, 1, 1), roughness=0.4, emissive=(1, 1, 1))

@@ -1,0 +1,6 @@
+# Sugar sprinkle, long axis up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0000
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+body__body = fin(revolve([(0, -0.5)] + [(0.15 * cos(pi * i / 8), -0.35 + 0.15 * sin(pi * i / 8)) for i in range(-3, 1)] + [(0.15 * cos(pi * i / 8), 0.35 + 0.15 * sin(pi * i / 8)) for i in range(0, 4)] + [(0, 0.5)], segs=10), 60) | mat("body", color=(1, 1, 1), roughness=0.3)

@@ -1,0 +1,9 @@
+# Feather, tip up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0583
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+w = [0.018, 0.018, 0.1, 0.17, 0.2, 0.12, 0.2, 0.19, 0.11, 0.17, 0.12, 0.02]
+up = [-0.5, -0.32, -0.29, -0.18, -0.04, -0.01, 0.02, 0.15, 0.18, 0.21, 0.32, 0.43]
+def row(i) = [(w[i] * u * (0.8 if u < 0 else 1), 0.22 * up[i] * up[i] + 0.25 * w[i] * abs(u), up[i] + 0.45 * w[i] * abs(u)) for u in [-1, 0, 1]]
+body__body = fin(sheet([row(i) for i in range(12)], t=0.035), 25) | mat("body", color=(1, 1, 1), roughness=0.4)

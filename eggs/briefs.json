@@ -1,0 +1,3972 @@
+{
+ "Common": {
+  "folder": "CloudEgg",
+  "title": "Cloud Egg",
+  "oldTitle": null,
+  "theme": "BEDTIME CLOUDS",
+  "oldTheme": "CLASSIC",
+  "palette": {
+   "Cover": "#DCE8FF",
+   "Main": "#B9D2FF",
+   "Accent": "#FFB7C9",
+   "Light": "#FFFDF4",
+   "Dark": "#4A6FA8"
+  },
+  "core": "#FFF1CF",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#FFF3DC"
+    ],
+    [
+     -0.05,
+     "#FFD9C2"
+    ],
+    [
+     0.12,
+     "#FBD7DC"
+    ],
+    [
+     0.6,
+     "#CDC3EE"
+    ],
+    [
+     1,
+     "#A9A8E4"
+    ]
+   ]
+  },
+  "eggShape": "fat sleeping cloud bun with a drooping nightcap",
+  "pets": [
+   {
+    "name": "Cloud Bunny",
+    "oldName": null,
+    "file": "pet_cloud_bunny",
+    "weight": 340,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "round biped bunny"
+   },
+   {
+    "name": "Snooze Pup",
+    "oldName": "Puff Hare",
+    "file": "pet_snooze_pup",
+    "weight": 260,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "puppy in an upright sleeping bag"
+   },
+   {
+    "name": "Dew Duck",
+    "oldName": "Dew Hop",
+    "file": "pet_dew_duck",
+    "weight": 200,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "sitting bird"
+   },
+   {
+    "name": "Mallow Hamster",
+    "oldName": "Marshmallow Bunny",
+    "file": "pet_mallow_hamster",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "stacked column"
+   },
+   {
+    "name": "Toaster Rabbit",
+    "oldName": null,
+    "file": "pet_toaster_rabbit",
+    "weight": 62,
+    "multiplier": 2,
+    "tier": "Rare",
+    "bodyPlan": "box on short legs"
+   },
+   {
+    "name": "Counting Sheep",
+    "oldName": "Sleepy Cottontail",
+    "file": "pet_counting_sheep",
+    "weight": 8,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "wool ball with three orbiting lambs",
+    "blackShape": "wool ball with a nightcap under an arc of three small lambs"
+   }
+  ],
+  "journey": "waking up",
+  "entrance": "stands asleep on the plaza, the feather comes to it",
+  "motion": "breathing in",
+  "signature": "The sneeze",
+  "camera": "floats after a feather",
+  "hint": "where the light sits: lamp, hills, between the brows, round the moon",
+  "lastSecond": "held breath: everything hangs in the air on its way to the nose",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Slide",
+   "Legendary": "Float",
+   "Secret": "Drop"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.85,
+    "card": 2.4,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.5,
+    "card": 4.5,
+    "settle": 5.1
+   },
+   "Legendary": {
+    "pop": 6.0,
+    "card": 7.8,
+    "settle": 8.9
+   },
+   "Secret": {
+    "pop": 9.8,
+    "card": 12.4,
+    "settle": 13.5
+   }
+  },
+  "props": [
+   "prop_pillow",
+   "prop_moon_lamp"
+  ],
+  "secretProps": [
+   "prop_dream_moon"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Back",
+   "ground": "Hop",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_sleeper",
+   "what": "a face of cloud hills"
+  },
+  "hush": "held breath, everything hangs",
+  "hit": "a sneeze",
+  "wayOut": "cloud puffs drift apart",
+  "veil": "fx_cloud",
+  "hiddenWorld": "the dream with the moon that has the egg's face",
+  "smallJoke": "the giant pulls a cloud over its nose and the character sneezes a tiny tchi",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "clouds"
+   },
+   {
+    "file": "dome_dream",
+    "style": "clouds",
+    "colors": [
+     "#2B3A7A",
+     "#7F8CD0"
+    ]
+   }
+  ],
+  "rareIdea": "the first ah comes to nothing and the hill behind the egg turns out to be a nose",
+  "legendaryTurn": "the whole horizon is a sleeping face and it breathes in",
+  "secretIdea": "a dream bubble grows out of the nightcap and takes us in: in the dream the moon wears the egg's face",
+  "revealShot": {
+   "kind": "Follows",
+   "what": "the feather rises and with it the view, until the horizon is a face"
+  },
+  "meshes": [
+   112,
+   64
+  ]
+ },
+ "Rare": {
+  "folder": "EmeraldSkyEgg",
+  "title": "Emerald Sky Egg",
+  "oldTitle": null,
+  "theme": "PICNIC GARDEN",
+  "oldTheme": "NATURE & FOOD",
+  "palette": {
+   "Cover": "#CFF7D8",
+   "Main": "#2FBF71",
+   "Accent": "#FF8A5C",
+   "Light": "#FFF9DC",
+   "Dark": "#14563F"
+  },
+  "core": "#C8FF7A",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#E9FFD9"
+    ],
+    [
+     -0.08,
+     "#C9F6CF"
+    ],
+    [
+     0.15,
+     "#8FE6D8"
+    ],
+    [
+     0.6,
+     "#45B9C9"
+    ],
+    [
+     1,
+     "#2A8FB5"
+    ]
+   ]
+  },
+  "eggShape": "cut emerald bulb in four husk leaves with a two-leaf sprout",
+  "pets": [
+   {
+    "name": "Moss Hopper",
+    "oldName": null,
+    "file": "pet_moss_hopper",
+    "weight": 330,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "cricket with folded hind legs"
+   },
+   {
+    "name": "Mint Rabbit",
+    "oldName": null,
+    "file": "pet_mint_rabbit",
+    "weight": 270,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "loaf-shaped rabbit under two propeller leaf ears"
+   },
+   {
+    "name": "Taco Armadillo",
+    "oldName": "Taco Hare",
+    "file": "pet_taco_armadillo",
+    "weight": 190,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "shell-backed quadruped"
+   },
+   {
+    "name": "Pizza Ray",
+    "oldName": "Pizza Slice Bunny",
+    "file": "pet_pizza_ray",
+    "weight": 128,
+    "multiplier": 1.15,
+    "tier": "Common",
+    "bodyPlan": "flat gliding triangle"
+   },
+   {
+    "name": "Boba Otter",
+    "oldName": "Boba Tea Bunny",
+    "file": "pet_boba_otter",
+    "weight": 75,
+    "multiplier": 2,
+    "tier": "Rare",
+    "bodyPlan": "otter floating in a cup"
+   },
+   {
+    "name": "Emerald Ear",
+    "oldName": null,
+    "file": "pet_emerald_ear",
+    "weight": 7,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "slim hare with two corn-cob ears and a husk cape",
+    "blackShape": "slim hare with two giant knobbly cobs as ears and a cape to the ground"
+   }
+  ],
+  "journey": "growing",
+  "entrance": "lies on the plaza like a dropped bulb, the sprout comes to it",
+  "motion": "shooting upwards",
+  "signature": "The Bloom",
+  "camera": "a lift beside the plant",
+  "hint": "how high we are when the light comes from above",
+  "lastSecond": "weightless: the lift stops and everything hangs a hand above the grass",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Slide",
+   "Legendary": "Rise",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.7,
+    "settle": 5.3
+   },
+   "Legendary": {
+    "pop": 6.2,
+    "card": 8.1,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.1,
+    "card": 12.7,
+    "settle": 13.7
+   }
+  },
+  "props": [
+   "prop_stalk_piece",
+   "prop_rain_cloud",
+   "prop_bean_flower"
+  ],
+  "secretProps": [
+   "prop_giant_blanket"
+  ],
+  "takeover": {
+   "sky": "Sweep",
+   "angle": 150,
+   "ground": "None",
+   "rest": "Float"
+  },
+  "giant": {
+   "file": "giant_bloom",
+   "what": "a flower as wide as the sky"
+  },
+  "hush": "weightless at the top",
+  "hit": "petals unfold",
+  "wayOut": "petals fall until a gust takes them",
+  "veil": "fx_petal",
+  "hiddenWorld": "the picnic blanket of the giants",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "clear"
+   }
+  ],
+  "rareIdea": "the lawn itself goes up like a lift through a layer of clouds",
+  "legendaryTurn": "above the third layer a closed flower as big as a tower bends down to us",
+  "secretIdea": "a gardener's glove plucks us and counts five petals, the fifth is a blanket",
+  "revealShot": {
+   "kind": "Pull-back",
+   "what": "out and up, he is a dot on a green coin"
+  },
+  "meshes": [
+   136,
+   68
+  ]
+ },
+ "Festive": {
+  "folder": "NorthPoleEgg",
+  "title": "North Pole Egg",
+  "oldTitle": null,
+  "theme": "CHRISTMAS NIGHT",
+  "oldTheme": "CHRISTMAS",
+  "palette": {
+   "Cover": "#7A1326",
+   "Main": "#D9263B",
+   "Accent": "#1F7A4D",
+   "Light": "#FFF4DF",
+   "Dark": "#2A1420"
+  },
+  "core": "#FF7F6B",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#2E1A14"
+    ],
+    [
+     -0.1,
+     "#6B3A22"
+    ],
+    [
+     0.2,
+     "#8A5230"
+    ],
+    [
+     0.6,
+     "#4A2A1E"
+    ],
+    [
+     1,
+     "#2A1A16"
+    ]
+   ]
+  },
+  "eggShape": "wrapped bauble with a huge ribbon bow",
+  "pets": [
+   {
+    "name": "Snowball Bunny",
+    "oldName": "Frosty Snow Bunny",
+    "file": "pet_snowball_bunny",
+    "weight": 205,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "three stacked snowballs"
+   },
+   {
+    "name": "Gingerbread Hopper",
+    "oldName": null,
+    "file": "pet_gingerbread_hopper",
+    "weight": 180,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "flat cookie figure"
+   },
+   {
+    "name": "Jingle Mouse",
+    "oldName": "Jingle Bell Cottontail",
+    "file": "pet_jingle_mouse",
+    "weight": 155,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "bell with feet"
+   },
+   {
+    "name": "Workshop Squirrel",
+    "oldName": "Elf Helper Bunny",
+    "file": "pet_workshop_squirrel",
+    "weight": 135,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "biped with giant tail"
+   },
+   {
+    "name": "Grumpy Fir",
+    "oldName": "Grinchy Hare",
+    "file": "pet_grumpy_fir",
+    "weight": 120,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "cone tree"
+   },
+   {
+    "name": "Candy Cane Flamingo",
+    "oldName": "Candy Cane Rabbit",
+    "file": "pet_candy_cane_flamingo",
+    "weight": 90,
+    "multiplier": 1.3,
+    "tier": "Rare",
+    "bodyPlan": "long-necked wader"
+   },
+   {
+    "name": "Lantern Reindeer",
+    "oldName": "Rudolph Hare",
+    "file": "pet_lantern_reindeer",
+    "weight": 68,
+    "multiplier": 1.5,
+    "tier": "Rare",
+    "bodyPlan": "antlered quadruped"
+   },
+   {
+    "name": "Choo Choo Cub",
+    "oldName": "Polar Express Bunny",
+    "file": "pet_choo_choo_cub",
+    "weight": 41,
+    "multiplier": 1.9,
+    "tier": "Rare",
+    "bodyPlan": "polar bear cub as a toy train"
+   },
+   {
+    "name": "Santa Patrik",
+    "oldName": null,
+    "file": "pet_santa_patrik",
+    "weight": 6,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "rigid upright hare on a gift sack",
+    "blackShape": "upright hare with a hat on top of a bulging sack"
+   }
+  ],
+  "journey": "a delivery that unwraps itself",
+  "entrance": "stands on the plaza as a parcel, its ribbon end hangs out of the sky",
+  "motion": "tearing off and unwrapping",
+  "signature": "The Nutcracker",
+  "camera": "a toy looking up from the floorboards",
+  "hint": "how far the lights climb up the tree and how tall the nutcracker is",
+  "lastSecond": "every light looks at the egg between the open teeth",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Drop",
+   "Legendary": "Rise",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.0,
+    "card": 7.9,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.0,
+    "card": 12.6,
+    "settle": 13.7
+   }
+  },
+  "props": [
+   "prop_ribbon_end",
+   "prop_ornament",
+   "prop_fire_glow",
+   "prop_window",
+   "prop_paper_strip"
+  ],
+  "secretProps": [
+   "prop_box_wall"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Flip",
+   "rest": "Flat",
+   "near": "prop_paper_strip"
+  },
+  "giant": {
+   "file": "giant_nutcracker",
+   "what": "a kneeling wooden soldier"
+  },
+  "hush": "the open jaw waits",
+  "hit": "one bite",
+  "wayOut": "scraps of paper are torn from the middle",
+  "veil": "fx_confetti",
+  "hiddenWorld": "the snow night in which two mittens hold our box",
+  "smallJoke": "he salutes so smartly that his beard falls off",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "embers"
+   },
+   {
+    "file": "dome_snow",
+    "style": "clear",
+    "colors": [
+     "#17173A",
+     "#4A5FA8"
+    ]
+   }
+  ],
+  "rareIdea": "the small nutcracker breaks a tooth and fetches his big brother",
+  "legendaryTurn": "the tree trunk behind us is a boot, and he kneels down",
+  "secretIdea": "the room is a box, two mittens lift its lid and shake the parcel",
+  "revealShot": {
+   "kind": "Tilt up",
+   "what": "from the boot over the beard to the hat"
+  },
+  "meshes": [
+   133,
+   68
+  ]
+ },
+ "Epic": {
+  "folder": "StormVoltEgg",
+  "title": "Storm Volt Egg",
+  "oldTitle": null,
+  "theme": "THUNDER STAGE",
+  "oldTheme": "CYBER & GAMER",
+  "palette": {
+   "Cover": "#16343A",
+   "Main": "#7434F2",
+   "Accent": "#DFFF4F",
+   "Light": "#E9E2FF",
+   "Dark": "#120D2B"
+  },
+  "core": "#B9A4FF",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#0E1F24"
+    ],
+    [
+     -0.1,
+     "#16343A"
+    ],
+    [
+     0.12,
+     "#8FB8A0"
+    ],
+    [
+     0.5,
+     "#3C6460"
+    ],
+    [
+     1,
+     "#16343A"
+    ]
+   ]
+  },
+  "eggShape": "stacked-coil capsule with copper rings between two metal caps",
+  "pets": [
+   {
+    "name": "Volt Hare",
+    "oldName": null,
+    "file": "pet_volt_hare",
+    "weight": 350,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "leaping hare seen from the side"
+   },
+   {
+    "name": "Cyber Raccoon",
+    "oldName": "Cyber Cottontail",
+    "file": "pet_cyber_raccoon",
+    "weight": 270,
+    "multiplier": 1.05,
+    "tier": "Common",
+    "bodyPlan": "biped with striped tail"
+   },
+   {
+    "name": "Thunder Bison",
+    "oldName": "Thunder Bunny",
+    "file": "pet_thunder_bison",
+    "weight": 190,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "heavy-shouldered quadruped"
+   },
+   {
+    "name": "Shuriken Bat",
+    "oldName": "Ninja Shadow Hare",
+    "file": "pet_shuriken_bat",
+    "weight": 120,
+    "multiplier": 1.2,
+    "tier": "Common",
+    "bodyPlan": "hanging winged biped"
+   },
+   {
+    "name": "RGB Gamer Sloth",
+    "oldName": "RGB Gamer Bunny",
+    "file": "pet_rgb_gamer_sloth",
+    "weight": 65,
+    "multiplier": 1.9,
+    "tier": "Rare",
+    "bodyPlan": "sloth lying in a gaming chair"
+   },
+   {
+    "name": "DJ Phonk Rabbit",
+    "oldName": null,
+    "file": "pet_dj_phonk_rabbit",
+    "weight": 5,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "DJ behind a floating deck",
+    "blackShape": "wide curved desk on a cloud with a record on each side"
+   }
+  ],
+  "journey": "charging up",
+  "entrance": "hums on the plaza, a tiny cloud comes to rain on it",
+  "motion": "loading in beats",
+  "signature": "The clap",
+  "camera": "one hard cut per drum beat",
+  "hint": "how many lightning rods are loaded",
+  "lastSecond": "the light sinks, only the core of the egg beats",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Drop",
+   "Rare": "Slide",
+   "Legendary": "Drop",
+   "Secret": "Float"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 10
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.45,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.6,
+    "settle": 5.2
+   },
+   "Legendary": {
+    "pop": 6.2,
+    "card": 8.0,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.2,
+    "card": 12.7,
+    "settle": 13.8
+   }
+  },
+  "props": [
+   "prop_lightning_rod",
+   "prop_speaker_tower",
+   "prop_drum_stick"
+  ],
+  "secretProps": [
+   "prop_spark_leaf"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Horizon",
+   "ground": "Hop",
+   "rest": "Broken"
+  },
+  "giant": {
+   "file": "giant_cloud_hands",
+   "what": "two hands of storm cloud"
+  },
+  "hush": "blackout, only the core beats",
+  "hit": "a clap as wide as the sky",
+  "wayOut": "fat bolts open like a zip",
+  "veil": "fx_bolt",
+  "hiddenWorld": "the underside of the storm with the tree of lightning",
+  "smallJoke": "after the drum solo of the century one huge finger taps a tiny triangle",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "storm"
+   },
+   {
+    "file": "dome_root",
+    "style": "storm",
+    "colors": [
+     "#120D2B",
+     "#7434F2"
+    ]
+   }
+  ],
+  "rareIdea": "a shadow with five fingers lies on the clouds and one finger taps the horizon",
+  "legendaryTurn": "two hands of cloud come out of the storm and play the floor as a drum",
+  "secretIdea": "we fall through the drum: rain falls upwards and a tree of lightning grows",
+  "revealShot": {
+   "kind": "Cuts",
+   "what": "one hard cut per drum beat, the hands are in every one"
+  },
+  "meshes": [
+   129,
+   69
+  ]
+ },
+ "Brainrot": {
+  "folder": "SigmaBrainrotEgg",
+  "title": "Sigma Brainrot Egg",
+  "oldTitle": null,
+  "theme": "NONSENSE KITCHEN",
+  "oldTheme": "BRAINROT",
+  "palette": {
+   "Cover": "#BFF2E4",
+   "Main": "#17B8A6",
+   "Accent": "#FF6B4A",
+   "Light": "#FFFBE8",
+   "Dark": "#2B2140"
+  },
+  "core": "#F4FFD0",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#0F8F82"
+    ],
+    [
+     -0.1,
+     "#17B8A6"
+    ],
+    [
+     0.1,
+     "#FFF6DC"
+    ],
+    [
+     0.55,
+     "#D6F5EA"
+    ],
+    [
+     1,
+     "#9FE3D3"
+    ]
+   ]
+  },
+  "eggShape": "patched-together egg on two sneaker legs with googly eyes",
+  "pets": [
+   {
+    "name": "Baguette Goose",
+    "oldName": "Skibidi Bunny",
+    "file": "pet_baguette_goose",
+    "weight": 170,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "long-necked bird"
+   },
+   {
+    "name": "Cha-Cha Cactus",
+    "oldName": "Ballerina Capuchina",
+    "file": "pet_cha_cha_cactus",
+    "weight": 150,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "plant column with arms"
+   },
+   {
+    "name": "Spaghetti Poodle",
+    "oldName": "Tralalero Hare",
+    "file": "pet_spaghetti_poodle",
+    "weight": 135,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "tall groomed quadruped"
+   },
+   {
+    "name": "Traffic Cone Pony",
+    "oldName": "Bombardiro Rabbit",
+    "file": "pet_traffic_cone_pony",
+    "weight": 125,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "barrel-bodied pony"
+   },
+   {
+    "name": "Office Boss Crab",
+    "oldName": "Ohio Boss Bunny",
+    "file": "pet_office_boss_crab",
+    "weight": 118,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "crab on a swivel chair"
+   },
+   {
+    "name": "Rizz Lizard",
+    "oldName": "Rizzler Cottontail",
+    "file": "pet_rizz_lizard",
+    "weight": 112,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "long lizard leaning on one elbow"
+   },
+   {
+    "name": "Sigma Llama",
+    "oldName": "Sigma Mewing Hare",
+    "file": "pet_sigma_llama",
+    "weight": 85,
+    "multiplier": 1.3,
+    "tier": "Rare",
+    "bodyPlan": "tall-necked wool block"
+   },
+   {
+    "name": "Ramen Jellyfish",
+    "oldName": "Cappuccino Assassino",
+    "file": "pet_ramen_jellyfish",
+    "weight": 62,
+    "multiplier": 1.5,
+    "tier": "Rare",
+    "bodyPlan": "floating bowl with noodle tentacles"
+   },
+   {
+    "name": "Bonk Patrik",
+    "oldName": "Tung Tung Patrik",
+    "file": "pet_bonk_patrik",
+    "weight": 38,
+    "multiplier": 2,
+    "tier": "Rare",
+    "bodyPlan": "rigid upright hare under a toy hammer"
+   },
+   {
+    "name": "Definitely Human",
+    "oldName": "Grimace Shake Bunny",
+    "file": "pet_definitely_human",
+    "weight": 5,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "three pigeons in a trench coat",
+    "blackShape": "tall trench coat with a hat on bird feet"
+   }
+  ],
+  "journey": "being mixed",
+  "entrance": "stands on the plaza in its sneakers and taps its foot",
+  "motion": "turning like a cake plate, stopping dead",
+  "signature": "The duck",
+  "camera": "stands still while the kitchen turns",
+  "hint": "how much of the tile joints lights up behind the duck",
+  "lastSecond": "dead stop in full light, everything hangs, tock, tock, tock",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Grow",
+   "Rare": "Slide",
+   "Legendary": "Rise",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 3,
+   "of": "the three thirds of the egg"
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.8,
+    "card": 2.35,
+    "settle": 2.75
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.6,
+    "settle": 5.2
+   },
+   "Legendary": {
+    "pop": 6.3,
+    "card": 8.1,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.0,
+    "card": 12.6,
+    "settle": 13.7
+   }
+  },
+  "props": [
+   "prop_junk_a",
+   "prop_junk_b",
+   "prop_fridge",
+   "prop_mixer_whisk"
+  ],
+  "secretProps": [
+   "prop_bath_plug",
+   "prop_duck_row"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Flip",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_duck",
+   "what": "a rubber duck as big as a house"
+  },
+  "hush": "dead stop in full light",
+  "hit": "a tiny squeak",
+  "wayOut": "question marks go pop",
+  "veil": "fx_question",
+  "hiddenWorld": "the bath sea full of ducks",
+  "smallJoke": "after the giant squeak a second one comes out by mistake",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "grid"
+   },
+   {
+    "file": "dome_foam",
+    "style": "waves",
+    "colors": [
+     "#FFFBE8",
+     "#9FE3D3"
+    ]
+   }
+  ],
+  "rareIdea": "after the stop the duck is gone, and stands behind the character as big as he is",
+  "legendaryTurn": "the empty turquoise wall was not free: a duck as big as a house stood in front of it",
+  "secretIdea": "somebody pulls the plug, and in the bath below rows of ducks bow",
+  "revealShot": {
+   "kind": "Dead centre",
+   "what": "symmetrical, straight back, nobody says a word"
+  },
+  "meshes": [
+   127,
+   64
+  ]
+ },
+ "Legendary": {
+  "folder": "SunburstGoldEgg",
+  "title": "Sunburst Gold Egg",
+  "oldTitle": null,
+  "theme": "SUN TEMPLE",
+  "oldTheme": "ROYAL & DRIP",
+  "palette": {
+   "Cover": "#E9C9A0",
+   "Main": "#B5622B",
+   "Accent": "#1E5FBF",
+   "Light": "#FFF1CC",
+   "Dark": "#5A2A12"
+  },
+  "core": "#FF8F7D",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#5A2A12"
+    ],
+    [
+     -0.06,
+     "#B5622B"
+    ],
+    [
+     0.08,
+     "#F2B59A"
+    ],
+    [
+     0.35,
+     "#D98A86"
+    ],
+    [
+     0.75,
+     "#7D5AA6"
+    ],
+    [
+     1,
+     "#4A3C8A"
+    ]
+   ]
+  },
+  "eggShape": "gold egg in a wide three-row pharaoh collar before a folded fan of sun blades",
+  "pets": [
+   {
+    "name": "Gold Chain Bulldog",
+    "oldName": "Gold Chain Bunny",
+    "file": "pet_gold_chain_bulldog",
+    "weight": 380,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "wide low quadruped"
+   },
+   {
+    "name": "Pharaoh Camel",
+    "oldName": "Pharaoh Bunny",
+    "file": "pet_pharaoh_camel",
+    "weight": 300,
+    "multiplier": 1.05,
+    "tier": "Common",
+    "bodyPlan": "two-humped long-legged camel"
+   },
+   {
+    "name": "24K Drip Croc",
+    "oldName": "24K Drip Hare",
+    "file": "pet_24k_drip_croc",
+    "weight": 200,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "crocodile across the picture with its head turned to us"
+   },
+   {
+    "name": "Samurai Beetle",
+    "oldName": "Samurai Rabbit",
+    "file": "pet_samurai_beetle",
+    "weight": 80,
+    "multiplier": 1.5,
+    "tier": "Rare",
+    "bodyPlan": "upright six-legged beetle"
+   },
+   {
+    "name": "Solar Patrik",
+    "oldName": null,
+    "file": "pet_solar_patrik",
+    "weight": 36,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "rigid hare on top of an upright sun wheel"
+   },
+   {
+    "name": "Sunburst King",
+    "oldName": null,
+    "file": "pet_sunburst_king",
+    "weight": 4,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "peacock with a sun-ray tail fan",
+    "blackShape": "slim bird before a three-quarter disc of 13 blades"
+   }
+  ],
+  "journey": "the light finds its way",
+  "entrance": "stands on the plaza, its shadow leaves without it",
+  "motion": "light wandering forward, then a fan",
+  "signature": "The sun is brought",
+  "camera": "one long walk behind the character",
+  "hint": "how many rows of the collar burn",
+  "lastSecond": "the beetle stands before the sun, one thread of light is left on the egg",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Drop",
+   "Legendary": "Rise",
+   "Secret": "Rise"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.4,
+    "card": 8.4,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.2,
+    "card": 12.9,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_sun_blade",
+   "prop_shadow_beetle",
+   "prop_sand_fall",
+   "prop_altar"
+  ],
+  "secretProps": [
+   "prop_stone_cat",
+   "prop_stone_egg"
+  ],
+  "takeover": {
+   "sky": "Sweep",
+   "angle": -90,
+   "ground": "Drop",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_scarab",
+   "what": "a stone scarab that rolls the sun"
+  },
+  "hush": "one thread of light is left",
+  "hit": "light arrives",
+  "wayOut": "sandstone runs down as sand",
+  "veil": "fx_rock",
+  "hiddenWorld": "the temple by moonlight with the stone cat",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "rays"
+   },
+   {
+    "file": "dome_moon",
+    "style": "clear",
+    "colors": [
+     "#2C3558",
+     "#B9C4D8"
+    ]
+   }
+  ],
+  "rareIdea": "a small beetle rolls a small sun up the altar and has to go round the character's foot",
+  "legendaryTurn": "the ridge at the end of the aisle is the back of a stone beetle that pushes the sun over it",
+  "secretIdea": "the sun is gone, and in the moonlight a stone cat pushes the egg off the altar",
+  "revealShot": {
+   "kind": "Tilt up",
+   "what": "along the aisle to the ridge that moves"
+  },
+  "meshes": [
+   131,
+   67
+  ]
+ },
+ "Creator": {
+  "folder": "CreatorPlayButtonEgg",
+  "title": "Creator Studio Egg",
+  "oldTitle": "Creator PlayButton Egg",
+  "theme": "LIVE STUDIO",
+  "oldTheme": "YOUTUBER & STREAMER",
+  "palette": {
+   "Cover": "#FFD9C2",
+   "Main": "#FF8A6B",
+   "Accent": "#2FD9C4",
+   "Light": "#FFF3EA",
+   "Dark": "#3A2140"
+  },
+  "core": "#FFE9E0",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#7A3B3A"
+    ],
+    [
+     -0.05,
+     "#FF8A6B"
+    ],
+    [
+     0.2,
+     "#FFB394"
+    ],
+    [
+     0.6,
+     "#FFD9C2"
+    ],
+    [
+     1,
+     "#FFEBDD"
+    ]
+   ]
+  },
+  "eggShape": "camera egg on a tripod with an iris lens and a clapperboard hat",
+  "pets": [
+   {
+    "name": "Reaction Parrot",
+    "oldName": "PewDieHare",
+    "file": "pet_reaction_parrot",
+    "weight": 190,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "perched bird"
+   },
+   {
+    "name": "Hype Meerkat",
+    "oldName": "IShowHop",
+    "file": "pet_hype_meerkat",
+    "weight": 170,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "tall thin upright"
+   },
+   {
+    "name": "Unboxing Hedgehog",
+    "oldName": "CaseHop",
+    "file": "pet_unboxing_hedgehog",
+    "weight": 155,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "round body in a cardboard box"
+   },
+   {
+    "name": "Prank Monkey",
+    "oldName": "Flamingo Hare",
+    "file": "pet_prank_monkey",
+    "weight": 140,
+    "multiplier": 1.05,
+    "tier": "Common",
+    "bodyPlan": "long-armed swinger"
+   },
+   {
+    "name": "Doodle Chameleon",
+    "oldName": "Sketchy Bunny",
+    "file": "pet_doodle_chameleon",
+    "weight": 125,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "curled-tail climber on a pencil"
+   },
+   {
+    "name": "All-Nighter Panda",
+    "oldName": "Kai Hopnat",
+    "file": "pet_all_nighter_panda",
+    "weight": 94,
+    "multiplier": 1.25,
+    "tier": "Rare",
+    "bodyPlan": "seated heavy biped"
+   },
+   {
+    "name": "Ragequit Rhino",
+    "oldName": "Jynxzi Hare",
+    "file": "pet_ragequit_rhino",
+    "weight": 75,
+    "multiplier": 1.5,
+    "tier": "Rare",
+    "bodyPlan": "short stocky biped"
+   },
+   {
+    "name": "Giveaway Elephant",
+    "oldName": "MrFeast Bunny",
+    "file": "pet_giveaway_elephant",
+    "weight": 47,
+    "multiplier": 2,
+    "tier": "Rare",
+    "bodyPlan": "show-host elephant"
+   },
+   {
+    "name": "Livestream Octopus",
+    "oldName": "KreekHop",
+    "file": "pet_livestream_octopus",
+    "weight": 4,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "eight-armed one-man studio",
+    "blackShape": "director's chair with eight arms, a device at the end of each"
+   }
+  ],
+  "journey": "countdown to going live",
+  "entrance": "stands on its tripod on the plaza and looks at the character",
+  "motion": "pulling aside, swinging lights",
+  "signature": "The snapshot",
+  "camera": "counter-shot through the giant lens, ends nose to nose",
+  "hint": "how many lamps of the studio burn",
+  "lastSecond": "the iris closes round the egg: quiet on set",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Own",
+   "Rare": "Own",
+   "Legendary": "Own",
+   "Secret": "Rise"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.5,
+    "card": 4.6,
+    "settle": 5.2
+   },
+   "Legendary": {
+    "pop": 6.1,
+    "card": 7.9,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 9.9,
+    "card": 12.3,
+    "settle": 13.5
+   }
+  },
+  "props": [
+   "prop_microphone",
+   "prop_spotlight",
+   "prop_photo_frame",
+   "prop_clapperboard",
+   "prop_sky_cloth"
+  ],
+  "secretProps": [
+   "prop_stand_row"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "None",
+   "rest": "Flat",
+   "near": "prop_sky_cloth"
+  },
+  "giant": {
+   "file": "giant_studio_camera",
+   "what": "a studio camera as big as a house"
+  },
+  "hush": "round spot, quiet on set",
+  "hit": "a snapshot that stands still",
+  "wayOut": "hearts of the live chat rise",
+  "veil": "fx_heart",
+  "hiddenWorld": "the evening stadium with the drawing lights",
+  "smallJoke": "the frame sinks round the character, and at the click the microphone hangs in front of his face again",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "rays"
+   },
+   {
+    "file": "dome_stadium",
+    "style": "clear",
+    "colors": [
+     "#24305E",
+     "#8E6FB0"
+    ]
+   }
+  ],
+  "rareIdea": "three spotlights fight over who may light the character",
+  "legendaryTurn": "we look at ourselves through a lens, and it belongs to a camera as big as a house",
+  "secretIdea": "we fly through the lens into a stadium where lights draw the egg in the sky",
+  "revealShot": {
+   "kind": "Counter-shot",
+   "what": "first we are the lens, then we see it"
+  },
+  "meshes": [
+   121,
+   67
+  ]
+ },
+ "Mythic": {
+  "folder": "PrismaticMythicEgg",
+  "title": "Prismatic Mythic Egg",
+  "oldTitle": null,
+  "theme": "CRYSTAL MYTHS",
+  "oldTheme": "MYTHIC MEME",
+  "palette": {
+   "Cover": "#E6DEFF",
+   "Main": "#B9A2FF",
+   "Accent": "#45E0E8",
+   "Light": "#FFFFFF",
+   "Dark": "#4B1E6B"
+  },
+  "core": "#F4F0FF",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#3B2A86"
+    ],
+    [
+     -0.3,
+     "#7C63D6"
+    ],
+    [
+     0.05,
+     "#B9A2FF"
+    ],
+    [
+     0.45,
+     "#DCD2FF"
+    ],
+    [
+     1,
+     "#F9F6FF"
+    ]
+   ]
+  },
+  "eggShape": "faceted crystal whose pieces float around a bright core",
+  "pets": [
+   {
+    "name": "Marble Minotaur",
+    "oldName": "GigaChad Patrik",
+    "file": "pet_marble_minotaur",
+    "weight": 400,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "huge-shouldered biped"
+   },
+   {
+    "name": "Crystal Gargoyle",
+    "oldName": "Tachyon Overlord",
+    "file": "pet_crystal_gargoyle",
+    "weight": 300,
+    "multiplier": 1.05,
+    "tier": "Common",
+    "bodyPlan": "crouching gargoyle with folded wings"
+   },
+   {
+    "name": "Prism Jackalope",
+    "oldName": "Prismatic Hare",
+    "file": "pet_prism_jackalope",
+    "weight": 190,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "antlered hare on all fours"
+   },
+   {
+    "name": "Kapustochka Hydra",
+    "oldName": "Kapustochka God",
+    "file": "pet_kapustochka_hydra",
+    "weight": 72,
+    "multiplier": 1.6,
+    "tier": "Rare",
+    "bodyPlan": "three-headed hydra"
+   },
+   {
+    "name": "Sigma Patrik Prime",
+    "oldName": null,
+    "file": "pet_sigma_patrik_prime",
+    "weight": 35,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "marble bust on a floating pedestal"
+   },
+   {
+    "name": "Spectrum Genie",
+    "oldName": "Ultra Instinct Bunny",
+    "file": "pet_spectrum_genie",
+    "weight": 3,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "horned genie twisted out of seven ribbons of smoke",
+    "blackShape": "small lamp, a twisted column of ribbons, broad shoulders, horns and crossed arms"
+   }
+  ],
+  "journey": "splitting and merging",
+  "entrance": "stands in the sun of the plaza, a glass scale falls beside it",
+  "motion": "mirrored turning",
+  "signature": "Six become one",
+  "camera": "straight up until the ring fits the picture",
+  "hint": "how far the light runs: ghosts, facets, once round the serpent",
+  "lastSecond": "six notes become one and the colours go pale",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Grow",
+   "Rare": "Grow",
+   "Legendary": "Float",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 12,
+   "of": "the twelve facets"
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.65,
+    "card": 4.75,
+    "settle": 5.35
+   },
+   "Legendary": {
+    "pop": 6.3,
+    "card": 8.2,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.2,
+    "card": 13.0,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_glass_scale",
+   "prop_ghost_egg",
+   "prop_light_spot"
+  ],
+  "secretProps": [
+   "prop_shell_lid"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Horizon",
+   "ground": "Flip",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_glass_serpent",
+   "what": "a glass serpent round the horizon"
+  },
+  "hush": "six notes slide into one, pale and still",
+  "hit": "a clean clack, facets stand apart",
+  "wayOut": "crystals fold in a six-pointed star",
+  "veil": "fx_crystal",
+  "hiddenWorld": "the inside of the big egg",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "aurora"
+   },
+   {
+    "file": "dome_shell",
+    "style": "clear",
+    "colors": [
+     "#4B1E6B",
+     "#E6DEFF"
+    ]
+   }
+  ],
+  "rareIdea": "five ghosts fold in, the sixth goes on dancing and has to hurry",
+  "legendaryTurn": "the mint line on the horizon is a serpent of glass that coils in round us",
+  "secretIdea": "the ring closes over us: we are inside an egg and somebody knocks from outside",
+  "revealShot": {
+   "kind": "Top view",
+   "what": "we rise until the ring closes in the picture"
+  },
+  "meshes": [
+   120,
+   69
+  ]
+ },
+ "Cosmic": {
+  "folder": "MultiverseCosmicEgg",
+  "title": "Multiverse Cosmic Egg",
+  "oldTitle": null,
+  "theme": "DOORS OF THE MULTIVERSE",
+  "oldTheme": "COSMIC SECRET",
+  "palette": {
+   "Cover": "#1A1C5E",
+   "Main": "#3B4BE0",
+   "Accent": "#FFB08A",
+   "Light": "#E6F7FF",
+   "Dark": "#0D0E33"
+  },
+  "core": "#8CFFE6",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#0B0C2E"
+    ],
+    [
+     -0.2,
+     "#1F1F6E"
+    ],
+    [
+     0.1,
+     "#4B39B8"
+    ],
+    [
+     0.4,
+     "#2A6FC4"
+    ],
+    [
+     1,
+     "#0E1440"
+    ]
+   ]
+  },
+  "eggShape": "glass orb with a small galaxy inside three gyroscope rings with planets like knobs",
+  "pets": [
+   {
+    "name": "Comet Corgi",
+    "oldName": "Black Hole Bunny",
+    "file": "pet_comet_corgi",
+    "weight": 410,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "short-legged dog with a comet tail curled over its back"
+   },
+   {
+    "name": "Moon Rabbit",
+    "oldName": "Chronos Rabbit",
+    "file": "pet_moon_rabbit",
+    "weight": 300,
+    "multiplier": 1.05,
+    "tier": "Common",
+    "bodyPlan": "round crouching rabbit with a mallet"
+   },
+   {
+    "name": "Astral Kapustochka",
+    "oldName": null,
+    "file": "pet_astral_kapustochka",
+    "weight": 180,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "cabbage planet with a leaf ring"
+   },
+   {
+    "name": "Nebula Empress",
+    "oldName": null,
+    "file": "pet_nebula_empress",
+    "weight": 72,
+    "multiplier": 1.6,
+    "tier": "Rare",
+    "bodyPlan": "upright seahorse"
+   },
+   {
+    "name": "Galaxy Patrik",
+    "oldName": null,
+    "file": "pet_galaxy_patrik",
+    "weight": 35,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "rigid upright hare with a planet balanced on each ear"
+   },
+   {
+    "name": "Multiverse King",
+    "oldName": null,
+    "file": "pet_multiverse_king",
+    "weight": 3,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "nesting doll",
+    "blackShape": "skittle-shaped nesting doll whose upper half lifts off"
+   }
+  ],
+  "journey": "travelling through worlds",
+  "entrance": "stands on the plaza beside a floor plate with a door handle",
+  "motion": "falling, then flying forward through rings",
+  "signature": "The fall through the door",
+  "camera": "falls with the character until down is forward",
+  "hint": "how many rings the light runs round",
+  "lastSecond": "the fall stops, three rings turn into one line",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Slide",
+   "Legendary": "Float",
+   "Secret": "Slide"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.6,
+    "card": 8.5,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.4,
+    "card": 13.2,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_floor_door",
+   "prop_door_mat",
+   "prop_far_door",
+   "prop_world_cube"
+  ],
+  "secretProps": [
+   "prop_mini_gyroscope"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Horizon",
+   "ground": "Drop",
+   "rest": "Gone"
+  },
+  "giant": {
+   "file": "giant_gyroscope",
+   "what": "a gyroscope with worlds as beads"
+  },
+  "hush": "weight is gone, three rings are one line",
+  "hit": "a landing",
+  "wayOut": "rings fly past like doors",
+  "veil": "fx_ring",
+  "hiddenWorld": "the plaza where the player is the giant",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "nebula"
+   },
+   {
+    "file": "dome_plaza_big",
+    "style": "clear",
+    "colors": [
+     "#9FD0F5",
+     "#E9F4FF"
+    ]
+   }
+  ],
+  "rareIdea": "the egg does not want to go through the next ring and is pushed",
+  "legendaryTurn": "the rings we fell through belong to a machine as big as a solar system",
+  "secretIdea": "the machine is a toy on the plaza, and our own giant hand opens the door beside us",
+  "revealShot": {
+   "kind": "Round him",
+   "what": "the view turns round him in flight and finds the machine behind us"
+  },
+  "meshes": [
+   121,
+   68
+  ]
+ },
+ "Stellar": {
+  "folder": "SugarCometEgg",
+  "title": "Sugar Comet Egg",
+  "oldTitle": null,
+  "theme": "CANDY COMETS",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#FFD0E6",
+   "Main": "#FFA3CB",
+   "Accent": "#5FE0D0",
+   "Light": "#FFF6E6",
+   "Dark": "#7A2E6E"
+  },
+  "core": "#FFD9C7",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#FFBE8A"
+    ],
+    [
+     -0.1,
+     "#FF9EC4"
+    ],
+    [
+     0.15,
+     "#C98AE8"
+    ],
+    [
+     0.55,
+     "#6B4BC0"
+    ],
+    [
+     1,
+     "#2C1F78"
+    ]
+   ]
+  },
+  "eggShape": "soft-serve swirl egg with a sugar-crystal comet tail",
+  "pets": [
+   {
+    "name": "Gummy Bear",
+    "oldName": null,
+    "file": "pet_gummy_bear",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "sitting toddler bear"
+   },
+   {
+    "name": "Donut Snail",
+    "oldName": null,
+    "file": "pet_donut_snail",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "snail with a donut shell"
+   },
+   {
+    "name": "Cupcake Cat",
+    "oldName": null,
+    "file": "pet_cupcake_cat",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "cat sitting in a cupcake"
+   },
+   {
+    "name": "Galaxy Gummy Bear",
+    "oldName": null,
+    "file": "pet_galaxy_gummy_bear",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "big bear on all fours with a cub"
+   },
+   {
+    "name": "Triple Choco Moose",
+    "oldName": "Triple Choco Snail",
+    "file": "pet_triple_choco_moose",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "antlered moose"
+   },
+   {
+    "name": "Birthday Cupcake Cat",
+    "oldName": null,
+    "file": "pet_birthday_cupcake_cat",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "rotating three-storey cupcake tower with three cats",
+    "blackShape": "three-storey cake tower with candles and a cat on top"
+   }
+  ],
+  "journey": "a crash landing",
+  "entrance": "stands on the plaza and rocks like a runner before the start",
+  "motion": "racing and splashing",
+  "signature": "Tap, tap, crown",
+  "camera": "stands on the ground and pans after the runner",
+  "hint": "how high the light climbs: tail, swirl, cherry",
+  "lastSecond": "tick, tick, and the spoon waits while the swirl is wound up",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Jump",
+   "Rare": "Slide",
+   "Legendary": "Rise",
+   "Secret": "Rise"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.6,
+    "settle": 5.2
+   },
+   "Legendary": {
+    "pop": 6.1,
+    "card": 7.9,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.0,
+    "card": 12.5,
+    "settle": 13.6
+   }
+  },
+  "props": [
+   "prop_frosting_crown",
+   "prop_biscuit",
+   "prop_lollipop_tree",
+   "prop_cherry"
+  ],
+  "secretProps": [
+   "prop_birthday_cake"
+  ],
+  "takeover": {
+   "sky": "Sweep",
+   "angle": 60,
+   "ground": "Hop",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_spoon",
+   "what": "a polite silver spoon"
+  },
+  "hush": "two taps, then the ratchet is wound to the end",
+  "hit": "a crown of frosting splashes up",
+  "wayOut": "gumdrops pile up and roll away",
+  "veil": "fx_gumdrop",
+  "hiddenWorld": "the birthday cake as wide as the horizon",
+  "smallJoke": "the spoon steals a bit of frosting and wiggles with delight",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "waves"
+   },
+   {
+    "file": "dome_party",
+    "style": "clear",
+    "colors": [
+     "#5A2A7A",
+     "#F2A0C8"
+    ]
+   }
+  ],
+  "rareIdea": "it misses the biscuit, crashes somewhere outside the picture and comes back puffed",
+  "legendaryTurn": "a spoon as long as a ship comes out of the pink clouds, held by nobody",
+  "secretIdea": "the dough rises into a birthday cake with a candle like a tower, and it is a trick candle",
+  "revealShot": {
+   "kind": "It comes to us",
+   "what": "the view stands, the Spoon comes down into it"
+  },
+  "meshes": [
+   123,
+   63
+  ]
+ },
+ "Glacial": {
+  "folder": "IceRingEgg",
+  "title": "Ice Ring Egg",
+  "oldTitle": null,
+  "theme": "FROZEN RINGS",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#E9F7F2",
+   "Main": "#BFE6DF",
+   "Accent": "#FF7A59",
+   "Light": "#FFFFFF",
+   "Dark": "#1B3A73"
+  },
+  "core": "#E6FBFF",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#5F7F88"
+    ],
+    [
+     -0.15,
+     "#8FB4B6"
+    ],
+    [
+     0.08,
+     "#E9F7F2"
+    ],
+    [
+     0.3,
+     "#BFE6DF"
+    ],
+    [
+     1,
+     "#86A9B3"
+    ]
+   ]
+  },
+  "eggShape": "ice block egg on sled runners with an icicle crown",
+  "pets": [
+   {
+    "name": "Frost Penguin",
+    "oldName": null,
+    "file": "pet_frost_penguin",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "penguin sliding on its belly, seen from the side"
+   },
+   {
+    "name": "Ice Seal",
+    "oldName": null,
+    "file": "pet_ice_seal",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "round seal pup balancing"
+   },
+   {
+    "name": "Snow Yeti",
+    "oldName": null,
+    "file": "pet_snow_yeti",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "ball of fur with arms"
+   },
+   {
+    "name": "Emperor Penguin",
+    "oldName": null,
+    "file": "pet_emperor_penguin",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "very tall upright penguin with cloak"
+   },
+   {
+    "name": "Aurora Seal",
+    "oldName": null,
+    "file": "pet_aurora_seal",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "flying ribbon-bodied seal"
+   },
+   {
+    "name": "Abominable Yeti",
+    "oldName": null,
+    "file": "pet_abominable_yeti",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "knuckle-walking mountain",
+    "blackShape": "mountain range standing on two fists"
+   }
+  ],
+  "journey": "a race that ends in stillness",
+  "entrance": "stands on its runners on the warm stone and drips",
+  "motion": "sliding",
+  "signature": "One perfect slice",
+  "camera": "bobsled low over the ice, then from high above",
+  "hint": "what the line has drawn when it lights up",
+  "lastSecond": "no sound at all, only the white line climbs up the egg",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Slide",
+   "Rare": "Grow",
+   "Legendary": "Rise",
+   "Secret": "Float"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 2,
+   "of": "two halves, left and right"
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.45,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.7,
+    "settle": 5.3
+   },
+   "Legendary": {
+    "pop": 6.5,
+    "card": 8.3,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.4,
+    "card": 13.0,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_ice_line",
+   "prop_snowflake_drawing",
+   "prop_snow_flag"
+  ],
+  "secretProps": [
+   "prop_popup_arch",
+   "prop_popup_tower"
+  ],
+  "takeover": {
+   "sky": "Sweep",
+   "angle": 0,
+   "ground": "None",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_skate",
+   "what": "an ice skate as big as a ship"
+  },
+  "hush": "every sound is gone",
+  "hit": "one slice, and every sound comes back",
+  "wayOut": "a frozen window melts from a breath",
+  "veil": "fx_ice",
+  "hiddenWorld": "the pop-up palace of thin ice",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "aurora"
+   },
+   {
+    "file": "dome_paper",
+    "style": "clear",
+    "colors": [
+     "#F4FAF8",
+     "#BFE6DF"
+    ]
+   }
+  ],
+  "rareIdea": "somebody knocks from inside, and the line starts again exactly there",
+  "legendaryTurn": "a skate as big as a ship draws a snowflake on the lake, and we see it from above",
+  "secretIdea": "the lake folds up along its lines like a pop-up book and is a palace",
+  "revealShot": {
+   "kind": "Ride beside",
+   "what": "low next to the blade, then a stop for the pirouette"
+  },
+  "meshes": [
+   119,
+   65
+  ]
+ },
+ "Toxic": {
+  "folder": "ToxicOozeEgg",
+  "title": "Toxic Ooze Egg",
+  "oldTitle": null,
+  "theme": "SLIME LAB",
+  "oldTheme": "SLIME PLANET",
+  "palette": {
+   "Cover": "#D9FF6B",
+   "Main": "#86D92B",
+   "Accent": "#8E4DE0",
+   "Light": "#F6FFD9",
+   "Dark": "#2A2340"
+  },
+  "core": "#B6FF3C",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#22301C"
+    ],
+    [
+     -0.1,
+     "#3E6B2A"
+    ],
+    [
+     0.15,
+     "#86B83C"
+    ],
+    [
+     0.55,
+     "#4B7A3A"
+    ],
+    [
+     1,
+     "#24333A"
+    ]
+   ]
+  },
+  "eggShape": "barrel egg with a valve wheel and running slime cap",
+  "pets": [
+   {
+    "name": "Slime Blob",
+    "oldName": null,
+    "file": "pet_slime_blob",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "one-piece dome"
+   },
+   {
+    "name": "Mutant Frog",
+    "oldName": null,
+    "file": "pet_mutant_frog",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "wide squat frog"
+   },
+   {
+    "name": "Acid Axolotl",
+    "oldName": null,
+    "file": "pet_acid_axolotl",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "S-curved swimmer seen from the side"
+   },
+   {
+    "name": "Nuclear Slime",
+    "oldName": null,
+    "file": "pet_nuclear_slime",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "slime in a walking barrel"
+   },
+   {
+    "name": "Radioactive Frog",
+    "oldName": null,
+    "file": "pet_radioactive_frog",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "upright biped in a hazard suit"
+   },
+   {
+    "name": "Plasma Axolotl",
+    "oldName": null,
+    "file": "pet_plasma_axolotl",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "winged eel-like serpent",
+    "blackShape": "S-curve in the air with six flame wings"
+   }
+  ],
+  "journey": "pressure building up",
+  "entrance": "stands on the plaza and burps, the sky begins to drip",
+  "motion": "swelling",
+  "signature": "The cork",
+  "camera": "is pushed back by the bubble",
+  "hint": "how many skins of the bubble light up",
+  "lastSecond": "needle at the stop, the cork stops creaking",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Drop",
+   "Rare": "Slide",
+   "Legendary": "Rise",
+   "Secret": "Float"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 10
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.7,
+    "settle": 5.3
+   },
+   "Legendary": {
+    "pop": 6.1,
+    "card": 7.9,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.1,
+    "card": 12.6,
+    "settle": 13.7
+   }
+  },
+  "props": [
+   "prop_jar_wall",
+   "prop_slime_bubble",
+   "prop_pressure_gauge",
+   "prop_cork"
+  ],
+  "secretProps": [
+   "prop_soap_ring"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Drop",
+   "rest": "Flat",
+   "near": "fx_drop"
+  },
+  "giant": {
+   "file": "giant_professor",
+   "what": "a slime professor outside the jar"
+  },
+  "hush": "the skin squeaks flat and stops",
+  "hit": "a cork out of the lid of the world",
+  "wayOut": "slime runs down, a wiper takes it off",
+  "veil": "fx_drop",
+  "hiddenWorld": "the desk by lamplight, on the tip of the professor's nose",
+  "smallJoke": "the cork comes down again, exactly on the professor's head",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "clouds"
+   },
+   {
+    "file": "dome_desk",
+    "style": "clear",
+    "colors": [
+     "#5A4A3A",
+     "#F2D9A0"
+    ]
+   }
+  ],
+  "rareIdea": "the egg has the hiccups and a finger taps the air: it is glass",
+  "legendaryTurn": "behind the green mist is a glass wall, and behind it a kind professor with goggles like houses",
+  "secretIdea": "the bubble lands on the professor's nose, and his laugh bursts it",
+  "revealShot": {
+   "kind": "Counter-shot",
+   "what": "from outside through the goggles, then his face"
+  },
+  "meshes": [
+   129,
+   68
+  ]
+ },
+ "Neon": {
+  "folder": "ArcadeEgg",
+  "title": "Arcade Egg",
+  "oldTitle": null,
+  "theme": "ARCADE STATION",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#0E0B26",
+   "Main": "#8E8AA8",
+   "Accent": "#23E6F2",
+   "Light": "#F2FBFF",
+   "Dark": "#080616"
+  },
+  "core": "#7DFF6A",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#05040F"
+    ],
+    [
+     -0.05,
+     "#2B1266"
+    ],
+    [
+     0.02,
+     "#7A1FA8"
+    ],
+    [
+     0.2,
+     "#1B1450"
+    ],
+    [
+     1,
+     "#07061A"
+    ]
+   ]
+  },
+  "eggShape": "voxel egg with a screen face, joystick and coin slot",
+  "pets": [
+   {
+    "name": "Pixel Robot",
+    "oldName": null,
+    "file": "pet_pixel_robot",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "cube robot biped"
+   },
+   {
+    "name": "Disco Dog",
+    "oldName": null,
+    "file": "pet_disco_dog",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "dancing biped dog"
+   },
+   {
+    "name": "Arcade Dino",
+    "oldName": null,
+    "file": "pet_arcade_dino",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "stout square-spiked dinosaur hugging a joystick"
+   },
+   {
+    "name": "Glitch Robot",
+    "oldName": null,
+    "file": "pet_glitch_robot",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "sliced floating robot"
+   },
+   {
+    "name": "Boombox Dachshund",
+    "oldName": "Phonk DJ Dog",
+    "file": "pet_boombox_dachshund",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "extra-long dog across the picture with a boombox as its middle"
+   },
+   {
+    "name": "Final Boss Dino",
+    "oldName": null,
+    "file": "pet_final_boss_dino",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "giant floating head with two fists",
+    "blackShape": "floating horned head between two floating fists"
+   }
+  ],
+  "journey": "a video game level",
+  "entrance": "stands on the plaza and blinks, one pixel of the sky is missing",
+  "motion": "hopping in steps",
+  "signature": "Three clicks",
+  "camera": "flat side view that swings into depth",
+  "hint": "how many tokens carry the light",
+  "lastSecond": "pause: the picture freezes in the middle of a jump",
+  "darkSecret": true,
+  "arrival": {
+   "Common": "Drop",
+   "Rare": "Drop",
+   "Legendary": "Rise",
+   "Secret": "Slide"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 14,
+   "of": "square groups of cubes"
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.95,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.7,
+    "settle": 5.3
+   },
+   "Legendary": {
+    "pop": 6.4,
+    "card": 8.2,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.4,
+    "card": 13.0,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_level_blocks",
+   "prop_token",
+   "prop_pixel_cloud",
+   "prop_lift"
+  ],
+  "secretProps": [
+   "prop_cabinet"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Hop",
+   "rest": "Flat",
+   "near": "fx_cube"
+  },
+  "giant": {
+   "file": "giant_block_face",
+   "what": "a level that is a face"
+  },
+  "hush": "pause: frozen in the jump, three greys",
+  "hit": "three clicks of a lock",
+  "wayOut": "pixels stack up and drop",
+  "veil": "fx_cube",
+  "hiddenWorld": "the dark arcade hall in front of the cabinet",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "grid"
+   },
+   {
+    "file": "dome_hall",
+    "style": "embers",
+    "colors": [
+     "#080616",
+     "#3A1F6E"
+    ]
+   }
+  ],
+  "rareIdea": "the egg bumps its head and needs a run-up, a window watches the lift like an eye",
+  "legendaryTurn": "the view swings round and the level is a face of blocks that holds the last token on its tongue",
+  "secretIdea": "the token falls out of the picture: the game was the screen of a cabinet as high as a tower",
+  "revealShot": {
+   "kind": "Swing",
+   "what": "flat side view that swings into depth"
+  },
+  "meshes": [
+   123,
+   64
+  ]
+ },
+ "Infernal": {
+  "folder": "DragonForgeEgg",
+  "title": "Dragon Forge Egg",
+  "oldTitle": null,
+  "theme": "DRAGON FORGE",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#3A0F12",
+   "Main": "#4B3A3C",
+   "Accent": "#FF6A2A",
+   "Light": "#FFE9C9",
+   "Dark": "#1E1216"
+  },
+  "core": "#FF6A2A",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#FF6A2A"
+    ],
+    [
+     -0.35,
+     "#9E2A16"
+    ],
+    [
+     0,
+     "#4A1518"
+    ],
+    [
+     0.5,
+     "#22101A"
+    ],
+    [
+     1,
+     "#120A14"
+    ]
+   ]
+  },
+  "eggShape": "dragon-scale egg with ram horns, chained and rooted in an anvil foot",
+  "pets": [
+   {
+    "name": "Baby Dragon",
+    "oldName": null,
+    "file": "pet_baby_dragon",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "sitting big-headed dragon"
+   },
+   {
+    "name": "Magma Golem",
+    "oldName": null,
+    "file": "pet_magma_golem",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "stove-bellied boulder biped"
+   },
+   {
+    "name": "Phoenix Chick",
+    "oldName": null,
+    "file": "pet_phoenix_chick",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "round chick"
+   },
+   {
+    "name": "Blue Flame Dragon",
+    "oldName": null,
+    "file": "pet_blue_flame_dragon",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "long coiled flying dragon"
+   },
+   {
+    "name": "Obsidian Golem",
+    "oldName": null,
+    "file": "pet_obsidian_golem",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "floating knight of loose shards"
+   },
+   {
+    "name": "Immortal Phoenix",
+    "oldName": null,
+    "file": "pet_immortal_phoenix",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "grand firebird with spread wings",
+    "blackShape": "two wings raised like a U, five plumes to the ground like a train"
+   }
+  ],
+  "journey": "being forged",
+  "entrance": "stands in its anvil foot on the plaza, the blows come from below",
+  "motion": "hammering",
+  "signature": "The last blow",
+  "camera": "one step closer with every blow",
+  "hint": "where the glow sits: seams, ring, horns",
+  "lastSecond": "the hammer hangs at its highest point, the fire burns blue",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Grow",
+   "Rare": "Grow",
+   "Legendary": "Grow",
+   "Secret": "Drop"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.45,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.3,
+    "card": 8.1,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.3,
+    "card": 12.9,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_anvil_big",
+   "prop_chain",
+   "prop_hammer",
+   "prop_bellows"
+  ],
+  "secretProps": [
+   "prop_chain_star"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Drop",
+   "rest": "Broken"
+  },
+  "giant": {
+   "file": "giant_old_dragon",
+   "what": "an old dragon with glasses"
+  },
+  "hush": "the hammer hangs, the fire is blue and still",
+  "hit": "the last blow",
+  "wayOut": "burns through like paper",
+  "veil": "fx_flame",
+  "hiddenWorld": "the forge under the open night sky",
+  "smallJoke": "the smith hiccups and his smoke ring lands round the character's neck",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "embers"
+   },
+   {
+    "file": "dome_star_forge",
+    "style": "nebula",
+    "colors": [
+     "#141033",
+     "#FFB070"
+    ]
+   }
+  ],
+  "rareIdea": "the hammer bounces off, and a claw moves the egg straight with two finger tips",
+  "legendaryTurn": "a lamp in the smoke is one glass of a pair of glasses: an old dragon is the smith",
+  "secretIdea": "the hammer breaks, so they go up the chimney and strike with a star",
+  "revealShot": {
+   "kind": "Detail first",
+   "what": "one glass of the glasses, then all of him"
+  },
+  "meshes": [
+   121,
+   66
+  ]
+ },
+ "Abyssal": {
+  "folder": "KrakenPearlEgg",
+  "title": "Kraken Pearl Egg",
+  "oldTitle": null,
+  "theme": "DEEP SPACE OCEAN",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#0A2A5C",
+   "Main": "#173F7F",
+   "Accent": "#FF8FA3",
+   "Light": "#DFFBF4",
+   "Dark": "#071633"
+  },
+  "core": "#7CFFD8",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#050B1C"
+    ],
+    [
+     -0.2,
+     "#0A1E44"
+    ],
+    [
+     0.2,
+     "#173F7F"
+    ],
+    [
+     0.6,
+     "#2C6A9E"
+    ],
+    [
+     1,
+     "#5FB7B8"
+    ]
+   ]
+  },
+  "eggShape": "giant clam holding a pearl, wrapped in curled kraken arms",
+  "pets": [
+   {
+    "name": "Baby Kraken",
+    "oldName": null,
+    "file": "pet_baby_kraken",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "head with eight short arms"
+   },
+   {
+    "name": "Space Whale",
+    "oldName": null,
+    "file": "pet_space_whale",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "round floating whale"
+   },
+   {
+    "name": "Angler Fish",
+    "oldName": null,
+    "file": "pet_angler_fish",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "narrow upright fish on two fins with a lantern pole"
+   },
+   {
+    "name": "Royal Kraken",
+    "oldName": null,
+    "file": "pet_royal_kraken",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "nautilus with a spiral shell throne"
+   },
+   {
+    "name": "Galaxy Whale",
+    "oldName": null,
+    "file": "pet_galaxy_whale",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "long whale in an arc across the picture with an airship cabin"
+   },
+   {
+    "name": "Abyss Angler",
+    "oldName": null,
+    "file": "pet_abyss_angler",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "giant mouth with a living lure",
+    "blackShape": "mouth as wide as the pet with a tiny fish on a rod in front of it"
+   }
+  ],
+  "journey": "going down and being watched",
+  "entrance": "stands dry on the plaza, the sea comes to it",
+  "motion": "sinking and drifting",
+  "signature": "The pearl lights up",
+  "camera": "one endless glide backwards",
+  "hint": "how far away the rings are that send the light",
+  "lastSecond": "the lights go out in the order in which they came, a grey pearl is left",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Rise",
+   "Rare": "Slide",
+   "Legendary": "Float",
+   "Secret": "Rise"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 10
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.6,
+    "card": 8.6,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.4,
+    "card": 13.2,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_kelp",
+   "prop_shell_plate",
+   "prop_light_ring",
+   "prop_sun_disc_water",
+   "prop_far_arm"
+  ],
+  "secretProps": [
+   "prop_open_hand"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Top",
+   "ground": "Drop",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_kraken",
+   "what": "a kraken made only of rings of light"
+  },
+  "hush": "the lights go out one by one",
+  "hit": "the pearl lights up, soft",
+  "wayOut": "bubbles burst from the middle",
+  "veil": "fx_bubble",
+  "hiddenWorld": "the shallow sea in a pink morning, on the kraken's hand",
+  "smallJoke": "the arm tip pats the character's head twice",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "waves"
+   },
+   {
+    "file": "dome_surface",
+    "style": "clouds",
+    "colors": [
+     "#BFD8E6",
+     "#FFC4B0"
+    ]
+   }
+  ],
+  "rareIdea": "an arm tip lifts the egg, listens to it and tickles it",
+  "legendaryTurn": "we glide back and there is always one more row of lights: it is larger than the picture",
+  "secretIdea": "we have been standing on its open hand, and it lifts us into a pink morning",
+  "revealShot": {
+   "kind": "Pull-back",
+   "what": "endless, there is always one more row"
+  },
+  "meshes": [
+   144,
+   66
+  ]
+ },
+ "Chrono": {
+  "folder": "TimeRiftEgg",
+  "title": "Time Rift Egg",
+  "oldTitle": null,
+  "theme": "CLOCKWORK RIFT",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#0F3A40",
+   "Main": "#1F7A80",
+   "Accent": "#C08E55",
+   "Light": "#FFF0D2",
+   "Dark": "#1B1440"
+  },
+  "core": "#8CF0B8",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#1B1440"
+    ],
+    [
+     -0.1,
+     "#23305E"
+    ],
+    [
+     0.1,
+     "#2F6F78"
+    ],
+    [
+     0.4,
+     "#1D3A5C"
+    ],
+    [
+     1,
+     "#0F1030"
+    ]
+   ]
+  },
+  "eggShape": "pocket-watch egg with a dial, gear collar and hanger ring",
+  "pets": [
+   {
+    "name": "Clockwork Owl",
+    "oldName": null,
+    "file": "pet_clockwork_owl",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "round perched wind-up owl"
+   },
+   {
+    "name": "Gear Turtle",
+    "oldName": null,
+    "file": "pet_gear_turtle",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "low domed quadruped"
+   },
+   {
+    "name": "Hourglass Fox",
+    "oldName": null,
+    "file": "pet_hourglass_fox",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "fox with an hourglass body"
+   },
+   {
+    "name": "Midnight Owl",
+    "oldName": null,
+    "file": "pet_midnight_owl",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "cuckoo clock house with an owl inside"
+   },
+   {
+    "name": "Quantum Turtle",
+    "oldName": null,
+    "file": "pet_quantum_turtle",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "tower of three turtles"
+   },
+   {
+    "name": "Timeless Fox",
+    "oldName": null,
+    "file": "pet_timeless_fox",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "sitting fox on a flat floating dial with two clock-hand tails",
+    "blackShape": "slim sitting fox with two long straight tails that stand like clock hands"
+   }
+  ],
+  "journey": "time running backwards",
+  "entrance": "hangs in the air in twelve pieces when the show begins",
+  "motion": "rewinding, then ticking",
+  "signature": "The same explosion twice",
+  "camera": "swings against the pendulum",
+  "hint": "how many moving parts of the clock carry the light",
+  "lastSecond": "the pendulum hangs at its turning point and the tick is missing",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Grow",
+   "Rare": "Grow",
+   "Legendary": "Grow",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 12,
+   "of": "twelve slices round the dial"
+  },
+  "timing": {
+   "Common": {
+    "pop": 2.0,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.4,
+    "card": 8.3,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.3,
+    "card": 13.0,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_gear_big",
+   "prop_glass_bell",
+   "prop_key"
+  ],
+  "secretProps": [
+   "prop_hourglass_neck",
+   "prop_sand_stream"
+  ],
+  "takeover": {
+   "sky": "Sweep",
+   "angle": 180,
+   "ground": "None",
+   "rest": "Broken"
+  },
+  "giant": {
+   "file": "giant_pendulum",
+   "what": "a pendulum with a small door in it"
+  },
+  "hush": "it hangs at its turning point, the tick is missing",
+  "hit": "the same explosion a second time",
+  "wayOut": "glass flies together and slides up",
+  "veil": "Glass",
+  "hiddenWorld": "the inside of the hourglass",
+  "smallJoke": "the hall trembles for twelve strokes and a cuckoo as small as a thumb comes out",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "nebula"
+   },
+   {
+    "file": "dome_sand",
+    "style": "rays",
+    "colors": [
+     "#C08E55",
+     "#FFF0D2"
+    ]
+   }
+  ],
+  "rareIdea": "everything runs forward too fast, and the character holds the hand of the clock with one finger",
+  "legendaryTurn": "the rewind does not stop at the egg: it becomes chalk lines, and a pendulum as big as a house builds it again",
+  "secretIdea": "we stand in an hourglass as big as a valley, and somebody turns it over",
+  "revealShot": {
+   "kind": "From the side",
+   "what": "the bob crosses the picture from right to left"
+  },
+  "meshes": [
+   121,
+   68
+  ]
+ },
+ "Void": {
+  "folder": "EventHorizonEgg",
+  "title": "Event Horizon Egg",
+  "oldTitle": null,
+  "theme": "BLACK HOLE",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#12081F",
+   "Main": "#2A1248",
+   "Accent": "#FF8A2E",
+   "Light": "#EADCFF",
+   "Dark": "#05020A"
+  },
+  "core": "#9B5CFF",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#05020A"
+    ],
+    [
+     -0.15,
+     "#170A2C"
+    ],
+    [
+     0.05,
+     "#3A1A63"
+    ],
+    [
+     0.3,
+     "#140A28"
+    ],
+    [
+     1,
+     "#05020A"
+    ]
+   ]
+  },
+  "eggShape": "black egg-shaped hole inside an upright light ring and a tilted disc",
+  "pets": [
+   {
+    "name": "Void Cat",
+    "oldName": null,
+    "file": "pet_void_cat",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "sitting cat with a waist ring"
+   },
+   {
+    "name": "Shadow Serpent",
+    "oldName": null,
+    "file": "pet_shadow_serpent",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "coiled snake with a hood"
+   },
+   {
+    "name": "Eclipse Moth",
+    "oldName": null,
+    "file": "pet_eclipse_moth",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "fluffy six-legged moth on foot"
+   },
+   {
+    "name": "Singularity Cat",
+    "oldName": null,
+    "file": "pet_singularity_cat",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "perfect ball cat with an accretion disc"
+   },
+   {
+    "name": "Antimatter Serpent",
+    "oldName": null,
+    "file": "pet_antimatter_serpent",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "ring serpent biting its own tail"
+   },
+   {
+    "name": "Supernova Moth",
+    "oldName": null,
+    "file": "pet_supernova_moth",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "six-winged stained-glass star",
+    "blackShape": "six-pointed star of wings with a tiny body"
+   }
+  ],
+  "journey": "everything falls inwards",
+  "entrance": "stands on the plaza and eats a leaf",
+  "motion": "being pulled in",
+  "signature": "Plop",
+  "camera": "vertigo: back and wider while the egg keeps its size",
+  "hint": "where the last thread of light goes out",
+  "lastSecond": "an empty pale page, no sound, only the character",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Float",
+   "Rare": "Grow",
+   "Legendary": "Grow",
+   "Secret": "Rise"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 2.0,
+    "card": 2.55,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.7,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.6,
+    "card": 8.5,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.4,
+    "card": 13.1,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_crumb_ring",
+   "prop_black_drop",
+   "prop_plate_loose"
+  ],
+  "secretProps": [
+   "prop_sky_tree",
+   "prop_sky_fruit"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "Drop",
+   "rest": "Gone",
+   "near": "swirl"
+  },
+  "giant": {
+   "file": "giant_void_egg",
+   "what": "the egg itself, grown by everything it eats"
+  },
+  "hush": "an empty pale page",
+  "hit": "one drop: plop",
+  "wayOut": "discs shrink to a point that opens as a ring",
+  "veil": "fx_disc",
+  "hiddenWorld": "the pale page with the tree of skies",
+  "smallJoke": "the small stone comes back last and lies down where it was",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "storm"
+   },
+   {
+    "file": "dome_page",
+    "style": "clear",
+    "colors": [
+     "#B9A8D8",
+     "#CBBCE4"
+    ]
+   },
+   {
+    "file": "dome_tree",
+    "style": "clear",
+    "colors": [
+     "#C6BAE0",
+     "#DDD4EE"
+    ]
+   }
+  ],
+  "rareIdea": "it is full and burps, a small stone tries to get away on tiptoe",
+  "legendaryTurn": "it eats land and storm, stands before us like a wall, and politely takes the last leaf",
+  "secretIdea": "on the empty page a tree grows whose fruits are skies",
+  "revealShot": {
+   "kind": "Sideways ride",
+   "what": "along a wall that does not end"
+  },
+  "meshes": [
+   108,
+   61
+  ]
+ },
+ "Divine": {
+  "folder": "HaloEgg",
+  "title": "Halo Egg",
+  "oldTitle": null,
+  "theme": "GATES OF DAWN",
+  "oldTheme": "HEAVEN'S GATE",
+  "palette": {
+   "Cover": "#FFF4E4",
+   "Main": "#FFD9C9",
+   "Accent": "#D98FA8",
+   "Light": "#FFFFFF",
+   "Dark": "#8A6A9E"
+  },
+  "core": "#FFF6E8",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#FFE6C7"
+    ],
+    [
+     -0.1,
+     "#FFD0C4"
+    ],
+    [
+     0.2,
+     "#E9C6F0"
+    ],
+    [
+     0.6,
+     "#C3CFFF"
+    ],
+    [
+     1,
+     "#F7F3FF"
+    ]
+   ]
+  },
+  "eggShape": "slender pearl egg wrapped in two feathered wings under a halo, on a small cloud",
+  "pets": [
+   {
+    "name": "Star Unicorn",
+    "oldName": null,
+    "file": "pet_star_unicorn",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "standing pony"
+   },
+   {
+    "name": "Cherub Lamb",
+    "oldName": null,
+    "file": "pet_cherub_lamb",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "round woolly ball with tiny wings"
+   },
+   {
+    "name": "Sun Lion",
+    "oldName": null,
+    "file": "pet_sun_lion",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "sitting lion cub"
+   },
+   {
+    "name": "Nightmare Unicorn",
+    "oldName": null,
+    "file": "pet_nightmare_unicorn",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "rearing horse with bat wings"
+   },
+   {
+    "name": "Archangel Lamb",
+    "oldName": null,
+    "file": "pet_archangel_lamb",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "upright knight with four wings"
+   },
+   {
+    "name": "Eternal Lion",
+    "oldName": null,
+    "file": "pet_eternal_lion",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "resting lion across the picture with three turning rings round its head",
+    "blackShape": "long low lying lion with rings round the head only"
+   }
+  ],
+  "journey": "being lifted up",
+  "entrance": "sleeps on its small cloud on the plaza and rises with the character",
+  "motion": "floating and unfolding",
+  "signature": "The bell",
+  "camera": "low from the side, lifted like a held breath",
+  "hint": "how many halos hang over the egg",
+  "lastSecond": "the bell swings out and stays, everything sounds muffled",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Float",
+   "Rare": "Float",
+   "Legendary": "Float",
+   "Secret": "Float"
+  },
+  "cracks": {
+   "kind": "auto",
+   "pieces": 12
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.9,
+    "card": 2.5,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.6,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.5,
+    "card": 8.5,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.3,
+    "card": 13.0,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_step",
+   "prop_halo_ring",
+   "prop_light_thread"
+  ],
+  "secretProps": [
+   "prop_echo_bell"
+  ],
+  "takeover": {
+   "sky": "Iris",
+   "from": "Top",
+   "ground": "None",
+   "rest": "Float"
+  },
+  "giant": {
+   "file": "giant_bell",
+   "what": "a bell with the egg as its clapper"
+  },
+  "hush": "muffled, feathers on every ear",
+  "hit": "one bell stroke that shakes nothing",
+  "wayOut": "feathers, breathed away",
+  "veil": "fx_feather",
+  "hiddenWorld": "the dawn in the ring of the eight echo bells",
+  "smallJoke": null,
+  "domes": [
+   {
+    "file": "dome",
+    "style": "rays"
+   },
+   {
+    "file": "dome_echo",
+    "style": "aurora",
+    "colors": [
+     "#8A6A9E",
+     "#FFD9C9"
+    ]
+   }
+  ],
+  "rareIdea": "it wraps itself in shyly, and a thread of light takes it by its ring",
+  "legendaryTurn": "behind the clouds hangs a whole bell, and a thread makes the egg its clapper",
+  "secretIdea": "the stroke opens nothing, but its echo comes back as eight bells that stand round us",
+  "revealShot": {
+   "kind": "From the side",
+   "what": "bell, thread, egg and he in one picture"
+  },
+  "meshes": [
+   121,
+   63
+  ]
+ },
+ "Patrik": {
+  "folder": "GoldenPatrikEgg",
+  "title": "Golden Patrik Egg",
+  "oldTitle": null,
+  "theme": "PLANET PATRIK",
+  "oldTheme": null,
+  "palette": {
+   "Cover": "#6B4226",
+   "Main": "#7FB845",
+   "Accent": "#A63D4A",
+   "Light": "#FFF2D0",
+   "Dark": "#3A2016"
+  },
+  "core": "#A8F06A",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#3E6B2A"
+    ],
+    [
+     -0.1,
+     "#A8E063"
+    ],
+    [
+     0.12,
+     "#FFE08A"
+    ],
+    [
+     0.5,
+     "#5B7FD0"
+    ],
+    [
+     1,
+     "#141E54"
+    ]
+   ]
+  },
+  "eggShape": "golden egg with two dark-tipped hare ears and a bored face",
+  "pets": [
+   {
+    "name": "Kapustochka Titan",
+    "oldName": null,
+    "file": "pet_kapustochka_titan",
+    "weight": 500,
+    "multiplier": 1,
+    "tier": "Common",
+    "bodyPlan": "cabbage ball with leaf fists"
+   },
+   {
+    "name": "Sofa Patrik",
+    "oldName": null,
+    "file": "pet_sofa_patrik",
+    "weight": 300,
+    "multiplier": 1.1,
+    "tier": "Common",
+    "bodyPlan": "hare sitting on a sofa"
+   },
+   {
+    "name": "Patrik Emperor",
+    "oldName": null,
+    "file": "pet_patrik_emperor",
+    "weight": 130,
+    "multiplier": 1.25,
+    "tier": "Common",
+    "bodyPlan": "upright robed hare"
+   },
+   {
+    "name": "Void Kapustochka Titan",
+    "oldName": null,
+    "file": "pet_void_kapustochka_titan",
+    "weight": 50,
+    "multiplier": 1.75,
+    "tier": "Rare",
+    "bodyPlan": "carnivorous cabbage plant"
+   },
+   {
+    "name": "Galaxy Sofa Patrik",
+    "oldName": null,
+    "file": "pet_galaxy_sofa_patrik",
+    "weight": 18,
+    "multiplier": 2.5,
+    "tier": "Rare",
+    "bodyPlan": "hare lying on a flying sofa across the picture"
+   },
+   {
+    "name": "The First Patrik",
+    "oldName": null,
+    "file": "pet_the_first_patrik",
+    "weight": 2,
+    "multiplier": 6,
+    "tier": "Legendary",
+    "bodyPlan": "small wild hare inside a giant constellation of a hare",
+    "blackShape": "giant angular constellation of a hare with a small hare sitting in it"
+   }
+  ],
+  "journey": "waiting",
+  "entrance": "sits on the plaza beside a floor lamp",
+  "motion": "not moving at all",
+  "signature": "The blink",
+  "camera": "one locked shot",
+  "hint": "which things are switched on: television, room, moon",
+  "lastSecond": "waiting, a little longer than is comfortable",
+  "darkSecret": false,
+  "arrival": {
+   "Common": "Grow",
+   "Rare": "Grow",
+   "Legendary": "Grow",
+   "Secret": "Grow"
+  },
+  "cracks": {
+   "kind": "hand",
+   "pieces": 2,
+   "of": "cap and cup, like a breakfast egg"
+  },
+  "timing": {
+   "Common": {
+    "pop": 1.85,
+    "card": 2.45,
+    "settle": 2.8
+   },
+   "Rare": {
+    "pop": 3.8,
+    "card": 4.8,
+    "settle": 5.4
+   },
+   "Legendary": {
+    "pop": 6.6,
+    "card": 8.5,
+    "settle": 9.0
+   },
+   "Secret": {
+    "pop": 10.6,
+    "card": 13.3,
+    "settle": 14.0
+   }
+  },
+  "props": [
+   "prop_sofa",
+   "prop_room_wall",
+   "prop_lamp",
+   "prop_tv",
+   "prop_kapustochka"
+  ],
+  "secretProps": [
+   "prop_tiny_room"
+  ],
+  "takeover": {
+   "sky": "Fade",
+   "ground": "None",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_patrik_mountain",
+   "what": "a mountain with hare ears that does nothing"
+  },
+  "hush": "waiting longer than is comfortable",
+  "hit": "a blink",
+  "wayOut": "cabbage leaves are laid down one by one",
+  "veil": "fx_leaf",
+  "hiddenWorld": "the test card with a television in which our own room stands",
+  "smallJoke": "the cabbage moon moves one centimetre closer",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "clouds"
+   },
+   {
+    "file": "dome_test",
+    "style": "grid",
+    "colors": [
+     "#4E5F86",
+     "#7FA7A0",
+     "#7FB845",
+     "#C9B27A",
+     "#A87A8C",
+     "#E8DCC0"
+    ]
+   }
+  ],
+  "rareIdea": "a small cabbage moves one centimetre closer by itself",
+  "legendaryTurn": "the walls fall over one by one, and outside sits a mountain with the same face",
+  "secretIdea": "the mountain has a remote control and is not interested in our world",
+  "revealShot": {
+   "kind": "Locked",
+   "what": "only the lens opens"
+  },
+  "meshes": [
+   131,
+   68
+  ]
+ },
+ "_secrets": {
+  "folder": "_secrets",
+  "title": "Secret pets",
+  "theme": "THE FOUR SECRETS",
+  "palette": {
+   "Cover": "#1A0B24",
+   "Main": "#FF4ED6",
+   "Accent": "#FFE08A",
+   "Light": "#FFF2FB",
+   "Dark": "#120616"
+  },
+  "core": "#FF9AE6",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#120616"
+    ],
+    [
+     -0.1,
+     "#3A1150"
+    ],
+    [
+     0.15,
+     "#7A2A8E"
+    ],
+    [
+     0.6,
+     "#2B1248"
+    ],
+    [
+     1,
+     "#120616"
+    ]
+   ]
+  },
+  "pets": [
+   {
+    "name": "Secret Golden Patrik",
+    "oldName": null,
+    "file": "pet_secret_golden_patrik",
+    "weight": null,
+    "multiplier": 4,
+    "tier": "Secret",
+    "bodyPlan": "solid gold hare monument with four bowing cabbages",
+    "show": {
+     "idea": "Wealth",
+     "giant": "a gold bar as tall as a door",
+     "hush": "nothing moves round the bar",
+     "hit": "the heaviest thud",
+     "props": [
+      "prop_gold_bar",
+      "prop_gold_shell"
+     ],
+     "light": "#FFE08A"
+    }
+   },
+   {
+    "name": "Secret Kapustochka Emperor",
+    "oldName": null,
+    "file": "pet_secret_kapustochka_emperor",
+    "weight": null,
+    "multiplier": 4,
+    "tier": "Secret",
+    "bodyPlan": "three-row leaf lotus with a tiny floating sprout emperor",
+    "show": {
+     "idea": "Scale",
+     "giant": "a cabbage as big as the picture",
+     "hush": "light and a dot with a crown",
+     "hit": "a pip",
+     "props": [
+      "prop_leaf_row"
+     ],
+     "light": "#8CFF6A"
+    }
+   },
+   {
+    "name": "Secret Phonk Sovereign",
+    "oldName": null,
+    "file": "pet_secret_phonk_sovereign",
+    "weight": null,
+    "multiplier": 4,
+    "tier": "Secret",
+    "bodyPlan": "chrome panther lying on a speaker throne",
+    "show": {
+     "idea": "Power",
+     "giant": "a mane of five bars of light",
+     "hush": "a lifted paw stops the world",
+     "hit": "the paw comes down",
+     "props": [
+      "prop_bar_light"
+     ],
+     "light": "#7A3BFF"
+    }
+   },
+   {
+    "name": "Secret Void Bunny",
+    "oldName": null,
+    "file": "pet_secret_void_bunny",
+    "weight": null,
+    "multiplier": 4,
+    "tier": "Secret",
+    "bodyPlan": "bunny drawn in the air with one line of light",
+    "show": {
+     "idea": "Mystery",
+     "giant": "one line of light",
+     "hush": "the odds stand, the line hesitates before the second ear",
+     "hit": "the line closes",
+     "props": [
+      "prop_line_spark",
+      "prop_line_heart"
+     ],
+     "light": "#FF8CF0"
+    }
+   }
+  ]
+ },
+ "_exclusives": {
+  "folder": "_exclusives",
+  "title": "Exclusive pets",
+  "theme": "THE VAULT",
+  "palette": {
+   "Cover": "#16202E",
+   "Main": "#C9A24B",
+   "Accent": "#38E0C8",
+   "Light": "#FFF6DF",
+   "Dark": "#0C131D"
+  },
+  "core": "#D8F7EE",
+  "dome": {
+   "radius": 150,
+   "stops": [
+    [
+     -1,
+     "#0C131D"
+    ],
+    [
+     -0.1,
+     "#1B2A3D"
+    ],
+    [
+     0.2,
+     "#2F4A5E"
+    ],
+    [
+     0.6,
+     "#1A2636"
+    ],
+    [
+     1,
+     "#0C131D"
+    ]
+   ]
+  },
+  "pets": [
+   {
+    "name": "Neon Phonk Patrik",
+    "oldName": null,
+    "file": "pet_neon_phonk_patrik",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "hare standing on a pumping subwoofer"
+   },
+   {
+    "name": "Kapustochka Knight",
+    "oldName": null,
+    "file": "pet_kapustochka_knight",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "cabbage knight on a carrot hobby-horse"
+   },
+   {
+    "name": "Deadpan Patrik",
+    "oldName": null,
+    "file": "pet_deadpan_patrik",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "plain hare with a mug, and a shadow that dances"
+   },
+   {
+    "name": "Void Cabbage Hare",
+    "oldName": null,
+    "file": "pet_void_cabbage_hare",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "leaping hare wound out of dark cabbage leaves, seen from the side"
+   },
+   {
+    "name": "Huge Banquet Kapustochka",
+    "oldName": "Huge Kapustochka Emperor",
+    "file": "pet_huge_banquet_kapustochka",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "fat emperor on a litter carried by four sprouts"
+   },
+   {
+    "name": "Heist Courier Hare",
+    "oldName": null,
+    "file": "pet_heist_courier_hare",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "leaning hare on a scooter with an egg box"
+   },
+   {
+    "name": "Lockpick Bunny",
+    "oldName": null,
+    "file": "pet_lockpick_bunny",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "tiny burglar living in a giant padlock"
+   },
+   {
+    "name": "Getaway Patrik",
+    "oldName": null,
+    "file": "pet_getaway_patrik",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "hare at the wheel of a tiny overloaded car"
+   },
+   {
+    "name": "Huge Cyber Patrik",
+    "oldName": null,
+    "file": "pet_huge_cyber_patrik",
+    "weight": null,
+    "multiplier": null,
+    "tier": null,
+    "bodyPlan": "giant mech with a small hare in an armchair"
+   }
+  ],
+  "journey": "breaking into a vault",
+  "signature": "The vault door",
+  "camera": "follows a torch beam that knows too little",
+  "timing": {
+   "Normal": {
+    "pop": 3.65,
+    "card": 4.75,
+    "settle": 5.35
+   },
+   "Huge": {
+    "pop": 6.2,
+    "card": 8.0,
+    "settle": 9.0
+   }
+  },
+  "arrival": {
+   "Normal": "Slide",
+   "Huge": "Rise"
+  },
+  "entrance": "no egg; a key falls out of a keyhole in the sky",
+  "motion": "turning and unlocking",
+  "hint": "how much of the gap round the door is lit",
+  "takeover": {
+   "sky": "Iris",
+   "from": "Top",
+   "ground": "Flip",
+   "rest": "Flat"
+  },
+  "giant": {
+   "file": "giant_vault_door",
+   "what": "a round vault door as big as a house"
+  },
+  "hush": "two people listen at the same door",
+  "hit": "the door falls flat",
+  "wayOut": "cog wheels close like a lock",
+  "veil": "fx_gear",
+  "domes": [
+   {
+    "file": "dome",
+    "style": "clear"
+   }
+  ],
+  "props": [
+   "prop_sky_key",
+   "prop_deposit_boxes",
+   "prop_torch_beam",
+   "prop_velvet_niche",
+   "prop_wicket_wall"
+  ],
+  "secretProps": [],
+  "revealShot": {
+   "kind": "Pull-back",
+   "what": "the lamps go on, the porch sinks"
+  },
+  "meshes": [
+   115,
+   62
+  ]
+ }
+}

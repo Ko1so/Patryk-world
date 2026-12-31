@@ -1,0 +1,9 @@
+# Blossom petal with a notch, tip up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0173
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+w = [0.07, 0.19, 0.3, 0.39, 0.43, 0.42, 0.36]
+top = [0.8, 0.97, 0.96, 0.85, 0.96, 0.97, 0.8]
+def h(i, j) = i / 6 * (1 + (top[j] - 1) * i / 6)
+body__body = fin(sheet([[(w[i] * (j - 3) / 3, 0.7 * (w[i] * (j - 3) / 3) ** 2 + 0.35 * (h(i, j) - 0.5) ** 2, h(i, j)) for j in range(7)] for i in range(7)], t=0.05), 60) | mat("body", color=(1, 1, 1), roughness=0.4)

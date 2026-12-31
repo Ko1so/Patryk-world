@@ -1,0 +1,7 @@
+# Cut gem, flat top up
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1.0824
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def ring(r, n) = [(r * cos(pi * i / 4 + n * pi / 8), r * sin(pi * i / 4 + n * pi / 8)) for i in range(8)]
+body__body = fin(loft([(-0.46, ring(0.02, 0)), (-0.12, ring(0.36, 0)), (0.1, ring(0.5, -1)), (0.16, ring(0.5, -1)), (0.27, ring(0.4, -2)), (0.34, ring(0.27, -3))])) | flat() | mat("body", color=(1, 1, 1), roughness=0.4)

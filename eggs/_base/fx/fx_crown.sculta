@@ -1,0 +1,13 @@
+# Crown with five points, points up, one point at the front
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+# The band is as wide as the points, so the box centre is the ring centre and a spinning crown does not wobble.
+s = 0.28
+k = 1.0101
+def h(j) = [0.6, 0.42, 0.29, 0.42][j % 4]
+def r(j) = [0.43, 0.42, 0.415, 0.42][j % 4]
+def a(j) = pi * (j + 1) / 10
+def p(q, z, j) = (q * cos(a(j)), q * sin(a(j)), z)
+_wall = sheet([[p(0.465, 0, j) for j in range(20)], [p(0.465, 0.12, j) for j in range(20)], [p(0.4, 0.17, j) for j in range(20)], [p(r(j), h(j), j) for j in range(20)]], t=0.06, closed=true)
+_tips = union([sphere(0.095, segs=4, rings=3) | rot(0, 0, 72 * j + 18) | move(0.405 * cos(a(4 * j)), 0.405 * sin(a(4 * j)), 0.64) for j in range(5)])
+body__body = _wall | move(0, 0, -0.3675) | scale(s * k, s * k, s * k) | smooth(angle=45) | mat("body", color=(1, 1, 1), roughness=0.4)
+body__tips = _tips | move(0, 0, -0.3675) | scale(s * k, s * k, s * k) | flat() | mat("tips", color=(1, 1, 1), roughness=0.4)

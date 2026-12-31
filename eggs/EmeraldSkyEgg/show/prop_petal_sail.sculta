@@ -1,0 +1,22 @@
+# One plucked petal of the Bloom. It sails down and lands with its hollow side below; the fifth covers the egg (2.6 wide, 3.4 high)
+# like a blanket: a round bump in the middle, a hem that runs out over the grass, and the tip of the petal curls up in front.
+# Studs, front = +Y (the tip), it stands on its hem.
+#@tris 1480
+#@joint petal 0 0 0
+#@shade coral #e8503f #ffa678
+#@shade blush #ffc08c #fff0c4
+#@shade cream #ffe2ae #fff9dc
+s = 0.28
+def fin(m, a=60) = m | scale(s, s, s) | smooth(angle=a)
+def front(a) = 0.5 + 0.5 * cos(a)
+def out(a, r) = 3.0 * r * (1 + r * r * (0.62 * front(a) ** 6 - 0.1 * (1 - front(a)) ** 6 + 0.035 * cos(5 * a)))
+def up(a, r) = 0.02 + 4.15 / (1 + (r / 0.55) ** 4.4) + r ** 5 * (0.16 + 0.2 * cos(5 * a) + 1.0 * front(a) ** 12)
+def pt(a, r, g) = (out(a, r) * sin(a), out(a, r) * cos(a), up(a, r) + g)
+_n = 40
+_rs = [0.03, 0.16, 0.28, 0.38, 0.47, 0.56, 0.66, 0.78, 0.9, 1]
+def skin(g, t) = union([sheet([[pt(2 * pi * i / _n, r, g) for i in range(_n)] for r in _rs], t=t, closed=true), cyl(0.16, t * 0.98, segs=12) | move(0, 0, up(0, 0) + g)])
+petal__coral = fin(skin(0, 0.2)) | mat("coral", color=(1.0, 0.52, 0.38), roughness=0.55)
+petal__cream = fin(tube([pt(2 * pi * i / _n, 1, 0) for i in range(_n + 1)], r=0.14, segs=5)) | mat("cream", color=(1.0, 0.95, 0.8), roughness=0.55)
+# The pale heart of the petal and two side veins, laid on the skin; they run from the back over the top to the tip
+def drop_(w, a, l, y0) = [(w * sin(pi * (j / 10) ** 0.75) * cos(a) + (y0 + l * j / 10) * sin(a), (y0 + l * j / 10) * cos(a) - w * sin(pi * (j / 10) ** 0.75) * sin(a)) for j in range(11)] + [(-w * sin(pi * (1 - j / 10) ** 0.75) * cos(a) + (y0 + l * (1 - j / 10)) * sin(a), (y0 + l * (1 - j / 10)) * cos(a) + w * sin(pi * (1 - j / 10) ** 0.75) * sin(a)) for j in range(1, 10)]
+petal__blush = fin(skin(0.09, 0.14) | intersect(union([extrude2d(drop_(0.42, 0, 5.0, -1.0), -1, 7), extrude2d(drop_(0.24, 0.75, 2.6, 0.1), -1, 7), extrude2d(drop_(0.24, -0.75, 2.6, 0.1), -1, 7)]))) | mat("blush", color=(1.0, 0.86, 0.66), roughness=0.55)

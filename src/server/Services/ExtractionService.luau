@@ -28,12 +28,6 @@ local PlotAndEconomyService =
 
 type EggRarity = PupupomppuTypes.EggRarity
 
-type PendingPetUpgrade = {
-	QualityMultiplier: number,
-	TierPrefix: string,
-	PortalLabel: string,
-}
-
 local PORTAL_PROXIMITY_MAX_STUDS = 28
 local EXTRACTION_DEBOUNCE_SECONDS = 1.5
 
@@ -46,15 +40,9 @@ local extractionLocks: { [Player]: boolean } = {}
 local lastExtractionAt: { [Player]: number } = {}
 local noCampDwellSeconds: { [Player]: number } = {}
 
--- Tracks tier-upgraded eggs waiting to hatch so hatched pets automatically receive
--- the portal's QualityMultiplier & TierPrefix (without conflicting with PlotAndEconomyService!).
-local pendingPetUpgrades: { [Player]: { PendingPetUpgrade } } = {}
-local lastObservedPetCount: { [Player]: number } = {}
-
 local celebrationRemote: RemoteEvent? = nil
 local noCampRelocateRemote: RemoteEvent? = nil
 local heistAlertRemote: RemoteEvent? = nil
-local profileSyncRemote: RemoteEvent? = nil
 
 local function getOptionalService(name: string): { [string]: any }?
 	local inst = script.Parent:FindFirstChild(name)
@@ -145,49 +133,6 @@ local function isPointInsidePart(part: BasePart, worldPos: Vector3, pad: number?
 	return math.abs(rel.X) <= (half.X + extra)
 		and math.abs(rel.Y) <= (half.Y + extra)
 		and math.abs(rel.Z) <= (half.Z + extra)
-end
-
--- Applies queued Portal Quality upgrades whenever a player's egg hatches into profile.Pets
-local function stepPetUpgradeWatcher()
-	for _, player in Players:GetPlayers() do
-		local profile = PlotAndEconomyService.GetProfile(player)
-		if not profile then
-			continue
-		end
-		local petCount = #profile.Pets
-		local prevCount = lastObservedPetCount[player]
-		if prevCount == nil then
-			lastObservedPetCount[player] = petCount
-			continue
-		end
-
-		if petCount > prevCount then
-			local queue = pendingPetUpgrades[player]
-			for idx = prevCount + 1, petCount do
-				local pet = profile.Pets[idx]
-				if pet and queue and #queue > 0 then
-					local upgrade = table.remove(queue, 1) :: PendingPetUpgrade
-					if upgrade.QualityMultiplier > 1.0 then
-						pet.CashPerSec = math.max(
-							pet.CashPerSec + 1,
-							math.round(pet.CashPerSec * upgrade.QualityMultiplier)
-						)
-					end
-					if
-						#upgrade.TierPrefix > 0
-						and string.sub(pet.Name, 1, #upgrade.TierPrefix) ~= upgrade.TierPrefix
-					then
-						pet.Name = upgrade.TierPrefix .. pet.Name
-					end
-				end
-			end
-			if profileSyncRemote then
-				profileSyncRemote:FireClient(player, profile)
-			end
-		end
-
-		lastObservedPetCount[player] = petCount
-	end
 end
 
 local ExtractionService = {
@@ -282,10 +227,6 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 	local endlessHugeMult = if typeof(rawEndlessHuge) == "number" and rawEndlessHuge > 1.0
 		then rawEndlessHuge
 		else 1.0
-	local rawEndlessTiers = player:GetAttribute("ActiveRunEndlessTiers")
-	local endlessTiers = if typeof(rawEndlessTiers) == "number" and rawEndlessTiers > 0
-		then math.floor(rawEndlessTiers)
-		else 0
 
 	-- Atomically consume carried egg from BounceAndEggService
 	local bounceSvc = getOptionalService("BounceAndEggService")
@@ -316,7 +257,6 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 			StreakWeightMutationMult = streakWeightMult,
 			EndlessWeightMult = endlessWeightMult,
 			EndlessHugeSecretMult = endlessHugeMult,
-			EndlessDeepSpaceTiers = endlessTiers,
 		})
 	if not deposited then
 		extractionLocks[player] = nil
@@ -327,20 +267,6 @@ function ExtractionService.TryExtract(player: Player, portalPart: BasePart): boo
 	player:SetAttribute("ActiveRunEndlessWeightMult", nil)
 	player:SetAttribute("ActiveRunEndlessHugeSecretMult", nil)
 	player:SetAttribute("ActiveRunEndlessTiers", nil)
-
-	-- Only queue fallback pet-upgrade watcher if incubators were full (egg went to inventory)
-	if not placedInIncubator and (qualityMult > 1.0 or #tierPrefix > 0) then
-		local queue = pendingPetUpgrades[player]
-		if not queue then
-			queue = {}
-			pendingPetUpgrades[player] = queue
-		end
-		table.insert(queue, {
-			QualityMultiplier = qualityMult,
-			TierPrefix = tierPrefix,
-			PortalLabel = tierLabel,
-		})
-	end
 
 	-- Bonus longer 2x Heat duration for braving deeper highway portals + EscapeArtist Mastery Lv 25 (+25% Heat)!
 	local escapeHeatMult = 1.0
@@ -583,7 +509,6 @@ function ExtractionService.Init()
 	celebrationRemote = Remotes.GetEvent(Remotes.EventNames.ExtractionCelebration)
 	noCampRelocateRemote = Remotes.GetEvent(Remotes.EventNames.NoCampRelocate)
 	heistAlertRemote = Remotes.GetEvent(Remotes.EventNames.HeistAlert)
-	profileSyncRemote = Remotes.GetEvent(Remotes.EventNames.ProfileSync)
 end
 
 function ExtractionService.Start()
@@ -622,7 +547,6 @@ function ExtractionService.Start()
 			local elapsed = accum
 			accum = 0
 			stepNoCampCheck(elapsed)
-			stepPetUpgradeWatcher()
 		end
 	end))
 end
@@ -631,8 +555,6 @@ function ExtractionService.OnPlayerRemoving(player: Player)
 	extractionLocks[player] = nil
 	lastExtractionAt[player] = nil
 	noCampDwellSeconds[player] = nil
-	pendingPetUpgrades[player] = nil
-	lastObservedPetCount[player] = nil
 end
 
 function ExtractionService.OnShutdown()

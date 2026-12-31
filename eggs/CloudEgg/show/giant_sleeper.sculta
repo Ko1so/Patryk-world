@@ -1,0 +1,101 @@
+# The Sleeper: a face as wide as the horizon that sleeps under a cloud duvet. At first only three cloud hills (cheek, nose, cheek)
+# and a far mountain that is a nightcap. Shown about 3.4 times as big, 70 studs behind the egg. Studs, front = +Y, floor z = 0.
+# Rest: lids shut. nose may go up 0.8 and scale 1.15, mouth is modelled half open: height 0.35 = asleep, 1.5 = "ah".
+#@joint face 0 -1 0
+#@joint chest 0 2 0
+#@joint cheekL 9 0 1
+#@joint cheekR -9 0 1
+#@joint nose 0 2 5.6
+#@joint lidL 4.6 1.5 6.7
+#@joint lidR -4.6 1.5 6.7
+#@joint browL 4.4 1.2 8.1
+#@joint browR -4.4 1.2 8.1
+#@joint mouth 0 3.4 2.55
+#@joint cap 0 -1.6 8.6
+#@joint captip 1.9 -1.7 12.0 cap
+#@tris 8800
+#@shade cloud #c4c6f5 #fffaf0
+#@shade brow #b7a4e6 #d9cbf7
+#@shade duvet #7f92e2 #e6edff
+#@shade skin #ffcabc #fff4e8
+#@shade nose #ffa9be #ffdbe2
+#@shade lid #f7a5ae #ffd9d0
+#@shade blue #6478d2 #8fa1ee
+s = 0.28
+V = 0.2
+def fin(m) = m | scale(s, s, s) | smooth(angle=60)
+def ball(r, x, y, z, a=1, b=1, c=1, n=32) = sphere(r, segs=n, rings=n // 2 + 2) | scale(a, b, c) | move(x, y, z)
+def foot(m) = m | cut(box(60, 60, 10) | move(0, 0, -5))
+
+# ---- the face itself: one wide soft hill
+FX = 9.6
+FYR = 4.6
+FZ = 5.8
+CZ = 3.0
+def fy(px, pz) = -1 + FYR * sqrt(1 - (px / FX) ** 2 - ((pz - CZ) / FZ) ** 2)
+face__skin = fin(foot(ball(1, 0, -1, CZ, FX, FYR, FZ, 56))) | mat("skin", color=(1.00, 0.89, 0.83), roughness=0.6)
+
+# ---- cheeks: a big round hill each, cloud lumps towards the end of the world, a blush spot
+def cheek(g=0) = ball(4.2 + g, 8.7, 1.2, 2.5, 1.05, 0.86, 0.92, 40)
+_lumps = [ball(3.1, 12.9, 0.2, 2.0, 1, 0.9, 1), ball(2.0, 11.6, -0.4, 5.2), ball(1.7, 14.6, 1.2, 0.9), ball(1.9, 16.2, -0.4, 1.3), ball(1.3, 18.2, 0.2, 0.5), ball(1.5, 14.9, -0.8, 3.9), ball(1.6, 10.8, 3.0, 0.9)]
+_cheek = foot(cheek() | smooth_add(union(_lumps), 0.35, voxel_size=V))
+def spot(ex, ez, rx, rz, n=28) = [(ex + rx * cos(2 * pi * i / n), ez + rz * sin(2 * pi * i / n)) for i in range(n)]
+_blush = cheek(0.09) | intersect(extrude2d(spot(8.0, 3.7, 1.9, 1.15), 2, 9, plane="xz"))
+cheekL__cloud = fin(_cheek) | mat("cloud", color=(1.00, 0.96, 0.92), roughness=0.7)
+cheekL__blush = fin(_blush) | mat("blush", color=(1.00, 0.69, 0.76), roughness=0.6)
+cheekR__cloud = fin(_cheek | mirror(x)) | mat("cloud", color=(1.00, 0.96, 0.92), roughness=0.7)
+cheekR__blush = fin(_blush | mirror(x)) | mat("blush", color=(1.00, 0.69, 0.76), roughness=0.6)
+
+# ---- nose: the middle hill; the nostrils lie below, seen when it lifts
+def snout(g=0) = ball(1.95 + g, 0, 3.2, 5.9, 1.1, 1, 0.98, 40) | smooth_add(union([ball(1.0 + g, 1.75, 3.2, 5.0), ball(1.0 + g, -1.75, 3.2, 5.0)]), 0.6, voxel_size=0.12)
+nose__nose = fin(snout()) | mat("nose", color=(1.00, 0.69, 0.76), roughness=0.45)
+nose__hole = fin(snout(0.05) | intersect(union([ball(1, 0.85, 3.9, 4.0, 0.42, 0.55, 0.5, 18), ball(1, -0.85, 3.9, 4.0, 0.42, 0.55, 0.5, 18)]))) | mat("hole", color=(0.78, 0.37, 0.53), roughness=0.7)
+
+# ---- lids, shut, with long lashes
+EX = 4.7
+EZ = 6.2
+def ly(dx, dz) = 1.35 * sqrt(1 - (dx / 2.1) ** 2 - (dz / 1.4) ** 2)
+def onlid(dx, dz, o=0.06) = (EX + dx, fy(EX, EZ) - 0.45 + ly(dx, dz) + o, EZ + dz)
+def lashat(a) = onlid(1.72 * cos(a), -0.12 - 0.72 * sin(a))
+_edge = sweep(circle2d(1, segs=9), [lashat(pi * i / 12) for i in range(13)], scales=[0.15, 0.23, 0.28, 0.3, 0.31, 0.31, 0.31, 0.31, 0.31, 0.3, 0.28, 0.23, 0.15], cap="round")
+def hair(a, dx, dz) = sweep(circle2d(1, segs=8), [lashat(a), (lashat(a)[0] + dx * 0.55, lashat(a)[1] + 0.2, lashat(a)[2] + dz * 0.75), (lashat(a)[0] + dx, lashat(a)[1] + 0.22, lashat(a)[2] + dz)], scales=[0.23, 0.17, 0.08], cap="round")
+_lash = union([_edge, hair(0.35, 0.85, -0.2), hair(0.85, 0.7, -0.6), hair(1.35, 0.35, -0.75)])
+_lid = ball(1, EX, fy(EX, EZ) - 0.45, EZ, 2.1, 1.35, 1.4, 32)
+lidL__lid = fin(_lid) | mat("lid", color=(1.00, 0.78, 0.78), roughness=0.55)
+lidL__dark = fin(_lash) | mat("dark", color=(0.20, 0.27, 0.50), roughness=0.5)
+lidR__lid = fin(_lid | mirror(x)) | mat("lid", color=(1.00, 0.78, 0.78), roughness=0.55)
+lidR__dark = fin(_lash | mirror(x)) | mat("dark", color=(0.20, 0.27, 0.50), roughness=0.5)
+
+# ---- brows: little cloud rolls
+_brow = ball(0.5, 3.3, 2.25, 7.85) | smooth_add(union([ball(0.62, 4.2, 2.1, 8.1), ball(0.58, 5.2, 1.8, 8.05), ball(0.42, 6.05, 1.4, 7.75)]), 0.25, voxel_size=0.1)
+browL__brow = fin(_brow) | mat("brow", color=(0.80, 0.74, 0.95), roughness=0.7)
+browR__brow = fin(_brow | mirror(x)) | mat("brow", color=(0.80, 0.74, 0.95), roughness=0.7)
+
+# ---- mouth, half open
+MY = 3.55
+_lip = torus(1.0, 0.24, segs=32, rings=10) | rot(90, 0, 0) | scale(1.15, 1, 0.8) | rot(12, 0, 0) | move(0, MY, 2.55)
+mouth__lip = fin(_lip) | mat("lip", color=(0.96, 0.55, 0.63), roughness=0.5)
+mouth__dark = fin(ball(1, 0, 0, 0, 1.12, 0.22, 0.78, 28) | rot(12, 0, 0) | move(0, MY + 0.02, 2.55)) | mat("dark", color=(0.42, 0.21, 0.38), roughness=0.7)
+mouth__tongue = fin(ball(1, 0, 0.16, -0.36, 0.6, 0.16, 0.32, 20) | rot(12, 0, 0) | move(0, MY + 0.02, 2.55)) | mat("tongue", color=(1.00, 0.56, 0.65), roughness=0.5)
+
+# ---- cloud duvet up to the chin; it heaves when he breathes
+_duvet = [ball(1.6, 0, 4.9, -0.2, 1.5), ball(1.7, 3.6, 4.9, 0.0, 1.2), ball(1.7, -3.8, 4.9, 0.1, 1.2), ball(1.8, 7.0, 4.8, 0.3, 1.2), ball(1.8, -7.2, 4.8, 0.2, 1.2), ball(1.5, 10.4, 4.3, 0.2, 1.25), ball(1.5, -10.6, 4.3, 0.2, 1.25), ball(1.1, 13.4, 3.4, 0.0, 1.3), ball(1.1, -13.6, 3.4, 0.0, 1.3), ball(1, 0, 3.6, 0, 12, 1.6, 0.7)]
+chest__duvet = fin(foot(_duvet[0] | smooth_add(union([_duvet[i] for i in range(1, 10)]), 0.2, voxel_size=0.16))) | mat("duvet", color=(0.73, 0.82, 1.00), roughness=0.6)
+
+# ---- nightcap: fluffy rim, fat cone with stripes; the tip hangs over to screen-left (+X)
+_rim = [ball(1.05, 4.75 * cos(2 * pi * i / 14), 3.3 * sin(2 * pi * i / 14), 0, 1.2, 1, 0.95, 20) for i in range(14)]
+cap__cloud = fin(_rim[0] | smooth_add(union([_rim[i] for i in range(1, 14)]), 0.25, voxel_size=0.16) | rot(-6, 0, 0) | move(0, -1.6, 9.0)) | mat("cloud", color=(1.00, 0.96, 0.92), roughness=0.7)
+_way = bezier([(0, -1.6, 8.9), (0, -1.7, 10.6), (0.8, -1.8, 11.9), (4.2, -1.8, 13.1), (8.4, -1.4, 11.8), (9.3, -0.9, 8.7)], segs=40)
+def wide(u) = 4.6 - 3.05 * u ** 0.62 * (1 - 0.1 * u) - 1.0 * u
+def bead(i, g=0) = ball(wide(i / 40) + g, _way[i][0], _way[i][1], _way[i][2], 1, 0.74, 1, 28)
+# The cap goes to point 16 of the way, the tip from there to the end
+def tube_(i0, i1, g=0, r=0.5) = bead(i0, g) | smooth_add(union([bead(i, g) for i in range(i0 + 1, i1 + 1)]), r, voxel_size=0.17)
+def slab(i, w, r) = cyl(r, w, segs=32) | rot(0, 180 / pi * atan2(_way[i + 1][0] - _way[i - 1][0], _way[i + 1][2] - _way[i - 1][2]), 0) | move(_way[i][0], _way[i][1], _way[i][2])
+_capcone = tube_(0, 16) | cut(box(40, 40, 10) | move(0, 0, 4.0))
+cap__blue = fin(_capcone) | mat("blue", color=(0.49, 0.56, 0.87), roughness=0.6)
+cap__white = fin(tube_(0, 16, 0.1) | intersect(slab(8, 1.5, 6))) | mat("white", color=(1.00, 0.98, 0.94), roughness=0.6)
+captip__blue = fin(tube_(16, 40)) | mat("blue", color=(0.49, 0.56, 0.87), roughness=0.6)
+_tipfat = tube_(16, 40, 0.09)
+captip__white = fin(union([_tipfat | intersect(slab(25, 1.5, 3.4)), _tipfat | intersect(slab(33, 1.3, 2.6))])) | mat("white", color=(1.00, 0.98, 0.94), roughness=0.6)
+_pom = [ball(0.75, 9.4 + 0.62 * cos(2 * pi * i / 5), -1.0 + 0.5 * (i % 2), 8.3 + 0.62 * sin(2 * pi * i / 5), n=18) for i in range(5)]
+captip__pom = fin(ball(1.0, 9.4, -0.8, 8.3, n=20) | smooth_add(union(_pom), 0.15, voxel_size=0.12)) | mat("pom", color=(1.00, 0.72, 0.79), roughness=0.7)

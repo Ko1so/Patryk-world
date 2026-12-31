@@ -1,0 +1,89 @@
+# The giant of the Secret show: an old stone cat, asleep behind the altar, chin between its paws. Shown about 2.4 times as big (24 high).
+# Studs, front = +Y, floor z = 0. At rest it sleeps. Eyes: pitch lidL / lidR about +74 opens them, eyeL / eyeR turn to look.
+# Lift the paw: pitch armR +20 to +35, bend pawR back -20; push: move armR forward (its shoulder end stays inside the chest up to 2 studs).
+#@joint body 0 -3 1
+#@joint head 0 1.2 3.4 body
+#@joint earL 1.85 1.9 5.75 head
+#@joint earR -1.85 1.9 5.75 head
+#@joint eyeL 1.5 3.9 4.0 head
+#@joint eyeR -1.5 3.9 4.0 head
+#@joint lidL 1.5 3.9 4.0 head
+#@joint lidR -1.5 3.9 4.0 head
+#@joint armL 3.15 0.3 1.3 body
+#@joint armR -3.15 0.3 1.3 body
+#@joint pawR -3.15 4.3 0.9 armR
+#@joint tail 4.2 -6.5 1.0 body
+#@tris 8800
+#@shade stone #5B6788 #B9C2D6
+#@shade pale #7C88A8 #DCE3F0
+#@shade glow #E8F0FF #F7FAFF
+#@shade glowd #1A1F3D #1A1F3D
+s = 0.28
+# The other side only (mirror(x) would keep both)
+def flip(m) = m | scale(-1, 1, 1)
+V = 0.24
+def ball(r, px, py, pz, a=1, b=1, c=1, n=30) = sphere(r, segs=n, rings=16) | scale(a, b, c) | move(px, py, pz)
+def fin(m, k=1, a=46) = m | decimate(ratio=k) | scale(s, s, s) | smooth(angle=a)
+def both(m) = union([m, m | flip()])
+def stone(m) = m | mat("stone", color=(0.66, 0.71, 0.82), roughness=0.75)
+def pale(m) = m | mat("pale", color=(0.82, 0.86, 0.93), roughness=0.7)
+_floor = box(40, 40, 6) | move(0, 0, -3)
+
+# ---- body: a loaf with haunches and shoulders
+_body = ball(1, 0, -4.2, 2.6, 4.9, 5.4, 4.3) | smooth_add(both(ball(1, 3.3, -6.2, 1.8, 2.3, 3.0, 2.9)), 1.0, voxel_size=V) | smooth_add(ball(1, 0, 0.0, 2.2, 3.9, 2.4, 2.9), 1.0, voxel_size=V) | cut(_floor)
+body__stone = stone(fin(_body, 0.06))
+# Carved bands across the back and a spiral on each haunch
+_skin = _body | decimate(ratio=0.3) | scale(1.022, 1.018, 1.025) | move(0, 0.08, 0)
+_bands = union([box(14, 0.62, 3.9) | rot(12, 0, 0) | move(0, -2.4 - 1.75 * i, 6.35 - 0.25 * i * i) for i in range(4)])
+_bandskin = fin(_skin | intersect(_bands), 0.5)
+# Collar: flat plates of lapis and pale stone round the neck
+_plates = [box(0.86, 0.5, 1.25) | bevel(all, 0.13) | move(0, 3.35, 0) | rot(0, 0, 20 * i - 80) for i in range(9)]
+body__blue = fin(union([_plates[i] for i in range(0, 9, 2)]) | scale(1.05, 0.72, 1) | rot(-24, 0, 0) | move(0, 0.35, 1.9)) | mat("blue", color=(0.16, 0.36, 0.72), roughness=0.5)
+body__pale = pale(union([fin(union([_plates[i] for i in range(1, 9, 2)]) | scale(1.05, 0.72, 1) | rot(-24, 0, 0) | move(0, 0.35, 1.9)), _bandskin]))
+
+# ---- head
+def skull(g=0) = ball(1, 0, 2.4, 3.7, 3.35 + g, 2.55 + g, 2.45 + g) | smooth_add(both(ball(1.35 + g, 1.75, 3.1, 2.6)), 0.8, voxel_size=V) | smooth_add(both(ball(0.85 + g, 0.62, 4.65, 2.45, 1.05, 0.9, 0.8)), 0.4, voxel_size=V) | smooth_add(ball(0.6 + g, 0, 4.6, 3.1, 1, 0.9, 1.3), 0.5, voxel_size=V) | smooth_add(both(ball(1, 1.55, 3.6, 5.05, 1.25 + g, 1.0 + g, 0.42 + g)), 0.4, voxel_size=V)
+_sock = both(ball(1.21, 1.5, 3.9, 4.0))
+head__stone = stone(fin(skull() | cut(_sock), 0.13))
+def slab(p) = extrude2d(p, 2.6, 9, plane="xz")
+def bar(a, b, w0, w1) = [(a[0], a[1] - w0), (b[0], b[1] - w1), (b[0], b[1] + w1), (a[0], a[1] + w0)]
+# Carved lines, paler because the wind has polished them: three stripes on the brow, two on every cheek
+_marks = union([slab([(-0.2, 5.0), (0.2, 5.0), (0.32, 6.0), (-0.32, 6.0)]), both(slab([(0.62, 5.25), (0.95, 5.15), (1.35, 5.95), (0.95, 6.05)])), both(slab(bar((2.35, 2.9), (3.6, 3.15), 0.16, 0.08))), both(slab(bar((2.3, 2.3), (3.5, 2.2), 0.16, 0.08)))])
+head__pale = pale(fin(skull(0.07) | decimate(ratio=0.35) | intersect(_marks), 0.6))
+_nose = sphere(0.45, segs=16, rings=8) | scale(1.25, 0.7, 0.8) | move(0, 5.28, 3.0)
+_mouth = both(tube([(0, 5.42, 2.75), (0.05, 5.42, 2.4), (0.45, 5.4, 2.12), (0.95, 5.15, 2.2)], r=0.1))
+head__dark = fin(union([_nose, _mouth]), 1) | mat("dark", color=(0.2, 0.24, 0.38), roughness=0.6)
+
+# ---- ears: thick, one has lost its tip
+def ear(g=0) = loft([(0, circle2d(1.5 + g, segs=16)), (0.9, circle2d(1.32 + g, segs=16)), (2.0, circle2d(0.8 + g, segs=16)), (2.8, circle2d(0.3 + g, segs=16)), (3.0, circle2d(0.1 + g, segs=16))]) | scale(1, 0.55, 1)
+_inner = loft([(0.45, circle2d(0.95, segs=12)), (1.3, circle2d(0.72, segs=12)), (2.3, circle2d(0.18, segs=12))]) | scale(1, 0.4, 1) | move(0, 0.52, 0)
+def earat(m) = m | rot(-8, 20, 0) | move(1.75, 1.9, 5.05)
+earL__stone = stone(fin(earat(ear() | cut(_inner)), 1))
+earL__dark = fin(earat(_inner | scale(1, 0.8, 1) | move(0, 0.02, 0)), 1) | mat("dark", color=(0.2, 0.24, 0.38), roughness=0.6)
+earR__stone = stone(fin(earat(ear() | cut(_inner) | cut(box(3, 3, 2) | rot(0, 38, 0) | move(1.0, 0, 3.1))) | flip(), 1))
+earR__dark = fin(earat(_inner | scale(1, 0.8, 1) | move(0, 0.02, 0) | cut(box(3, 3, 2) | rot(0, 38, 0) | move(1.0, 0, 3.05))) | flip(), 1) | mat("dark", color=(0.2, 0.24, 0.38), roughness=0.6)
+
+# ---- eyes: silver balls with a slit, heavy lids of stone over them
+def eye(q) = ball(1.06, 1.5 * q, 3.9, 4.0, 1, 1, 1, 22)
+def slit(q) = ball(1, 1.5 * q, 4.48, 4.0, 0.2, 0.52, 0.74, 14)
+eyeL__glow = fin(eye(1)) | mat("glow", color=(0.93, 0.96, 1.0), roughness=0.4, emissive=(0.93, 0.96, 1.0))
+eyeL__glowd = fin(slit(1)) | mat("glowd", color=(0.1, 0.12, 0.24), roughness=0.4, emissive=(0.1, 0.12, 0.24))
+eyeR__glow = fin(eye(-1)) | mat("glow", color=(0.93, 0.96, 1.0), roughness=0.4, emissive=(0.93, 0.96, 1.0))
+eyeR__glowd = fin(slit(-1)) | mat("glowd", color=(0.1, 0.12, 0.24), roughness=0.4, emissive=(0.1, 0.12, 0.24))
+_lid = ball(1.17, 1.5, 3.9, 4.0, 1, 1, 1, 26) | cut(ball(1.09, 1.5, 3.9, 4.0, 1, 1, 1, 22)) | cut(box(4, 4, 4) | move(1.5, 1.9, 4.0)) | cut(box(4, 4, 4) | rot(-34, 0, 0) | move(1.5, 3.9, 1.62))
+_lash = torus(1.17, 0.14, segs=26, rings=6) | cut(box(4, 4, 2) | move(0, -2.0, 0)) | rot(-30, 0, 0) | move(1.5, 3.9, 4.0)
+lidL__stone = stone(fin(_lid, 0.8))
+lidL__dark = fin(_lash, 0.8) | mat("dark", color=(0.2, 0.24, 0.38), roughness=0.6)
+lidR__stone = stone(fin(_lid | flip(), 0.8))
+lidR__dark = fin(_lash | flip(), 0.8) | mat("dark", color=(0.2, 0.24, 0.38), roughness=0.6)
+
+# ---- front legs
+_arm = ball(1.25, 3.15, 0.3, 1.25, 1, 1.1, 1) | smooth_add(union([ball(1.0, 3.15, 0.8 + 0.7 * i, 0.98, 1.12, 1, 0.96) for i in range(6)]), 0.3, voxel_size=V) | cut(_floor)
+_paw = ball(1.2, 3.15, 5.2, 0.85, 1.12, 1.15, 0.9) | smooth_add(ball(0.95, 3.15, 4.3, 0.92, 1.1, 1, 0.96), 0.3, voxel_size=V) | smooth_add(union([ball(0.56, 3.15 + 0.78 * i, 6.15 - 0.12 * i * i, 0.62, 0.95, 1.15, 1.05) for i in [-1, 0, 1]]), 0.2, voxel_size=0.16) | cut(_floor)
+_gaps = union([ball(0.3, 3.15 + 0.39 * q, 6.5, 0.85, 0.32, 1.9, 1.7, 10) for q in [-1, 1]])
+armL__stone = stone(fin(union([_arm, _paw]) | cut(_gaps), 0.1))
+armR__stone = stone(fin(_arm | flip(), 0.12))
+pawR__stone = stone(fin(_paw | cut(_gaps) | flip(), 0.12))
+# ---- tail: lies around its left side
+_tail = union([ball(0.95 - 0.02 * i, 4.4 + 1.5 * sin(pi * i / 12), -7.2 + 0.72 * i, 0.72, 1, 1, 0.85, 14) for i in range(12)])
+tail__stone = stone(fin(ball(0.95, 4.4, -7.2, 0.72, 1, 1, 0.85) | smooth_add(_tail, 0.35, voxel_size=V) | cut(_floor), 0.12))

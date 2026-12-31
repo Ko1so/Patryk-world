@@ -1,0 +1,119 @@
+# The giant of the Legendary show: a stone scarab that pushes the sun with its hind legs. Shown 4.5 times as big (80 wide).
+# Studs, front = +Y (the head looks at the viewer, bowed), ground z = 0, seen from low in front.
+# The back leans 30 degrees to the viewer, so the wing cases and their middle line show above the head.
+# Hill pose: body pitch +30, legs turned in. The sun is its own part and rolls around its middle.
+#@joint body 0 0.3 4.6
+#@joint head 0 3.05 3.0 body
+#@joint eyes 0 3.05 3.0 head
+#@joint wingcaseL 0.75 1.5 4.4 body
+#@joint wingcaseR -0.75 1.5 4.4 body
+#@joint glowL 0.75 1.5 4.4 wingcaseL
+#@joint glowR -0.75 1.5 4.4 wingcaseR
+#@joint leg1 3.1 2.0 2.9 body
+#@joint leg2 4.0 -0.3 3.9 body
+#@joint leg3 3.3 -2.9 5.4 body
+#@joint leg4 -3.1 2.0 2.9 body
+#@joint leg5 -4.0 -0.3 3.9 body
+#@joint leg6 -3.3 -2.9 5.4 body
+#@joint sun 0 -9.2 10.4
+#@tris 8900
+#@shade glowe #FFD9BC #FFF1DC
+#@shade glowd #33170D #33170D
+#@shade lapis #12336F #2F7BDC
+#@shade stone #7A3B1C #C9743A
+#@shade leg #6B3218 #C06A33
+#@shade glow #E8604F #FF9C82
+#@shade glowb #FFA58C #FFDCC8
+s = 0.28
+# The other side only (mirror(x) would keep both)
+def flip(m) = m | scale(-1, 1, 1)
+TILT = -30
+def fin(m, a=38) = m | scale(s, s, s) | smooth(angle=a)
+def tilt(m) = m | rot(TILT, 0, 0) | move(0, 0.3, 4.6)
+def ball(r, px, py, pz, a=1, b=1, c=1, n=14) = sphere(r, segs=n, rings=8) | scale(a, b, c) | move(px, py, pz)
+def len3(a, b) = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2)
+# A limb of stone from a to b: thick at a, a ridge around both ends
+def limb(a, b, ra, rb, n=9) = loft([(0, circle2d(ra * 0.8, segs=n)), (0.12 * len3(a, b), circle2d(ra, segs=n)), (0.5 * len3(a, b), circle2d((ra + rb) * 0.44, segs=n)), (0.86 * len3(a, b), circle2d(rb * 1.08, segs=n)), (len3(a, b), circle2d(rb * 0.75, segs=n))]) | rot(0, 180 / pi * acos((b[2] - a[2]) / len3(a, b)), 0) | rot(0, 0, 180 / pi * atan2(b[1] - a[1], b[0] - a[0])) | move(a[0], a[1], a[2])
+def spike(a, b, r) = loft([(0, circle2d(r, segs=6)), (len3(a, b) * 0.55, circle2d(r * 0.72, segs=6)), (len3(a, b), circle2d(r * 0.2, segs=6))]) | rot(0, 180 / pi * acos((b[2] - a[2]) / len3(a, b)), 0) | rot(0, 0, 180 / pi * atan2(b[1] - a[1], b[0] - a[0])) | move(a[0], a[1], a[2])
+
+# ---- wing cases: half a dome each, five flutes, worn sandstone along the edges
+def dome(g=0) = sphere(1, segs=44, rings=22) | scale(4.75 + g, 4.55 + g, 3.45 + g) | move(0, -1.5, 0)
+_flute = [tube([(1.25 + 1.0 * i, 1.5, 3.55 - 0.5 * i * i * 0.42), (1.45 + 1.02 * i, -1.5, 3.72 - 0.5 * i * i * 0.5), (0.9 + 0.75 * i, -4.6, 2.6 - 0.32 * i * i)], r=0.17) for i in range(3)]
+_half = box(12, 12.8, 12) | move(6.09, -5.25, 5.6)
+_jag = [0, 0.1, 0.02, 0.22, 0.16, -0.02, 0.06, 0.2, 0.0, 0.04, 0.24, 0.1, 0, 0.05]
+_edge = extrude2d([(-0.5, 2), (-0.5, -8), (0.45, -8)] + [(0.46 + _jag[i], -6.1 + 0.58 * i) for i in range(12)] + [(5.5, 0.55), (5.5, 2)], -3, 8)
+_skirt = extrude2d([(-1, -1), (7, -1), (7, 0.5)] + [(6 - 0.5 * i, 0.5 + 0.9 * _jag[i]) for i in range(14)], -9, 4, plane="xz")
+_case = dome() | intersect(_half)
+_rim = dome(0.14) | intersect(box(12, 12.9, 12) | move(6.05, -5.22, 5.6)) | intersect(union([_edge, _skirt]))
+wingcaseL__lapis = fin(tilt(_case)) | mat("lapis", color=(0.12, 0.37, 0.75), roughness=0.45)
+wingcaseL__edge = fin(tilt(_rim)) | mat("edge", color=(0.91, 0.79, 0.63), roughness=0.7)
+wingcaseR__lapis = fin(tilt(_case) | flip()) | mat("lapis", color=(0.12, 0.37, 0.75), roughness=0.45)
+wingcaseR__edge = fin(tilt(_rim) | flip()) | mat("edge", color=(0.91, 0.79, 0.63), roughness=0.7)
+# Carved rays that glow at the end: they run from the shoulder to the tail
+def ray(x0, y0, x1, y1, w) = [(x0 - w, y0), (x0, y0 + w * 1.6), (x0 + w, y0), (x1 + w * 0.3, y1), (x1 - w * 0.3, y1)]
+_rays = [extrude2d(p, 0.4, 8) for p in [ray(1.35, -0.2, 0.95, -5.0, 0.2), ray(2.45, -0.35, 1.75, -4.6, 0.2), ray(3.45, -0.75, 2.6, -3.9, 0.18)]]
+_lines = dome(0.1) | intersect(union(_rays))
+glowL__glow = fin(tilt(_lines)) | mat("glow", color=(1.0, 0.56, 0.49), roughness=0.4, emissive=(1.0, 0.56, 0.49))
+glowR__glow = fin(tilt(_lines) | flip()) | mat("glow", color=(1.0, 0.56, 0.49), roughness=0.4, emissive=(1.0, 0.56, 0.49))
+
+# ---- body: belly, neck shield with a round amulet, a sandstone band
+_shield = sphere(1, segs=30, rings=16) | scale(4.4, 2.7, 2.85) | move(0, 1.75, -0.1) | intersect(box(12, 4, 12) | move(0, 3.45, 5.1))
+_belly = union([ball(1, 0, -1.4, -0.45, 4.3, 4.2, 1.5, 24), ball(1, 0, 1.6, -0.5, 3.7, 2.1, 1.2, 22), ball(1, 0, -1.5, 0.1, 4.2, 4.0, 2.75, 24)])
+def onshield(g, m) = sphere(1, segs=36, rings=20) | scale(4.4 + g, 2.7 + g, 2.85 + g) | move(0, 1.75, -0.1) | intersect(m)
+def disk(r, n=20) = cyl(r, 8, segs=n, z0=0) | rot(-38, 0, 0) | move(0, 1.75, 0)
+_ringrays = union([extrude2d([(-0.17, 1.02), (0.17, 1.02), (0.02, 1.62), (-0.02, 1.62)], 0, 8) | rot(0, 0, 30 * i) for i in range(12)]) | rot(-38, 0, 0) | move(0, 1.75, 0)
+body__stone = fin(tilt(union([_shield, _belly]))) | mat("stone", color=(0.71, 0.38, 0.17), roughness=0.7)
+_band = sphere(1, segs=30, rings=16) | scale(4.5, 2.8, 2.95) | move(0, 1.75, -0.1) | intersect(box(12, 0.46, 12) | move(0, 1.74, 5.0))
+body__edge = fin(tilt(union([_band, onshield(0.09, disk(0.95) | cut(disk(0.68))), onshield(0.08, _ringrays)]))) | mat("edge", color=(0.91, 0.79, 0.63), roughness=0.7)
+body__blue = fin(tilt(onshield(0.05, disk(0.72)))) | mat("blue", color=(0.12, 0.37, 0.75), roughness=0.45)
+
+# ---- head: a digging shovel with seven rays that points down, big patient eyes under heavy lids
+def headat(m) = m | move(0, 3.75, 2.75)
+_plan = [(-2.2, -1.6), (-2.7, -0.2)] + [((3.25 if i % 2 == 0 else 2.35) * cos(pi * (1 - i / 12)), 0.2 + (3.2 if i % 2 == 0 else 2.1) * sin(pi * (1 - i / 12))) for i in range(13)] + [(2.7, -0.2), (2.2, -1.6)]
+_plate = extrude2d(_plan, -0.4, 0.4) | bevel(all, 0.14) | rot(-40, 0, 0) | move(0, 0.1, -0.55)
+_skull = sphere(1, segs=26, rings=14) | scale(2.75, 1.9, 1.5) | move(0, -0.3, 0.0)
+def lid(q) = ball(1.2, 1.42 * q, 0.62, 0.72, 1, 1, 1, 18) | cut(box(5, 5, 3) | rot(-16, 9 * q, 0) | move(1.42 * q, 1.2, -0.52))
+head__stone = fin(headat(union([_skull, _plate]))) | mat("stone", color=(0.71, 0.38, 0.17), roughness=0.7)
+head__edge = fin(headat(union([lid(1), lid(-1)]))) | mat("edge", color=(0.91, 0.79, 0.63), roughness=0.7)
+eyes__glowe = fin(headat(union([ball(1.06, 1.42 * q, 0.64, 0.66, 1, 1, 1, 18) for q in [-1, 1]]))) | mat("glowe", color=(1.0, 0.87, 0.74), roughness=0.4, emissive=(1.0, 0.87, 0.74))
+eyes__glowd = fin(headat(union([ball(0.5, 1.27 * q, 1.62, 0.5, 1, 0.42, 1.15, 16) for q in [-1, 1]]))) | mat("glowd", color=(0.2, 0.09, 0.05), roughness=0.4, emissive=(0.2, 0.09, 0.05))
+
+# ---- legs like toppled columns: thick drums with a sandstone ring at every joint. Front (digging teeth), middle (stands), hind (on the sun)
+def ring(p, a, b, r) = loft([(-0.24, circle2d(r * 0.92, segs=10)), (-0.14, circle2d(r, segs=10)), (0.14, circle2d(r, segs=10)), (0.24, circle2d(r * 0.92, segs=10))]) | rot(0, 180 / pi * acos((b[2] - a[2]) / len3(a, b)), 0) | rot(0, 0, 180 / pi * atan2(b[1] - a[1], b[0] - a[0])) | move(a[0] + p * (b[0] - a[0]), a[1] + p * (b[1] - a[1]), a[2] + p * (b[2] - a[2]))
+_h1 = (2.9, 2.0, 2.9)
+_k1 = (5.9, 2.9, 4.3)
+_f1 = (6.5, 4.7, 1.1)
+_h2 = (3.8, -0.4, 3.9)
+_k2 = (7.3, -0.5, 6.0)
+_f2 = (8.0, 0.2, 1.1)
+_h3 = (3.1, -2.9, 5.4)
+_k3 = (7.1, -4.3, 8.0)
+_f3 = (5.7, -6.8, 12.0)
+_leg1 = union([ball(1.0, 2.9, 2.0, 2.9), limb(_h1, _k1, 1.05, 0.95), ball(1.0, 5.9, 2.9, 4.3), limb(_k1, _f1, 1.0, 0.85), spike((6.4, 3.5, 3.3), (8.1, 3.9, 3.4), 0.55), spike((6.6, 4.1, 2.2), (8.2, 4.6, 1.9), 0.55), spike((6.6, 4.6, 1.3), (7.9, 5.6, 0.5), 0.55), spike((6.5, 4.6, 1.2), (5.8, 6.2, 0.35), 0.62)])
+_leg2 = union([ball(1.0, 3.8, -0.4, 3.9), limb(_h2, _k2, 1.05, 0.95), ball(1.0, 7.3, -0.5, 6.0), limb(_k2, _f2, 0.98, 0.74), ball(0.8, 8.0, 0.2, 0.85), spike((8.0, 0.2, 0.75), (9.0, 1.6, 0.4), 0.62), spike((8.0, 0.2, 0.75), (7.2, 1.6, 0.4), 0.58)])
+_leg3 = union([ball(1.0, 3.1, -2.9, 5.4), limb(_h3, _k3, 1.05, 0.95), ball(1.0, 7.1, -4.3, 8.0), limb(_k3, _f3, 0.98, 0.72), ball(0.74, 5.7, -6.8, 12.0), limb(_f3, (3.3, -7.9, 13.0), 0.66, 0.5), spike((3.7, -7.7, 12.8), (2.3, -7.3, 13.7), 0.44)])
+def leg(m) = m | scale(s, s, s) | smooth(angle=30) | mat("leg", color=(0.62, 0.32, 0.15), roughness=0.7)
+def rings(m) = m | scale(s, s, s) | smooth(angle=30) | mat("edge", color=(0.91, 0.79, 0.63), roughness=0.7)
+_ring1 = union([ring(0.72, _h1, _k1, 1.12), ring(0.24, _k1, _f1, 1.1)])
+_ring2 = union([ring(0.72, _h2, _k2, 1.12), ring(0.2, _k2, _f2, 1.08), ring(0.84, _k2, _f2, 0.96)])
+_ring3 = union([ring(0.72, _h3, _k3, 1.12), ring(0.22, _k3, _f3, 1.08), ring(0.84, _k3, _f3, 0.94)])
+leg1__leg = leg(_leg1)
+leg1__edge = rings(_ring1)
+leg2__leg = leg(_leg2)
+leg2__edge = rings(_ring2)
+leg3__leg = leg(_leg3)
+leg3__edge = rings(_ring3)
+leg4__leg = leg(_leg1 | flip())
+leg4__edge = rings(_ring1 | flip())
+leg5__leg = leg(_leg2 | flip())
+leg5__edge = rings(_ring2 | flip())
+leg6__leg = leg(_leg3 | flip())
+leg6__edge = rings(_ring3 | flip())
+
+# ---- the sun: a coral ball with twelve boiling spots (the same as prop_sun_ball)
+# Flames that lie on the ball like drops, so one sees how it rolls
+def drop(k, w, n=14) = [(k * (1.0 * cos(2 * pi * i / n) + 0.35 * cos(4 * pi * i / n)), w * k * sin(2 * pi * i / n) * (1 - 0.5 * cos(2 * pi * i / n))) for i in range(n)]
+def spot(k) = loft([(3.55, drop(k, 0.8)), (3.96, drop(k, 0.8)), (4.07, drop(0.8 * k, 0.8))])
+_fire = [spot(k) | rot(0, 0, d) | rot(0, a, b) for (k, d, a, b) in [(1.1, 20, 0, 0), (0.95, 60, 62, 0), (0.8, -20, 58, 74), (1.15, 100, 68, 146), (0.8, 10, 55, 220), (1.0, 45, 66, 292), (0.8, 80, 118, 36), (1.1, -35, 112, 104), (0.8, 30, 122, 176), (1.0, 120, 115, 250), (0.9, 0, 116, 322), (1.0, 50, 180, 0)]]
+sun__glow = fin(sphere(4, segs=36, rings=20) | move(0, -9.2, 10.4)) | mat("glow", color=(1.0, 0.56, 0.49), roughness=0.4, emissive=(1.0, 0.56, 0.49))
+sun__glowb = fin(union(_fire) | move(0, -9.2, 10.4)) | mat("glowb", color=(1.0, 0.78, 0.66), roughness=0.4, emissive=(1.0, 0.78, 0.66))

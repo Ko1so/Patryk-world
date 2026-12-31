@@ -1,0 +1,16 @@
+# Crown of a splash with drops above it, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 0.8974
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+# Seven tongues, four columns each: 1 = tip, 0 = valley
+tip = [0.4, 0.27, 0.46, 0.31, 0.38, 0.25, 0.43]
+def high(j) = 0.16 + tip[j // 4] * [1, 0.42, 0.02, 0.42][j % 4]
+def far(q) = 0.27 + 0.13 * q + 0.14 * q * q
+def turn(i, j) = 2 * pi * (j + [0, -0.45, 0, 0.45][j % 4] * (i / 4) ** 2) / 28
+def dot(i, j) = (far(high(j) * i / 4 / 0.6) * cos(turn(i, j)), far(high(j) * i / 4 / 0.6) * sin(turn(i, j)), 0.02 + high(j) * i / 4)
+_wall = sheet([[dot(i, j) for j in range(28)] for i in range(5)], t=0.05, closed=true)
+_floor = revolve([(0, 0), (0.28, 0), (0.3, 0.04), (0.27, 0.07), (0, 0.05)], segs=14)
+def bead(j, r, up) = sphere(r, segs=7, rings=4) | move((far(high(j) / 0.6) + 0.03) * cos(turn(0, j)), (far(high(j) / 0.6) + 0.03) * sin(turn(0, j)), high(j) + up)
+_beads = [bead(4 * i, [0.05, 0.036, 0.056, 0.04, 0.048, 0.034, 0.052][i], [0.1, 0.03, 0.14, 0.04, 0.08, 0.03, 0.12][i]) for i in range(7)]
+body__body = fin(_wall | union(_floor) | add(_beads), 60) | mat("body", color=(1, 1, 1), roughness=0.2)

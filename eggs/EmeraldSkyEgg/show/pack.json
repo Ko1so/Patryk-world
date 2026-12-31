@@ -1,0 +1,8 @@
+{ "rarity": "ShowRare",
+  "shared": true,
+  "pets": {},
+  "props": ["giant_bloom", "prop_stalk_piece", "prop_rain_cloud", "prop_bean_flower", "prop_sprout", "prop_petal_sail", "prop_giant_blanket"],
+  "giants": { "Bloom": ["giant_bloom"], "Picnic": ["prop_giant_blanket"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "clear", "stops": [[-1, "#E9FFD9"], [-0.08, "#C9F6CF"], [0.15, "#8FE6D8"], [0.6, "#45B9C9"], [1, "#2A8FB5"]],
+              "detail": "#FFF9DC", "amount": 1, "stars": 0, "seed": 4 } } }

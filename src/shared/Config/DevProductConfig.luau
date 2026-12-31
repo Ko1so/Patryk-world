@@ -154,7 +154,7 @@ local LIST: { DevProductDef } = {
 		AccentColor = Color3.fromRGB(255, 64, 88),
 		BadgeText = "2 EGGS",
 		OneTimeOnly = false,
-		Description = "Instant 1x Creator PlayButton Egg + 1x Sigma Brainrot Egg + $5,000 Cash!",
+		Description = "Instant 1x Creator Studio Egg + 1x Sigma Brainrot Egg + $5,000 Cash!",
 	}),
 	table.freeze({
 		Id = "CashBundleSmall" :: DevProductId,

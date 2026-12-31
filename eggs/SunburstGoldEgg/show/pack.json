@@ -1,0 +1,8 @@
+{ "rarity": "ShowLegendary", "shared": true, "pets": {},
+  "props": ["giant_scarab", "prop_sun_blade", "prop_shadow_beetle", "prop_sun_ball", "prop_sand_fall", "prop_altar", "prop_stone_cat", "prop_stone_egg"],
+  "giants": { "Scarab": ["giant_scarab"], "Stone Cat": ["prop_stone_cat"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "rays", "stops": [[-1, "#5A2A12"], [-0.06, "#B5622B"], [0.08, "#F2B59A"], [0.35, "#D98A86"], [0.75, "#7D5AA6"], [1, "#4A3C8A"]],
+              "detail": "#F3AE90", "at": [0, 3], "size": 0, "rays": 16, "seed": 6 },
+    "dome_moon": { "radius": 150, "style": "clear", "stops": [[-1, "#4A5272"], [-0.05, "#8C98B8"], [0.05, "#B9C4D8"], [0.3, "#7F8CB0"], [0.65, "#46517C"], [1, "#2C3558"]],
+              "detail": "#DCE4F2", "stardetail": "#F4F7FF", "stars": 110, "amount": 0.8, "seed": 3 } } }

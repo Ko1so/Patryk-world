@@ -1,0 +1,104 @@
+# The Big Camera: the giant of the Creator show, a studio camera as big as a house. Show it with Scale = 6 (60 high, lens 33 wide).
+# Studs, front = +Y, floor z = 0, middle of the lens at (0, 4.2). It lives like a head with one eye:
+#   body nods around the knobs of the fork (22 degrees down, 30 up), lens slides along y (-0.5 to +0.5) to zoom,
+#   blade1..6 all turn by the same angle around their own joint on the lens axis: 0 = open (radius 1.25), 35 degrees = shut.
+# The lens is a real tunnel: from the back one looks out through the iris. light is the disc at the end of it, hide it for that.
+#@joint stand 0 0 0
+#@joint body 0 0 4.2 stand
+#@joint lens 0 0 4.2 body
+#@joint light 0 -1.2 4.2 lens
+#@joint blade1 2.2 2.1 4.2 lens
+#@joint blade2 1.1 2.1 2.2947 lens
+#@joint blade3 -1.1 2.1 2.2947 lens
+#@joint blade4 -2.2 2.1 4.2 lens
+#@joint blade5 -1.1 2.1 6.1053 lens
+#@joint blade6 1.1 2.1 6.1053 lens
+#@joint reelL 1.95 -0.35 8.6 body
+#@joint reelR -1.85 -0.35 8.25 body
+#@joint lamp 0 1.1 6.95 body
+#@tris 8900
+#@shade enamel #2c1836 #6d3f6e
+#@shade fork #24132e #55305c
+#@shade cream #e8b69c #fff3ea
+#@shade coral #d9583f #ff9a7c
+#@shade barrel #2a1733 #59345f
+s = 0.28
+C = 4.2
+def fin(m, deg=34) = m | scale(s, s, s) | smooth(angle=deg)
+def fwd(m, cx=0, cz=4.2) = m | rot(-90, 0, 0) | move(cx, 0, cz)
+def ring(prof, n=40) = revolve(prof, segs=n)
+
+# ---- fork and foot
+def fork(g) = fillet2d([(-4.35 + g, 0.75 + g, 0.75), (4.35 - g, 0.75 + g, 0.75), (4.35 - g, 4.9 - g, 0.45), (3.62 + g, 4.9 - g, 0.24), (3.62 + g, 1.75 - g, 0.5), (-3.62 - g, 1.75 - g, 0.5), (-3.62 - g, 4.9 - g, 0.24), (-4.35 + g, 4.9 - g, 0.45)], segs=5)
+stand__fork = fin(loft([(-0.68, fork(0.13)), (-0.55, fork(0)), (0.55, fork(0)), (0.68, fork(0.13))]) | rot(90, 0, 0)) | mat("fork", color=(0.25, 0.14, 0.3), roughness=0.5)
+stand__coral = fin(ring([(0, 0), (2.5, 0), (2.62, 0.12), (2.62, 0.3), (2.45, 0.44), (1.5, 0.52), (1.2, 0.95), (0, 0.95)], 32)) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+def knob(sd) = ring([(0, -0.2), (0.78, -0.2), (0.86, -0.1), (0.86, 0.2), (0.74, 0.34), (0.3, 0.38), (0, 0.38)], 20) | rot(0, 90 * sd, 0) | move(sd * 4.4, 0, C)
+stand__cream = fin(union([knob(1), knob(-1)])) | mat("cream", color=(1.0, 0.9, 0.82), roughness=0.5)
+def pin(sd) = cyl(0.36, 0.9, segs=14) | bevel(all, 0.1) | rot(0, 90, 0) | move(sd * 4.6, 0, C)
+stand__mint = fin(union([pin(1), pin(-1)])) | mat("mint", color=(0.18, 0.85, 0.77), roughness=0.4)
+
+# ---- body: a rounded case with a hole for the lens
+def case(g, q) = fillet2d([(-3.45 - g + q, -2.6 - g + q, 0.95 - q * 0.4), (3.45 + g - q, -2.6 - g + q, 0.95 - q * 0.4), (3.45 + g - q, 2.6 + g - q, 0.95 - q * 0.4), (-3.45 - g + q, 2.6 + g - q, 0.95 - q * 0.4)], segs=5)
+def solid(g) = loft([(-1.85 - g, case(g, 0.6)), (-1.7 - g, case(g, 0.28)), (-1.3, case(g, 0)), (1.3, case(g, 0)), (1.7 + g, case(g, 0.28)), (1.85 + g, case(g, 0.6))])
+_hole = cyl(1.95, 9, segs=32)
+body__enamel = fin(fwd(solid(0) | cut(_hole))) | mat("enamel", color=(0.35, 0.2, 0.38), roughness=0.35)
+_band = solid(0.06) | intersect(box(9, 1.15, 9)) | cut(box(9, 0.62, 9) | move(0, 0, 0)) | cut(_hole)
+body__cream = fin(fwd(_band)) | mat("cream", color=(1.0, 0.9, 0.82), roughness=0.5)
+_stripe = solid(0.05) | intersect(box(9, 0.36, 9)) | cut(_hole)
+def screw(sx, sz) = ring([(0, 0), (0.27, 0), (0.27, 0.1), (0.18, 0.18), (0, 0.2)], 10) | move(sx, sz, 1.8)
+body__coral = fin(union([fwd(_stripe), fwd(ring([(0, 0), (0.42, 0), (0.42, 0.12), (0.3, 0.34), (0, 0.44)], 14) | move(2.72, -1.95, 1.78))])) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+body__mint = fin(union([fwd(ring([(0, 0), (0.36, 0), (0.36, 0.2), (0.26, 0.3), (0, 0.3)], 14) | move(-2.78, -1.98, 1.78))])) | mat("mint", color=(0.18, 0.85, 0.77), roughness=0.4)
+# arms that carry the reels
+def arm(xa, za, xb, zb, w) = extrude2d(fillet2d([(xa - w, za), (xa + w, za), (xb + 0.34, zb, 0.3), (xb, zb + 0.34, 0.3), (xb - 0.34, zb, 0.3)], segs=3), -1.05, -0.7, plane="xz")
+body__fork = fin(union([arm(1.5, 6.4, 1.95, 8.6, 0.8), arm(-1.45, 6.4, -1.85, 8.25, 0.8)] + [cyl(0.26, 0.9, segs=12) | rot(90, 0, 0) | move(p[0], -0.5, p[1]) for p in [(1.95, 8.6), (-1.85, 8.25)]])) | mat("fork", color=(0.25, 0.14, 0.3), roughness=0.5)
+
+# ---- lens: a tunnel with a fat rim, a coral visor like an eyebrow
+_tube = ring([(1.65, -1.45), (2.3, -1.45), (2.3, 1.72), (2.62, 1.78), (2.74, 1.9), (2.74, 2.28), (2.6, 2.36), (2.6, 2.5), (2.74, 2.58), (2.74, 2.92), (2.3, 2.96), (2.18, 2.72), (1.98, 2.66), (1.92, 2.5), (1.72, 2.44), (1.65, 2.36), (1.65, 1.7), (1.78, 1.6), (1.78, 0.9), (1.65, 0.8), (1.65, 0.1), (1.78, 0), (1.78, -0.6), (1.65, -0.7), (1.65, -1.45)], 44)
+lens__barrel = fin(fwd(_tube)) | mat("barrel", color=(0.3, 0.18, 0.34), roughness=0.3)
+lens__cream = fin(fwd(ring([(2.28, 2.8), (2.68, 2.8), (2.82, 2.9), (2.82, 3.06), (2.7, 3.16), (2.42, 3.16), (2.28, 3.02), (2.28, 2.8)], 44))) | mat("cream", color=(1.0, 0.9, 0.82), roughness=0.35)
+lens__mint = fin(fwd(ring([(2.5, 2.33), (2.7, 2.33), (2.7, 2.54), (2.5, 2.54), (2.5, 2.33)], 44))) | mat("mint", color=(0.18, 0.85, 0.77), roughness=0.4)
+# visor: a piece of a cone over the top of the lens
+def vis(dd, th, gr) = [((2.72 + gr + 0.4 * (dd - 2.6)) * cos(pi * (0.17 + 0.66 * i / 14)) , (2.72 + gr + 0.4 * (dd - 2.6)) * sin(pi * (0.17 + 0.66 * i / 14))) for i in range(15)]
+def hood(dd, thin=0) = vis(dd, 0, 0.26 - thin) + [vis(dd, 0, 0.02 + thin)[14 - i] for i in range(15)]
+lens__coral = fin(loft([(2.55, hood(2.55, 0.06)), (2.62, hood(2.62)), (3.62, hood(3.62)), (3.72, hood(3.72, 0.06))]) | scale(1, -1, 1) | rot(-90, 0, 0) | move(0, 0, C)) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+
+# ---- iris: six blades, each a piece of a ring that climbs a little, so they lie on each other like cards
+def bl(rr, i, up) = (rr * cos(-0.24 + 2.07 * i / 14), rr * sin(-0.24 + 2.07 * i / 14), 1.98 + up + 0.28 * i / 14)
+_blade = sheet([[bl(rr, i, 0) for rr in [1.25, 1.85, 2.5]] for i in range(15)], t=0.05)
+_edge = sheet([[bl(rr, i, 0.035) for rr in [1.23, 1.36]] for i in range(15)], t=0.07)
+def leaf(m, k) = fin(fwd(m | rot(0, 0, 60 * k)))
+blade1__steel = leaf(_blade, 0) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade2__steel = leaf(_blade, 1) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade3__steel = leaf(_blade, 2) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade4__steel = leaf(_blade, 3) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade5__steel = leaf(_blade, 4) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade6__steel = leaf(_blade, 5) | mat("steel", color=(0.56, 0.46, 0.64), roughness=0.35)
+blade1__edge = leaf(_edge, 0) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+blade2__edge = leaf(_edge, 1) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+blade3__edge = leaf(_edge, 2) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+blade4__edge = leaf(_edge, 3) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+blade5__edge = leaf(_edge, 4) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+blade6__edge = leaf(_edge, 5) | mat("edge", color=(1.0, 0.9, 0.84), roughness=0.35)
+light__glow = fin(fwd(ring([(0, -1.4), (1.72, -1.4), (1.72, -1.3), (1.2, -1.12), (0, -1.0)], 28))) | mat("glow", color=(1.0, 0.91, 0.88), roughness=0.4, emissive=(1.0, 0.91, 0.88))
+
+# ---- reels: open wheels with a little cabin at the end of each spoke
+def wheel(rw) = union([ring([(rw - 0.34, -0.26), (rw - 0.06, -0.26), (rw, -0.18), (rw, 0.18), (rw - 0.06, 0.26), (rw - 0.34, 0.26), (rw - 0.4, 0.18), (rw - 0.4, -0.18), (rw - 0.34, -0.26)], 32)] + [extrude2d([(0.2, -0.17), (rw - 0.2, -0.13), (rw - 0.2, 0.13), (0.2, 0.17)], -0.16, 0.16) | rot(0, 0, 90 + 72 * k) for k in range(5)])
+def cabins(rw) = union([cyl(0.2, 0.66, segs=10) | bevel(all, 0.05) | move((rw - 0.17) * cos(pi * (0.5 + 0.4 * k)), (rw - 0.17) * sin(pi * (0.5 + 0.4 * k)), 0) for k in range(5)])
+def film(rw) = ring([(0, -0.22), (rw * 0.5, -0.22), (rw * 0.54, -0.16), (rw * 0.54, 0.16), (rw * 0.5, 0.22), (0, 0.22)], 24)
+def hub(rw) = ring([(0, 0.1), (rw * 0.2, 0.1), (rw * 0.2, 0.34), (rw * 0.12, 0.42), (0, 0.42)], 14)
+def atL(m) = fin(fwd(m, 1.95, 8.6) | move(0, -0.2, 0))
+def atR(m) = fin(fwd(m, -1.85, 8.25) | move(0, -0.2, 0))
+reelL__cream = atL(wheel(1.62)) | mat("cream", color=(1.0, 0.9, 0.82), roughness=0.5)
+reelL__coral = atL(cabins(1.62) | add(film(1.62))) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+reelL__mint = atL(hub(1.62)) | mat("mint", color=(0.18, 0.85, 0.77), roughness=0.4)
+reelR__cream = atR(wheel(1.32)) | mat("cream", color=(1.0, 0.9, 0.82), roughness=0.5)
+reelR__coral = atR(cabins(1.32) | add(film(1.32))) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+reelR__mint = atR(hub(1.32)) | mat("mint", color=(0.18, 0.85, 0.77), roughness=0.4)
+
+# ---- lamp with four doors, on the brow
+def lampat(m) = fin(m | rot(-90, 0, 0) | move(0, 1.1, 7.72))
+_can = ring([(0, -0.75), (0.34, -0.75), (0.56, -0.55), (0.62, -0.3), (0.62, 0.3), (0.74, 0.36), (0.74, 0.62), (0.6, 0.66), (0.54, 0.5), (0, 0.5)], 20)
+def door(k) = extrude2d([(-0.42, 0), (0.42, 0), (0.62, 0.78), (-0.62, 0.78)], -0.05, 0.05) | bevel(all, 0.03) | rot(62, 0, 0) | move(0, 0.68, 0.55) | rot(0, 0, 90 * k)
+lamp__enamel = lampat(_can | add(box(0.5, 0.8, 0.5) | bevel(all, 0.1) | move(0, 0.75, -0.1))) | mat("enamel", color=(0.35, 0.2, 0.38), roughness=0.35)
+lamp__coral = lampat(union([door(k) for k in range(4)])) | mat("coral", color=(1.0, 0.54, 0.42), roughness=0.5)
+lamp__glow = lampat(ring([(0, 0.4), (0.57, 0.4), (0.57, 0.54), (0.35, 0.66), (0, 0.72)], 18)) | mat("glow", color=(1.0, 0.95, 0.85), roughness=0.4, emissive=(1.0, 0.95, 0.85))

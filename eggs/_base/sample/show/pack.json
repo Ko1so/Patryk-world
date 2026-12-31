@@ -1,0 +1,11 @@
+{ "rarity": "ShowSample",
+  "shared": true,
+  "stand_in": "Cosmic",
+  "pets": {},
+  "props": ["prop_great_comet", "prop_sky_fox"],
+  "giants": { "Great Comet": ["prop_great_comet"], "Sky Fox": ["prop_sky_fox"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "aurora", "stops": [[-1, "#1a1450"], [-0.05, "#3b2a86"], [0.06, "#5a3fb4"], [0.3, "#2a1f78"], [1, "#100b38"]],
+              "detail": "#6ff5d2", "detail2": "#6a4be0", "amount": 1, "stars": 150, "seed": 4 },
+    "dome_deep": { "radius": 150, "style": "nebula", "stops": [[-1, "#0a0826"], [0, "#1d1150"], [1, "#07051c"]],
+              "detail": "#ff7ab8", "detail2": "#5b6cff", "at": [0, 16], "tilt": 14, "stars": 190, "seed": 9 } } }

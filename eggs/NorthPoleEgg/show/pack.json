@@ -1,0 +1,10 @@
+{ "rarity": "ShowFestive",
+  "shared": true,
+  "pets": {},
+  "props": ["giant_nutcracker", "prop_nutcracker_small", "prop_ribbon_end", "prop_paper_strip", "prop_ornament", "prop_fire_glow", "prop_window", "prop_box_wall", "prop_mitten_l", "prop_mitten_r"],
+  "giants": { "Nutcracker": ["giant_nutcracker"] },
+  "domes": {
+    "dome": { "radius": 150, "style": "embers", "stops": [[-1, "#2E1A14"], [-0.1, "#6B3A22"], [0.2, "#8A5230"], [0.6, "#4A2A1E"], [1, "#2A1A16"]],
+              "detail": "#C9713A", "detail2": "#FFC58A", "at": [0, -4], "amount": 0.6, "sparks": 34, "stars": 0, "seed": 5 },
+    "dome_snow": { "radius": 150, "style": "clear", "stops": [[-1, "#4A5FA8"], [-0.06, "#6F84C4"], [0.04, "#4A5FA8"], [0.35, "#2F3C78"], [1, "#17173A"]],
+              "detail": "#8FA3DA", "stardetail": "#FFF4DF", "stars": 150, "amount": 0.7, "seed": 9 } } }

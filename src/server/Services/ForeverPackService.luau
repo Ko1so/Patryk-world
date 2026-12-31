@@ -125,7 +125,7 @@ function ForeverPackService.Init()
 					cycle,
 					PolicyGateService.IsRestricted(player)
 				)
-				if not RewardGrantService.Grant(player, rewards) then
+				if not RewardGrantService.Grant(player, rewards, "Shop") then
 					return false
 				end
 				-- A receipt can arrive after the daily reset; the reward is still owed.

@@ -1,0 +1,10 @@
+# Snowflake with six arms, upright
+# M18 shared effect model. Studs, centre = origin, front = +Y (Roblox -Z), longest side 1.
+s = 0.28
+k = 1
+def fin(m, a=50) = m | align(x, center, 0) | align(y, center, 0) | align(z, center, 0) | scale(s * k, s * k, s * k) | smooth(angle=a)
+def q(x, z, a) = (x * cos(a) + z * sin(a), z * cos(a) - x * sin(a))
+def arm(a, e) = [q(-0.045 + e, 0.5 - e, a), q(0.045 - e, 0.5 - e, a), q(0.045 - e, 0.38, a), q(0.15 - e, 0.44 - e, a), q(0.185 - e, 0.38 - e * 0.3, a), q(0.045 - e, 0.27, a), q(0.045 - e, 0.09, a)]
+def left(a, e) = [q(-0.045 + e, 0.27, a), q(-0.185 + e, 0.38 - e * 0.3, a), q(-0.15 + e, 0.44 - e, a), q(-0.045 + e, 0.38, a)]
+def flake(e) = [p for i in range(6) for p in left(pi * i / 3, e) + arm(pi * i / 3, e)]
+body__body = fin(loft([(-0.06, flake(0.022)), (0, flake(0)), (0.06, flake(0.022))]) | rot(90, 0, 0), 30) | mat("body", color=(1, 1, 1), roughness=0.4)

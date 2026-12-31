@@ -1,0 +1,34 @@
+# The drawing of the Skate, seen from above: six arms round the egg, each one a stroke with loops like a skater makes.
+# Lies on the ice, radius 10. Every part turns and grows round the middle: PartScale.arm1 0 to 1 draws an arm from the inside.
+# arm1 points to +X (screen-left), then on over the viewer's side: arm2, arm3 (front), arm4 -X, arm5, arm6 (back).
+# Left half of the screen: arm1 arm2 arm6; right half: arm3 arm4 arm5. The cut x = 0 passes between them.
+# pulse: six arrow heads at the tips; PartScale.pulse 1 to 0.15 (x and z) runs the rarity light inwards. Hide it before and after.
+#@joint arm1 0 0 0
+#@joint arm2 0 0 0
+#@joint arm3 0 0 0
+#@joint arm4 0 0 0
+#@joint arm5 0 0 0
+#@joint arm6 0 0 0
+#@joint pulse 0 0 0
+#@tris 3100
+#@soft off
+s = 0.28
+def fin(m) = m | scale(s, s, s) | smooth(angle=30) | mat("glow", color=(0.95, 1, 0.99), roughness=0.4, emissive=(0.95, 1, 0.99))
+def dist(a, b) = sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2)
+# A stroke, thick at its beginning and thin at its end, like a blade that leaves the ice
+def stroke(a, b, w, e) = extrude2d([(a[0] + w * (b[1] - a[1]) / dist(a, b), a[1] - w * (b[0] - a[0]) / dist(a, b)), (b[0] + e * (b[1] - a[1]) / dist(a, b), b[1] - e * (b[0] - a[0]) / dist(a, b)), (b[0] - e * (b[1] - a[1]) / dist(a, b), b[1] + e * (b[0] - a[0]) / dist(a, b)), (a[0] - w * (b[1] - a[1]) / dist(a, b), a[1] + w * (b[0] - a[0]) / dist(a, b))], 0, 0.13)
+def drop_(l, w, n=18) = [(l * (1 - cos(2 * pi * i / n)) / 2, -w * sin(2 * pi * i / n) * sin(pi * i / n)) for i in range(n)]
+def loop_(l, w, t) = extrude2d(drop_(l, w), 0, 0.13, holes=[[(t * 1.7 + p[0], p[1]) for p in drop_(l - 2.7 * t, w - 1.25 * t, 14)]])
+def twig(r, l, a) = union([stroke((r, 0), (r + l * cos(a), l * sin(a)), 0.14, 0.1), loop_(1.25, 0.42, 0.13) | rot(0, 0, a * 180 / pi) | move(r + (l - 0.1) * cos(a), (l - 0.1) * sin(a), 0)])
+_arm = union([stroke((1.9, 0), (8.35, 0), 0.19, 0.14), loop_(1.9, 0.62, 0.16) | move(8.1, 0, 0),
+  stroke((2.3, 0), (2.02, 1.18), 0.15, 0.15), stroke((2.3, 0), (2.02, -1.18), 0.15, 0.15),
+  stroke((3.2, 0), (3.95, 1.3), 0.13, 0.07), stroke((3.2, 0), (3.95, -1.3), 0.13, 0.07),
+  twig(4.7, 1.7, pi / 3), twig(4.7, 1.7, -pi / 3), stroke((6.9, 0), (7.65, 1.25), 0.13, 0.07), stroke((6.9, 0), (7.65, -1.25), 0.13, 0.07)])
+arm1__glow = fin(_arm)
+arm2__glow = fin(_arm | rot(0, 0, 60))
+arm3__glow = fin(_arm | rot(0, 0, 120))
+arm4__glow = fin(_arm | rot(0, 0, 180))
+arm5__glow = fin(_arm | rot(0, 0, 240))
+arm6__glow = fin(_arm | rot(0, 0, 300))
+_head = extrude2d([(8.6, 0), (10.0, 0.95), (9.55, 0), (10.0, -0.95)], 0.02, 0.24)
+pulse__glow = fin(union([_head | rot(0, 0, 60 * i) for i in range(6)]))

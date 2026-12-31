@@ -1,0 +1,10 @@
+# Palm: bent ringed trunk, folded fronds, three nuts. Studs, front = +Y (Roblox -Z), floor z = 0.
+s = 0.28
+def path(t) = (1.5 * t * t - 0.2 * t, 0.1 * t, 8.6 * t)
+def ring(i) = cone(0.64 - 0.038 * i, 0.45 - 0.029 * i, 1.5, segs=7) | rot(0, 14 * i / 6 + 1, 0) | move(1.5 * (i / 6) ** 2 - 0.2 * i / 6, 0.1 * i / 6, 8.4 * i / 6 + 0.55)
+trunk__bark = union([ring(i) for i in range(7)]) | cut(box(20, 20, 4) | move(0, 0, -2)) | scale(s, s, s) | smooth(angle=30) | mat("bark", color=(0.86, 0.66, 0.46), roughness=0.8)
+# A frond folded along its middle; it rises, then hangs
+def frond(l, h, d, a) = sweep([(0, 0.12), (-0.66, -0.26), (0, -0.03), (0.66, -0.26)], bezier([(0, 0, 0), (0, l * 0.45, h), (0, l * 0.9, h * 0.6), (0, l, -d)], segs=4), scales=[0.35, 0.95, 1.1, 0.8, 0.03], up=(0, 0, 1)) | rot(0, 0, a) | move(1.36, 0.1, 8.75)
+leaves__leaf = union([frond(3.9, 1.7, 1.5, 0), frond(3.7, 1.5, 1.9, 47), frond(4.0, 1.9, 1.2, 96), frond(3.6, 1.3, 2.1, 142), frond(3.9, 1.8, 1.4, 190), frond(3.7, 1.4, 2.0, 236), frond(4.0, 1.9, 1.3, 281), frond(3.6, 1.4, 1.9, 323), frond(2.4, 3.0, -0.6, 160)]) | scale(s, s, s) | smooth(angle=30) | mat("leaf", color=(0.42, 0.80, 0.40), roughness=0.6)
+def nut(x, y) = sphere(0.42, segs=6, rings=4) | move(1.36 + x, 0.1 + y, 8.45)
+nuts__nut = union([nut(0.42, 0.35), nut(-0.45, 0.3), nut(0.02, -0.5)]) | scale(s, s, s) | smooth(angle=50) | mat("nut", color=(0.62, 0.42, 0.30), roughness=0.6)

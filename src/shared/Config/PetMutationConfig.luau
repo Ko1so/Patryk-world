@@ -42,7 +42,9 @@ export type HeistRollContext = {
 	RemainingShields: number?,
 	BiomeName: string?,
 	ActiveEventId: string?,
+	-- HUGE and SECRET chance
 	LuckMultiplier: number?,
+	MutationLuckMultiplier: number?,
 	HeavyWeightBonus: number?,
 	Rarity: string?,
 }
@@ -132,6 +134,14 @@ local MUTATION_ORDER: { MutationId } = table.freeze({
 	"KapustochkaBlessed",
 })
 
+-- Chance (0..1) without luck, for heist eggs only. RollMutation tries them from top to bottom; the first hit counts.
+local MUTATION_CHANCES = table.freeze({
+	KapustochkaBlessed = 0.20, -- during a Meteor Shower
+	VoidTouched = 0.35, -- Mythic Gate with at most 1 shield left
+	PhonkOvercharged = 0.25, -- during Phonk Fever
+	Radioactive = 0.04,
+} :: { [MutationId]: number })
+
 local TRAITS: { [TraitId]: TraitDef } = table.freeze({
 	MagnetCash = table.freeze({
 		Id = "MagnetCash",
@@ -211,6 +221,7 @@ local PetMutationConfig = {
 	WeightTiers = WEIGHT_TIERS,
 	Mutations = MUTATIONS,
 	MutationOrder = MUTATION_ORDER,
+	MutationChances = MUTATION_CHANCES,
 	Traits = TRAITS,
 	TraitOrder = TRAIT_ORDER,
 	SecretPetNames = SECRET_PET_NAMES,
@@ -263,14 +274,17 @@ function PetMutationConfig.GetWeightLabel(weightKg: number?): string
 	return PetMutationConfig.GetWeightTier(weightKg).Label
 end
 
+-- `luckMultiplier` is what the run of a heist egg earned (Hot Streak, Endless Space); 1 for every other egg
 function PetMutationConfig.RollWeight(
 	rng: Random,
-	heavyWeightBonus: number?
+	heavyWeightBonus: number?,
+	luckMultiplier: number?
 ): (number, WeightTierDef)
 	local bonus = math.clamp(heavyWeightBonus or 0, 0, 0.80)
-	local giantChance = 0.065 * (1 + bonus)
-	local titanicChance = 0.015 * (1 + bonus)
-	local heavyChance = 0.20
+	local boost = (1 + bonus) * math.max(1, luckMultiplier or 1)
+	local giantChance = WEIGHT_TIERS[3].Chance * boost
+	local titanicChance = WEIGHT_TIERS[4].Chance * boost
+	local heavyChance = WEIGHT_TIERS[2].Chance
 
 	local roll = rng:NextNumber()
 	local chosen = WEIGHT_TIERS[1]
@@ -304,9 +318,13 @@ function PetMutationConfig.RollMutation(rng: Random, ctx: HeistRollContext?): Mu
 		return nil
 	end
 
+	local luck = math.max(1, ctx.MutationLuckMultiplier or 1)
 	local ev = ctx.ActiveEventId or ""
 	-- Highest priority: Kapustochka Meteor Shower -> KapustochkaBlessed (12x, 20%)
-	if (ev == "KapustochkaMeteorShower" or ev == "KapustochkaRain") and rng:NextNumber() < 0.20 then
+	if
+		(ev == "KapustochkaMeteorShower" or ev == "KapustochkaRain")
+		and rng:NextNumber() < MUTATION_CHANCES.KapustochkaBlessed * luck
+	then
 		return MUTATIONS.KapustochkaBlessed
 	end
 
@@ -317,7 +335,7 @@ function PetMutationConfig.RollMutation(rng: Random, ctx: HeistRollContext?): Mu
 		gateTier >= 5
 		and typeof(shields) == "number"
 		and shields <= 1
-		and rng:NextNumber() < 0.35
+		and rng:NextNumber() < MUTATION_CHANCES.VoidTouched * luck
 	then
 		return MUTATIONS.VoidTouched
 	end
@@ -325,30 +343,33 @@ function PetMutationConfig.RollMutation(rng: Random, ctx: HeistRollContext?): Mu
 	-- 2x Phonk Fever / Brainrot Invasion -> PhonkOvercharged (5x, 25%)
 	if
 		(ev == "PhonkFever2x" or ev == "BrainrotInvasion" or ev == "PhonkFever")
-		and rng:NextNumber() < 0.25
+		and rng:NextNumber() < MUTATION_CHANCES.PhonkOvercharged * luck
 	then
 		return MUTATIONS.PhonkOvercharged
 	end
 
 	-- Nuclear Wasteland Gate or 4% Wild Sky Heist roll -> Radioactive (3x)
 	local biome = ctx.BiomeName or ""
-	local radChance = if string.find(string.lower(biome), "nuclear", 1, true) then 0.18 else 0.04
-	if rng:NextNumber() < radChance then
+	local radChance = if string.find(string.lower(biome), "nuclear", 1, true)
+		then 0.18
+		else MUTATION_CHANCES.Radioactive
+	if rng:NextNumber() < radChance * luck then
 		return MUTATIONS.Radioactive
 	end
 
 	return nil
 end
 
+-- Returns isHuge, isSecret, the secret pet's name and a chance (0..1): of exactly this secret pet, or of being HUGE
 function PetMutationConfig.RollHugeAndSecret(
 	rng: Random,
 	ctx: HeistRollContext?
-): (boolean, boolean, string?)
+): (boolean, boolean, string?, number?)
 	if not ctx or ctx.FromHeist ~= true then
-		return false, false, nil
+		return false, false, nil, nil
 	end
 	if not ctx.Rarity or not EggConfig.IsAtLeast(ctx.Rarity, "Epic") then
-		return false, false, nil
+		return false, false, nil, nil
 	end
 
 	local luck = math.max(1.0, ctx.LuckMultiplier or 1.0)
@@ -363,7 +384,7 @@ function PetMutationConfig.RollHugeAndSecret(
 	)
 	if rng:NextNumber() < secretChance then
 		local secretName = SECRET_PET_NAMES[rng:NextInteger(1, #SECRET_PET_NAMES)]
-		return true, true, secretName
+		return true, true, secretName, secretChance / #SECRET_PET_NAMES
 	end
 
 	local hugeChance = math.min(
@@ -371,10 +392,11 @@ function PetMutationConfig.RollHugeAndSecret(
 		PetMutationConfig.BaseHugeChance * luck * gateBonus
 	)
 	if rng:NextNumber() < hugeChance then
-		return true, false, nil
+		-- HUGE is only rolled when the pet is not a SECRET
+		return true, false, nil, (1 - secretChance) * hugeChance
 	end
 
-	return false, false, nil
+	return false, false, nil, nil
 end
 
 function PetMutationConfig.GetTraitDef(traitId: unknown): TraitDef?
