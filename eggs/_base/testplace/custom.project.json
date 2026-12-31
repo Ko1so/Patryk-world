@@ -1,0 +1,12 @@
+{
+ "name": "M18Sync",
+ "tree": {
+  "$className": "Folder",
+  "Server": { "$path": "C:/Users/iippa/AppData/Local/Temp/claude/s/409036330719/scratchpad/newsrc/server" },
+  "Client": { "$path": "C:/Users/iippa/AppData/Local/Temp/claude/s/409036330719/scratchpad/newsrc/client" },
+  "Shared": { "$path": "C:/Users/iippa/AppData/Local/Temp/claude/s/409036330719/scratchpad/newsrc/shared" },
+  "HatchTests": { "$path": "../tests" },
+  "DevMeshData": { "$path": "dev" },
+  "DevMeshLoader": { "$path": "DevMeshes.client.luau" }
+ }
+}
