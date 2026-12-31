@@ -58,7 +58,7 @@ From our live Lobby screenshot, 4 major revenue & retention blockers jump out im
 
 ### Pillar 6 — 12-Step Playtime Gifts + Free Group/Like Chest + Physical Spin Wheel
 - **Engagement Payouts + Habit Loop:** 12 timed free Playtime Gifts (`1m, 3m, 5m, 8m, 12m, 18m, 25m, 35m, 45m, 60m, 75m, 90m`) rewarding Cash, Jump Power, Free Spins, and a **Festive / Brainrot / Creator Egg** at minute 45/90!
-- **Physical 3D Daily Spin Wheel Stand** (Sculta wheel): 1 free spin every 24h (or Playtime milestone) + impulse Dev Products (`1 Extra Spin — 29 R$`, `5x Spin Pack — 99 R$`).
+- **Physical 3D Daily Spin Wheel Stand** (Sculta wheel): 1 free spin every 30 min + impulse Dev Products (`1 Extra Spin — 29 R$`, `5x Spin Pack — 99 R$`).
 
 ### Pillar 7 — 3D Pet Golden & Rainbow Fuse Machine + Ethical Non-P2W Rules
 - **Pet Sink (`PetFuseMachine`):** Combine `5× same-rarity pets` → **`Golden Pet (2.5× Cash/s)`**, or `5× Golden pets` → **`Rainbow Pet (5.0× Cash/s)`**! Keeps players hatching hundreds of eggs and fuels incubator/slot demand (`+4 Pet Slots`, `2x Fast Hatch`).

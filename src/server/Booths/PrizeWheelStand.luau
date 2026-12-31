@@ -180,8 +180,8 @@ function PrizeWheelStand.Build(parent: Instance, frame: CFrame)
 	local station = PlazaParts.NewStation(parent, STATION, frame)
 	PlazaParts.AddPrompt(station, frame, {
 		Name = "DailySpinPrompt",
-		Action = "Spin Daily Prize Wheel!",
-		Object = "FREE Daily Spin + Extra Spin Packs",
+		Action = "Spin the Prize Wheel!",
+		Object = "FREE spin every 30 minutes",
 		Spot = v3(0, 3.6, -3.4),
 	})
 	PlazaParts.BuildBase(station, frame, BASE_RADIUS, { PINK, WHITE, GOLD, PINK_DARK })

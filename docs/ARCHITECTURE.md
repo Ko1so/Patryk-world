@@ -190,7 +190,7 @@ Sprintti 4 laajentaa arkkitehtuuria **nollakonflikteilla** uusina auto-loadattui
 - **Shared Data:** `src/shared/Data/DailyRewards.luau` (päivittäiset tehtävät + 8-sektorinen Daily Wheel -palkintotaulukko)
 - **Kaista A (Server Services):**
   - `DailyQuestService.luau` (`Order = 44`): seuraa päivittäisiä tavoitteita (`CollectCoins`, `PvpHits`, `DefeatBoss`), validoi `RequestClaimDailyQuest` ja synkkaa `DailyStateSync`
-  - `DailyWheelService.luau` (`Order = 46`): validoi 24 h ilmaisen spinnin / kolikkospinnin (`RequestSpinDailyWheel`), arpoo palkinnon server-RNG:llä ja lähettää `DailyWheelResult` (voittosektori + palkinto animaatiota varten)
+  - `DailyWheelService.luau` (`Order = 46`): validoi 30 min välein saatavan ilmaisen spinnin / bonusspinnin (`RequestSpinDailyWheel`), arpoo palkinnon server-RNG:llä ja lähettää `DailyWheelResult` (voittosektori + palkinto animaatiota varten)
   - `LeaderboardService.luau` (`Order = 48`): `OrderedDataStore` Top-10 Speedrun & Boss Rush -listat (`RequestLeaderboards` / `LeaderboardsUpdated`) Studio-fallbackilla
   - `PvpSpecialGadgetsService.luau` (`Order = 37`): **Koukku (`GrappleHook`)** ja **Paikanvaihto (`PositionSwap`)** (`RequestSpecialGadget` / `SpecialGadgetVfx`)
 - **Kaista B (Client Controllers & UI):**

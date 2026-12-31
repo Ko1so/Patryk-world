@@ -3186,6 +3186,26 @@
       "acceptance": "check.sh 4/4 PASS; all 124 pet names resolve with every prefix; Prismatic Hare keeps its name through all four evolutions; five unlocked Dark Matter pets survive fusing; dancing pays 20 XP at pad Lv 1 and 31 XP at Lv 12."
     },
     {
+      "id": "M15-08",
+      "title": "[DEV 2] Free Wheel Spin Every 30 Minutes",
+      "milestone": "M15",
+      "wave": 76,
+      "lane": "A",
+      "priority": 90,
+      "estimated_minutes": 45,
+      "depends_on": [
+        "M15-05"
+      ],
+      "files": [
+        "src/shared/Data/DailyRewards.luau",
+        "src/server/Services/DailyWheelService.luau",
+        "src/client/UI/DailyWheelView.luau",
+        "src/client/Controllers/DailyHubController.luau"
+      ],
+      "spec": "The free spin comes back every 30 minutes instead of every 24 hours. Remove the extra spin bought with in-game cash. Prizes and odds stay.",
+      "acceptance": "Three quality gates pass; a second spin within 30 minutes is refused and costs no cash; the window has no cash offer."
+    },
+    {
       "id": "M16-01",
       "title": "[DEV 3] Space Egg Expansion: 10 New Sky Areas, 10 Eggs, 60 Pets, '1 IN N' Odds & Bigger Jump and Reveal Animations",
       "milestone": "M16",

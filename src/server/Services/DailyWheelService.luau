@@ -172,40 +172,21 @@ local function tryUseBonusSpin(player: Player): boolean
 	return true
 end
 
-local function onRequestSpinDailyWheel(player: Player, payload: unknown)
+local function onRequestSpinDailyWheel(player: Player)
 	if not RateLimitGuard.Allow(player, "SpinDailyWheel", SPIN_RATE_LIMIT_SECONDS) then
-		return
-	end
-
-	local usePaidSpin = false
-	if typeof(payload) == "table" then
-		usePaidSpin = (payload :: { [string]: unknown }).UsePaidSpin == true
-	elseif payload ~= nil then
 		return
 	end
 
 	local pupuMode = isPupupomppuMode()
 	local now = os.time()
-	local freeAt = nextFreeSpinAt[player] or 0
+	local freeAt = nextFreeSpinAt[player]
+	if not freeAt then
+		-- The saved time is still loading; a spin now would be free on every rejoin
+		sendWheelError(player, "Loading. Try again soon!", now)
+		return
+	end
 
-	if usePaidSpin then
-		local paid = if pupuMode
-			then PlotAndEconomyService.SpendCash(player, DailyRewards.PaidSpinCost)
-			else PlayerDataService.SpendCoins(player, DailyRewards.PaidSpinCost)
-		if not paid then
-			local errMsg = if pupuMode
-				then string.format("Need $%d Cash for an Extra Spin!", DailyRewards.PaidSpinCost)
-				else string.format(
-					"Need %d Coins for an Extra Spin!",
-					DailyRewards.PaidSpinCost
-				)
-			sendWheelError(player, errMsg, freeAt)
-			if not pupuMode then
-				PlayerDataService.SendToast(player, "Error", errMsg)
-			end
-			return
-		end
-	elseif now < freeAt then
+	if now < freeAt then
 		if not (pupuMode and tryUseBonusSpin(player)) then
 			local errMsg =
 				string.format("Next Free Spin in %s", formatRemainingCooldown(freeAt - now))
@@ -235,7 +216,6 @@ local function onRequestSpinDailyWheel(player: Player, payload: unknown)
 			SectorId = winningSector.Id,
 			RewardLabel = rewardText,
 			NextFreeSpinAt = freeAt,
-			PaidSpin = usePaidSpin,
 			IsPupupomppu = pupuMode,
 		})
 	end
@@ -278,6 +258,8 @@ function DailyWheelService.OnPlayerAdded(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
+	-- Times saved when the wait was a whole day must not outlast the present one
+	nextAt = math.min(nextAt, os.time() + DailyRewards.FreeSpinCooldownSeconds)
 	nextFreeSpinAt[player] = nextAt
 	player:SetAttribute("NextFreeSpinAt", nextAt)
 end

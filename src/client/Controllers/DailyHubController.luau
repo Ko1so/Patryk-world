@@ -216,9 +216,9 @@ function DailyHubController.Init()
 
 	-- Daily Wheel is active in BOTH Pupupomppu (opened via modern HUD Wheel button) & Legacy!
 	DailyWheelView.Init()
-	DailyWheelView.SetCallbacks(function(usePaidSpin: boolean)
+	DailyWheelView.SetCallbacks(function()
 		if spinRemote then
-			spinRemote:FireServer({ UsePaidSpin = usePaidSpin })
+			spinRemote:FireServer()
 		end
 	end, function() end)
 
