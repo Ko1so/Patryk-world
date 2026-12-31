@@ -41,14 +41,11 @@ local CYAN = Color3.fromRGB(48, 216, 255)
 local MAGENTA = Color3.fromRGB(255, 92, 230)
 local PURPLE = Color3.fromRGB(168, 78, 255)
 local STONE_VIOLET = Color3.fromRGB(98, 78, 144)
-local PINK = Color3.fromRGB(255, 88, 168)
 local LIME = Color3.fromRGB(82, 255, 92)
 local WHITE = Color3.fromRGB(255, 255, 255)
 local INK = Color3.fromRGB(20, 18, 28)
 
 local HERO_MODELS: { HeroModel } = {
-	{ Station = "StarterPackPedestal", Asset = "starter_egg_pedestal", Height = 5.2 },
-	{ Station = "ServerBoostTotem", Asset = "server_boost_totem", Height = 22 },
 	{
 		Station = "VipGoldenLounge",
 		Asset = "vip_golden_arch",
@@ -61,7 +58,6 @@ local HERO_MODELS: { HeroModel } = {
 	{ Station = "ChampionPodium", Asset = "leaderboard_trophy_podium", Height = 8.75 },
 	{ Station = "RebirthPedestal", Asset = "rebirth_pedestal", Height = 14.4 },
 	{ Station = "EnchantMachine", Asset = "enchant_machine", Height = 13.5 },
-	{ Station = "ForeverPackStand", Asset = "forever_pack_stand", Height = 11.9 },
 }
 
 -- Tops and offsets of the three steps in leaderboard_trophy_podium.glb at Height = 8.75
@@ -269,50 +265,9 @@ local function buildEnchantMachine(model: Model, cf: CFrame): BasePart
 	return base
 end
 
-local function buildForeverPackStand(model: Model, cf: CFrame): BasePart
-	local base = addDisc(model, "DaisLow", 11.2, 1, 0, cf, MARBLE, Enum.Material.Marble)
-	addDisc(model, "DaisGlow", 10, 0.4, 0.95, cf, GOLD, Enum.Material.Neon)
-	addDisc(model, "DaisTop", 9.2, 0.8, 1.3, cf, NAVY)
-	local box =
-		addPart(model, "GiftBox", Vector3.new(5.2, 4.2, 5.2), cf * CFrame.new(0, 4.2, 0), PINK)
-	addPart(
-		model,
-		"GiftLid",
-		Vector3.new(5.8, 1.1, 5.8),
-		cf * CFrame.new(0, 6.8, 0),
-		Color3.fromRGB(226, 52, 142)
-	)
-	addPart(model, "RibbonA", Vector3.new(5.95, 5.4, 1.1), cf * CFrame.new(0, 4.7, 0), GOLD)
-	addPart(model, "RibbonB", Vector3.new(1.1, 5.4, 5.95), cf * CFrame.new(0, 4.7, 0), GOLD)
-	for _, side in { -1, 1 } do
-		addRing(
-			model,
-			"InfinityLoop",
-			1.65,
-			0.75,
-			12,
-			cf * CFrame.new(side * 1.75, 9.6, 0),
-			GOLD,
-			Enum.Material.Metal
-		)
-	end
-	addPart(
-		model,
-		"InfinityKnot",
-		Vector3.new(1.5, 1.5, 1.5),
-		cf * CFrame.new(0, 9.6, 0),
-		WHITE,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	addPrompt(box, "ForeverPackPrompt", "Open Forever Pack", "Free rewards every day")
-	return base
-end
-
 local STATION_BUILDERS: { [string]: (Model, CFrame) -> BasePart } = {
 	RebirthPedestal = buildRebirthPedestal,
 	EnchantMachine = buildEnchantMachine,
-	ForeverPackStand = buildForeverPackStand,
 }
 
 local function getEventTimerCFrame(plaza: Instance): CFrame

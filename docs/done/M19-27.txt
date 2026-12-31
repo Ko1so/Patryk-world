@@ -1,0 +1,6 @@
+M19-27 DONE — Voxel Starter Pack, Forever Pack and Server Boost Totem
+- Added src/server/Booths/StarterPackStand.luau (147 parts incl. rotating 3D showcase egg; stepped cyan/gold PlazaParts base, voxel altar + front green offer console, 4 corner voxel pillars & open royal crown pavilion; preserves ShowcaseAnchor + StarterPackPrompt).
+- Added src/server/Booths/ForeverPackVoxelStand.luau (122 parts; magenta/gold luxury voxel gift monument twin to GiftChest, 3D voxel bow & client-spinning pixel-art FloatingInfinity ∞ crest; preserves ForeverPackPrompt).
+- Added src/server/Booths/ServerBoostVoxelTotem.luau (144 parts incl. client VFX rig; stepped base, dual 2x Luck/Cash console, 6-wing gold/cyan voxel cyber-obelisk with pixel lightning bolts, 4 golden claws & animated ApexCrystal/ApexCrystalInner + TotemBase + BoostTotemPrompt).
+- Wired into LobbyPlazaUpgradeService, cleaned legacy duplicates from LobbyStationsService, turned all 3 East Plaza monuments toward PlazaCenter in LobbyLayoutConfig (Turn = 58 / 80 / 86, Version = 7).
+- Verified: ./scripts/check.ps1 4/4 PASS, live Studio Playtest (79 server / 78 client modules, 0 script errors) & 3 close-up Client screenshots inspected.

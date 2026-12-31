@@ -65,7 +65,7 @@ local TIMER_LIFT = 16
 
 local LobbyLayoutConfig = {
 	-- Models carry this number in the attribute "LayoutVersion" once they stand in the new place
-	Version = 6,
+	Version = 7,
 	Gate = Vector3.new(0, 0, 5),
 	PlazaCenter = Vector3.new(0, 0, 98),
 	-- Free meadow for events; nothing permanent goes here
@@ -94,12 +94,12 @@ local SPOTS: { [string]: Spot } = {
 	Board_TopSupporters = { X = 85.5, Z = 13, Lift = BOARD_LIFT },
 	-- The top 3 stand on the launch gate
 	ChampionPodium = { X = 0, Z = 5, Lift = 26.7 },
-	-- Plaza: free things west, packs east. The free ones face the middle of the plaza.
+	-- Plaza: free things west, packs & boost east. All face the middle of the plaza.
 	DailySpinStand = { X = -44, Z = 70, Turn = -58 },
 	FreeRewardsChest = { X = -56, Z = 90, Turn = -80 },
-	StarterPackPedestal = { X = 44, Z = 70, Turn = -30 },
-	ForeverPackStand = { X = 56, Z = 90, Turn = -30 },
-	ServerBoostTotem = { X = 84, Z = 92, Turn = -45 },
+	StarterPackPedestal = { X = 44, Z = 70, Turn = 58 },
+	ForeverPackStand = { X = 56, Z = 90, Turn = 80 },
+	ServerBoostTotem = { X = 84, Z = 92, Turn = 86 },
 	VipGoldenLounge = { X = 112, Z = 127.5, Turn = 126 }, -- parallel to the two paths beside it
 }
 
@@ -160,7 +160,7 @@ LobbyLayoutConfig.Signs = table.freeze({
 	StarterPackPedestal = {
 		Text = "STARTER PACK",
 		Color = Color3.fromRGB(90, 240, 255),
-		Height = 11.6,
+		Height = 14.4,
 		Forward = 0,
 		Width = 14,
 		MaxDistance = 90,
@@ -168,7 +168,7 @@ LobbyLayoutConfig.Signs = table.freeze({
 	ForeverPackStand = {
 		Text = "FOREVER PACK",
 		Color = Color3.fromRGB(255, 140, 210),
-		Height = 13.6,
+		Height = 14.6,
 		Forward = 0,
 		Width = 14,
 		MaxDistance = 90,
@@ -176,7 +176,7 @@ LobbyLayoutConfig.Signs = table.freeze({
 	ServerBoostTotem = {
 		Text = "BOOST",
 		Color = Color3.fromRGB(120, 255, 230),
-		Height = 25.4,
+		Height = 24.4,
 		Forward = 0,
 		Width = 9,
 		MaxDistance = 90,

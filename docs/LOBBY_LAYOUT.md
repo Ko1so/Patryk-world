@@ -86,9 +86,9 @@ Koordinaatit ovat (X, Z). Pohjoinen on −Z. Kääntö 0 = etupuoli etelään, +
 | `ChampionPodium` | (0, 148) | portin päälle (0, 5), y 26.7, patsaat ×1.8 | 0 |
 | `DailySpinStand` | (32, 76) | (−44, 70) | −58 (aukion keskustaan, M19-25) |
 | `FreeRewardsChest` | (−46, 114) | (−56, 90) | −80 (aukion keskustaan, M19-25) |
-| `StarterPackPedestal` | (−32, 76) | (44, 70) | −30 |
-| `ForeverPackStand` | (46, 114) | (56, 90) | −30 |
-| `ServerBoostTotem` | (36, 32) | (84, 92) | −45 |
+| `StarterPackPedestal` | (−32, 76) | (44, 70) | +58 (aukion keskustaan, M19-27) |
+| `ForeverPackStand` | (46, 114) | (56, 90) | +80 (aukion keskustaan, M19-27) |
+| `ServerBoostTotem` | (36, 32) | (84, 92) | +86 (aukion keskustaan, M19-27) |
 | `VipGoldenLounge` | (112, 108) | (112, 127.5) | 126 |
 
 **Polut** (peilataan molemmille puolille): (164,58)→(12,17) leveys 12; (164,130)→(14,23) leveys 12; (164,200)→(46,112) leveys 10; (52,166)→(34,138) leveys 10. Keskellä (0,48)→(0,4) leveys 20 ja portin edessä pyöreä aukio (0,28), säde 22. Kiveys kummankin rivin alle.
