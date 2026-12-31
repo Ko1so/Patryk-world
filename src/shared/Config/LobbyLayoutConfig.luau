@@ -94,9 +94,9 @@ local SPOTS: { [string]: Spot } = {
 	Board_TopSupporters = { X = 85.5, Z = 13, Lift = BOARD_LIFT },
 	-- The top 3 stand on the launch gate
 	ChampionPodium = { X = 0, Z = 5, Lift = 26.7 },
-	-- Plaza: free things west, packs east
-	DailySpinStand = { X = -44, Z = 70, Turn = 30 },
-	FreeRewardsChest = { X = -56, Z = 90, Turn = 30 },
+	-- Plaza: free things west, packs east. The free ones face the middle of the plaza.
+	DailySpinStand = { X = -44, Z = 70, Turn = -58 },
+	FreeRewardsChest = { X = -56, Z = 90, Turn = -80 },
 	StarterPackPedestal = { X = 44, Z = 70, Turn = -30 },
 	ForeverPackStand = { X = 56, Z = 90, Turn = -30 },
 	ServerBoostTotem = { X = 84, Z = 92, Turn = -45 },
@@ -144,7 +144,7 @@ LobbyLayoutConfig.Signs = table.freeze({
 	DailySpinStand = {
 		Text = "FREE SPIN",
 		Color = Color3.fromRGB(255, 226, 80),
-		Height = 15.4,
+		Height = 18.4,
 		Forward = 0,
 		Width = 11,
 		MaxDistance = 90,
@@ -152,7 +152,7 @@ LobbyLayoutConfig.Signs = table.freeze({
 	FreeRewardsChest = {
 		Text = "FREE GIFTS",
 		Color = Color3.fromRGB(110, 255, 140),
-		Height = 10.4,
+		Height = 13.8,
 		Forward = 0,
 		Width = 12,
 		MaxDistance = 90,

@@ -1,0 +1,8 @@
+DONE M19-25 (Voxel Gift Chest and Prize Wheel)
+Branch: feat/m19-voxel-chest-wheel
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Studio playtest (solo, desktop): both prompts open their windows, the character stops at the hulls, the wheel turns 15 degrees a second, no new errors in the log
+- Parts: chest 146, wheel 195
+Not tested:
+- Real phone and gamepad, several players, frame rate on weak devices, the signs with a status line

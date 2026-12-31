@@ -1,6 +1,7 @@
 --!strict
 -- M19-24: moves the voxel shop booths on the client (Order = 59). The server only builds them.
 --   VoxelHeroFloat, VoxelItemFloat, VoxelSlowSpin: Models that bob or turn around their pivot
+--   VoxelWheelTurn: Models that turn clockwise like a wheel, seen from their front
 --   RestockClockHand: parts inside such a Model; the minute hand goes round once per restock and
 --     points at twelve when new stock arrives, the hour hand goes round once an hour
 --   RainbowVoxelCore: parts that go round the colour wheel (attribute "Phase")
@@ -25,6 +26,7 @@ type Rig = {
 	Pivot: CFrame,
 	Motion: Motion?,
 	Spins: boolean,
+	Rolls: boolean,
 	Phase: number,
 	-- Place of every part from the pivot
 	Rest: { [BasePart]: CFrame },
@@ -36,14 +38,16 @@ type Rig = {
 local HERO_TAG = "VoxelHeroFloat"
 local ITEM_TAG = "VoxelItemFloat"
 local SPIN_TAG = "VoxelSlowSpin"
+local WHEEL_TAG = "VoxelWheelTurn"
 local HAND_TAG = "RestockClockHand"
 local RAINBOW_TAG = "RainbowVoxelCore"
-local MODEL_TAGS = table.freeze({ HERO_TAG, ITEM_TAG, SPIN_TAG })
+local MODEL_TAGS = table.freeze({ HERO_TAG, ITEM_TAG, SPIN_TAG, WHEEL_TAG })
 
 local CULL_DISTANCE = 110
 local HERO_MOTION: Motion = table.freeze({ Height = 0.35, Seconds = 3.6 })
 local ITEM_MOTION: Motion = table.freeze({ Height = 0.12, Seconds = 2.4 })
 local SPIN_SECONDS = 9
+local WHEEL_SECONDS = 24
 local RAINBOW_SECONDS = 5
 local RAINBOW_INTERVAL = 1 / 15
 local HOUR_SECONDS = 3600
@@ -87,6 +91,7 @@ local function addModel(model: Instance)
 			elseif model:HasTag(ITEM_TAG) then ITEM_MOTION
 			else nil,
 		Spins = model:HasTag(SPIN_TAG),
+		Rolls = model:HasTag(WHEEL_TAG),
 		-- Neighbours must not move in step
 		Phase = pivot.Position.X * 0.13,
 		Rest = {},
@@ -138,6 +143,9 @@ local function moveRig(rig: Rig, clock: number, serverTime: number, isStill: boo
 		end
 		if rig.Spins then
 			place *= CFrame.Angles(0, (clock / SPIN_SECONDS * TURN + rig.Phase) % TURN, 0)
+		end
+		if rig.Rolls then
+			place *= CFrame.Angles(0, 0, clock / WHEEL_SECONDS * TURN % TURN)
 		end
 	end
 	for part, rest in rig.Rest do

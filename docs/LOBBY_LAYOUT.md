@@ -84,8 +84,8 @@ Koordinaatit ovat (X, Z). Pohjoinen on −Z. Kääntö 0 = etupuoli etelään, +
 | Taulu TopAltitude | (0, 162) | (63.5, 7), nosto 15 | 0 |
 | Taulu TopSupporters | (26, 156) | (85.5, 13), nosto 15 | 0 |
 | `ChampionPodium` | (0, 148) | portin päälle (0, 5), y 26.7, patsaat ×1.8 | 0 |
-| `DailySpinStand` | (32, 76) | (−44, 70) | +30 |
-| `FreeRewardsChest` | (−46, 114) | (−56, 90) | +30 |
+| `DailySpinStand` | (32, 76) | (−44, 70) | −58 (aukion keskustaan, M19-25) |
+| `FreeRewardsChest` | (−46, 114) | (−56, 90) | −80 (aukion keskustaan, M19-25) |
 | `StarterPackPedestal` | (−32, 76) | (44, 70) | −30 |
 | `ForeverPackStand` | (46, 114) | (56, 90) | −30 |
 | `ServerBoostTotem` | (36, 32) | (84, 92) | −45 |

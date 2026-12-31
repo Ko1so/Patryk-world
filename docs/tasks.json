@@ -3881,6 +3881,26 @@
       "acceptance": "At most 220 parts per booth, every prompt opens its window, smooth collisions, no script errors, checked on PC and phone sizes."
     },
     {
+      "id": "M19-25",
+      "title": "[DEV 1] Voxel Gift Chest and Prize Wheel",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 88,
+      "estimated_minutes": 120,
+      "depends_on": [
+        "M19-24"
+      ],
+      "files": [
+        "src/server/Booths/PlazaParts.luau",
+        "src/server/Booths/GiftChest.luau",
+        "src/server/Booths/PrizeWheelStand.luau",
+        "src/client/Controllers/BoothVisualsController.luau"
+      ],
+      "spec": "Rebuild the gift chest and the prize wheel in the style of the shop booths, facing the middle of the plaza. The wheel turns slowly by itself. No reward changes.",
+      "acceptance": "At most 220 parts each, both prompts open their windows, smooth collisions, no script errors."
+    },
+    {
       "id": "M19-23",
       "title": "[DEV 1] Lobby Play-Through, Docs and Merge",
       "milestone": "M19",
