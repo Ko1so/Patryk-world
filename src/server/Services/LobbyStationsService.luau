@@ -59,7 +59,6 @@ local HERO_MODELS: { HeroModel } = {
 	},
 	{ Station = "PetFuseMachine", Asset = "pet_fuse_machine", Height = 17 },
 	{ Station = "ChampionPodium", Asset = "leaderboard_trophy_podium", Height = 8.75 },
-	{ Station = "FreeRewardsChest", Asset = "gift_chest_stand", Height = 7.8 },
 	{ Station = "RebirthPedestal", Asset = "rebirth_pedestal", Height = 14.4 },
 	{ Station = "EnchantMachine", Asset = "enchant_machine", Height = 13.5 },
 	{ Station = "ForeverPackStand", Asset = "forever_pack_stand", Height = 11.9 },
