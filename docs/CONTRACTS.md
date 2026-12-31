@@ -200,6 +200,8 @@ All primary saves use `DataStoreService:UpdateAsync` with retry/backoff + `game:
 
 **Gift chest and prize wheel (`M19-25`):** `src/server/Booths/GiftChest` and `PrizeWheelStand` build the plaza stations `FreeRewardsChest` (tag `PlaytimeGiftChest`) and `DailySpinStand` from `LobbyPlazaUpgradeService`. Prompts keep their names (`PlaytimeChestPrompt`, `DailySpinPrompt`). Only the invisible `Hull` parts collide. The Model `Wheel` inside the stand turns on the client only; it does not show the result of a spin.
 
+**Plot incubators and dance pads (`M19-26`):** `src/server/Booths/PlotIncubator` (`87` parts) and `PlotDancePad` (`188` parts) build every plot's `EggIncubator_1..3` and `PlotTrainingPad` in the `VoxelKit` booth style (run at server boot by `PlotVoxelService`, `Order = 13`, and used by `LobbyWorldBuilder`). Contracts stay identical: `EggIncubator_<slot>` keeps `Pedestal` (`IncubatorPrompt`) and `EggAnchor` (`TimerGui`); `PlotTrainingPad` keeps `DancePadTrigger` (tags `PlotTrainingPad` + `LegTrainingPad`, `DancePadSign`) and `DanceInnerRing`. Floating voxel egg finials and speaker music notes use `VoxelItemFloat` / `VoxelSlowSpin` (`BoothVisualsController`).
+
 **Station prompts (`M15-05`):** a window that opens from a station's `ProximityPrompt` is bound with `StationPromptController.Bind(tag, open)`. Never look the prompt up when the tag arrives: with `StreamingEnabled` the station's Model reaches the client before its parts, so the prompt is not there yet. The same goes for any part inside a tagged Model.
 
 ### 4.2 `PhysicsService` Collision Groups (`Remotes.CollisionGroups`)

@@ -3921,6 +3921,26 @@
       "acceptance": "At most 220 parts each, both prompts open their windows, smooth collisions, no script errors."
     },
     {
+      "id": "M19-26",
+      "title": "[DEV 2] Voxel Plot Incubators and Dance Pads",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 88,
+      "estimated_minutes": 90,
+      "depends_on": [
+        "M19-24"
+      ],
+      "files": [
+        "src/server/Booths/PlotIncubator.luau",
+        "src/server/Booths/PlotDancePad.luau",
+        "src/server/Services/PlotVoxelService.luau",
+        "tools/Builders/LobbyWorldBuilder.luau"
+      ],
+      "spec": "Rebuild every plot's EggIncubator_1..3 and PlotTrainingPad in the VoxelKit booth style (merged voxel blocks, stepped striped roofs, pixel-art DDR arrows and speakers, client-animated floating finials/notes via BoothVisualsController). Preserve all positions, tags, attributes, prompts and billboards.",
+      "acceptance": "At most 220 parts per model, check.ps1 4/4 PASS, live Studio visual verification and Playtest with 0 script errors."
+    },
+    {
       "id": "M19-23",
       "title": "[DEV 1] Lobby Play-Through, Docs and Merge",
       "milestone": "M19",
