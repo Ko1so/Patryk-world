@@ -3941,6 +3941,28 @@
       "acceptance": "At most 220 parts per model, check.ps1 4/4 PASS, live Studio visual verification and Playtest with 0 script errors."
     },
     {
+      "id": "M19-27",
+      "title": "[DEV 2] Voxel Starter Pack, Forever Pack and Server Boost Totem",
+      "milestone": "M19",
+      "wave": 82,
+      "lane": "A",
+      "priority": 88,
+      "estimated_minutes": 120,
+      "depends_on": [
+        "M19-25"
+      ],
+      "files": [
+        "src/server/Booths/StarterPackStand.luau",
+        "src/server/Booths/ForeverPackVoxelStand.luau",
+        "src/server/Booths/ServerBoostVoxelTotem.luau",
+        "src/server/Services/LobbyPlazaUpgradeService.luau",
+        "src/server/Services/LobbyStationsService.luau",
+        "src/shared/Config/LobbyLayoutConfig.luau"
+      ],
+      "spec": "Rebuild StarterPackPedestal, ForeverPackStand and ServerBoostTotem in the VoxelKit booth style facing the middle of the plaza (Turn = 58 / 80 / 86). Preserve ShowcaseAnchor + StarterPackPrompt, ForeverPackPrompt + floating voxel infinity crest, and TotemBase + ApexCrystal/ApexCrystalInner + BoostTotemPrompt.",
+      "acceptance": "At most 220 parts each, all prompts and client animations work, check.ps1 4/4 PASS, live Studio Playtest with 0 script errors."
+    },
+    {
       "id": "M19-23",
       "title": "[DEV 1] Lobby Play-Through, Docs and Merge",
       "milestone": "M19",
