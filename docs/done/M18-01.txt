@@ -1,0 +1,6 @@
+M18-01 DONE — Common Egg Hatch Show: The Sneeze
+- Added eggs/CloudEgg/show/show.luau (source) and its installed copy src/client/Hatch/Eggs/Common.luau, for Common, Rare, Legendary and Secret.
+- Not visible in the real game yet: the meshes of ShowCommon and World are not uploaded to Roblox, so the result card is shown instead (checked in the Winners place).
+- Verified: eggs/_base/tools/check.py 29 shows, 0 failures, 3 warnings (12-16 meshes over the limit of 150 at the pop, 2 over 110 at low quality; the count includes a stand-in egg and pet), typecheck 0 errors, check.ps1 PASS, all four tiers watched in the hatch test place, no script errors.
+- Not tested: phone, gamepad, several players.
+- Known: pet_cloud_bunny is still hidden under a white lump (see eggs/CloudEgg/BRIEF.md).
