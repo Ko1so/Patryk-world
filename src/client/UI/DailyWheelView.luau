@@ -32,7 +32,6 @@ type Sector = DailyRewards.WheelSectorDef
 type SpinState = "Idle" | "Waiting" | "Landing"
 type Piece = { Frame: Frame, Position: Vector2, Velocity: Vector2, Spin: number }
 type RobuxOffer = {
-	Cell: Frame,
 	Pack: RobuxPack,
 	Button: TextButton,
 	Label: TextLabel,
@@ -55,7 +54,6 @@ type Window = {
 	SpinButton: TextButton,
 	SpinLabel: TextLabel,
 	Offers: Frame,
-	PaidOffer: TextButton,
 	RobuxOffers: { RobuxOffer },
 	Confetti: { Piece },
 }
@@ -134,7 +132,7 @@ local window: Window? = nil
 local stepConnection: RBXScriptConnection? = nil
 local tickSound: Sound? = nil
 local winSound: Sound? = nil
-local onSpinCallback: ((usePaidSpin: boolean) -> ())? = nil
+local onSpinCallback: (() -> ())? = nil
 local onCloseCallback: (() -> ())? = nil
 
 local isPupuMode = false
@@ -158,6 +156,11 @@ local function hasSpinLeft(): boolean
 	return os.time() >= nextFreeAt or getBonusSpins() > 0
 end
 
+-- The server refuses these for players whose region restricts paid random items
+local function areOffersAllowed(): boolean
+	return isPupuMode and localPlayer:GetAttribute("PaidRandomItemsRestricted") == false
+end
+
 local function getBalance(): number
 	local stats = localPlayer:FindFirstChild("leaderstats")
 	local stat = stats and stats:FindFirstChild(if isPupuMode then "Cash" else "Coins")
@@ -171,7 +174,7 @@ local function formatBalance(amount: number): string
 end
 
 local function formatCountdown(seconds: number): string
-	return string.format("%02d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
+	return string.format("%02d:%02d", seconds // 60, seconds % 60)
 end
 
 -- "JACKPOT: Legendary Egg!" -> "Legendary Egg", true
@@ -274,14 +277,8 @@ local function refresh()
 	view.Wheel.SetHubGlow(ready)
 	view.Wheel.HubLabel.Text = if spinState == "Landing" then "SKIP" else "SPIN"
 
-	local canBuy = idle and not hasSpinLeft() and getBalance() >= DailyRewards.PaidSpinCost
-	paint(view.PaidOffer, if canBuy then "Gold" else "Grey")
-	-- The server refuses these for players whose region restricts paid random items
-	local robuxAllowed = isPupuMode
-		and localPlayer:GetAttribute("PaidRandomItemsRestricted") == false
-	for _, offer in view.RobuxOffers do
-		offer.Cell.Visible = robuxAllowed
-		if robuxAllowed then
+	if areOffersAllowed() then
+		for _, offer in view.RobuxOffers do
 			local available = LivePrice.IsAvailable(offer.Pack.Id)
 			offer.Label.Text = offer.Pack.Text .. "\n" .. LivePrice.GetText(offer.Pack.Id)
 			paint(offer.Button, if available then offer.Pack.Tone else "Grey")
@@ -309,13 +306,9 @@ end
 
 -- Spinning
 
-local function requestSpin(view: Window, usePaidSpin: boolean)
+local function requestSpin(view: Window)
 	spinState = "Waiting"
 	noteExpiresAt = 0
-	if usePaidSpin then
-		shownBalance -= DailyRewards.PaidSpinCost
-		view.Balance.Text = formatBalance(shownBalance)
-	end
 	highlightRow(view, nil)
 	setQuote(view, PATRIK_WAITING)
 	view.Wheel.Start()
@@ -325,7 +318,7 @@ local function requestSpin(view: Window, usePaidSpin: boolean)
 	lastRequestAt = os.clock() + waitSeconds
 	task.delay(waitSeconds, function()
 		if onSpinCallback then
-			onSpinCallback(usePaidSpin)
+			onSpinCallback()
 		end
 	end)
 end
@@ -370,24 +363,10 @@ local function pressSpin()
 	if spinState == "Landing" then
 		view.Wheel.Finish()
 	elseif spinState == "Idle" and hasSpinLeft() then
-		requestSpin(view, false)
+		requestSpin(view)
 	elseif spinState == "Idle" then
 		view.Wheel.HidePrize()
 		showNote(view, "NO FREE SPINS LEFT", GOLD)
-	end
-end
-
-local function pressPaidSpin()
-	local view = window
-	if not view or spinState ~= "Idle" then
-		return
-	end
-	if hasSpinLeft() then
-		showNote(view, "YOU STILL HAVE A SPIN!", GOLD)
-	elseif getBalance() < DailyRewards.PaidSpinCost then
-		showNote(view, "YOU NEED " .. formatBalance(DailyRewards.PaidSpinCost), GOLD)
-	else
-		requestSpin(view, true)
 	end
 end
 
@@ -627,7 +606,7 @@ local function newOffer(
 	text: string,
 	tone: MonetizationUi.ButtonTone,
 	onActivated: () -> ()
-): (Frame, TextButton, TextLabel)
+): (TextButton, TextLabel)
 	local cell = newFrame(offers, "Offer", 3)
 	cell.LayoutOrder = order
 	cell.Size = UDim2.new(0, 60, 1, 0)
@@ -639,10 +618,10 @@ local function newOffer(
 		Size = UDim2.fromScale(1, 1),
 		OnActivated = onActivated,
 	})
-	return cell, button, label
+	return button, label
 end
 
-local function buildOffers(panel: Frame): (Frame, TextButton, { RobuxOffer })
+local function buildOffers(panel: Frame): (Frame, { RobuxOffer })
 	local offers = newFrame(panel, "Offers", 6) -- the price tag overlaps the spin button
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
@@ -651,9 +630,6 @@ local function buildOffers(panel: Frame): (Frame, TextButton, { RobuxOffer })
 	list.Padding = UDim.new(0, 12)
 	list.Parent = offers
 
-	local paidText = "+1 SPIN\n" .. formatBalance(DailyRewards.PaidSpinCost)
-	local _, paidOffer = newOffer(offers, 1, paidText, "Gold", pressPaidSpin)
-
 	local robuxOffers: { RobuxOffer } = {}
 	for index, pack in ROBUX_PACKS do
 		local def = DevProductConfig.GetById(pack.Id)
@@ -661,7 +637,7 @@ local function buildOffers(panel: Frame): (Frame, TextButton, { RobuxOffer })
 			continue
 		end
 		local text = pack.Text .. "\n" .. LivePrice.GetText(pack.Id)
-		local cell, button, label = newOffer(offers, 1 + index, text, pack.Tone, function()
+		local button, label = newOffer(offers, index, text, pack.Tone, function()
 			LivePrice.Buy(pack.Id)
 		end)
 		local tag: TextLabel? = nil
@@ -683,14 +659,13 @@ local function buildOffers(panel: Frame): (Frame, TextButton, { RobuxOffer })
 			tag = createdTag
 		end
 		table.insert(robuxOffers, {
-			Cell = cell,
 			Pack = pack,
 			Button = button,
 			Label = label,
 			Tag = tag,
 		})
 	end
-	return offers, paidOffer, robuxOffers
+	return offers, robuxOffers
 end
 
 local function buildConfetti(parent: Instance): { Piece }
@@ -774,7 +749,7 @@ local function buildWindow(): Window
 	if spinTextLimit then
 		spinTextLimit.MaxTextSize = 34
 	end
-	local offers, paidOffer, robuxOffers = buildOffers(panel)
+	local offers, robuxOffers = buildOffers(panel)
 
 	local view: Window = {
 		Gui = gui,
@@ -792,7 +767,6 @@ local function buildWindow(): Window
 		SpinButton = spinButton,
 		SpinLabel = spinLabel,
 		Offers = offers,
-		PaidOffer = paidOffer,
 		RobuxOffers = robuxOffers,
 		Confetti = buildConfetti(frame),
 	}
@@ -813,14 +787,22 @@ local function place(object: GuiObject, x: number, y: number, width: number, hei
 	object.Size = UDim2.fromOffset(width, height)
 end
 
--- Odds on top, then the big spin button and the offers.
+-- Odds on top, then the big spin button and the offers. Without offers the odds get their room.
 local function layoutControls(view: Window, x: number, y: number, width: number, height: number)
 	local offerHeight = math.clamp(height * 0.16, TOUCH, 70)
 	local spinHeight = math.clamp(height * 0.18, TOUCH, 80)
 	local gap = math.clamp(height * 0.035, GAP, 16)
+	local hasOffers = areOffersAllowed()
+	if not hasOffers then
+		offerHeight = 0
+	end
+	view.Offers.Visible = hasOffers
 	local offersTop = y + height - offerHeight
 	local oddsHeight = height - offerHeight - gap
-	if height >= STACKED_CONTROLS_HEIGHT then
+	if not hasOffers then
+		oddsHeight -= spinHeight
+		place(view.SpinButton, x, y + height - spinHeight, width, spinHeight)
+	elseif height >= STACKED_CONTROLS_HEIGHT then
 		oddsHeight -= spinHeight + gap
 		place(view.SpinButton, x, offersTop - gap - spinHeight, width, spinHeight)
 		place(view.Offers, x, offersTop, width, offerHeight)
@@ -907,9 +889,13 @@ local function getWindow(): Window
 		layoutWindow(view)
 	end))
 	janitor:Add(LivePrice.Observe(refresh))
-	for _, attribute in { "BonusWheelSpins", "PaidRandomItemsRestricted" } do
-		janitor:Add(localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh))
-	end
+	janitor:Add(localPlayer:GetAttributeChangedSignal("BonusWheelSpins"):Connect(refresh))
+	janitor:Add(
+		localPlayer:GetAttributeChangedSignal("PaidRandomItemsRestricted"):Connect(function()
+			layoutWindow(view)
+			refresh()
+		end)
+	)
 	janitor:Add(localPlayer:GetAttributeChangedSignal("InRunZone"):Connect(function()
 		if localPlayer:GetAttribute("InRunZone") == true then
 			DailyWheelView.Close()
@@ -934,7 +920,7 @@ function DailyWheelView.Init()
 	isPupuMode = Workspace:FindFirstChild("World") ~= nil
 end
 
-function DailyWheelView.SetCallbacks(onSpin: (boolean) -> (), onClose: () -> ())
+function DailyWheelView.SetCallbacks(onSpin: () -> (), onClose: () -> ())
 	onSpinCallback = onSpin
 	onCloseCallback = onClose
 end

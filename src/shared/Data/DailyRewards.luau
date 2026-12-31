@@ -262,8 +262,7 @@ local pupupomppuWheelSectors: { WheelSectorDef } = {
 }
 
 local DailyRewards = {
-	PaidSpinCost = 250,
-	FreeSpinCooldownSeconds = 86400,
+	FreeSpinCooldownSeconds = 30 * 60,
 	DailyQuests = table.freeze(dailyQuests),
 	QuestById = table.freeze(questById),
 	WheelSectors = table.freeze(wheelSectors),
