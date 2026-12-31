@@ -101,6 +101,7 @@ Any Robux product or pass that is random or changes odds must be listed in `Paid
 - **Player attribute `BestRunDistance` (M20-03):** longest run with an egg, studs from the start; saved in the profile. Written only by `PlotAndEconomyService.RecordBestRunDistance`, which `RunRecordService` calls.
 - **`RunRecordController.GetTarget()`** (client, M20-03): the record this run tries to beat, or nil.
 - **Folder attribute `ArchPass` (M20-03):** `tools/Builders/TrackArchPass.luau` has thinned the arches of this biome folder. New set pieces over the main road need at least 22 studs of clearance: the camera is 8 studs above the road and up to 17 in a jump.
+- **Folder attribute `DeclutterPass` (M20-04):** `tools/Builders/TrackDeclutterPass.luau` has thinned the decorations of this biome folder. Do not put props on obstacles, on slide bars or on wall-run walls. Decorations of an upper route stay out of the two run cameras: 7-18 studs above the upper deck and up to 6 studs below its underside.
 - **`CameraClearance`** (client, M20-03): fades parts named `SlideGate*`, `SlideBar*` and `SlideDown*` next to a `SlideGate` tag while the camera goes through the gate.
 - **`GameConfig.AIGuardRage[n].MissStagger`:** seconds a hare stumbles after a dodged or missed strike.
 - **Chaser throws:** only `ParkourEngine` applies `Impulse` from `TutorialEscape` and `ShieldBreak` with `FromGuard = true`. The server and other controllers must not write the velocity.
