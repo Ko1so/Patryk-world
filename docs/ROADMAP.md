@@ -426,6 +426,8 @@ Lukitut pilarit: **Zero Rebirth**, **No Feature Locks / No Team Synergies**, **P
 
 Kuoriutumisen näkymät (`EggHatchOverlayController`, `PetEggHatchView`) uudistuvat tehtävässä `M18` (`iippana`).
 
+**`M18-01` DONE (`Tappaja567`):** Common-munan avausesitys "The sneeze" (`src/client/Hatch/Eggs/Common.luau`) on koodattu kaikille neljälle tasolle ja toimii testipaikassa. Pelissä munasta näkyy yhä tuloskortti, kunnes esityksen mallit (`ShowCommon` ja `World`) on ladattu Robloxiin.
+
 ### Lobby valmiiksi (`M19`, Omistaja: `Ko1so` / DEV 1, haara `feat/m19-lobby-finish`)
 
 Jatko-ohje: `docs/M19_JATKO_GEMINI.md`. Pohjapiirros: `docs/LOBBY_LAYOUT.md`.

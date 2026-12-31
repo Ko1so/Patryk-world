@@ -4071,6 +4071,22 @@
       ],
       "spec": "Remove small decorations that hide the obstacles and the edge of the road. Keep the signature pieces of every biome.",
       "acceptance": "Three quality gates pass; solid and tagged parts are the same before and after."
+    },
+    {
+      "id": "M18-01",
+      "title": "[DEV 2] Common Egg Hatch Show: The Sneeze",
+      "milestone": "M18",
+      "wave": 86,
+      "lane": "A",
+      "priority": 81,
+      "estimated_minutes": 120,
+      "depends_on": [],
+      "files": [
+        "eggs/CloudEgg/show/show.luau",
+        "src/client/Hatch/Eggs/Common.luau"
+      ],
+      "spec": "Write the hatch show of the Cloud Egg for all four tiers from eggs/SHOWS.md section 1.",
+      "acceptance": "check.py has 0 failures and all four tiers play in the hatch test place."
     }
   ]
 }
