@@ -1,0 +1,8 @@
+DONE M15-08 (Free wheel spin every 30 minutes, no cash spins)
+Branch: feat/m15-wheel-30min
+Checks:
+- scripts/check.sh: 4/4 PASS
+- Studio playtest (solo, desktop): the window opens from the stand, the free spin pays out and starts a 30 min wait, a second spin is refused, the old cash spin request is refused and cash does not change
+- Window shows the countdown and only the two Robux offers
+Not tested:
+- A real 30 min wait, shortening of an old saved 24 h wait (no DataStore in Studio), the layout when paid spins are not allowed, bonus spins, phone, gamepad, several players
